@@ -16,6 +16,8 @@ public class RuntimeAtlasImporter : AssetPostprocessor
         ("Weapons/Powers2/", FilterMode.Point, TextureImporterCompression.CompressedHQ, 4096),
         ("Weapons/", FilterMode.Bilinear, TextureImporterCompression.CompressedHQ, 2048),
         // Boss bodies include a 4032 px sheet; damaged attack poses match the bodies.
+        // The rich boss animation's pages (BossRichAnim): crisp pixel art, one body cell per frame.
+        ("Bosses/Anim/", FilterMode.Point, TextureImporterCompression.CompressedHQ, 4096),
         ("Bosses/", FilterMode.Bilinear, TextureImporterCompression.CompressedHQ, 4096),
         ("BossImpact/attack/", FilterMode.Bilinear, TextureImporterCompression.CompressedHQ, 4096),
         ("BossImpact/", FilterMode.Point, TextureImporterCompression.CompressedHQ, 4096),

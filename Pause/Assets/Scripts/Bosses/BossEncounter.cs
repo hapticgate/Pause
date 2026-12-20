@@ -626,8 +626,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     void Teardown()
     {
         if (actor != null) BossUtil.Kill(actor.gameObject);
-        actor = null;
-        if (pool != null) pool.Dispose();
+        actor = null;        if (pool != null) pool.Dispose();
         pool = null;
         if (shockwave != null) shockwave.Dispose();
         shockwave = null;

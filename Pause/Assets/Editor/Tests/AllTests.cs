@@ -140,6 +140,7 @@ public static class AllTests
         ("BossAttackTest", BossAttackTest.Execute),
         ("BossDamageTest", BossDamageTest.Execute),
         ("BossAnimTest", BossAnimTest.Execute),
+        ("BossAnimatorTest", BossAnimatorTest.Execute),
         ("EnemyAnimTest", EnemyAnimTest.Execute),
         ("BossImpactTest", BossImpactTest.Execute),
         ("NukeBossDamageTest", NukeBossDamageTest.Execute),

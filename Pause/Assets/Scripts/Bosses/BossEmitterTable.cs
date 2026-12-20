@@ -86,4 +86,77 @@ public static class BossEmitterTable
             new short[] { 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131 },   // Lens
         },
     };
+
+    // The rich animation (Resources/Bosses/Anim/<Key>, BossRichAnim): the attacks in the packer's order, and each part's muzzle on
+    // each attack's first fire drawing, { x0, y0, x1, y1, ... } per attack (measure_rich).
+    public static readonly string[][] RichAttacks =
+    {
+        new[] { "chin_cannon", "core_burst", "ion_arcs", "pod_lasers", "scan_line" },
+        new[] { "blowhole_hail", "cold_blast", "glare_beams", "icicle_drop", "icicle_spray" },
+        new[] { "acid_cannons", "spore_bloom", "stinger_thorns", "trunk_toss", "vine_lash" },
+        new[] { "eruption_columns", "fire_breath", "flame_sweep", "furnace_slugs", "jaw_flamethrower" },
+        new[] { "beak_jet", "port_cluster", "starboard_cluster", "surf_wave", "thunder_strike" },
+        new[] { "chain_sweep", "coil_lightning", "crown_hail", "crown_lane_strike", "eye_beam" },
+        new[] { "burrower_strike", "dune_lob", "grit_fan", "lens_beam", "sandstorm_wall" },
+    };
+
+    public static readonly short[][][] RichPoints =
+    {
+        new[]   // Space
+        {
+            new short[] { 192, 263, 192, 266, 192, 277, 192, 260, 190, 256 },   // Chin
+            new short[] { 192, 185, 192, 184, 192, 183, 192, 180, 190, 183 },   // Core
+            new short[] { 150, 278, 148, 282, 141, 295, 149, 276, 150, 271 },   // PodL
+            new short[] { 235, 278, 237, 282, 244, 295, 236, 276, 230, 271 },   // PodR
+        },
+        new[]   // Frost
+        {
+            new short[] { 193, 309, 193, 302, 193, 299, 193, 299, 197, 284 },   // Jaw
+            new short[] { 162, 214, 158, 196, 163, 206, 163, 206, 168, 197 },   // EyeL
+            new short[] { 223, 214, 227, 196, 222, 206, 222, 206, 225, 197 },   // EyeR
+            new short[] { 193, 96, 193, 64, 193, 90, 193, 90, 197, 88 },   // Crown
+        },
+        new[]   // Verdant
+        {
+            new short[] { 192, 272, 192, 276, 192, 257, 202, 310, 194, 294 },   // Stinger
+            new short[] { 119, 45, 123, 61, 128, 60, 122, 62, 114, 46 },   // PetalUL
+            new short[] { 267, 48, 262, 63, 257, 62, 283, 65, 275, 49 },   // PetalUR
+            new short[] { 45, 70, 53, 85, 64, 83, 42, 89, 33, 74 },   // PetalL
+            new short[] { 340, 70, 332, 85, 321, 82, 364, 89, 356, 73 },   // PetalR
+            new short[] { 36, 136, 45, 147, 57, 139, 32, 161, 24, 145 },   // PetalLL
+            new short[] { 346, 136, 338, 147, 326, 139, 371, 161, 363, 145 },   // PetalLR
+            new short[] { 87, 252, 93, 256, 101, 239, 88, 288, 80, 272 },   // CannonL
+            new short[] { 298, 252, 292, 256, 284, 239, 275, 271, 310, 272 },   // CannonR
+            new short[] { 192, 178, 192, 187, 192, 176, 202, 207, 194, 191 },   // Bulb
+        },
+        new[]   // Ember
+        {
+            new short[] { 191, 350, 191, 301, 225, 291, 193, 295, 193, 310 },   // Jaw
+            new short[] { 191, 292, 191, 236, 225, 231, 193, 243, 193, 260 },   // Furnace
+            new short[] { 191, 259, 191, 203, 225, 200, 193, 215, 193, 233 },   // Brow
+            new short[] { 111, 118, 92, 50, 151, 72, 133, 106, 130, 123 },   // CannonL
+            new short[] { 268, 118, 291, 48, 281, 77, 250, 106, 253, 123 },   // CannonR
+        },
+        new[]   // Tide
+        {
+            new short[] { 189, 263, 193, 254, 197, 286, 191, 250, 193, 263 },   // Beak
+            new short[] { 120, 153, 125, 146, 118, 160, 111, 119, 124, 153 },   // LeftA
+            new short[] { 77, 235, 83, 226, 67, 256, 60, 216, 81, 235 },   // LeftB
+            new short[] { 257, 153, 260, 146, 280, 160, 273, 120, 261, 153 },   // RightA
+            new short[] { 302, 235, 302, 226, 335, 254, 322, 216, 304, 235 },   // RightB
+        },
+        new[]   // Storm
+        {
+            new short[] { 189, 220, 193, 219, 193, 222, 193, 220, 193, 224 },   // Core
+            new short[] { 189, 62, 193, 64, 193, 73, 193, 59, 193, 63 },   // Rods
+            new short[] { 106, 100, 112, 102, 115, 109, 109, 99, 109, 103 },   // CoilL
+            new short[] { 271, 100, 273, 102, 270, 109, 276, 99, 276, 103 },   // CoilR
+        },
+        new[]   // Desert
+        {
+            new short[] { 174, 243, 174, 243, 174, 243, 174, 243, 174, 243 },   // Maw
+            new short[] { 269, 250, 273, 256, 272, 256, 269, 254, 272, 256 },   // Boom
+            new short[] { 174, 114, 174, 114, 174, 114, 174, 114, 174, 114 },   // Lens
+        },
+    };
 }

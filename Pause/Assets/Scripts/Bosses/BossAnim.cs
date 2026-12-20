@@ -205,14 +205,16 @@ public static class BossAnim
     public static void WarmPaths(BossDef boss, List<string> into)
     {
         if (boss == null || string.IsNullOrEmpty(boss.artKey)) return;
-        int n = SheetsFor(boss);
+        // (with the rich animation on, its own pages are warmed instead of the rig's, BossRichAnim.WarmPaths; the damage decals ride on either)
+        int n = BossRichAnim.On ? 0 : SheetsFor(boss);
         for (int t = 0; t < n; t++) into.Add(BossArt.Folder + boss.artKey + Suffix + t);
         if (BossArt.HasDamageArt(boss)) into.Add(BossArt.Folder + boss.artKey + DamageSuffix);
     }
 
     public static void QueueWarm(BossDef boss, string k)
     {
-        FirstUseWarm.Add(k + "anim", BossArt.Folder + boss.artKey + Suffix + "0", typeof(Texture2D), () => Sheet(boss));
+        // (the rich animation draws instead of the rig: its sheets stay on disk for the flag-off fallback; the damage decals ride on either)
+        if (!BossRichAnim.On) FirstUseWarm.Add(k + "anim", BossArt.Folder + boss.artKey + Suffix + "0", typeof(Texture2D), () => Sheet(boss));
         if (BossArt.HasDamageArt(boss))
             FirstUseWarm.Add(k + "animdamage", BossArt.Folder + boss.artKey + DamageSuffix, typeof(Texture2D), () => Decal(boss, 1, 0));
     }

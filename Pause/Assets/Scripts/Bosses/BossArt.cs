@@ -718,6 +718,7 @@ public static class BossArt
         if (!string.IsNullOrEmpty(boss.deathKey)) into.Add(Folder + boss.deathKey + "_death");
         if (LowBossEmergence.Has(boss)) into.Add(LowBossEmergence.SheetPath(boss));   // a low boss's emergence flipbook
         BossAnim.WarmPaths(boss, into);
+        BossRichAnim.WarmPaths(boss, into);
     }
 
     // FirstUseWarm: everything the fight slices or builds on first use, done during the level instead, one small
@@ -729,6 +730,7 @@ public static class BossArt
         if (boss == null || string.IsNullOrEmpty(boss.artKey)) return;
         string k = WarmKey(boss);
         FirstUseWarm.Add(k + "body", Folder + boss.artKey, typeof(Texture2D), () => BodySheet(boss));
+        BossRichAnim.QueueWarm(boss, k);   // the rich PixelLab animation (when the flag is on, the rig below stays unloaded)
         BossAnim.QueueWarm(boss, k);   // the many-frame animation the fight draws (after the body: its cell size comes from it)
         FirstUseWarm.Add(k + "shots", Folder + boss.artKey + "_shots", typeof(Texture2D), () => Shot(boss, 0));
         FirstUseWarm.Add(k + "attackshots", Folder + boss.artKey + AttackShotsSuffix, typeof(Texture2D), () => AttackShotSheet(boss));
@@ -782,6 +784,7 @@ public static class BossArt
         }
         rims.Clear();
         BossAnim.Release();
+        BossRichAnim.Release();
     }
     public static int CachedSheets { get { return bodies.Count + shots.Count + attackShots.Count + singles.Count + rims.Count + BossAnim.CachedSheets; } }
 

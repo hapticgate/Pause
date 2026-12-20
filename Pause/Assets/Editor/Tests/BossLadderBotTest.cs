@@ -69,6 +69,7 @@ public static class BossLadderBotTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        using var legacyRig = new BossRichAnimOff();   // balance of the bullet patterns, from the legacy muzzles it was tuned on
         float[] savedDensity = (float[])BossLadder.Density.Clone();
         string dens = System.Environment.GetEnvironmentVariable("PAUSE_DENSITY");   // calibration: "d0,d1,...,d6" (several vectors, ';' apart, in sweep mode)
         if (!string.IsNullOrEmpty(dens) && System.Environment.GetEnvironmentVariable("PAUSE_LADDER_SWEEP") != "1")

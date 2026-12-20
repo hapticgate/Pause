@@ -259,7 +259,9 @@ public static class PerfHitchTest
     // The many-frame animation the fight draws (BossAnim) and its damage decals.
     static void TouchAnim(BossDef boss)
     {
-        for (int i = 0; i < BossAnim.FrameCount(boss); i++) BossAnim.Sprite(boss, i);
+        // (flag on: the rich frames draw and the rig's sheet is never built, so it is not touched)
+        var rich = BossRichAnim.Get(boss);
+        if (rich == null) for (int i = 0; i < BossAnim.FrameCount(boss); i++) BossAnim.Sprite(boss, i);
         if (BossArt.HasDamageArt(boss))
             for (int st = 1; st <= BossArt.DamageStages; st++) { BossAnim.Decal(boss, st, 0); BossAnim.Decal(boss, st, 1); }
     }
@@ -293,7 +295,7 @@ public static class PerfHitchTest
             int queued = FirstUseWarm.Queued;
             PumpWarm();
             Check(boss.artKey + ": the warm steps (" + queued + ", one a frame) make the boss's sprites before the fight",
-                  queued >= 7 && queued <= 16 + (LowBossEmergence.Has(boss) ? 1 : 0) && FirstUseWarm.Done && BossArt.Warmed(boss));   // (+1: a low boss's emergence flipbook, Altitude Change)
+                  queued >= 7 && queued <= 17 + (LowBossEmergence.Has(boss) ? 1 : 0) && FirstUseWarm.Done && BossArt.Warmed(boss));   // (+1: a low boss's emergence flipbook, Altitude Change; 17: the rich animation's two steps, its pages then its sprites, in place of the rig's one)
             int sprites = Sprites();
             Watch();
             TouchFight(boss);

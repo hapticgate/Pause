@@ -39,6 +39,7 @@ public static class BossAttackTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        using var legacyRig = new BossRichAnimOff();   // this suite is the legacy muzzle table's (BossAnimatorTest checks the rich fire frames' own muzzles)
         // The projectile and laser attacks (this suite's subject) are the default tables; the themed hazards of a boss that fights
         // with its themed table (BossDef.themedAttacks) are BossThemedTest's.
         var themedWas = new System.Collections.Generic.Dictionary<BossDef, bool>();

@@ -10,6 +10,7 @@ public partial class BossActor
     void StepAnimClocks(float dt, float x)
     {
         turnAge += dt; animFireAge += dt; recoilAge += dt;
+        StepRichClocks(dt, x);
         float dx = x - lastSwayX;
         lastSwayX = x;
         int dir = dx < -1e-5f ? -1 : dx > 1e-5f ? 1 : 0;
@@ -21,8 +22,9 @@ public partial class BossActor
         if (turnAge >= BossAnim.TurnSeconds && turnAge - dt < BossAnim.TurnSeconds) idleFrom = animClock;   // the hover picks up where the turn ends
     }
 
-    void AnimFire(int pose)
+    void AnimFire(int pose, BossAttack attack = null, int tell = -1)
     {
+        if (rich != null) richFire = attack != null ? rich.AttackIndex(boss, attack) : rich.ForTell(boss, tell >= 0 ? tell : 0);
         if (animFireAge > BossAnim.FireRestartSeconds || pose != animPose) animFireAge = 0f;
         animPose = pose;
         recoilPose = pose;
@@ -67,6 +69,7 @@ public partial class BossActor
         // an attack that has just ended settles (the recoil), from this very frame
         if (phase == AttackPhase.Cooldown && lastPhase != AttackPhase.Cooldown) { recoilAge = 0f; recoilPose = animPose; }
         lastPhase = phase;
+        if (rich != null) { ApplyRich(); return; }
         int f = ChooseAnim();
         AnimFrame = f;
         if (f != animSpriteFrame || !ReferenceEquals(animSpriteBoss, boss) || animSprite == null)
@@ -122,7 +125,7 @@ public partial class BossActor
             float glow = BossTelegraphStyle.MuzzleAlpha(inten), glowSize = BossTelegraphStyle.MuzzleSize(inten);
             c.color = new Color(1f, 1f, 1f, glow);
             r.color = new Color(1f, 1f, 1f, glow);
-            Vector2 local = BossEmitters.Local(boss, current.parts[i], BodyFrame);
+            Vector2 local = PartLocal(current.parts[i], BodyFrame, current);
             var at = new Vector3(local.x, local.y, 0f);
             c.transform.localPosition = at;
             if (telling)
