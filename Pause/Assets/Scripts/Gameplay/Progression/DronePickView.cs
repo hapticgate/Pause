@@ -46,7 +46,7 @@ public sealed class DronePickView : MonoBehaviour
 {
     public const string CanvasName = "~DronePick";
     public const int SortingOrder = 640;   // over the HUD and the pause label, under a first-time hint chip (645)
-    public const float RowMax = 176f, RowMin = 132f, RowGap = 12f, RowWidthMax = 720f, SideMargin = 16f;
+    public const float HintHeight = 40f, RowMax = 176f + HintHeight, RowMin = 132f + HintHeight, RowGap = 12f, RowWidthMax = 720f, SideMargin = 16f;
     public const float StampHeight = 116f, HeadHeight = 104f + StampHeight, FootHeight = 168f, RerollWidth = 460f, RerollHeight = ThemedButton.ReferenceHeight;
     public const float FlashSeconds = .3f, FaceInSeconds = DronePicks.FaceInSeconds, FaceSlide = 36f;
     public const int HeadSize = 44, SubSize = 22, NameSize = 30, LevelSize = 24, BodySize = 20, MetaSize = 18, HintSize = 16, ButtonSize = 28;
@@ -105,6 +105,8 @@ public sealed class DronePickView : MonoBehaviour
     readonly CanvasGroup[] groups = new CanvasGroup[DronePickDeck.Cards];
     readonly Image[] plates = new Image[DronePickDeck.Cards], icons = new Image[DronePickDeck.Cards];
     readonly Text[] names = new Text[DronePickDeck.Cards], levelLines = new Text[DronePickDeck.Cards], bodies = new Text[DronePickDeck.Cards], metas = new Text[DronePickDeck.Cards];
+    readonly Text[] hints = new Text[DronePickDeck.Cards];            // roster v3: what the card leads to (RosterHints)
+    readonly Image[] hintIcons = new Image[DronePickDeck.Cards];
     readonly Color[] rarityColours = new Color[DronePickDeck.Cards];
     readonly Vector2[] rest = new Vector2[DronePickDeck.Cards];
     int shownVersion = -1;
@@ -143,6 +145,8 @@ public sealed class DronePickView : MonoBehaviour
     public bool FlyActive(float now) { return resolving && now - flyStart < flyDuration; }
     public Text Name(int i) { return names[i]; }
     public Text Body(int i) { return bodies[i]; }
+    public Text Hint(int i) { return hints[i]; }
+    public Image HintIcon(int i) { return hintIcons[i]; }
     public float RowHeight { get { return rowHeight; } }
     public bool Shown { get { return canvas != null && canvas.gameObject.activeSelf; } }
     // Every line of type on the screen (tests: nothing clips, nothing under MinType).
@@ -152,7 +156,7 @@ public sealed class DronePickView : MonoBehaviour
         {
             yield return stamp; yield return promptLabel; yield return takeLabel; yield return skipLabel; yield return skipAllLabel;
             yield return head; yield return sub; yield return banishLine; yield return rerollLabel; yield return rerollPauses; yield return rerollCost; yield return rerollNote;
-            for (int i = 0; i < rows.Length; i++) { yield return names[i]; yield return levelLines[i]; yield return bodies[i]; yield return metas[i]; yield return cats[i]; }
+            for (int i = 0; i < rows.Length; i++) { yield return names[i]; yield return levelLines[i]; yield return bodies[i]; yield return metas[i]; yield return cats[i]; yield return hints[i]; }
         }
     }
     // Every card has landed: taps count. (`since`: seconds since the cards were dealt.)
@@ -242,6 +246,9 @@ public sealed class DronePickView : MonoBehaviour
             levelLines[i] = Line("Level", faces[i], LevelSize, AkiraPalette.Bone, TextAnchor.MiddleRight, ThemedButton.LabelInk);
             bodies[i] = Line("Body", faces[i], BodySize, AkiraPalette.Bone, TextAnchor.UpperLeft);
             metas[i] = Line("Meta", faces[i], MetaSize, AkiraPalette.Bone, TextAnchor.MiddleLeft);
+            hints[i] = Line("Hint", faces[i], HintSize, TagPalette.Muted, TextAnchor.MiddleLeft);
+            hintIcons[i] = CodexUi.NewImage("HintIcon", faces[i], null, Color.white);
+            hintIcons[i].preserveAspect = true; hintIcons[i].raycastTarget = false;
             catPlates[i] = CodexUi.NewImage("TagPlate", faces[i], null, AkiraPalette.WithAlpha(AkiraPalette.Night0, .92f));   // DRONE / MODULE, on the icon's foot
             catPlates[i].raycastTarget = false;
             cats[i] = Line("Tag", faces[i], TagSize, AkiraPalette.Bone, TextAnchor.MiddleCenter);
@@ -326,9 +333,9 @@ public sealed class DronePickView : MonoBehaviour
     {
         if (c.kind == PickKind.Dust) return StarDustArt.Get(DustSize.Large);
         if (c.kind == PickKind.Recruit) return Resources.Load<Sprite>(DroneArt + "recruit");
-        if (DronePickDeck.CategoryOf(c) == DronePickDeck.Category.Drone && c.kind != PickKind.Combo)
+        if (DronePickDeck.CategoryOf(c) == DronePickDeck.Category.Drone && DroneTypes.ClassOf(c.type) == DroneClass.Form)
         {
-            var own = Resources.Load<Sprite>(DroneArt + DroneTypes.Key(c.type) + "_L" + ArtLevel(c.to));
+            var own = Resources.Load<Sprite>(DroneArt + DroneTypes.ArtKey(c.type) + "_L" + ArtLevel(c.to));
             if (own != null) return own;
         }
         return DroneTypes.Icon(c.type);
@@ -400,6 +407,12 @@ public sealed class DronePickView : MonoBehaviour
                 bodies[i].text = DronePickDeck.Body(c);
                 metas[i].text = DronePickDeck.Meta(c);
                 metas[i].color = rc;
+                var hint = RosterHints.For(c);
+                hints[i].text = hint.text;
+                hints[i].color = hint.own ? TagPalette.Reward : TagPalette.Muted;
+                var hintArt = hint.icon != DroneType.None ? DroneTypes.Icon(hint.icon) : null;
+                hintIcons[i].sprite = hintArt; hintIcons[i].enabled = hintArt != null;
+                hintIcons[i].color = hint.own ? Color.white : new Color(1f, 1f, 1f, .55f);
             }
         }
         // the footer's words, only when what they say changed (they used to be formatted every frame the pick was open)
@@ -513,12 +526,15 @@ public sealed class DronePickView : MonoBehaviour
             float tagW = icon, tagX = iconX, tagY = -icon * .5f;
             CodexUi.Place(catPlates[i].rectTransform, new Rect(tagX, tagY, tagW, tagH));
             CodexUi.Place(cats[i].rectTransform, new Rect(tagX, tagY, tagW, tagH));
-            float h = rowHeight - 2f * pad, nameH = tight ? 34f : 38f, metaH = tight ? 22f : 24f, bodyH = h - nameH - metaH - 4f;
+            float h = rowHeight - 2f * pad, nameH = tight ? 34f : 38f, metaH = tight ? 22f : 24f, hintH = HintHeight, bodyH = h - nameH - metaH - hintH - 6f;
             float ty = rowHeight * .5f - pad;
             CodexUi.Place(names[i].rectTransform, new Rect(textX, ty - nameH, textW - levelW - 8f, nameH));
             CodexUi.Place(levelLines[i].rectTransform, new Rect(textX + textW - levelW, ty - nameH, levelW, nameH));
             CodexUi.Place(bodies[i].rectTransform, new Rect(textX, ty - nameH - 2f - bodyH, textW, bodyH));
             CodexUi.Place(metas[i].rectTransform, new Rect(textX, -rowHeight * .5f + pad, textW, metaH));
+            float miniIcon = 26f;
+            CodexUi.Place(hintIcons[i].rectTransform, new Rect(textX, -rowHeight * .5f + pad + metaH + 2f + (hintH - miniIcon) * .5f, miniIcon, miniIcon));
+            CodexUi.Place(hints[i].rectTransform, new Rect(textX + miniIcon + 6f, -rowHeight * .5f + pad + metaH + 2f, textW - miniIcon - 6f, hintH));
             y -= rowHeight + RowGap;
         }
         float foot = -total * .5f + FootHeight;

@@ -25,7 +25,7 @@ public static class StartPicks
     // Never offered as an opening drone.
     public static bool Allowed(DroneType t)
     {
-        return t != DroneType.None && t != DroneType.Medic && t != DroneType.ShieldWarden && !DroneTypes.IsCombo(t);
+        return t != DroneType.None && !DroneTypes.IsCombo(t) && DroneTypes.IsDroneOrModule(t);
     }
 
     static readonly List<DroneType> forms = new List<DroneType>(32), others = new List<DroneType>(32);

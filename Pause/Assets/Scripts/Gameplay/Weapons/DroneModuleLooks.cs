@@ -66,11 +66,11 @@ public sealed class DroneModuleLooks : MonoBehaviour
         // (BUZZSAW HALO never shows its RICOCHET: its body is out of formation, so no drone of it is drawn.)
         if (DroneWave2.Active) switch (DroneBuild.ActiveType(slot))
         {
-            case DroneType.FrostRounds: case DroneType.GlacierPulse: m |= ModuleLook.Frost; break;
-            case DroneType.Burn: case DroneType.NapalmField: m |= ModuleLook.Burn; break;
+            case DroneType.FrostRounds: m |= ModuleLook.Frost; break;
+            case DroneType.Burn: m |= ModuleLook.Burn; break;
             case DroneType.Gravity: m |= ModuleLook.Gravity; break;
-            case DroneType.Echo: case DroneType.ChronoLoop: m |= ModuleLook.Echo; break;
-            case DroneType.StormCrown: m |= ModuleLook.Arc; break;
+            case DroneType.Echo: m |= ModuleLook.Echo; break;
+            case DroneType.StormFront: m |= ModuleLook.Arc; break;
             case DroneType.Railgun: m |= ModuleLook.Pierce; break;
             case DroneType.ClusterSwarm: m |= ModuleLook.Split; break;
         }

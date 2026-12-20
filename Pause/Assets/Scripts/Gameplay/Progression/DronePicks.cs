@@ -511,10 +511,11 @@ public static class DronePicks
         var battery = FloatieBattery.Current;
         if (battery == null) return;
         battery.Refresh();
-        if (card.kind == PickKind.Recruit && r.slot >= 0) battery.JoinDrone(r.slot, battery.transform.position + Vector3.up * 2f);
+        if ((card.kind == PickKind.Recruit || card.kind == PickKind.Fusion) && r.slot >= 0) battery.JoinDrone(r.slot, battery.transform.position + Vector3.up * 2f);
         else if (r.slot >= 0) battery.NotifyUpgrade(r.slot);
         if (r.otherSlot >= 0) battery.NotifyUpgrade(r.otherSlot);
         if (r.overcharged && r.bonusSlot >= 0) { battery.NotifyUpgrade(r.bonusSlot); LimitBreakPulse.Kick(battery.gameObject); }
+        RosterMoments.Play(card, r);
     }
 
     // ---- what the run asks (beside FirstTimeHints' own three, at the same six places) ----

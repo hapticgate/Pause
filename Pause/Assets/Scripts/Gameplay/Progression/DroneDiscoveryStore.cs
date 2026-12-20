@@ -99,7 +99,7 @@ public static class DroneDiscoveryStore
         switch (card.kind)
         {
             case PickKind.NewType: case PickKind.LevelUp: case PickKind.Mastery: Note(card.type, card.to); break;
-            case PickKind.Combo: Note(card.type, Mathf.Max(1, card.to)); break;
+            case PickKind.Combo: case PickKind.Fusion: Note(card.type, Mathf.Max(1, card.to)); break;
         }
     }
 

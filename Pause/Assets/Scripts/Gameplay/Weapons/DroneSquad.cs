@@ -249,9 +249,14 @@ public static class DroneSquad
     }
 
     // DUST LEVEL-UPS (the RECRUIT card): one more drone with no upgrades, a plain STRAIGHT gun. -1 at the run cap.
-    public static int AddPlainDrone()
+    public static int AddPlainDrone() { return AddDrone(RunCap); }
+
+    // A FUSION opens a slot of its own (roster v3): up to Capacity, past the run cap a recruit stops at.
+    public static int AddFusionSlot() { return AddDrone(Capacity); }
+
+    static int AddDrone(int cap)
     {
-        if (Slots >= RunCap) return -1;
+        if (Slots >= cap) return -1;
         int added = Slots;
         for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++) ShotAtoms.SetLevel(added, (ShotAtom)a, 0);
         Slots++; ShotAtoms.SetDroneCount(Slots);

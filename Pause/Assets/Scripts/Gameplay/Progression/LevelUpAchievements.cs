@@ -42,6 +42,7 @@ public static class LevelUpAchievements
     {
         var keys = new List<string>();
         foreach (var c in DroneTypes.AllCombos) keys.Add(FusionFlagKey(c.type));
+        foreach (var c in DroneTypes.Fusions) keys.Add(FusionFlagKey(c.type));
         foreach (var t in DroneTypes.FullPool) keys.Add(MasteryFlagKey(t));
         return keys;
     }
@@ -96,6 +97,7 @@ public static class LevelUpAchievements
         switch (card.kind)
         {
             case PickKind.Combo:
+            case PickKind.Fusion:
                 Achievements.Report(FusionFirst);
                 if (Achievements.Real) { Mark(FusionFlagKey(card.type)); Achievements.SetAtLeast(CFusions, Flagged(true)); }
                 break;

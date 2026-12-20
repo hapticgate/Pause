@@ -29,22 +29,22 @@ public static class DroneStarters
 
     public static readonly Entry[] Table =
     {
-        E("NeonComet",  "picket",      "PICKET",       DroneType.Gunner,     DroneType.Gunner,   "STRAIGHT SHOTS", "STRAIGHT SHOTS"),
-        E("VoltViper",  "thunderhead", "THUNDERHEAD",  DroneType.TeslaCoil,  DroneType.Arc,      "ZAPS THE CROWD", "CHAINS TO NEARBY FOES"),
-        E("SolarFang",  "solarmortar", "SOLAR MORTAR", DroneType.Burn,       DroneType.BigShot,  "FIREBALL LOBS", "HARDER HITTING SHOTS"),
-        E("CrimsonHalo","lancer",      "LANCER",       DroneType.Lance,      DroneType.Pierce,   "LOCKS, THEN BEAMS", "SHOTS PIERCE FOES"),
-        E("IonLancer",  "prismring",   "PRISM RING",   DroneType.Lance,      DroneType.Pierce,   "LIGHT BEAM", "SHOTS PIERCE FOES"),
-        E("JadePhantom","cryocaster",  "CRYO CASTER",  DroneType.FrostRounds,DroneType.Twin,     "ICE SHARDS", "TWO BULLETS A VOLLEY"),
-        E("GoldWarden", "sentry",      "SENTRY",       DroneType.Sentry,     DroneType.Hunter,   "AIMED GUARD FIRE", "AIMS AT NEAREST FOE"),
-        E("Lightning",  "falcon",      "FALCON",       DroneType.Hunter,     DroneType.Hunter,   "HUNTS THE NEAREST", "AIMS AT NEAREST FOE"),
-        E("Ligher",     "corona",      "CORONA",       DroneType.NovaPulse,  DroneType.Arc,      "SOAKS SHOTS, BURSTS", "CHAINS TO NEARBY FOES"),
-        E("Paranoid",   "singularity", "SINGULARITY",  DroneType.Gravity,    DroneType.Hunter,   "PULLS FOES IN", "AIMS AT NEAREST FOE"),
-        E("Ninja",      "sawmoon",     "SAW MOON",     DroneType.OrbitBlade, DroneType.Sweeper,  "ORBITING SAW", "FANS SHOTS WIDE"),
-        E("Saboteur",   "minelayer",   "MINELAYER",    DroneType.MineLayer,  DroneType.Crit,     "MINES ON TURNS", "CRITS DO TRIPLE DAMAGE"),
-        E("UFO",        "scavenger",   "SCAVENGER",    DroneType.Magnet,     DroneType.Gunner,   "PULLS PICKUPS", "STRAIGHT SHOTS"),
-        E("Dove",       "tailgunner",  "TAILGUNNER",   DroneType.Sweeper,    DroneType.Sweeper,  "WIDE REAR FAN", "FANS SHOTS WIDE"),
-        E("Turtle",     "pinball",     "PINBALL",      DroneType.Ricochet,   DroneType.Ricochet, "BOUNCING SHOTS", "SHOTS BOUNCE"),
-        E("Paragon",    "missilepod",  "MISSILE POD",  DroneType.MissilePod, DroneType.Split,    "HOMING MISSILES", "HITS BURST INTO SHARDS"),
+        E("NeonComet", "picket", "PICKET", DroneType.Gunner, DroneType.Gunner, "STRAIGHT SHOTS", "STRAIGHT SHOTS"),
+        E("VoltViper", "thunderhead", "THUNDERHEAD", DroneType.TeslaCoil, DroneType.TeslaCoil, "ZAPS THE CROWD", "ZAPS THE CROWD"),
+        E("SolarFang", "solarmortar", "SOLAR MORTAR", DroneType.Burn, DroneType.Burn, "FIREBALL LOBS", "FIREBALL LOBS"),
+        E("CrimsonHalo", "corona", "CORONA", DroneType.Corona, DroneType.Corona, "HEAT RING ROUND THE SHIP", "HEAT RING ROUND THE SHIP"),
+        E("IonLancer", "lancer", "LANCER", DroneType.Lance, DroneType.Lance, "LOCKS, THEN BEAMS", "LOCKS, THEN BEAMS"),
+        E("JadePhantom", "cryocaster", "CRYO CASTER", DroneType.FrostRounds, DroneType.FrostRounds, "ICE SHARDS", "ICE SHARDS"),
+        E("GoldWarden", "sentry", "SENTRY", DroneType.Sentry, DroneType.Sentry, "AIMED GUARD FIRE", "AIMED GUARD FIRE"),
+        E("Lightning", "falcon", "FALCON", DroneType.Hunter, DroneType.Hunter, "HUNTS THE NEAREST", "HUNTS THE NEAREST"),
+        E("Ligher", "beacon", "BEACON", DroneType.NovaPulse, DroneType.NovaPulse, "SOAKS SHOTS, BURSTS", "SOAKS SHOTS, BURSTS"),
+        E("Paranoid", "singularity", "SINGULARITY", DroneType.Gravity, DroneType.Gravity, "PULLS FOES IN", "PULLS FOES IN"),
+        E("Ninja", "sawmoon", "SAW MOON", DroneType.OrbitBlade, DroneType.OrbitBlade, "ORBITING SAW", "ORBITING SAW"),
+        E("Saboteur", "minelayer", "MINELAYER", DroneType.MineLayer, DroneType.MineLayer, "MINES ON TURNS", "MINES ON TURNS"),
+        E("UFO", "scavenger", "SCAVENGER", DroneType.Magnet, DroneType.Magnet, "PULLS PICKUPS", "PULLS PICKUPS"),
+        E("Dove", "tailgunner", "TAILGUNNER", DroneType.Sweeper, DroneType.Sweeper, "WIDE REAR FAN", "WIDE REAR FAN"),
+        E("Turtle", "pinball", "PINBALL", DroneType.Pinball, DroneType.Pinball, "BOUNCES OFF THE EDGES", "BOUNCES OFF THE EDGES"),
+        E("Paragon", "missilepod", "MISSILE POD", DroneType.MissilePod, DroneType.MissilePod, "HOMING MISSILES", "HOMING MISSILES"),
     };
 
     // The table's row for a ship (Neon Comet's for an unknown id).
@@ -58,7 +58,7 @@ public static class DroneStarters
     // What actually flies: the mapped type, or its wave-1 fallback while a wave-2 type is behind the flag.
     public static DroneType Resolve(Entry e)
     {
-        return DroneTypes.IsWave2(e.type) && !DroneWave2.On ? e.fallback : e.type;
+        return e.type;   // roster v3: every signature drone is live (nothing sits behind the drone_wave2 flag any more)
     }
 
     public static DroneType TypeFor(int shipId) { return Resolve(For(shipId)); }
@@ -81,5 +81,5 @@ public static class DroneStarters
 
     // The dock art: Resources/StarterDrones/<v3Key>; null when a ship has none (the dock draws its plain drone mark instead).
     public const string IconRoot = "StarterDrones/";
-    public static Sprite Icon(int shipId) { return Resources.Load<Sprite>(IconRoot + For(shipId).v3Key); }
+    public static Sprite Icon(int shipId) { return Resources.Load<Sprite>(DroneTypes.OwnArtRoot + DroneTypes.ArtKey(For(shipId).type) + "_L1"); }
 }

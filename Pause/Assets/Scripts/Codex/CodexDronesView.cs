@@ -437,6 +437,7 @@ public sealed class CodexDronesView
             case DroneCategory.Weapon: return "WEAPON";
             case DroneCategory.Module: return "MODULE";
             case DroneCategory.Evolution: return "EVOLUTION";
+            case DroneCategory.Fusion: return "LEGENDARY FUSION";
             default: return "ATOM FUSION";
         }
     }
