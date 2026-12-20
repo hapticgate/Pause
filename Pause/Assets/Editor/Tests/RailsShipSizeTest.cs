@@ -8,31 +8,20 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
-// "Darken the rails' edges, move the rails out where the screen has room,
-// the ship 35% bigger in the main game, star dust 25% bigger".
+// Rails' edges are darkened, the rails move out where the screen has room, the ship is 35% bigger in the main game and star
+// dust 25% bigger.
 //
-//   SHIP SCALE  ShipScale.Main is 1.35 in gameS1 and 1 everywhere else; a
-//               ship dressed in gameS1 is 1.35x the normalised hull, one in
-//               any other scene is not; the hull / shield hit polygons keep
-//               the same ratio to the art; the pickup reach, the ship's
-//               drawing above / below its centre and the spawn rows' ship
-//               gap grow with it
-//   INSET       RailInset moves the rails out on tall phones and tablets and
-//               leaves 16:9 (and 16:10) exactly as before (screens wider than a
-//               phone's view: LaneWidthTest); the
-//               drawn inner edge, BossRails.InnerEdge and the lanes follow
-//   REACH       at 9:16, 9:19.5, 9:21 and 3:4 in every world the ship's
-//               side reaches the rails' inner edge and never crosses it;
-//               the lamp column stays on screen
-//   MINES       rail mines ride the drawn rail at every aspect (the mount
-//               x follows the rail inset) and a lane re-anchors when the
-//               inset changes mid-run
-//   EDGE        the rail shader's edge parameters exist and are set per
-//               world; rendered, the inner band is darker than without the
-//               treatment, its neon lamps keep their light, the outer edge
-//               is untouched, and the right rail is its mirror image
-//   DUST        star dust spawned in the game is exactly 1.25x its prefab
-//               (art, trigger box, footprint); the prefabs are untouched
+//   SHIP SCALE  ShipScale.Main is 1.35 in gameS1 and 1 elsewhere; a ship dressed in gameS1 is 1.35x the normalised hull,
+//               the hull / shield hit polygons keep the same ratio to the art; pickup reach, the ship's drawing extents
+//               and the spawn rows' ship gap grow with it
+//   INSET       RailInset moves the rails out on tall phones and tablets and leaves 16:9 (and 16:10) unchanged (wider
+//               screens: LaneWidthTest); the drawn inner edge, BossRails.InnerEdge and the lanes follow
+//   REACH       at 9:16, 9:19.5, 9:21 and 3:4 in every world the ship's side reaches the rails' inner edge and never
+//               crosses it; the lamp column stays on screen
+//   MINES       rail mines ride the drawn rail at every aspect and a lane re-anchors when the inset changes mid-run
+//   EDGE        the rail shader's edge parameters exist and are set per world; rendered, the inner band is darker, its
+//               neon lamps keep their light, the outer edge is untouched, the right rail mirrors the left
+//   DUST        star dust spawned in the game is exactly 1.25x its prefab (art, trigger box, footprint); prefabs untouched
 public static class RailsShipSizeTest
 {
     static int fails;
@@ -148,7 +137,7 @@ public static class RailsShipSizeTest
         Check("spawn rows keep the same gap (" + F(SpawnLane.ShipGap) + " u, unchanged)",
               Mathf.Approximately(SpawnLane.ShipGap, shopingShips.ReferenceHullSize * 1.3f));
 
-        // lifeControler's re-normalisation keeps the factor (it used to overwrite it)
+        // lifeControler's re-normalisation keeps the factor
         var src = File.ReadAllText("Assets/Scripts/Gameplay/lifeControler.cs");
         Check("lifeControler normalises with the same ShipScale factor", src.Contains("ShipScale.ForScene(gameObject.scene)"));
         // menus render their own hulls: none of them reads ShipScale
@@ -204,7 +193,7 @@ public static class RailsShipSizeTest
     }
 
     // ---- the 80% rail ----------------------------------------------------------------
-    // "squash the rails down to 80%": every world's rail art is squashed to 80% of its old 725 px canvas
+    // The rails are squashed to 80%: every world's rail art is 80% of the old 725 px canvas
     // (580 px, Art/Worlds/Rails80~) and drawn RailInset.RailWidth wide -- the art's width matches the world
     // width, so its texels stay square (no stretch, the vertical tile as tall as before); the outer edge
     // stays where the full-width rail's was, the inner edge moves out by NarrowShift.

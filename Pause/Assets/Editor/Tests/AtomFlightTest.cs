@@ -37,7 +37,7 @@ public static class AtomFlightTest
     // Worst case: 9:24 view (half-height 7.6), spawn 0.5 over the top, gone
     // 1 under the bottom = 16.7 units at MinDescent 1.2 = 13.9 s, + the wander.
     const float MaxSeconds = 20f;
-    // movePlayer's floor in a view (ShipReach; it was the constant -4.15)
+    // movePlayer's floor in a view (ShipReach)
     static float ShipLowestY(float bottom, float top) =>
         ShipReach.BottomFor(new PlayField.Frame { bottom = bottom, top = top, safeBottom = bottom, safeTop = top, bandBottom = top });
     const int AtomsPerCase = 120;
@@ -67,7 +67,6 @@ public static class AtomFlightTest
 
     static void Tuning()
     {
-        // (the reach's top was the constant 4.5; it is a share of the view now)
         Check("the ceiling is inside the ship's reach at every screen height",
               AtomWander.Ceiling(5f) <= AtomWander.ShipTopFor(5f) + .5f && AtomWander.Ceiling(7.6f) <= AtomWander.ShipTopFor(7.6f) + .5f &&
               AtomWander.Ceiling(9.1f) <= AtomWander.ShipTopFor(9.1f) + .5f);

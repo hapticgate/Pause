@@ -8,22 +8,16 @@ using Object = UnityEngine.Object;
 
 // The boss's ENTRANCE (BossEntrance, BossEncounter's Intro), every boss:
 //
-//   * slow motion for ~4 s, eased back to 1x by the time the fight starts;
-//     timeScale is back to normal on every way out -- the fight, the pilot's
-//     death, a scene reset -- and a lifted finger still freezes the world
-//   * the boss song starts on the entrance's first frame (not at the fight)
-//     and AudioSource pitch is never tied to timeScale
-//   * the boss rises out of the world's backdrop (a landing site of the
-//     backdrop's own set pieces, or a far point in the sky), drawn behind
-//     the near layers, small and hazed, and grows into the play layer
-//   * it lands with a shockwave that clears the board: hazards die as
-//     FRIENDLY FIRE (the hostile-fire attribution, the word, no pilot
-//     credit), elites in play go down, hostile shots pop
-//   * the pilot is untouchable from the first frame to the fight, and the
-//     guard never outlives the intro; the other invulnerabilities (post-hit
-//     window, shield, Cloak) are left exactly as they were
-//   * spawning stays suspended, scoring earns nothing in the entrance and
-//     the fight / outro / achievements are unchanged
+//   * slow motion for ~4 s, eased back to 1x by the time the fight starts; timeScale is back to normal on every way out
+//     (the fight, the pilot's death, a scene reset) and a lifted finger still freezes the world
+//   * the boss song starts on the entrance's first frame (not at the fight); AudioSource pitch is never tied to timeScale
+//   * the boss rises out of the world's backdrop (a landing site of its set pieces, or a far point in the sky), drawn
+//     behind the near layers, small and hazed, and grows into the play layer
+//   * it lands with a shockwave that clears the board: hazards die as FRIENDLY FIRE (the hostile-fire attribution, the
+//     word, no pilot credit), elites in play go down, hostile shots pop
+//   * the pilot is untouchable from the first frame to the fight and the guard never outlives the intro; the other
+//     invulnerabilities (post-hit window, shield, Cloak) are left as they were
+//   * spawning stays suspended, scoring earns nothing in the entrance, the fight / outro / achievements are unchanged
 public static class BossEntranceTest
 {
     static int fails;
@@ -137,7 +131,7 @@ public static class BossEntranceTest
         Check("the entrance slows the game right down (x" + slow + ")", slow > 0f && slow <= .5f);
         Check("it starts from full speed and is fully slowed after the ease in",
               BossEntrance.TimeScaleAt(0f) == 1f && Mathf.Approximately(BossEntrance.TimeScaleAt(BossConfig.SlowInSeconds + .01f), slow));
-        // (user, 2026-11-28: no wind-up longer than 2 s -- the entrance used to hold its slow motion ~4 s of a 4.8 s intro)
+        // (no wind-up longer than 2 s)
         Check("the whole entrance is no longer than " + BossConfig.MaxWindUpSeconds + " s (" + BossConfig.IntroSeconds + " s) and the first attack follows within half a second (" + BossConfig.FirstAttackDelay + " s)",
               BossConfig.IntroSeconds <= BossConfig.MaxWindUpSeconds + 1e-4f && BossConfig.FirstAttackDelay <= .5f);
         Check("the slow motion holds through the rise and the landing (" + BossConfig.SlowOutAt + " s)",

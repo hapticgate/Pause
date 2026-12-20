@@ -3,15 +3,11 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Covers two follow-up bugs from the previous asteroid-spin/shop-columns work:
+// Two regressions:
 //
-//   1. moveEnimes.moveEnim() used Translate()'s default local space. That was
-//      harmless before anything rotated the transform, but AsteroidSpin now
-//      does, and a rotating local "down" swings the actual travel direction
-//      away from straight down -- reported as asteroids "going backwards".
-//   2. The shop's columns were tuned against Editor/Mac aspect ratios and
-//      fell short on real (tall, narrow) Android phones. The space dock's
-//      DockLayout is now checked against real phone aspects directly.
+//   1. moveEnimes.moveEnim() must Translate in world space: AsteroidSpin rotates the transform, and a rotating
+//      local "down" swings the actual travel direction away from straight down (asteroids "going backwards").
+//   2. The space dock's DockLayout is checked directly against real (tall, narrow) phone aspects.
 public static class AsteroidBackwardsAndShopColumnsTest
 {
     static int fails;

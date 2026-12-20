@@ -4,8 +4,7 @@ using UnityEngine;
 // Import settings for the Space Dock's art under Assets/Art/Backgrounds/Resources/Worlds/Dock/, applied on every
 // (re)import so a re-render can't drift from them:
 //
-//   <world>_rot_bare   the destination planets: a 4x4 atlas of 16 rotation frames (4096x4096 final, 1024 px frames;
-//                      the first drop is 2048x2048 of 512 px frames, same layout)
+//   <world>_rot_bare   the destination planets: a 4x4 atlas of 16 rotation frames (4096x4096 final, 1024 px frames)
 //   warp_streaks       the 18-frame star-streak art (576x1024 frames; a 6x3 grid, 3456x3072)
 //   <world>_rot_far    the same 16 rotation frames area-averaged to 256 px (1024x1024): the far end of the lift-off's
 //                      flight to the next planet (LegPlanet), where the disc is a twentieth of its source. MIPMAPPED and
@@ -14,9 +13,7 @@ using UnityEngine;
 // All pixel art: POINT filter, no mipmaps (fixed ortho scale), Clamp, never NPOT-scaled, not readable, alpha-is-
 // transparency. Max size 4096 for the planet atlases (never downscaled on a phone: 6x6 ASTC is 7.5 MB each, at most
 // two are ever resident -- PlanetFlipbooks) and 16384 for the rest (a strip layout is wider than 8192); mobile: ASTC
-// 6x6 for the planets (hard-alpha globes), ASTC 4x4 for the streak lines. (The dock's old orange sun flipbook,
-// space_sun_anim, was deleted 2026-11-29: nothing loaded it and it cost about 12 MiB in the app; the dock draws the
-// run's own sun, SpaceSun.)
+// 6x6 for the planets (hard-alpha globes), ASTC 4x4 for the streak lines.
 public class DockArtImporter : AssetPostprocessor
 {
     public const string Folder = "Assets/Art/Backgrounds/Resources/Worlds/Dock/";

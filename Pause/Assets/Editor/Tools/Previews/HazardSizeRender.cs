@@ -3,21 +3,17 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Evidence renders for the hazard sizes (HazardSize), drawn by the game
-// camera at a phone's 1080x2520 (CameraFit: the device's pixels per unit).
-// Nothing here is gameplay.
+// Evidence renders for the hazard sizes (HazardSize), drawn by the game camera at a phone's 1080x2520 (CameraFit). Nothing
+// here is gameplay.
 //
 //   HAZARD_SIZES_OUT=<dir> Unity -batchmode -quit -projectPath Pause
 //       -executeMethod HazardSizeRender.Run
 //
 // Per world:
-//   <world>-field.png   the real spawner flown headless (EnemyDensityProbe's
-//                       stepping) at HUD 20 for a while: the board as it
-//                       comes, mixed sizes and all, plus the lane guides
-//   <world>-sheet.png   each of the world's rocks in a row at its smallest,
-//                       typical and largest size, side by side
-//   <world>-sheet-x3.png the sheet's rocks cropped and blown up 3x (nearest),
-//                       to judge the pixels at each size
+//   <world>-field.png    the real spawner flown headless (EnemyDensityProbe's stepping) at HUD 20: the board as it comes,
+//                        mixed sizes and all, plus the lane guides
+//   <world>-sheet.png    each of the world's rocks in a row at its smallest, typical and largest size
+//   <world>-sheet-x3.png the sheet's rocks cropped and blown up 3x (nearest)
 // and "[HAZARD-RENDER] ..." lines with the sizes drawn.
 public static class HazardSizeRender
 {

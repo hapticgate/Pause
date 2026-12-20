@@ -4,27 +4,19 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: every roster enemy behaves as what it is (EnemyBehaviours,
-// EnemyBrain; docs/enemy-behaviours.md).
+// Feature: every roster enemy behaves as what it is (EnemyBehaviours, EnemyBrain; docs/enemy-behaviours.md).
 //
-//   - every roster key has a behaviour, the factory wires it
-//   - an enemy that does not shoot never spawns a shot
-//   - every shooter telegraphs (tell cell held, charge light) for at least
-//     its tell before a shot leaves, and shows the release cell as it fires
-//   - an aimed shot flies where the pilot was when the tell began
-//   - nothing advances while the world is paused
-//   - every enemy stays inside its envelope and the lane; a mine stays on
-//     its rail
-//   - shots are roster shots (friendly fire on: HostileFireTest), never the player's red,
-//     and the shot budget holds
+//   - every roster key has a behaviour, the factory wires it; an enemy that does not shoot never spawns a shot
+//   - every shooter telegraphs (tell cell held, charge light) for at least its tell before a shot leaves, and shows the
+//     release cell as it fires; an aimed shot flies where the pilot was when the tell began
+//   - nothing advances while the world is paused; the brain allocates nothing per step
+//   - every enemy stays inside its envelope and the lane; a mine stays on its rail
+//   - shots are roster shots (friendly fire on: HostileFireTest), never the player's red, and the shot budget holds
 //   - the four chasers hunt differently, and leave after their linger
-//   - PRESENCE: every key is a hazard or a pilot; hazards ride the scroll;
-//     a pilot's time on screen does not depend on the scroll speed and is
-//     bounded; pilots enter from the top and leave by the top or the bottom;
-//     hazards are routed round reserved columns and a pilot waits for its
-//     column; the pilot budget holds; pilots clear out for a boss / portal;
-//     an escaped pilot pays nothing
-//   - the brain allocates nothing per step
+//   - PRESENCE: every key is a hazard or a pilot; hazards ride the scroll; a pilot's time on screen does not depend on
+//     the scroll speed and is bounded; pilots enter from the top and leave by the top or the bottom; hazards are routed
+//     round reserved columns and a pilot waits for its column; the pilot budget holds; pilots clear out for a boss /
+//     portal; an escaped pilot pays nothing
 public static class EnemyBehaviourTest
 {
     static int fails;
@@ -192,7 +184,7 @@ public static class EnemyBehaviourTest
                 ? brain == null && go.GetComponent<ChaserEnemy>().style == b.chaser
                 : brain != null && brain.Behaviour == b && def.Behaviour == b;
             if (def.role == EnemyRole.Rock || def.role == EnemyRole.Alien)
-                ok &= !go.GetComponent<moveEnimes>().Weaving;   // the brain moves it sideways, not the old ping-pong
+                ok &= !go.GetComponent<moveEnimes>().Weaving;   // the brain moves it sideways
             if (!ok) unwired.Add(def.key);
             Object.DestroyImmediate(go);
         }
@@ -355,7 +347,7 @@ public static class EnemyBehaviourTest
             Object.DestroyImmediate(brain.gameObject);
         }
         Check("every lunging pilot winds up, dives (or slashes) and recovers to its station, and fires nothing (" + lungers + "; " +
-              string.Join(", ", badLunge) + ")", badLunge.Count == 0 && lungers >= 2);   // 2 since the Wasp (verdant_fighter_2) fires its flank cannons instead of diving
+              string.Join(", ", badLunge) + ")", badLunge.Count == 0 && lungers >= 2);   // the Wasp (verdant_fighter_2) fires its flank cannons instead of diving
     }
 
     // ---- 4 -------------------------------------------------------------------
@@ -386,9 +378,8 @@ public static class EnemyBehaviourTest
         Check("... inside its aim cone (" + deg.ToString("F1") + " <= " + brain.Behaviour.aimCone + " degrees)", deg <= brain.Behaviour.aimCone + .5f);
         Check("a pilot's shell flies in world space (it does not ride the board) and is a roster shot", shot.RosterShot && shot.Ride == 0f);
 
-        // (changed with hostile fire: roster shots used to pass through every
-        // hazard; now they hit one that has been on the board past its
-        // spawn-in protection, and never their own shooter -- HostileFireTest)
+        // (roster shots hit a hazard that has been on the board past its spawn-in protection, and never their own
+        // shooter -- HostileFireTest)
         var fresh = EnemyFactory.Create(EnemyRoster.One(0, EnemyRole.Rock), shot.transform.position, Quaternion.identity);
         for (int i = 0; i < 2; i++) EliteSystem.Step(Dt);
         Check("a rock that has just come in is spared by the shell (spawn-in protection)", fresh != null && fresh.GetComponent<ClearTarget>().enabled);
@@ -1212,10 +1203,8 @@ public static class EnemyBehaviourTest
         while (pilot.Stage == EnemyBrain.PilotStage.Waiting && frames < 60 * 20) { Step(pilot); frames++; }
         Check("a pilot never waits longer than " + EnemyBrain.MaxWaitSeconds + " s for its column (" + (frames * Dt).ToString("F1") + " s)",
               frames * Dt <= EnemyBrain.MaxWaitSeconds + .1f && frames * Dt >= EnemyBrain.MaxWaitSeconds - .1f);
-        // ... the OLD rule (SpawnSpace.Soft off): it still never steps into the rock (ResolveSteer's ladder). The soft
-        // rule has no such ban -- a pilot is never held back by what is in its way: it flies on and the crash is
-        // friendly fire (FriendlyFire.StepCrashes) -- so it is checked as that: either it never touched the rock, or the
-        // touch killed them both.
+        // ... a pilot is never held back by what is in its way: it flies on and the crash is friendly fire
+        // (FriendlyFire.StepCrashes), so either it never touched the rock, or the touch killed them both.
         bool touched = false, crashedOut = false;
         FriendlyFire.ResetCounters();
         for (int i = 0; i < 240 && pilot != null; i++)

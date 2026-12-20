@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Renders the boss telegraphs for review: OLD (solid translucent bars and squares) | NEW calm | NEW at a drop, for a
+// Renders the boss telegraphs for review: calm, then at a drop, for a
 // wave with a gap lane, an aim line and a few mine / bomb spots on screen at once. One PNG per world.
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod BossTelegraphPreview.Run

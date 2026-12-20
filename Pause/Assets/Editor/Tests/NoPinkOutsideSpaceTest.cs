@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// NO PINK OUTSIDE SPACE (user, 2026-10-11): "the only world that is supposed to have pink is Space".
+// NO PINK OUTSIDE SPACE: pink belongs only to Space.
 // Every hostile attack of Frost / Verdant / Ember / Tide / Storm / Desert -- shots, beams, hazards, telegraphs, impacts, painted atlases and
 // runtime tints -- wears that world's own cue colour (WorldCue). This suite is the guard:
 //
@@ -228,8 +228,7 @@ public static class NoPinkOutsideSpaceTest
     }
 
     // ---- 4: the rail mine's whole charge-up, as rendered ----
-    // (user, 2026-10-13: the Verdant mine "still turns into a pink glow when it is about to shoot": the lit arming atlas was a pink repaint
-    // remapped to a washed-out mint with salmon flecks.) Every drawing a non-Space mine wears from dormant to firing -- the Codex loop (idle steps
+    // Every drawing a non-Space mine wears from dormant to firing -- the Codex loop (idle steps
     // and the arming tell, the drawings the Codex entry cycles through), the in-game flipbook (waking / charging / burst), and the laser's own
     // charge-up and beam art (windup flare, aim line, muzzle, impact, haze) -- has < 1% pink pixels, and so does the tell's glow colour.
 
@@ -249,9 +248,8 @@ public static class NoPinkOutsideSpaceTest
         return opaque == 0 ? 0f : p / (float)opaque;
     }
 
-    // The washed-out "rose / salmon" cast of a green or cyan mine's glow: light, red-dominant, not warm-yellow. (The old Verdant lit atlas's
-    // pink-remapped arming frames: 3.3% of the charging frame; the clean drawing: < 1%.) Only for Frost and Verdant (Tide's ivory tusks are warm by design), whose bodies are
-    // never red-dominant and light.
+    // The washed-out "rose / salmon" cast of a green or cyan mine's glow: light, red-dominant, not warm-yellow. Only for Frost and
+    // Verdant (Tide's ivory tusks are warm by design), whose bodies are never red-dominant and light.
     static float SalmonShare(Sprite s)
     {
         var px = ShieldContour.ReadPixels(s, out int w, out int h);

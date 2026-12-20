@@ -6,9 +6,8 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-// Feature: "make sure no 2 enemies spawn on top of each other -- later I want
-// custom attack / movement patterns per enemy and don't want them to
-// interfere" (SpawnSpace, SpawnFootprint, IMovementFootprint).
+// Feature: no two enemies spawn on top of each other, so per-enemy attack / movement patterns do not interfere
+// (SpawnSpace, SpawnFootprint, IMovementFootprint).
 //
 //   - long seeded runs of the real spawner in every world, at three scroll
 //     speeds and first-pass / max loop density, with every enemy moved by
@@ -613,10 +612,9 @@ public static class SpawnSpaceTest
         // no free column in a second is let go rather than squeezed in)
         Check(string.Format("most deferred spawns landed ({0} of {1} let go, <= 40%)", dropped, deferred), dropped <= deferred * .4f);
         Check("the enemies ran their own patterns in the runs (" + brainsMoved + " brain steps)", brainsMoved > 10000);
-        // 2026-10: the spawner fields fewer, smarter enemies on purpose
-        // (EnemyDensity; EnemyDensityTest holds the cut itself), and each one
-        // reserves its whole pattern, so the counts are no longer the
-        // pre-SpawnSpace spawner's: well below it, and never above.
+        // The spawner fields fewer, smarter enemies on purpose (EnemyDensity; EnemyDensityTest holds the cut itself), and
+        // each one reserves its whole pattern, so the counts are no longer the pre-SpawnSpace spawner's: well below it,
+        // and never above.
         float share = worldsRun / (float)WorldManager.LiveWorldCount;   // 1 in the full lane
         float r0 = spawnedAt[0] / (BaselineFirstPass * share), r1 = spawnedAt[1] / (BaselineMaxLoop * share);
         Check(string.Format("first-pass density is the deliberate cut, not a planner loss: {0} spawns vs {1} before ({2:P1})",

@@ -1,20 +1,15 @@
 using System.IO;
 using UnityEngine;
 
-// CALM IDLE MOTION: the enemies' idle cells only shimmer. No left-and-right wobble, no
-// wing open/close, no vertical stretch baked into cells 0..3 of an enemy strip, and none
-// driven from code either.
+// CALM IDLE MOTION: the enemies' idle cells only shimmer. No left-and-right wobble, wing open/close or vertical stretch
+// baked into cells 0..3 of an enemy strip, and none driven from code either.
 //
-//   art   between any two idle cells the hull centroid moves <= 1.5% of the cell width
-//         and the silhouette's bounding box changes <= 3% in width and height.
-//         Exempt (deliberate): every WING FLAPPER (EnemyRoster.WingFlapKeys, art and hold pattern as painted; the
-//         Desert boss too), the four FLOATING rocks (their drawn bob is the point; the
-//         centroid limit still applies), the Space boss (its six idle cells are engine
-//         flames) and elites (their idle cells are engine-flame cells, owned by the
-//         elite-engines branch).
-//   code  idle holds are calm (>= 4 ticks a drawing outside a one-tick-pair hold, a loop of
-//         >= 16 ticks = at most 6 drawings a second), the elite squash / lean / bank are
-//         small. Rock tumble (AsteroidSpin spin / sway) is left alone on purpose.
+//   art   between any two idle cells the hull centroid moves <= 1.5% of the cell width and the silhouette's bounding
+//         box changes <= 3% in width and height. Exempt: every WING FLAPPER (EnemyRoster.WingFlapKeys; the Desert boss
+//         too), the four FLOATING rocks (their bob is the point; the centroid limit still applies), the Space boss
+//         (its six idle cells are engine flames) and elites (engine-flame cells).
+//   code  idle holds are calm (>= 4 ticks a drawing outside a one-tick-pair hold, a loop of >= 16 ticks = at most 6
+//         drawings a second), the elite squash / lean / bank are small. Rock tumble (AsteroidSpin) is left alone on purpose.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod CalmIdleTest.Run
 public static class CalmIdleTest

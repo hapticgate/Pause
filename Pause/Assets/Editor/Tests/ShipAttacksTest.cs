@@ -642,10 +642,9 @@ public static class ShipAttacksTest
         public void TakeShipAttack(int ship, float w, Vector3 at) { weight += w; hits++; }
     }
 
-    // The Turtle's Shell Disc on a boss: the user saw it fly over the boss and do nothing. The disc's boss tick
-    // used to run on its own clock from the throw (t = 0, .4, .8 ...), so a whole pass over the boss (at most
-    // 2 * (1.05 + .42) / 9 ~ .33 s) could fall between two ticks and deal nothing. Now the first touch lands and
-    // the tick only paces a disc that stays on the boss.
+    // The Turtle's Shell Disc on a boss must not fly over it and do nothing: the first touch lands, and the tick only paces
+    // a disc that stays on the boss (a whole pass over the boss, at most 2 * (1.05 + .42) / 9 ~ .33 s, could otherwise fall
+    // between two ticks of a clock that starts at the throw: t = 0, .4, .8 ...).
     static void ThrownDiscHitsTheBossOnAShortPass()
     {
         var l = ShipLoadoutTable.For(15);

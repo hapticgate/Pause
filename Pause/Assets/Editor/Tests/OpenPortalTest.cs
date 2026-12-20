@@ -296,7 +296,7 @@ public static class OpenPortalTest
             if (portal.OnStation)
             {
                 inView &= at.y - Portal.Radius >= CameraFit.ViewBottom && at.y + Portal.Radius <= CameraFit.ViewTop;
-                inReach &= Mathf.Abs(at.x) <= ShipReach.HalfWidth && at.y >= ShipReach.Bottom && at.y <= ShipReach.Top;   // (was y -4.15..4.5)
+                inReach &= Mathf.Abs(at.x) <= ShipReach.HalfWidth && at.y >= ShipReach.Bottom && at.y <= ShipReach.Top;
                 minX = Mathf.Min(minX, at.x);
                 maxX = Mathf.Max(maxX, at.x);
             }
@@ -533,7 +533,7 @@ public static class OpenPortalTest
             // bodies on the board. At a pinned ceiling spawns/s is only the
             // board's TURNOVER, and that falls as bodies linger in view: rail
             // mines ride up their rail beside the ship to fire both lasers
-            // (RailMineMount.StepRide, dd2d1573) and the long wait adds pilots,
+            // (RailMineMount.StepRide) and the long wait adds pilots,
             // so 600 s spawned ~6% fewer than 120 s with as full a board.
             // (Measured: with the ride switched off the two rates match.)
             bool pinned = prevCeiling > 0f && ceiling <= prevCeiling + .01f;

@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// "NEW CODEX ENTRY" in a run is a low, see-through strip at the BOTTOM of the screen (it used to drop in at the top,
-// over the HUD and the threats coming in), and since the finger usually sits right there it must never change
+// "NEW CODEX ENTRY" in a run is a low, see-through strip at the BOTTOM of the screen,
+// and since the finger usually sits right there it must never change
 // what that finger does:
 //   - placement (pure, every FitDevice phone and tablet): inside the safe area, BottomMargin over its bottom (the
 //     home indicator / gesture bar), clear of the gesture pill and the rounded corners, never under MinFromEdge from

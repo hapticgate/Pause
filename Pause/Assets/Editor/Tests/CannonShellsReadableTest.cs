@@ -1,9 +1,7 @@
 using System.IO;
 using UnityEngine;
 
-// THE GROUND CANNONS' SHELLS, QUIETER AND READABLE LOW (user, 2026-12-01: "for all the cannon bullets can you reduce their
-// volumes by about 10% and maybe make it slightly more visible when it's lower to the ground? they are harder to see? or
-// maybe have them travel slower to the surface?"). Plain numbers and the art's pixels: no scene.
+// THE GROUND CANNONS' SHELLS, QUIETER AND READABLE LOW. Plain numbers and the art's pixels: no scene.
 //
 //   Volume     every cannon-shell sound (boom, whistle, crump, the barrage bed) is x.9 of its old gain, the mix between them
 //              kept; the other altitude sounds (the denied hit, the klaxon, the whoosh, the dive's pull) are untouched.
@@ -49,7 +47,7 @@ public static class CannonShellsReadableTest
 
     static void Volume()
     {
-        // the gains before (2026-11-30): boom .3, whistle .5, crump .6, the bed .35
+        // the gains before: boom .3, whistle .5, crump .6, the bed .35
         bool cannon = Mathf.Approximately(AltitudeSfx.CannonVolume, .9f) &&
                       Mathf.Approximately(AltitudeSfx.BoomGain, .3f * .9f) && Mathf.Approximately(AltitudeSfx.WhistleGain, .5f * .9f) &&
                       Mathf.Approximately(AltitudeSfx.CrumpGain, .6f * .9f) && Mathf.Approximately(AltitudeSfx.RumbleGain, .35f * .9f);

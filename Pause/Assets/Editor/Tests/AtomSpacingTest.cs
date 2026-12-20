@@ -3,22 +3,14 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Bug: "a bunch of atoms spawn now at the same time".
+// The real game's atoms come from two independent spawners -- spawnGoodStuff (blue shield, red pause, violet capacitor)
+// and HealAtomSpawner (green) -- on their own timers. The blue atom's end-of-level guarantee (60 s left) lands at ~60 s
+// of flight, the moment the green atom's first chance comes up (firstChanceAfter 60 s), with the capacitor's first
+// (35-65 s) close by: several atoms in one breath.
 //
-// The real game's atoms come from two independent spawners -- spawnGoodStuff
-// (blue shield, red pause, violet capacitor) and HealAtomSpawner (green) --
-// each on its own timers, with nothing keeping them apart. Since worlds
-// became a ~120 s distance (WorldManager.BaselineWorldSeconds) the blue
-// atom's end-of-level guarantee (60 s left) lands at ~60 s of flight: the
-// very second the green atom's first chance comes up (firstChanceAfter 60 s),
-// with the capacitor's first one (35-65 s) close by -- two or three atoms
-// in one breath on most worlds.
-//
-// Drives both real spawners headlessly through a stock 120 s world plus a
-// boss-length tail (seeded Random, a damaged pilot so the green atom is in
-// play) with a real WorldManager's level clock, and checks that no two
-// atoms are released within AtomSpacing.Gap of each other, while each
-// world still gets its guaranteed blue and the spawners' budgets.
+// Drives both real spawners headlessly through a stock 120 s world plus a boss-length tail (seeded Random, a damaged
+// pilot so the green atom is in play) with a real WorldManager's level clock, and checks that no two atoms are released
+// within AtomSpacing.Gap of each other, while each world still gets its guaranteed blue and the spawners' budgets.
 public static class AtomSpacingTest
 {
     static int fails;

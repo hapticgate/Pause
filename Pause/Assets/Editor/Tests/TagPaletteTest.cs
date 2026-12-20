@@ -4,8 +4,7 @@ using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
-// THE TAGS SAY WHAT THEY MEAN (TagPalette; user, 2026-12-01: "i really wanna do something about all the 'red' themed
-// tags", red_tags_proposal_v1 approved): red is for real, immediate danger only.
+// THE TAGS SAY WHAT THEY MEAN (TagPalette, red_tags_proposal_v1): red is for real, immediate danger only.
 //
 //   * no script but the palettes names AkiraPalette's (or the codex's) reds: every tag picks a TagPalette role;
 //   * TagPalette's danger colours are only named by the scripts that draw real danger (a hit, the locked climb, a boss

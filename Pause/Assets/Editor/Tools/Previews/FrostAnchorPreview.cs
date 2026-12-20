@@ -3,18 +3,14 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Frame strips (t = 0 / 5 / 10 / 20 s) of every Frost backdrop variant with
-// a drawn reference marker on an anchored overlay item, to show whether the
-// item slides over the ground it stands on.
+// Frame strips (t = 0 / 5 / 10 / 20 s) of every Frost backdrop variant with a drawn reference marker on an anchored overlay
+// item, to show whether the item slides over the ground it stands on.
 //
-//   MAGENTA cross  fixed to the GROUND (mid tile): where the item's centre
-//                  was at t = 0, scrolled with the ground.
+//   MAGENTA cross  fixed to the GROUND (mid tile): where the item's centre was at t = 0, scrolled with the ground.
 //   CYAN ring      the item's actual centre now.
 //
-// An anchored item keeps ring and cross together; a drifting one walks away
-// from its cross. The same screen y is used by both markers (the horizontal
-// rule through the cross at t = 0 is repeated on every frame).
-// The cloud ceiling is cleared at once so the ground is visible from t = 0.
+// An anchored item keeps ring and cross together; a drifting one walks away from its cross. The horizontal rule through
+// the cross at t = 0 is repeated on every frame. The cloud ceiling is cleared at once so the ground is visible from t = 0.
 //
 //   FROST_ANCHOR_DIR=<dir> Unity -batchmode -quit -projectPath Pause -executeMethod FrostAnchorPreview.Run
 public static class FrostAnchorPreview

@@ -4,25 +4,19 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using Object = UnityEngine.Object;
 
-// ATOMIC FUSIONS (AtomFusionTable, AtomFusionState, AtomFusions,
-// FusionDiscoveryStore, AtomSpawnBias, the codex's COMBOS tab):
-//   * the table: unique ids / save keys / recipes, VACUUM is fusion #1 and external;
-//   * order never matters (every pair both ways);
-//   * windows: an instant atom's mote lasts FusionTuning.MoteSeconds, a timed
-//     atom is primed exactly as long as its effect runs;
-//   * a third atom replaces the oldest primed one; the newest partner wins;
-//   * chaining resets the window (never extends it) and counts CHAIN x2, x3;
-//   * a triple beats its pairs (with the current fusion, or the vacuum);
-//   * same-atom pairs (AFTERSHOCK, OVERHEAL only at full hearts);
-//   * discoveries persist (counts, best chain, first day, unknown keys kept);
-//   * spawn multipliers leave the green atom's rate alone; complements are never green;
-//   * the run glue: effects (Stasis, Bloom, Dust Storm, Aftershock, Time Surge),
-//     nothing in the tutorial, callout words;
-//   * no allocation in the per-frame paths;
-//   * the dev FUSION TEST selector (Options, developer mode): cycles the combos + OFF, spawns only
-//     that combo's atoms, does nothing with developer mode off, resets with it;
-//   * every fusion has its OWN flipbook (FusionFx), pooled: nothing allocated per trigger;
-//   * the COMBOS codex tab: locked rows are "???" silhouettes, found ones show stats.
+// ATOMIC FUSIONS (AtomFusionTable, AtomFusionState, AtomFusions, FusionDiscoveryStore, AtomSpawnBias, the codex's COMBOS tab):
+//   * table: unique ids / save keys / recipes, VACUUM is fusion #1 and external; order never matters
+//   * windows: an instant atom's mote lasts FusionTuning.MoteSeconds, a timed atom is primed as long as its effect runs
+//   * a third atom replaces the oldest primed one; the newest partner wins; a triple beats its pairs
+//   * chaining resets the window (never extends it) and counts CHAIN x2, x3
+//   * same-atom pairs (AFTERSHOCK, OVERHEAL only at full hearts)
+//   * discoveries persist (counts, best chain, first day, unknown keys kept)
+//   * spawn multipliers leave the green atom's rate alone; complements are never green
+//   * run glue: effects (Stasis, Bloom, Dust Storm, Aftershock, Time Surge), nothing in the tutorial, callout words
+//   * no allocation in the per-frame paths; every fusion has its OWN pooled flipbook (FusionFx)
+//   * dev FUSION TEST selector (Options, developer mode): cycles the combos + OFF, spawns only that combo's atoms,
+//     does nothing with developer mode off
+//   * COMBOS codex tab: locked rows are "???" silhouettes, found ones show stats
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod AtomFusionTest.Run
 public static class AtomFusionTest
@@ -810,7 +804,7 @@ public static class AtomFusionTest
         var nv = AtomFusions.OnAtom(AtomKind.Capacitor, Vector3.zero);
         AtomFusions.Tick(1f);
         Check("NOVA: the armed charge loops while the shield holds", nv.Fired && nv.fusion.id == FusionId.Nova && AtomFusions.NovaLive && fx.IsPlaying(FusionId.Nova));
-        var inner = Plain("Enimey", new Vector2(0f, 6.5f));      // past the old 4.5, inside the new 7.2
+        var inner = Plain("Enimey", new Vector2(0f, 6.5f));      // past 4.5, inside 7.2
         var far = Plain("Enimey", new Vector2(0f, 8.5f));
         var rock = Plain("Astr", new Vector2(2f, 2f));            // hazards die too
         var farRock = Plain("Astr", new Vector2(0f, 9f));

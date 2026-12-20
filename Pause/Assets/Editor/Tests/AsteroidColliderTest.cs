@@ -5,9 +5,7 @@ using UnityEngine;
 // half-width floors at 2.85, see CameraFit), so any hazard collider anywhere
 // near that size would let it hit the ship well before it's visually close.
 //
-// The rocks are every world's EnemyRoster rocks and heavy, built exactly as
-// the spawner builds them (the old aestroid_* prefabs this used to load were
-// deleted with their art).
+// The rocks are every world's EnemyRoster rocks and heavy, built exactly as the spawner builds them.
 public static class AsteroidColliderTest
 {
     // Generous relative to the ~0.47 the fitted colliders land on, but well

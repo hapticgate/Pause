@@ -237,8 +237,7 @@ public static class MagnetAtomTest
 
     // A boss's dust pour (DustDrops: up to 248 pieces) in range of a running magnet: every piece is pulled with its own
     // mover switched off, each pickup is locked once (no lookups for it on later frames), and the tracking list is never
-    // compacted more than once a frame -- the old 96-slot list overflowed and compacted on every lock, leaving the
-    // overflow on its own mover.
+    // compacted more than once a frame (an overflowing slot list compacted on every lock and left the overflow on its own mover).
     static GameObject Mover(string name, Vector3 at)
     {
         var go = Dust(name, at);

@@ -2,19 +2,13 @@ using System.IO;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
-// Pause v1.0 is a paid app with no ads (docs/release/no-ads.md). The Play
-// Console "no ads" and Data-safety answers are only true while nothing in the
-// project can show an ad or ask for the advertising id. Fails if a script,
-// scene, prefab, manifest, gradle file or package list names AdMob or an ad
-// SDK again.
+// Ad SDK names may appear only inside the sanctioned ad code and plugin files (AllowedPaths). The AdMob SDK sits behind
+// AdsConfig.MasterSwitch (true at go-live) and iOS ads are on (EnabledOnIos true) now StoreKit has shipped. Fails if a
+// script, scene, prefab, manifest, gradle file or package list names AdMob or an ad SDK anywhere else
+// (docs/release/no-ads.md).
 //
-// Phase 4 of the free-with-ads move added the AdMob SDK on purpose behind
-// AdsConfig.MasterSwitch, and the go-live change flipped it to true. The rule is now:
-// an ad SDK may be named only inside the sanctioned ad code and plugin files
-// (AllowedPaths), and iOS ads are on (EnabledOnIos true) now StoreKit has shipped.
-//
-// The switch to Unity LevelPlay (Ads Mediation package, Unity Ads network; docs/monetization/levelplay.md) added the
-// LevelPlay SDK the same way: its names are ad terms too, sanctioned only in the ad code, its plugin folder
+// Unity LevelPlay (Ads Mediation package, Unity Ads network; docs/monetization/levelplay.md) is covered the same way:
+// its names are ad terms too, sanctioned only in the ad code, its plugin folder
 // (Assets/LevelPlay: the Network Manager's dependency files), the gradle template, the package manifest's one
 // com.unity.services.levelplay line and the two LEVELPLAY_* defines in ProjectSettings that stop the package from
 // installing a second dependency manager.

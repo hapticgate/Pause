@@ -8,19 +8,16 @@ using UnityEngine;
 
 // THE LANDFALL'S SWITCH FRAME DOES NOT HITCH.
 //
-// "When we land fall there is a bit of jerk": everything piled onto the one frame the planetfall's clouds hide the world
-// change on (PlanetfallTimeline.SwitchAt). The whole next BackdropSet was built there (every atlas's manifest parsed and
-// every cell cut into a sprite, the director's pools and lights, direct Resources.Loads the preload never saw), an asset
-// sweep ran on that same frame and again when the 1.1 s cross-fade nobody could see ended, and the saved world was
-// written to disk. This suite flies the real Planetfall.Step frame by frame through a mid-run arrival and a run-start
-// entry on the three story-loop layouts (Frost v2, Verdant v3, Tide v3) and pins, on the switch frame and its neighbours:
+// Everything used to pile onto the one frame the clouds hide the world change on (PlanetfallTimeline.SwitchAt). This suite
+// flies the real Planetfall.Step frame by frame through a mid-run arrival and a run-start entry on the three story-loop
+// layouts (Frost v2, Verdant v3, Tide v3) and pins, on the switch frame and its neighbours:
 //
-//   1  the timeline: the backdrop is staged only under total cloud cover, with frames to spare before the switch
+//   1  the backdrop is staged only under total cloud cover, with frames to spare before the switch
 //   2  no backdrop build file loads with Resources.Load directly (a source ban: the preload's seam must see every load)
 //   3  after the preload is done, staging and switching load NOTHING synchronously
 //   4  the set is built over the frames BEFORE the switch (a phase a frame) and only taken on it: no atlas cell is cut and
-//      next to no backdrop object is created on the switch frame; nothing is cross-faded (the old set is gone at once)
-//   5  exactly ONE asset sweep per descent, SweepDelayFrames after the switch, still under the clouds, never on it
+//      next to no backdrop object is created on the switch frame; nothing is cross-faded
+//   5  exactly ONE asset sweep per descent, SweepDelayFrames after the switch, still under the clouds
 //   6  the saved world is not written to disk on the switch frame (PrefsSaver has it)
 //   7  an allocation budget that INCLUDES the switch frame (PlanetfallTest.NoAllocations skips SwitchAt +- .1)
 //   8  an aborted descent, and a swap to another world, leave no staged set and no cut atlas behind

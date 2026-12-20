@@ -1,24 +1,17 @@
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// "The rail mines at high speed fall past too fast, they should ride up the
-// rails to keep up with the player, fire 2 lasers, then fall behind."
+// Rail mines at high speed must ride up the rails to keep up with the player, fire 2 lasers, then fall behind.
 //
-// For every world, both rails, at a low, a mid and the maximum game speed
-// (the board falls speed x 30 u/s) a mine comes down the board from above the
-// view with the ship low on it, and:
-//   RIDE      once it reaches the hold row it stays within HoldBand of
-//             ship.y + HoldAboveShip for the whole sequence, its slide
-//             against the board never beyond RideSpeedCap + the board's
-//             speed, and it is still on its rail (x) with its lane alive
-//   SHOTS     exactly RailMineLaser.ShotsPerRide lasers fire (two separate
-//             beams, both while it rides), the same at every speed
-//   LEAVE     then it is released and falls away with the board: strictly
-//             down each frame, out of the view, no third beam, never gone
-//             early (no vanishing)
+// For every world, both rails, at a low, a mid and the maximum game speed (the board falls speed x 30 u/s) a mine comes
+// down the board with the ship low on it, and:
+//   RIDE      once at the hold row it stays within HoldBand of ship.y + HoldAboveShip, its slide against the board never
+//             beyond RideSpeedCap + the board's speed, still on its rail (x) with its lane alive
+//   SHOTS     exactly RailMineLaser.ShotsPerRide lasers fire (two beams, both while it rides), at every speed
+//   LEAVE     then it is released and falls away with the board: strictly down each frame, out of the view, no third
+//             beam, never gone early
 //   FREEZE    a world that is not stepping (pause, a transition) leaves it put
-//   ROOM      a riding mine moves against the board only into free room: a rock
-//             the board brings down beside its rail never ends up inside it
+//   ROOM      a riding mine moves against the board only into free room: a rock beside its rail never ends up inside it
 public static class RailMinePacingTest
 {
     static int fails;
@@ -287,8 +280,7 @@ public static class RailMinePacingTest
 
     // Three mines on ONE rail, stacked on the same spot: none yields, stalls or
     // jiggles for another. Each rides to its hold row on its own path, so its
-    // height never reverses in a visible step once it is riding (the old Slip
-    // rule froze and released a mine as its neighbours' envelopes crossed it).
+    // height never reverses in a visible step once it is riding.
     static void SharedRail(float speed)
     {
         Fresh(speed);

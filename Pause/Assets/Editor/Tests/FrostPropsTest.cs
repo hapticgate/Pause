@@ -4,11 +4,11 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Frost's living props (FrostProps.cs: whales, orcas, an icebreaker, a research station, an abandoned lab, a crashed plane;
-// round 2: snowcats, a radar mast, an ice-fishing camp, a flare strip, a frozen-in tanker, polar bears, narwhals, a sonde,
-// seals, a crashed heli and -- replacing the belly-landed airlift -- a MASSIVE crashed starship -- most in four variants, each
+// snowcats, a radar mast, an ice-fishing camp, a flare strip, a frozen-in tanker, polar bears, narwhals, a sonde,
+// seals, a crashed heli and a MASSIVE crashed starship -- most in four variants, each
 // copy picking one by hash):
 //   * LOAD: the props atlas resolves with every kind's every 8-cell variant strip, the director builds its pool and lights;
-//   * PLACED where they make sense (the user, 2026-11-28): whales, orcas, narwhals and the icebreaker on open water (mask W,
+//   * PLACED where they make sense: whales, orcas, narwhals and the icebreaker on open water (mask W,
 //     whole footprint and a clear rim); bears and seals on an ice edge (water with ice beside); the fishing camp on a flat top
 //     by open water; the tanker frozen into the ice by a lead; the crashed heli on a snow field with little water near; the
 //     starship's crater mostly on ice (a broken edge allowed), placed ahead of the landmarks and drawn ~480 px wide;
@@ -24,10 +24,10 @@ using UnityEngine;
 //     grade) and the lights; brightness inside the landmark rules (as drawn: mean luminance under the set-piece ceiling,
 //     close to the landmarks' own);
 //   * no allocation per frame.
-// Since the designed sites (FrostSites.cs, r1 2026-11-28) every installed layout draws its static props as decals and deals only the
+// Since the designed sites (FrostSites.cs) every installed layout draws its static props as decals and deals only the
 // live creatures here; the scatter above is the path of a layout without sites/layout.json, so it is run with FrostSites.Off (the
 // sites themselves: FrostSitesTest).
-// WILD (2026-11-30, FrostTuning.IsWild: v1 "The Long Lead", v4 "The Varr Ice Stream"): even the scatter deals only the whales / orcas /
+// WILD (FrostTuning.IsWild: v1 "The Long Lead", v4 "The Varr Ice Stream"): even the scatter deals only the whales / orcas /
 // narwhals there (none on the glacier), and a static prop asked for by kind is refused; the structures, the outfits and the starship are
 // held on the non-wild layouts (v2, v3).
 public static class FrostPropsTest
@@ -121,7 +121,7 @@ public static class FrostPropsTest
                       FrostPropsTuning.Variants.Length == names.Length;
         foreach (var ms in FrostPropsTuning.FrameMs) { shapes &= ms.Length == FrostPropsTuning.Frames; foreach (int m in ms) shapes &= m >= 80; }
         Check("every prop has 8 frame timings (>= 80 ms), a size, a foot and a weight", shapes);
-        // where each belongs (the user's rule, 2026-11-28)
+        // where each belongs
         var place = new Dictionary<string, FrostPropsTuning.Place>
         {
             { "whale", FrostPropsTuning.Place.OpenWater }, { "orca", FrostPropsTuning.Place.OpenWater }, { "icebreaker", FrostPropsTuning.Place.OpenWater },
@@ -349,7 +349,7 @@ public static class FrostPropsTest
         }
         Check("every prop's forms within the landmark rules as drawn (value p90 <= landmarks' " + lp90.ToString("F2") + " + .15, luminance <= .66): " + rows, rowsOk);
 
-        // BLEND (user 2026-11-28: every prop blends into the world): no cut-out silhouette (the share of a strip's first cell's opaque
+        // BLEND (every prop blends into the world): no cut-out silhouette (the share of a strip's first cell's opaque
         // texels that touch a transparent one), and on the ice a feathered base banked with snow (the share of the lowest 8 % of
         // the piece that is fully opaque); the props in open water keep their wake / ripple rings instead.
         string brows = ""; bool bok = true;
@@ -562,7 +562,7 @@ public static class FrostPropsTest
         for (int k = 0; k < FrostPropsTuning.Names.Length; k++)
         {
             var wk = FrostPropsTuning.Where[k];
-            int v = FrostPropsTuning.Wet(k) ? 2 : 3;   // the widest water (v2), else the snow flats of v3 (v1, the ice plates, is wild since 2026-11-30)
+            int v = FrostPropsTuning.Wet(k) ? 2 : 3;   // the widest water (v2), else the snow flats of v3 (v1, the ice plates, is wild)
             FrostDirector.SeedOverride = 151 + k;
             var wb = Fresh(v, 1.5f);
             var d = Director(wb);
@@ -679,7 +679,7 @@ public static class FrostPropsTest
         }
         FrostDirector.SeedOverride = 0;
         Check("STARSHIP placed ahead on every layout (" + per + "), above the landmarks' band out of sight (" + notAhead + " not), " + seen + " scrolled into view",
-              every && total >= Seeds && notAhead == 0 && seen == total);     // (v2, v3: half the tries -- it was 2 x Seeds over four layouts)
+              every && total >= Seeds && notAhead == 0 && seen == total);     // (v2, v3: half the tries)
         Check("STARSHIP: the ground is dealt round its keep-out as it scrolls in (" + bad + " keep-out / plume / dock violations), drawn " +
               minPx.ToString("F0") + " .. " + maxPx.ToString("F0") + " px wide on a 1080 px phone (380 .. 575)",
               bad == 0 && total > 0 && minPx >= 380f && maxPx <= 575f);
@@ -718,7 +718,7 @@ public static class FrostPropsTest
             string name = FrostPropsTuning.Names[k];
             // the water props where the open water is widest (v2), the structures on v3's snow flats first
             var wk = FrostPropsTuning.Where[k];
-            // (v1 / v4 are wild since 2026-11-30: only a creature may be placed there, so the rest skip them)
+            // (v1 / v4 are wild: only a creature may be placed there, so the rest skip them)
             int[] order = wk == FrostPropsTuning.Place.OpenWater || wk == FrostPropsTuning.Place.IceEdge ? new[] { 2, 1, 3 } :
                           FrostPropsTuning.Wet(k) ? new[] { 3, 2 } : new[] { 3, 2 };
             WorldBackdrop wb = null;
@@ -757,7 +757,7 @@ public static class FrostPropsTest
                 Object.DestroyImmediate(wb.gameObject);
                 wb = null;
             }
-            // HOMELESS since the wild sets and the story loops (2026-11-30): the fishcamp stands on a flat top with open water just round
+            // HOMELESS: the fishcamp stands on a flat top with open water just round
             // it (ByHole), and no layout that scatters has one -- v1 / v4 are wild (creatures only), v3 Jernberg scatters nothing, and
             // Port Halvard's (v2) open flats are all 4+ mask cells from its water (its quays between). It is never dealt; noted, not
             // failed, until the story gives it a home (and it is checked again the day one is placed).
@@ -831,7 +831,7 @@ public static class FrostPropsTest
         FrostDirector.SeedOverride = 0;
     }
 
-    // ---- sea life v2 (BackdropCatalog.SeaLifeV2, PixelLab 2026-12-01) ---------------------------------------------------------------
+    // ---- sea life v2 (BackdropCatalog.SeaLifeV2) ---------------------------------------------------------------
     // The sheet: the whale's, orcas' and narwhals' ~40-frame strips never pop (first / last frames all but empty, no jump between two
     // frames), every frame on its canvas-centre pivot inside the old cell at SeaLifeDrawK (so ClaimHalf still covers it with its
     // margin); no pink texel, ASTC 6x6 without mips. Live (the flag on for the check): each creature placed in view waits with

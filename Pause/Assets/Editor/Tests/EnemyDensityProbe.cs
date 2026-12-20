@@ -74,13 +74,10 @@ public static class EnemyDensityProbe
     // A projectile is a smaller, simpler threat than a body.
     public const float ShotWeight = .5f;
 
-    // The stock Space ramp the pinned points are taken along (the curve the
-    // game shipped with before the 2026-10 retune): HUD speed per second.
+    // The stock Space ramp the pinned points are taken along: HUD speed per second.
     public const float ReferenceHudPerSecond = .315f;
-    // 35 is the natural cap (SpeedRamp.Cap). 40 and 46 stay in the table
-    // because the recorded "before" numbers were taken there; they are now
-    // limit-break speeds only (the blue atom's boost over the cap, at most
-    // 45), where EnemyDensity fields exactly what it fields at 35.
+    // 35 is the natural cap (SpeedRamp.Cap). 40 and 46 are limit-break speeds only (the blue atom's boost over the cap,
+    // at most 45), where EnemyDensity fields exactly what it fields at 35.
     public static readonly int[] HudPoints = { 5, 10, 20, 30, 35, 40, 46 };
 
     public static float LevelSecondFor(int hud)

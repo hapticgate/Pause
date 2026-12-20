@@ -201,8 +201,8 @@ public static class CodexMusicTest
 
     // The scene goes away with the MUSIC tab open (no Close, no Hide): the view
     // is still subscribed to the player's Changed, and the player's Stop on the
-    // next scene load repaints it. It used to touch the destroyed root
-    // (MissingReferenceException inside SceneManager.sceneLoaded); it lets go now.
+    // next scene load repaints it, so it must not touch the destroyed root (MissingReferenceException inside
+    // SceneManager.sceneLoaded).
     static void LostScene(CodexPanel panel)
     {
         panel.ShowTab(CodexPanel.MusicTab);

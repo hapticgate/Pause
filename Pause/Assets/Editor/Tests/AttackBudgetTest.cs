@@ -4,30 +4,22 @@ using System.Text;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
-// THE ATTACK BUDGET (docs/world-attacks-design.md FR6, implementation plan 0a).
-//
-// "Themed attacks replace attacks; they must not be harder." The dodge bot
-// (DodgeBot: reaction .25 s, the ship's speed, aim locked at the tell) is
-// rolled Rolls times per attack against the real game code
-// (AttackBudgetScenarios) and its hit rate is PINNED here for every roster
-// attacker, rail mine, elite and boss attack as it stood BEFORE any world got
-// themed attacks. A themed attack that replaces an old one is measured the same
-// way (same seed, so the same start positions) and must satisfy
+// THE ATTACK BUDGET (docs/world-attacks-design.md FR6, implementation plan 0a): themed attacks replace attacks and must
+// not be harder. The dodge bot (DodgeBot: reaction .25 s, the ship's speed, aim locked at the tell) is rolled Rolls
+// times per attack against the real game code (AttackBudgetScenarios); its hit rate is PINNED here for every roster
+// attacker, rail mine, elite and boss attack as it stood before any world got themed attacks. A themed attack that
+// replaces an old one is measured the same way (same seed) and must satisfy
 //
 //     rate(new) <= rate(old) * BudgetFactor + Slack
 //
 // (Slack: the rates are Monte Carlo over Rolls rolls; a 1-in-Rolls hit is noise.)
 //
-//   Pinned           id -> bot hits / rolls the attack showed itself in / the
-//                    stand-still ghost's hits (information)
+//   Pinned           id -> bot hits / rolls the attack showed itself in / the stand-still ghost's hits (information)
 //   Themed           id of a new attack -> the id of the old attack it replaces
-//                    (later phases add rows; AttackBudgetTest then checks them)
 //   WithinBudget     the check, for any measured Result
-//   Execute          harness sanity (deterministic, the bot beats a ghost, no
-//                    hazards means no hits), spot checks of pinned entries, the
-//                    catalogue is fully pinned or themed, every Themed row passes
-//   Sweep            -executeMethod AttackBudgetTest.Sweep: measures EVERY
-//                    attack and prints the pin table (PIN lines) to paste above
+//   Execute          harness sanity (deterministic, the bot beats a ghost, no hazards means no hits), spot checks of
+//                    pinned entries, the catalogue is fully pinned or themed, every Themed row passes
+//   Sweep            -executeMethod AttackBudgetTest.Sweep: measures EVERY attack and prints the pin table (PIN lines)
 //
 // Run: scripts/unity-batch.sh -executeMethod AllTests.RunSuites -suites AttackBudgetTest
 public static class AttackBudgetTest
@@ -73,7 +65,7 @@ public static class AttackBudgetTest
         { "roster:frost_fighter_3", new Pin(138, 2000, 911) },   // 6.9 % bot, 45.6 % standing; shown in 2000/2000; Shot x2 volleys 3 cooldown 2.2 tell 0.55
         { "roster:frost_fighter_4", new Pin(50, 2000, 548) },   // 2.5 % bot, 27.4 % standing; shown in 2000/2000; Shot x5 volleys 3 cooldown 3.4 tell 1.0
         { "roster:verdant_mine", new Pin(29, 2000, 1196) },   // 1.5 % bot, 59.8 % standing; shown in 2000/2000; Laser x1 volleys 2 cooldown 1.0 tell 1.0
-        { "roster:verdant_big", new Pin(0, 2000, 2000) },   // 0.0 % bot, 100.0 % standing (was 0.0 %: the glob landed behind the ship, the lob now leads the board); shown in 2000/2000; Lob x1 volleys 3 cooldown 3.5 tell 0.9
+        { "roster:verdant_big", new Pin(0, 2000, 2000) },   // 0.0 % bot, 100.0 % standing; shown in 2000/2000; Lob x1 volleys 3 cooldown 3.5 tell 0.9
         { "roster:verdant_fighter_2", new Pin(0, 2000, 0) },   // 0.0 % bot, 0.0 % standing; shown in 2000/2000; Lunge x1 volleys 1 cooldown 2.0 tell 0.5
         { "roster:verdant_fighter_3", new Pin(0, 2000, 0) },   // 0.0 % bot, 0.0 % standing; shown in 2000/2000; Lunge x1 volleys 3 cooldown 1.3 tell 0.6
         { "roster:verdant_fighter_4", new Pin(184, 2000, 2000) },   // 9.2 % bot, 100.0 % standing; shown in 2000/2000; Shot x3 volleys 4 cooldown 2.6 tell 0.8
@@ -141,8 +133,8 @@ public static class AttackBudgetTest
         { "boss:Tide:port cluster", new Pin(1873, 2000, 1989) },   // 93.7 % bot, 99.5 % standing; shown in 2000/2000;
         { "boss:Tide:beak jet", new Pin(0, 2000, 1202) },   // 0.0 % bot, 60.1 % standing; shown in 2000/2000;
         { "boss:Tide:starboard cluster", new Pin(624, 2000, 1990) },   // 31.2 % bot, 99.5 % standing; shown in 2000/2000;
-        // Tempest Engine (default table; the core fan was retuned to a fair rate, see its Pin)
-        { "boss:Storm:core arc fan", new Pin(91, 2000, 1570) },   // 4.6 % bot, 78.5 % standing; shown in 2000/2000; (the first tuning, 5 bolts / 70 deg / ricochet, was 63 %)
+        // Tempest Engine (default table)
+        { "boss:Storm:core arc fan", new Pin(91, 2000, 1570) },   // 4.6 % bot, 78.5 % standing; shown in 2000/2000;
         { "boss:Storm:crown hail", new Pin(227, 2000, 1877) },   // 11.4 % bot, 93.9 % standing; shown in 2000/2000;
         { "boss:Storm:coil beams", new Pin(0, 2000, 1155) },   // 0.0 % bot, 57.8 % standing; shown in 2000/2000;
         // Desert (measured at 2000 rolls; the grit fan after one retune: 7 bolts / 96 deg hit the bot 78 %, 5 bolts / 84 deg / speed 2.5 14 %)
@@ -205,8 +197,8 @@ public static class AttackBudgetTest
         { "roster:ember_fighter_6", "roster:ember_big" },           // Hellmouth (tier 6 rare extra): Magma Skull's slag pair -> ONE slag shell straight down from the jaw (x2 -> x1, speed 1.5 -> 1.4, size .32 -> .3, tell 1.0, cooldown 3.6 -> 3.4, volleys 3), tracking slowly
         { "themed:boss_tide_thunder_strike", "boss:Tide:starboard cluster" },
         { "themed:boss_tide_surf_wave", "boss:Tide:starboard cluster" },
-        // round 2 of the boss animation (user: "the eye can shoot beams and coils can shoot lightning"): the core fan's bolts now fork out of
-        // the two coils (3 + 3) and the coils' twin beams became one beam out of the eye -- each held to the attack it replaced
+        // boss animation: the core fan's bolts fork out of the two coils (3 + 3) and the coils' twin beams became one beam out of
+        // the eye -- each held to the attack it replaced
         { "boss:Storm:coil lightning", "boss:Storm:core arc fan" },
         { "boss:Storm:eye beam", "boss:Storm:coil beams" },
         { "themed:boss_storm_crown_strike", "boss:Storm:crown hail" },
@@ -294,7 +286,7 @@ public static class AttackBudgetTest
         "roster:space_fighter_4", "roster:frost_fighter_2", "roster:verdant_fighter_4", "roster:ember_fighter_3", "roster:verdant_big",
     };
 
-    // Everything (what AttackBudgetTest used to be): the core checks and every row group, in one process.
+    // Everything: the core checks and every row group, in one process.
     public static int Execute() { return ExecuteGroups(AllGroups); }
 
     // The shards (AttackBudgetShards.cs): "Core" = harness + catalogue + spot checks, then one group of themed rows each.

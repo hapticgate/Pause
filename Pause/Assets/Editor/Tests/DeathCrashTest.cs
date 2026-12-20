@@ -310,7 +310,7 @@ public static class DeathCrashTest
         rig.Dispose();
     }
 
-    // ONE HEART PER HIT, NEVER MORE (user, 2026-12-13: "an attack takes 2 hearts... this should NEVER happen"). At a maxed ship's power
+    // ONE HEART PER HIT, NEVER MORE. At a maxed ship's power
     // on a late loop (where a hazard used to cost up to 2), every kind of hit -- rock, mine, enemy, mine laser -- costs exactly one heart,
     // and a second contact inside the i-frames it starts (the same physics step included) costs nothing.
     static void OneHeartPerHit()

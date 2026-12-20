@@ -2,9 +2,8 @@ using System.IO;
 using UnityEngine;
 
 // The launch countdown lasts exactly one second ("READY"), then "GO" hands over
-// steering on that same frame; its text grows within a fixed range. It used to subtract Time.timeSinceLevelLoad every frame (so it
-// finished within a few frames) and add 3 to the font size every frame for as
-// long as the finger was down.
+// steering on that same frame; its text grows within a fixed range (it must not subtract Time.timeSinceLevelLoad every
+// frame, finishing within a few frames, nor add 3 to the font size every frame for as long as the finger is down).
 public static class LaunchCountdownTest
 {
     static int fails;
@@ -75,7 +74,7 @@ public static class LaunchCountdownTest
         int min = int.MaxValue, max = int.MinValue, previous = 0;
         bool monotonic = true;
         float remaining = movePlayer.CountdownSeconds;
-        // Run well past the end, the way the old code kept growing the text.
+        // Run well past the end: the text must stay within its range.
         for (int i = 0; i < 600; i++)
         {
             remaining = movePlayer.TickCountdown(remaining, 1f / 60f);

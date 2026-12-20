@@ -5,16 +5,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-// "The jittery effect is back and it seems it's because enemies are trying to
-// avoid collision with each other. Let's loosen that up."
-//
-// Enemy-vs-enemy avoidance used to be a stack of hard rules: SpawnSpace.
-// ResolveSteer (a ladder of candidate spots re-picked every frame, an on / off
-// envelope test), PilotAirspace.BandLimits (a clamp that snapped as a hazard
-// crossed the look window), ChaserEnemy's early sidestep (on / off). Each is a
-// threshold: two bodies chattering round one choose a different spot every
-// frame. It is now one soft, low-gain, damped drift (SpawnSpace.SoftSteer);
-// what still runs into a neighbour crashes into it (FriendlyFire).
+// Enemy-vs-enemy avoidance is one soft, low-gain, damped drift (SpawnSpace.SoftSteer), not threshold rules
+// (candidate ladders, clamps, on / off sidesteps) that make two bodies chatter and pick a new spot every frame.
+// What still runs into a neighbour crashes into it (FriendlyFire).
 //
 // This suite MEASURES the shake on dense boards and holds the new numbers.
 // For every enemy that stays on screen it takes the per-frame path and counts
@@ -339,8 +332,7 @@ public static class EnemyAvoidanceTest
         return b;
     }
 
-    // The limits are what a smooth board stays inside (see the numbers in the PR / docs: soft 0-1 jittering
-    // bodies, ~1 s of jitter, accel 9; the old rules 9-13 bodies, 10-20 s, accel 30-80).
+    // The limits are what a smooth board stays inside (soft steering: 0-1 jittering bodies, ~1 s of jitter, accel 9).
     public const float MaxJitterSecondsDense = 3f, MaxAccelDense = 14f, MaxAccelPair = 15f;
     public const int MaxJitteringDense = 2;
 
@@ -373,9 +365,8 @@ public static class EnemyAvoidanceTest
 
     static Rect View() => new Rect(-5f, CameraFit.ViewBottom, 10f, CameraFit.ViewTop - CameraFit.ViewBottom);
 
-    // A pilot ordered out (it Climbs away) with a rock falling down its column. The old rule steered it
-    // round the rock (it never touched); now a body that is flying away is not held back, so it meets
-    // the rock: the crash is friendly fire (both die, unpaid, "FRIENDLY FIRE" word).
+    // A pilot ordered out (it Climbs away) with a rock falling down its column. A body that is flying away is not
+    // held back, so it meets the rock: the crash is friendly fire (both die, unpaid, "FRIENDLY FIRE" word).
     static void Fleeing()
     {
         foreach (bool soft in new[] { false, true })

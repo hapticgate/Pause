@@ -3,8 +3,7 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Ember's BAKED PROPS (EmberBaked.cs, placement r4 + r5, user-approved 2026-11-28: "install, make sure live smokes and things are installed
-// correctly"), layouts v1 - v4 (v3 / v4 the wild redo's story loops, 2026-11-30: Ash Ridges, Cracked Crust). The props are painted into each ground tile; only their animated pixels are live overlays.
+// Ember's BAKED PROPS (EmberBaked.cs, placement r4 + r5), layouts v1 - v4 (v3 / v4 the wild redo's story loops: Ash Ridges, Cracked Crust). The props are painted into each ground tile; only their animated pixels are live overlays.
 //   * ART: the tile (896 x 4096; no pink), the overlay atlas (no pink, every overlay's 8 frames) and its site data agree with the placement
 //     lead's install manifest (Art/Worlds/Ember/placement_r5~/install_ember_v<n>.json: one overlay per `draw: true` entry, its site texel,
 //     its frame's top-left, its animated pixels per frame); the keep-out discs are all there; the hot springs stay blended (disc mean value
@@ -34,11 +33,11 @@ public static class EmberBakedTest
     const string ManifestDir = "Assets/Art/Worlds/Ember/placement_r5~/";
     const float Dt = 1f / 30f;
     public static readonly int[] Layouts = { 1, 2, 3, 4 };
-    static readonly int[] Discs = { 86, 82, 159, 213 };   // (v3 164 -> 159, 2026-12-01 placement sense: five of its gun discs and their keep-outs dropped)
-    // v1 / v2: the story loops "Hearthwell" / "Anvil" (2026-11-30): their painted ground covered whole, the open grounds left;
-    // v3 "Ash Ridges" / v4 "Cracked Crust" (the wild redo, 2026-11-30): the volcano, its flows and every live overlay / the spreading lake, its rifts and cones,
+    static readonly int[] Discs = { 86, 82, 159, 213 };   // (v3: five gun discs and their keep-outs dropped for placement sense)
+    // v1 / v2: the story loops "Hearthwell" / "Anvil": their painted ground covered whole, the open grounds left;
+    // v3 "Ash Ridges" / v4 "Cracked Crust" (the wild redo): the volcano, its flows and every live overlay / the spreading lake, its rifts and cones,
     // plus each gun disc (29 / 30, kind 'gun ground': nothing is dealt over the guns' ground)
-    // each layout's tile height in texels: all four 896 x 4096 loops (v4 the original 896 x 1792 painting until the wild redo, 2026-11-30)
+    // each layout's tile height in texels: all four 896 x 4096 loops
     static readonly int[] TileHeights = { 4096, 4096, 4096, 4096 };
     // whether the layout's story has hot springs (v1 does; v2 "Anvil", v3 "Ash Ridges" and v4 "Cracked Crust" have none in their stories)
     static readonly bool[] HasSprings = { true, false, false, false };

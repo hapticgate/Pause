@@ -19,7 +19,7 @@ using UnityEngine.UI;
 //     GO, no second SPACE banner;
 //   - the finger: a hold carried over the load keeps the arrival playing and the ship comes out onto it, still held;
 //   - the HUD: the cover dissolves, the pips fly onto the HUD's own pause counter;
-//   - the music: the cold open has no song of its own (the old tutorial's track is gone); the run's song rises.
+//   - the music: the cold open has no song of its own; the run's song rises.
 // A frame-time measurement of the activation itself needs Play mode on a device; it is not in this suite.
 public static class ColdOpenHandOffTest
 {

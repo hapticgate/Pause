@@ -175,9 +175,8 @@ public static class EliteScriptTest
             var p0 = EliteEntrance.Path(kind, from, to, 0f, 1f, 1.6f);
             var p1 = EliteEntrance.Path(kind, from, to, 1f, 1f, 1.6f);
             var mid = EliteEntrance.Path(kind, from, to, .5f, 1f, 1.6f);
-            // Every kind, swirl included: k = 0 IS the lift-off's end. The swirl used to start
-            // amp * .8 away from it (its spiral offset at phase 2.2 turns), a one-frame pop of
-            // about a unit on the first Join step; its radius now grows in from 0.
+            // Every kind, swirl included: k = 0 IS the lift-off's end (the swirl's radius grows in from 0, so there is no
+            // one-frame pop on the first Join step).
             bool startOk = (p0 - from).sqrMagnitude < .001f;
             Check("entrance '" + kind + "' starts at the lift-off's end and lands on the first spot", startOk && (p1 - to).sqrMagnitude < .001f);
             Check("entrance '" + kind + "' is its own path (not the straight line)", kind == "dash" || Mathf.Abs(Vector2.Distance(mid, Vector2.Lerp(from, to, .5f))) > .05f);

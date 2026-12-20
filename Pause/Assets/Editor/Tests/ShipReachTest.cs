@@ -238,9 +238,8 @@ public static class ShipReachTest
                   f.hasBand && top + ShipReach.HullAbove < f.bandBottom);
             Check(id + ": movePlayer's clamp is this range", Mathf.Approximately(movePlayer.ClampPlayerY(-99f), bottom) &&
                   Mathf.Approximately(movePlayer.ClampPlayerY(99f), top) && Mathf.Approximately(movePlayer.ClampPlayerY(0f), Mathf.Clamp(0f, bottom, top)));
-            // (was "sideways reach unchanged (+/-2.4)": the hull's side now stops on
-            // the rails' drawn inner edge, which RailInset moves out on tall screens,
-            // with the main game's 1.35x hull -- RailsShipSizeTest checks the art)
+            // sideways the hull's side stops on the rails' drawn inner edge, which RailInset moves out on tall screens,
+            // with the main game's 1.35x hull -- RailsShipSizeTest checks the art
             float side = BossRails.DrawnInnerEdge - ShipScale.HullHalfWidth;
             Check(id + ": sideways the hull stops on the rails' inner edge (+/-" + F(ShipReach.HalfWidth) + " = " + F(BossRails.DrawnInnerEdge) + " - " + F(ShipScale.HullHalfWidth) + ")",
                   Mathf.Approximately(ShipReach.ClampX(-9f), -side) && Mathf.Approximately(ShipReach.ClampX(9f), side) && Mathf.Approximately(ShipReach.HalfWidth, side));
@@ -962,8 +961,7 @@ public static class ShipReachTest
                                   F(narrowest) + " u", true);
                         else
                         {
-                            // right under the boss a wide fan can be a wall (it always could: the old
-                            // reach went into the boss). Then the ship must be able to drop, within
+                            // right under the boss a wide fan can be a wall. Then the ship must be able to drop, within
                             // the attack's tell, to the nearest line below that has a way through.
                             float clearLine = float.NaN, n2;
                             for (float y = line - .25f; y >= f.At(.3f) - 1e-3f; y -= .25f)
@@ -1064,11 +1062,9 @@ public static class ShipReachTest
         pool();
         long poolBytes = TestHarness.AllocatedBytes(pool);
         Check("a boss fight's steady pool steps (beams growing at the view's rate) allocate nothing (" + poolBytes + " bytes over 30 frames)", meter && poolBytes == 0);
-        // whole frames, firing included: no more per volley than the same fight
-        // with the old constants. (A 30-frame window caught a different share
-        // of a volley in each -- the shots' timing follows the view -- so the
-        // two read 4.3 - 6.3 KB either way round from run to run; ten seconds
-        // of fight, per volley fired, compares like with like.)
+        // whole frames, firing included: no more per volley than the same fight with the old constants. Compared over
+        // ten seconds of fight per volley fired: a 30-frame window catches a different share of a volley each run
+        // (the shots' timing follows the view).
         const int Window = 600;
         int firedBefore = e.Actor.VolleysTotal;
         Action fight = () => { for (int i = 0; i < Window; i++) e.Step(Dt, 1f); };

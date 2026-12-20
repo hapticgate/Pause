@@ -3,21 +3,16 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Per-frame guards on the ambient loop atlases (smoke, fire, steam, eruption,
-// leaks, lights) of every world, and on how the loops are drawn.
+// Per-frame guards on the ambient loop atlases (smoke, fire, steam, eruption, leaks, lights) of every world, and on how
+// the loops are drawn.
 //
-// Reported, from the pixels (alpha > 8 inside each 256 cell): every frame whose
-// art comes within 6 px of the top or a side of its cell (the plume is cut by the
-// cell / sprite rect), and every frame with a detached flat SLIVER (a hatched strip
-// hovering above the plume: the leftover top row of the crop). Table lines are
-// "[LOOPGUARD] world atlas frame ...".
+// Reported, from the pixels (alpha > 8 inside each 256 cell): every frame whose art comes within 6 px of the top or a
+// side of its cell (the plume is cut by the cell / sprite rect), and every frame with a detached flat SLIVER (a strip
+// hovering above the plume: the leftover top row of the crop). Table lines are "[LOOPGUARD] world atlas frame ...".
+// Failing: any frame with art in the top 2 rows or within 2 px of a side, or with a detached flat sliver.
 //
-// Failing: any frame with art in the top 2 rows or within 2 px of a side,
-// or with a detached flat sliver.
-//
-// Drawing: every loop of a pinned pool draws above the plates of every pool of its
-// layer (EmberDirector: a fire's / pipe's plume was hidden behind a landmark plate
-// higher up the screen and cut flat at its edge).
+// Drawing: every loop of a pinned pool draws above the plates of every pool of its layer (EmberDirector), so a plume
+// is never hidden behind a landmark plate.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod BackdropLoopGuardTest.Run
 public static class BackdropLoopGuardTest

@@ -5,9 +5,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // ELITES CRASH INTO THE CANNONS, rendered by the real engine (GroundCannons.Wrecks): on Ember v2 and Tide v3 the pass comes
-// (warning, dive, low), then three of the world's own elites fly in, take the pilot's hits and go down -- each one a burning,
-// spinning, shrinking, smoking wreck curving in onto a cannon on screen, a large blast, and the cannon charred, askew and
-// smoking for the rest of the pass. The guns hold their fire (the shells would only cover the crashes).
+// (warning, dive, low), then three of the world's own elites fly in, take the pilot's hits and go down as burning, spinning
+// wrecks curving in onto a cannon on screen, a large blast, the cannon charred for the rest of the pass. The guns hold fire.
 //
 //   <dir>/elite_crash_<world>_v<n>_frames/fNNN.png   the whole run at 30 fps, 432 x 960 (a 1080 x 2400 phone, scaled)
 //

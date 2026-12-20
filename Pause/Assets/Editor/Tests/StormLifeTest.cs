@@ -5,7 +5,7 @@ using UnityEngine;
 //   * the turbine raft's three fans have rotors cut into their own atlas ("rotors") and a rotation animator: each speed > 0,
 //     they really turn over time, the other landmarks show no rotor;
 //   * the kept landmarks hover on the wind (the towers' breathing / glow / lightning and the spires' tip crackle were retired
-//     with those landmarks on 2026-11-28);
+//     with those landmarks);
 //   * a paused game is a still frame (dt 0); no per-frame allocation;
 //   * the world's boulder is off (CoverBoulderTable) while the other worlds keep theirs.
 public static class StormLifeTest
@@ -103,7 +103,7 @@ public static class StormLifeTest
         Object.DestroyImmediate(WorldBackdrop.Instance.gameObject);
     }
 
-    // The retired pieces' life is gone (2026-11-28: towers, their lightning layer and the spires' tip crackle went with those
+    // The retired pieces' life is gone (towers, their lightning layer and the spires' tip crackle went with those
     // landmarks); what stays: every kept landmark hovers a hair on the wind, a paused game holds still, nothing allocates.
     static void Hover()
     {

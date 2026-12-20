@@ -9,7 +9,7 @@ using UnityEngine;
 // scene (backdrop, the world's rails measured by BossRails.Measure, the real ship), a manual music clock (drive, then a
 // build) attached as the actor's BeatOverride, a dodge bot flying the ship -- so the ring / fan waves' bouncy bullets
 // (the dashed cue ring) can be seen ricocheting off the rails. Every third step of a 60 Hz sim (20 fps) at 540x1170, as
-// numbered PNGs. (Adapted from the boss-fight GIF preview used for the wave captures.)
+// numbered PNGs.
 //
 //   BOSSGIF_BOSS=Frost BOSSGIF_DIR=/path/frames BOSSGIF_META=/path/meta.txt Unity -batchmode -quit -projectPath Pause -executeMethod BossRicochetGifPreview.Run
 public static class BossRicochetGifPreview

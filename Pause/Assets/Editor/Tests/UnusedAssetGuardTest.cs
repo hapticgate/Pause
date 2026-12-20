@@ -4,26 +4,18 @@ using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
-// Guards the unused-asset cleanup. The old enemy art (the Kenney fighters
-// kn_enemy*, the Kenney meteors kn_meteor*, the pixel aestroid_* rocks and
-// their PNGs) was replaced by the per-world EnemyRoster. Anything left under
-// a Resources folder ships in every build and can be pulled back in by a
-// Resources.Load / LoadAll, so none of it may reappear there. Scenes and
-// prefabs must not point at the deleted prefabs either, and the project's
-// default cursor must not name a texture that no longer exists.
+// Guards the unused-asset cleanup. The per-world EnemyRoster replaced the old enemy art (the Kenney fighters kn_enemy*,
+// the Kenney meteors kn_meteor*, the pixel aestroid_* rocks and their PNGs). Anything left under a Resources folder ships
+// in every build and can be pulled back in by a Resources.Load / LoadAll, so none of it may reappear there. Scenes and
+// prefabs must not point at the deleted prefabs, and the default cursor must not name a texture that no longer exists.
 //
-// The rail mine's art went the other way: its original neon atlas (the old
-// Vfx/rail_bomb_themes_atlas.png) is back, on purpose, under
-// Enemies/Mines/rail_mines_neon.png, and is the one rail-mine texture allowed
-// under Resources. Its old copies (and the two Ember beat frames), the old
-// RailBombSprites slicer and the flat-cartoon <world>_mine strips that
-// replaced it stay deleted.
+// The rail mine's original neon atlas is the one rail-mine texture allowed under Resources:
+// Enemies/Mines/rail_mines_neon.png. Its old copies (Vfx/rail_bomb_themes_atlas.png, the two Ember beat frames), the old
+// RailBombSprites slicer and the flat-cartoon <world>_mine strips stay deleted.
 //
-// The original invader alien went too: alien1.prefab (the title screen's
-// drifting alien and the spawner's fallback), its invader32x32x4 sheet and
-// its alieanShip clip / invader32x32x4_0 controller. The title screen flies
-// the Space roster alien (TitleScreenAlien) and the spawner only ever spawns
-// roster aliens, so none of those files, guids or names may come back.
+// The original invader alien stays gone: alien1.prefab, its invader32x32x4 sheet and its alieanShip clip /
+// invader32x32x4_0 controller. The title screen flies the Space roster alien (TitleScreenAlien) and the spawner only
+// spawns roster aliens, so none of those files, guids or names may come back.
 public static class UnusedAssetGuardTest
 {
     static int fails;
@@ -49,17 +41,17 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Resources/Prefabs/Enemies",
         "Assets/Art/Aestroids",
         "Assets/Legacy/Art/Aestroids",
-        // 2026-10 Assets vet: the Legacy root held only a licence (now under
+        // The Legacy root held only a licence (now under
         // docs/licenses), and Art/Resources/Prefabs held no prefab at all (its
         // Kenney particle textures live in Art/Resources/Vfx/Kenney).
         "Assets/Legacy",
         "Assets/Art/Resources/Prefabs",
         "Assets/Resources/prefabs/Vfx",
         "Assets/Art/Ships/Legacy",
-        // 2026-11: the old tutorial level went (ColdOpen + FirstTimeHints replaced it): the robot kit and its sources.
+        // The old tutorial level went (ColdOpen + FirstTimeHints replaced it): the robot kit and its sources.
         "Assets/Art/Resources/Tutorial",
         "Assets/Art/UI/Tutorial",
-        // 2026-12, the new HapticGate brand: the credits' gate-opening flipbook (69 frames, 20 MB in every build) went
+        // The HapticGate brand: the credits' gate-opening flipbook (69 frames, 20 MB in every build) went
         // with the gate; the credits head their roll with the seven-bar mark (HapticGateLockup).
         "Assets/Art/Resources/HapticGate",
     };
@@ -101,13 +93,13 @@ public static class UnusedAssetGuardTest
         return fails;
     }
 
-    // The 2026-10 cleanup: the Unity-5 explosion_0 prefab and its
+    // The Unity-5 explosion_0 prefab and its
     // controller / clip / sheet (TargetExplosion draws every explosion now),
     // the old xenon2 default app icon (the icon is Art/AppIcon/OrbitalRail),
     // and the scrollingText behaviour nothing attached.
     public static readonly string[] ReplacedAssets =
     {
-        // 2026-12 (one art set): drones are their own sprite (PickDrones), fusions their evolution sprite, modules their chip (PickChips);
+        // One art set: drones are their own sprite (PickDrones), fusions their evolution sprite, modules their chip (PickChips);
         // the pick coins are gone. Only the art-less stand-ins (removed drones, fusions with no evolution art) and the pickups stay in DronePicks.
         "Assets/Art/Resources/DronePicks/twin.png",
         "Assets/Art/Resources/DronePicks/pierce.png",
@@ -146,7 +138,7 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Resources/DronePicks/chrono_loop.png",
         "Assets/Art/Resources/DronePicks/recruit.png",
         "Assets/Art/Resources/DronePicks/hyperdrive.png",
-        // 2026-11: the old tutorial level (tutorialS5, the robot, the LIFT OFF hop). The cold open (ColdOpen) and the
+        // The old tutorial level (tutorialS5, the robot, the LIFT OFF hop). The cold open (ColdOpen) and the
         // first-time hints (FirstTimeHints) replaced it; its scene, scripts, robot kit and wall material are gone, and so is its song
         // (it played under the cold open for a while; the cold open has no song now).
         "Assets/Resources/Audio/Tutorial.wav",
@@ -198,13 +190,13 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Resources/HapticGate/GateOpen/gate_open_66.png",
         "Assets/Art/Resources/HapticGate/GateOpen/gate_open_67.png",
         "Assets/Art/Resources/HapticGate/GateOpen/gate_open_68.png",
-        // The splash's procedural steel door (2026-10-12): replaced by the approved gate-opening
+        // The splash's procedural steel door: replaced by the approved gate-opening
         // film (itself removed since, see below).
         "Assets/Resources/HapticGate/industrial_gate_v4.png",
         "Assets/Resources/HapticGate/gate_cracks_1.png",
         "Assets/Resources/HapticGate/gate_cracks_2.png",
         "Assets/Resources/HapticGate/gate_cracks_3.png",
-        // The HapticGate splash (2026-11-28): the scene, its film frames, effect sheet, code and material went when
+        // The HapticGate splash: the scene, its film frames, effect sheet, code and material went when
         // the home intro (HomeIntro, docs/intro.md) replaced it.
         "Assets/Scenes/spashS7.unity",
         "Assets/Scenes/spashS7Settings.lighting",
@@ -213,7 +205,7 @@ public static class UnusedAssetGuardTest
         "Assets/Resources/HapticGate/gate_steam.png",
         "Assets/Art/UI/Splash/Black.mat",
         "Assets/Art/UI/Splash/HapticGate_title_red.png",   // moved to Resources/HapticGate (same guid)
-        // The new HapticGate brand (2026-12): the home intro draws the seven-bar mark in code and types HAPTICGATE from
+        // The new HapticGate brand: the home intro draws the seven-bar mark in code and types HAPTICGATE from
         // Resources/HapticGate/hapticgate_wordmark.png; the old red "HapticGate" title wordmark is gone.
         "Assets/Resources/HapticGate/HapticGate_title_red.png",
         "Assets/Resources/HapticGate/hapticgate_lockup.png",
@@ -235,7 +227,7 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Animation/explosion.png",
         "Assets/Art/Retro80s/Ships/SourceStrips/xenon2_ship.png",
         "Assets/Scripts/UI/scrollingText.cs",
-        // The 2026-10 Art reorganisation: the legacy round shield bubble (the
+        // The Art reorganisation: the legacy round shield bubble (the
         // inactive "Shield" child's sprite; ShipShield draws the contour
         // shield) and the flat planet walls the reinforced rails replaced.
         "Assets/Art/transparent-bubble.png",
@@ -245,7 +237,7 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Resources/Worlds/Verdant/wallRight.png",
         "Assets/Art/Resources/Worlds/Ember/wallLeft.png",
         "Assets/Art/Resources/Worlds/Ember/wallRight.png",
-        // The 2026-10 Assets vet: the 2016 ship prefabs nothing loads (only
+        // The Assets vet: the 2016 ship prefabs nothing loads (only
         // inGameShips/shipN are Resources-loaded, by spawnShips.PrefabPathFor),
         // their parked sprites (ship1-7 no longer carry a 2016 rest sprite:
         // spawnShips.ApplyHull dresses every hull from the roster), the dead
@@ -268,7 +260,7 @@ public static class UnusedAssetGuardTest
         "Assets/Scripts/Ship/OriginalShipArt.cs",
         "Assets/Scripts/Gameplay/roate.cs",
         "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop/mid.png",
-        // Verdant's old backdrop (2026-10-08): replaced by the v3 jungle in
+        // Verdant's old backdrop: replaced by the v3 jungle in
         // Worlds/Verdant/Backdrop3 (VerdantDirector); its SVG render script went too.
         "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop/sky.png",
         "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop/far.png",
@@ -278,7 +270,7 @@ public static class UnusedAssetGuardTest
         "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop/forest_industrial_center_v1.png",
         "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop/steam_plume_4f_v1.png",
         "Assets/Art/Worlds/Verdant/src~/render.sh",
-        // Ember's old backdrop (2026-10-09): replaced by the v3 forge world in
+        // Ember's old backdrop: replaced by the v3 forge world in
         // Worlds/Ember/Backdrop3 (EmberDirector); its SVG generator went too.
         "Assets/Art/Backgrounds/Resources/Worlds/Ember/Backdrop/sky.png",
         "Assets/Art/Backgrounds/Resources/Worlds/Ember/Backdrop/far.png",

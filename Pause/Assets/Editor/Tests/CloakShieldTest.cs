@@ -6,9 +6,8 @@ using UnityEngine.UI;
 
 // Phase Cloak and the blue-atom shield, and the HUD without the shield timer.
 //
-//   - Cloak used to only bump collisionDetection.invTimer, but hazards are
-//     gated on atomCheck, so it never protected the ship. It now runs its own
-//     cloak clock and hazards check collisionDetection.Invulnerable.
+//   - Cloak runs its own cloak clock and hazards check collisionDetection.Invulnerable (hazards are gated on
+//     atomCheck, so bumping invTimer alone never protected the ship).
 //   - Cloak keeps its own lavender look: it never raises the contour shield,
 //     the boost, or touches the shield's timer.
 //   - The two overlap in either order and each ends on its own schedule:

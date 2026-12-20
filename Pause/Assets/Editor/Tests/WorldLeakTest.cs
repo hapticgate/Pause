@@ -5,25 +5,17 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-// Bug report (Frost level on the Mac build): a board full of SPACE rocks
-// (cluster, coal, beacon crater), a Space alien and a Space chaser, over
-// Frost's backdrop and rails. The rule: whatever is alive on the board
-// belongs to the world the run is in (roster entry's world, elite def's
-// world), except the explicit shared list below. WorldGatingTest proves the
-// pick tables are gated; this flies the REAL spawner (enmiesOnBoard: rocks,
-// heavies, aliens, extras, rail mines, chasers; EliteDirector: elites) for
-// several simulated minutes and audits every LIVE object:
+// The rule: whatever is alive on the board belongs to the world the run is in (roster entry's world, elite def's world),
+// except the explicit shared list below. WorldGatingTest proves the pick tables are gated; this flies the REAL spawner
+// (enmiesOnBoard: rocks, heavies, aliens, extras, rail mines, chasers; EliteDirector: elites) for several simulated
+// minutes and audits every LIVE object:
 //
-//   1  steady state in each world (4 minutes, with the portal's pressure on
-//      for the last stretch)
-//   2  across each way on: planetfall (the board is cleared at the commit,
-//      Planetfall.ClearBoard, then WorldManager.Advance(false)), portal
-//      (Portal.Enter) and the loop back round (Ember -> Space)
-//   3  a replay in a different world than the run reached (a fresh scene,
-//      WorldManager.Start picking the pinned start world)
-//   4  the run's world survives something else writing the saved world
-//      mid-run (PlayerPrefs "currentWorld": a cloud pull, developer-mode
-//      restore): the spawners read the world through WorldManager.CurrentIndex
+//   1  steady state in each world (4 minutes, with the portal's pressure on for the last stretch)
+//   2  across each way on: planetfall (the board is cleared at the commit, Planetfall.ClearBoard, then
+//      WorldManager.Advance(false)), portal (Portal.Enter) and the loop back round (Ember -> Space)
+//   3  a replay in a different world than the run reached (a fresh scene, WorldManager.Start picking the pinned start world)
+//   4  the run's world survives something else writing the saved world mid-run (PlayerPrefs "currentWorld": a cloud pull,
+//      developer-mode restore): the spawners read the world through WorldManager.CurrentIndex
 public static class WorldLeakTest
 {
     static int fails;

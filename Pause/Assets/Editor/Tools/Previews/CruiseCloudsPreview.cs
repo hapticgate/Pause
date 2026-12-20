@@ -4,15 +4,15 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Review stills of the clouds at the ship's height (AltitudeClouds' air banks; docs/altitude-change.md): the banks lingering
-// after a climb at +0, +3 and +7 s (Verdant), and a cruise bank group drifting past the ship on Desert, Ember and Storm. Six
-// PNGs, assembled into one strip outside Unity. Nothing here is gameplay.
+// after a climb at +0, +3 and +7 s (Verdant), and a cruise bank group drifting past the ship on Desert, Ember and Storm.
+// Six PNGs, assembled into one strip outside Unity. Nothing here is gameplay.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod CruiseCloudsPreview.Run
 //   (writes $SHOWCASE_DIR, else Builds/CruiseCloudsPreview/)
 //
-// RunSheet: the 1.3.0 review sheet's frames (the world's soft painted cloud everywhere; user: "i like these clouds"): for Verdant,
-// Storm and Desert, calm cruise with a group by, the build-up under "DESCENDING", the dive at .3, the punch (.5) and just after
-// (.66), and the gravity run down low with a rush group. Six PNGs a world, <n>_<world>_<moment>.png; assembled outside Unity.
+// RunSheet: the review sheet's frames for Verdant, Storm and Desert (calm cruise with a group by, the build-up under
+// "DESCENDING", the dive at .3, the punch (.5) and just after (.66), the gravity run down low with a rush group). Six PNGs a
+// world, <n>_<world>_<moment>.png; assembled outside Unity.
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod CruiseCloudsPreview.RunSheet
 public static class CruiseCloudsPreview
 {

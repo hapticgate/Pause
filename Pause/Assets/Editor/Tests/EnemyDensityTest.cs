@@ -1,8 +1,7 @@
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// The 2026-10 density cut (EnemyDensity): "overall enemy density reduced by
-// about 45%, especially at higher speeds".
+// The enemy density cut (EnemyDensity): overall density about 45% lower, especially at higher speeds.
 //
 // Measured with EnemyDensityProbe -- the real spawner stepped headless,
 // every enemy on its real mover and brain, shots flying -- against the
@@ -13,9 +12,8 @@ using UnityEngine;
 //   - at every speed there are fewer threats than before
 //   - the cut is smaller at low speed (the early game is not empty) and
 //     larger at high speed
-//   - over a whole stock run it averages about 45% (the run's reference ramp
-//     now holds at the cap, HUD 35, for its last 9 s; the recorded "before"
-//     run peaked at 37.8. HUD 40 and 46 in the table are limit-break speeds)
+//   - over a whole stock run it averages about 45% (the reference ramp holds at the cap, HUD 35, for its last 9 s;
+//     HUD 40 and 46 in the table are limit-break speeds)
 //   - the tunables behave: the rate scale and the threat ceiling fall with
 //     speed, and the ceiling is never passed
 public static class EnemyDensityTest
@@ -65,11 +63,9 @@ public static class EnemyDensityTest
         return fails;
     }
 
-    // The same table in the views phones really get (CameraFit: 13.2 u tall
-    // at 1080x1920, 17.4 u at 1080x2520). The original spawner was never
-    // measured there; every enemy then rode the board, so its bodies in view
-    // scale with the view's height, and "before" is the recorded number
-    // times that. Pilots do not scale (they are capped, not rained).
+    // The same table in the views phones really get (CameraFit: 13.2 u tall at 1080x1920, 17.4 u at 1080x2520). Bodies
+    // in view scale with the view's height, and "before" is the recorded number times that. Pilots do not scale (they
+    // are capped, not rained).
     static void PhoneTables()
     {
         foreach (var shape in TestHarness.FullLane ? new[] { new Vector2Int(1080, 1920), new Vector2Int(1080, 2520) } : new[] { new Vector2Int(1080, 2520) })

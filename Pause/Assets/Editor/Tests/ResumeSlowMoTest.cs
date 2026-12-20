@@ -3,9 +3,8 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: "after speed 15, once the user pauses and comes back from pause ...
-// slow time down by 40% for about half of a second and then the game ramps up
-// to current speed".
+// Feature: after speed 15, when the player pauses and comes back, time slows by 40% for about half a second, then the
+// game ramps up to current speed.
 //
 // ResumeSlowMo holds timeScale at 0.6 for 0.5s of real time after a resume,
 // then eases back to 1 over RampSeconds. moveBackGround asks it for the scale

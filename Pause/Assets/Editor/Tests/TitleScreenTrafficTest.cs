@@ -113,7 +113,7 @@ public static class TitleScreenTrafficTest
 
     // The home screen opens with its ships cruising in from off-screen (no pop-in, no yank): each starts fully beyond
     // an edge and drifts in on a soft arc at its own cruise speed, a touch quicker at first (never past ArriveLead x
-    // cruise) and easing to exactly cruise speed as it reaches the resting spot it used to pop in at, nose along the
+    // cruise) and easing to exactly cruise speed as it reaches the resting spot, nose along the
     // path, one after another, all home by ArriveTotalSeconds; at every screen shape (foldables too). Measured frame by frame:
     // the speed and the acceleration stay bounded and the hand-over to Cruise is seamless. A touch mid-way lets each
     // ship cruise on from where it is (no jump).
@@ -1173,11 +1173,11 @@ public static class TitleScreenTrafficTest
         Check("the elite snipe runs went off (" + t.EliteEvents + " runs, " + t.EliteSnipes + " sniped)", t.EliteEvents >= 10);
         float avgPop = steps > 0 ? popSum / (float)steps : 0f;
         Check("population never exceeds the cap (" + t.maxShips + ")", capped);
-        Check("population stays steady (avg " + avgPop.ToString("0.0") + ", min " + minPop + ")", avgPop >= 12f && minPop >= 8);   // x1.4 sky (was avg >= 8, min >= 5)
+        Check("population stays steady (avg " + avgPop.ToString("0.0") + ", min " + minPop + ")", avgPop >= 12f && minPop >= 8);   // x1.4 sky
         Check("ship pool is fixed (roster + twins)", t.Pool.Length == TitleScreenTraffic.PoolSize);
         Check("trail / fx tracking pools stay bounded", pools && t.Trails.Length == TitleScreenTraffic.TrailPool);
         Check("WeaponFx flipbook pool stays small (peak " + flipbookPeak + ", " + leftOver + " left over from earlier tests)",
-              leftOver == 0 && flipbookPeak <= 24 && flipbookPeak <= WeaponFx.MaxFlipbooks);   // (was 16 before the 16th ship joined the sky)
+              leftOver == 0 && flipbookPeak <= 24 && flipbookPeak <= WeaponFx.MaxFlipbooks);
 
         Check("crashes happened (" + t.Crashes + " in " + Seconds + " s)", t.Crashes >= 30);
         Check("never across layers", t.CrossLayerCrashes == 0);
@@ -1391,8 +1391,8 @@ public static class TitleScreenTrafficTest
         Check("logo rotation unchanged", logo.transform.rotation == Quaternion.identity);
     }
 
-    // The Bile Mite (roster space_alien) used to drift up the home screen as a
-    // scene object. It is gone from the home screen; gameplay is untouched.
+    // The Bile Mite (roster space_alien) no longer drifts up the home screen as a
+    // scene object; gameplay is untouched.
     static void NoBileMiteOnHomeScreen()
     {
         Check("startS4 has no TitleAlien object", GameObject.Find("TitleAlien") == null);

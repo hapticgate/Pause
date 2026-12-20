@@ -4,10 +4,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: the elites, bigs and rail mines animate with many frames (user, 2026-11-28: "i want some of the elites and larger
-// enemies to have more frames like move their arms their engines have flames that move and such like the rail mines and such
-// too"). The approved stills part-rigged (Art/Enemies/src~/anim/): arms, claws, jaws, wings, fans, turrets and whips move,
-// every engine's flame burns live (the painted flames erased), mines turn their cores, chase their lugs' lights and charge up.
+// Feature: the elites, bigs and rail mines animate with many frames. The approved stills are part-rigged
+// (Art/Enemies/src~/anim/): arms, claws, jaws, wings, fans, turrets and whips move, every engine's flame burns live (the painted flames erased), mines turn their cores, chase their lugs' lights and charge up.
 //
 //  - layouts: each big's sheet is 29 cells of 320 px (idle 12, tell 8, fire 4, recoil 4, hit), each mine's 20 of 384 px (idle
 //    12, arm 8), each picked elite's grid 28 cells of its strip's size (idle 16, tell 6, fire 3, recoil 3) appended after the

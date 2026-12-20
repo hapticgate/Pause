@@ -7,8 +7,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
-// Feature: "the hazards should come varying sizes, like rocks and stuff
-// floating around" (HazardSize; docs/enemy-behaviours.md "Hazard sizes").
+// Feature: hazards come in varying sizes, like rocks floating around (HazardSize; docs/enemy-behaviours.md "Hazard sizes").
 //
 //   - every rock has a size range; draws stay inside it with the designed
 //     shares (small / typical / large) and an area-neutral mean

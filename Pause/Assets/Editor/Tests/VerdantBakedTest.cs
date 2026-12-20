@@ -3,9 +3,9 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Verdant's BAKED PROPS (VerdantBaked.cs, r1 2026-11-28, user: "blending approved"): the props are painted into each ground tile (mid.png, 896 x 4096);
+// Verdant's BAKED PROPS (VerdantBaked.cs, r1): the props are painted into each ground tile (mid.png, 896 x 4096);
 // only their animated pixels are live (overlays), and keep-out discs keep every wildfire, burn piece and launch site off them.
-//   * ART: per layout the mid tile, the overlay strips (8 frames) and keepout.json agree (disc counts 323 / 234 / 85 / 10, every overlay file 8 x its frame width),
+//   * ART: per layout the mid tile, the overlay strips (8 frames) and keepout.json agree (disc counts 323 / 234 / 85 / 71, every overlay file 8 x its frame width),
 //     no pink texel in the tile or an overlay, and the ground inside every disc stays within the landmark limits as drawn (mean luminance <= .34, value p90 <= .60);
 //   * KEEP-OUT: over seeded runs no fire, burn piece or site stands inside a disc (centre test), and FORCED OVERLAP: a piece placed at any disc's centre is refused;
 //   * OVERLAYS: pinned to the ground (y + travel constant, no bob), drawn unscaled and ungraded, animated at 125 ms a frame, never drawn behind a stale copy.
@@ -21,10 +21,10 @@ public static class VerdantBakedTest
 
     const string ArtDir = "Assets/Art/Backgrounds/Resources/Worlds/Verdant/Backdrop3/";
     const float Dt = 1f / 30f;
-    static readonly int[] Discs = { 323, 234, 85, 71 };    // v1 The Highland Edge (the story loop, 2026-11-30): everything but the plateau and valley
-                                                          // forest (322 cover discs, the hermit's hut among them, after the terraces became contour walls and the Tarn a cirque tarn) + the terraces' beasts disc; v2 Hullhaven, the Landing Delta (the story loop, 2026-11-30): everything but the peat backswamp forest
+    static readonly int[] Discs = { 323, 234, 85, 71 };    // v1 The Highland Edge (the story loop): everything but the plateau and valley
+                                                          // forest (322 cover discs, the hermit's hut among them, after the terraces became contour walls and the Tarn a cirque tarn) + the terraces' beasts disc; v2 Hullhaven, the Landing Delta (the story loop): everything but the peat backswamp forest
                                                           // (233 cover discs since the backswamp ponds became ragged lagoons, at a 30 px minimum radius so they do not eat the peat round the shores) + the commons' beasts disc; v3 The Swallowed City (the story loop): the whole painted city, its highways and its suburbs;
-                                                          // v4 the Sinkhole Forest, the night side (the wild redo, 2026-11-30): the Sinkhole Forest's cenotes, stone forest and herd
+                                                          // v4 the Sinkhole Forest, the night side (the wild redo): the Sinkhole Forest's cenotes, stone forest and herd
                                                           // (84, then 85 on the rolled tile, since the cover measures the tile's wrap across as well as down, as VerdantBaked.Dist does: 97 discs grown
                                                           // at the tile's edge had wrapped over the school field and the mall's car park)
     static BackdropVariants Sel => BackdropVariants.For("Verdant");

@@ -6,10 +6,9 @@ using UnityEngine.UI;
 // Star dust collected in a run is kept however the run ends, exactly once,
 // and shop purchases are saved the moment they happen.
 //
-// Dust used to be written only by the death screen, so Menu, Replay, Back or
-// backgrounding the app lost the whole run. Replay and Menu also zero
-// score.totalCurrency before the scene unloads, which is why the ledger keeps
-// its own record instead of trusting that field.
+// Menu, Replay, Back or backgrounding the app must not lose the run's dust: the death screen is not the only writer.
+// Replay and Menu also zero score.totalCurrency before the scene unloads, which is why the ledger keeps its own
+// record instead of trusting that field.
 public static class StarDustPersistenceTest
 {
     const string Key = "PlayerCurrecny";
@@ -46,11 +45,10 @@ public static class StarDustPersistenceTest
 
     static bool Near(float a, float b) { return Mathf.Abs(a - b) < 1e-4f; }
 
-    // playerIsDead.BeginResults saves the run's dust before the results panel.
-    // It used to write score.totalCurrency: a grant that landed mid-run (a Play
-    // purchase or reward delivered on a focus return goes into the ledger's
-    // baseline only) was flushed away under the lower figure; and a practice
-    // run (totalCurrency 0) wiped the saved balance.
+    // playerIsDead.BeginResults saves the run's dust before the results panel. It saves the ledger's dust, not
+    // score.totalCurrency: a grant that landed mid-run (a Play purchase or reward delivered on a focus return goes into
+    // the ledger's baseline only) must not be flushed away under the lower figure, and a practice run
+    // (totalCurrency 0) must not wipe the saved balance.
     static void DeathScreenKeepsAMidRunGrant()
     {
         float keepTotal = score.totalCurrency;

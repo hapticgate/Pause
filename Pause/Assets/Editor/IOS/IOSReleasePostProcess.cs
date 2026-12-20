@@ -5,30 +5,21 @@ using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.iOS.Xcode;
 
-// App Store compliance for every iOS export (debug and release alike, so a
-// TestFlight build never differs from what was tested):
+// App Store compliance for every iOS export (debug and release alike, so a TestFlight build never differs from what
+// was tested):
 //
 //   Info.plist
-//     ITSAppUsesNonExemptEncryption = false   only HTTPS / OS crypto (SHA-1 for
-//                                             ids, Firebase + AdMob over TLS):
-//                                             exempt, so no export-compliance
-//                                             question on every upload.
-//     UIRequiresFullScreen = true             portrait-only game; without it iPad
-//                                             validation demands all 4 orientations.
+//     ITSAppUsesNonExemptEncryption = false   only HTTPS / OS crypto: exempt, no export-compliance question per upload.
+//     UIRequiresFullScreen = true             portrait-only game; otherwise iPad validation demands all 4 orientations.
 //     UIRequiredDeviceCapabilities has arm64.
-//     Usage-description keys the game never needs (camera, microphone, location,
-//     photos, ...) are removed so review cannot ask why they are there. The
-//     tracking prompt text (NSUserTrackingUsageDescription), the AdMob app id
-//     (GADApplicationIdentifier, which Google's UMP consent SDK also needs) and
-//     SKAdNetworkItems are written by Google's PListProcessor (AdsIosPods then
-//     merges in LevelPlay's and Unity Ads' SKAdNetwork IDs); this step only
-//     checks they are present and logs a loud [BUILD] ERROR if one is missing.
+//     Usage-description keys the game never needs (camera, microphone, location, photos, ...) are removed.
+//     NSUserTrackingUsageDescription, GADApplicationIdentifier (also needed by UMP) and SKAdNetworkItems are written by
+//     Google's PListProcessor (AdsIosPods then merges in LevelPlay's and Unity Ads' IDs); this step only checks they
+//     are present and logs a loud [BUILD] ERROR if one is missing.
 //
 //   PrivacyInfo.xcprivacy
-//     Unity, Firebase, Google Mobile Ads, LevelPlay (the Ads Mediation package
-//     and the IronSourceSDK pod) and Unity Ads ship their own manifests. The app's
-//     own code reads/writes PlayerPrefs (UserDefaults) and save files, which are
-//     required-reason APIs; they are declared here, merged into the manifest
+//     Unity, Firebase, Google Mobile Ads, LevelPlay and Unity Ads ship their own manifests. The app's own
+//     PlayerPrefs (UserDefaults) and save-file use are required-reason APIs: declared here, merged into the manifest
 //     Unity wrote if there is one, otherwise added as a new resource.
 //     NSPrivacyTracking / empty NSPrivacyTrackingDomains are removed (ITMS-91064).
 public static class IOSReleasePostProcess

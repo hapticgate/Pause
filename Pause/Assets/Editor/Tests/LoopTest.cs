@@ -209,7 +209,7 @@ public static class LoopTest
               WorldManager.PortalDestination == Ember + 1 && PortalPressure.Destination == Ember + 1 && PortalPressure.Active);
 
         Check("no pause was spent by the boss or the portal", score.pauseCounter == pauses);
-        // (the old choice froze time as a scripted freeze; the portal freezes nothing)
+        // (the portal freezes nothing)
         score.pauseCounter = 0;   // no finger in batch mode: let the world run
         Time.timeScale = 1f;
         bg.SendMessage("Update");
@@ -508,7 +508,7 @@ public static class LoopTest
               LoopRules.DensityScale(50) <= 1.3f + 1e-4f && LoopRules.BossCooldownScale(50) >= .7f - 1e-4f &&
               LoopRules.PilotLoadBonus(50) <= 1.5f + 1e-4f && LoopRules.ThreatBonus(50) <= 3f + 1e-4f &&
               LoopRules.TierShift(50) <= 2 && LoopRules.ShotBonus(50) <= 6 && LoopRules.VolleyGapScale(50) >= .7f - 1e-4f);
-        // (was: no loop or endless time pushes a world's cap past HUD 50)
+        // (no loop or endless time pushes a world's cap past HUD 50)
         bool underCap = true;
         for (int l = 0; l <= 50; l++) underCap &= LoopRules.ArrivalSpeed(l) <= SpeedRamp.Cap && WorldManager.ArrivalSpeed(l) <= SpeedRamp.Cap;
         Check("no loop adds speed: every arrival is under the one cap (HUD " + SpeedRamp.CapHud + ")", underCap && SpeedRamp.CapHud == 35);
@@ -605,8 +605,7 @@ public static class LoopTest
     {
         var expect = new (int hud, float m)[]
         {
-            // 2026-10, second pass: 20 / 30 / 40 / 46 -> 20 / 30 / 35 (the cap), and
-            // anything above the cap (only a limit break gets there) x2.5
+            // tiers 20 / 30 / 35 (the cap), and anything above the cap (only a limit break gets there) x2.5
             (0, 1f), (19, 1f), (20, 1.25f), (29, 1.25f), (30, 1.5f), (34, 1.5f), (35, 2f), (36, 2.5f), (45, 2.5f), (50, 2.5f), (99, 2.5f),
         };
         foreach (var (hud, m) in expect)
@@ -644,7 +643,7 @@ public static class LoopTest
         Check("the best multiplier is recorded (x8)", Mathf.Approximately(RunScore.Parts.bestMultiplier, 8f));
         long t = RunScore.Total;
         RunScore.Tick(10f, .4f);
-        // (2026-10, second pass: above the cap is the limit break, x2.5)
+        // (above the cap is the limit break, x2.5)
         Check("flight at HUD 40 (limit break) pays 20 x2.5 = 50 over 10s (" + (RunScore.Total - t) + ")",
               RunScore.Total - t == 50 || RunScore.Total - t == 49);
         t = RunScore.Total;
@@ -931,7 +930,7 @@ public static class LoopTest
     // rocks 5, fighters 5-20, aliens 15), chained in threes (x1, x1, x2);
     // 25 small + 5 large star dust, 4 atoms, 8 full blinks; the 36s boss fight
     // at HUD 20 with 10 shots downed, the boss destroyed; the world bonus on
-    // leaving. Old = before the speed multiplier and loop scaling.
+    // leaving.
 
     struct Sim { public double distance, kills, other, bosses, worlds; public double Total => distance + kills + other + bosses + worlds; }
 

@@ -141,9 +141,8 @@ public static class ShipLivesTest
         DeveloperUnlocks.SetEnabled(false);
     }
 
-    // (Was the starter's own "3 once it wears a colour" rule; SkinHearts made
-    // it every ship's, so Volt Viper's colour now lifts Volt Viper too, and
-    // developer mode -- every skin owned -- flies the full bonus.)
+    // Every ship's first colour adds a heart (SkinHearts), so Volt Viper's colour lifts it too, and developer mode
+    // (every skin owned) flies the full bonus.
     static void FirstColourAddsAHeart()
     {
         int comet = ShipId.Starter;

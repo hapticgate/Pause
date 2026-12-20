@@ -341,14 +341,9 @@ public static partial class WorldBackdropTest
     // foreground rail lamp, so its valid brightness is intentionally lower.
     static bool IsSodium(float hue, float s, float v) { return hue >= 15f && hue < 45f && s >= 0.6f && v >= 0.55f; }
 
-    // Verdant must not read as monochrome mud. The v3 jungle (user,
-    // 2026-10-08: "new forest is great") is a lit green world -- the old
-    // "80s anime night forest" rule (an indigo night sky over 20% of the
-    // screen) went with the old art: the planet's night side is now its own
-    // variant (v4). Every variant still needs several distinct hue/value
-    // clusters and a real value range, and its accents -- the wildfires'
-    // orange, the lime / magenta beacons -- come from the piece and loop
-    // atlases drawn over it.
+    // Verdant must not read as monochrome mud. The v3 jungle is a lit green world (the planet's night side is its own
+    // variant, v4). Every variant still needs several distinct hue/value clusters and a real value range, and its
+    // accents -- the wildfires' orange, the lime / magenta beacons -- come from the piece and loop atlases drawn over it.
     public const int VerdantMinClusters = 6;            // 30-degree hue x 0.1 value bins with >= 0.5% coverage
     public const float VerdantMinValueRange = 0.15f;    // p95 - p5 of HSV value
     public const float VerdantMaxFamilyShare = 0.97f;   // the jungle is green, but never a single flat family
@@ -665,10 +660,10 @@ public static partial class WorldBackdropTest
             float bright = Mathf.Max(RelLum(theme.light), Mathf.Max(RelLum(theme.hullHighlight), RelLum(theme.bone)));
             float kick = Contrast(bright, laneLum);
             float bodyMin = wspec.world == "Ember" ? EmberBodyContrastMin : 2.5f;
-            // DESERT (round 5, bright painted grounds): the bone-gold enemy hull is itself pale, so on the khaki / lilac / rose lanes it reads by its
+            // DESERT (bright painted grounds): the bone-gold enemy hull is itself pale, so on the khaki / lilac / rose lanes it reads by its
             // two ends: the indigo hull shadow (dark against the lane) and the sun-white light / pale highlight. An enemy body must reach 2.5:1
-            // with its best tone against the lane median and its brightest-or-darkest accent 3:1 (was 7:1 for the old dark lanes, where the bright
-            // tone alone had to carry); the lane may be as bright as the hull (no "darker than the hull" rule: the old muted ground's).
+            // with its best tone against the lane median and its brightest-or-darkest accent 3:1; the lane may be as bright as the hull (no
+            // "darker than the hull" rule).
             bool desert = wspec.world == "Desert";
             float shade = Contrast(RelLum(theme.hullShadow), laneLum);
             if (desert) { body = Mathf.Max(body, shade); kick = Mathf.Max(kick, shade); }

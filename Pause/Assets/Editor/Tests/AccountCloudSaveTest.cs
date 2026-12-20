@@ -547,9 +547,8 @@ public static class AccountCloudSaveTest
 
         // B has a cloud save: it wins outright (no union with A's ships).
         var b = new FakeAccount { id = "player-B", cloudJson = Snap(1, 5f, new[] { 1, 9 }, 9, 50f, 0, 0, false).ToJson() };
-        // The sign-in is announced (SocialBridge.SignedIn: the leaderboards'
-        // backfill, the achievements' resync) only once B's progress is on
-        // the device; it used to fire first, with A's saved best and queue.
+        // The sign-in is announced (SocialBridge.SignedIn: the leaderboards' backfill, the achievements' resync)
+        // only once B's progress is on the device.
         int announced = 0;
         string accountAtAnnounce = null;
         float dustAtAnnounce = -1f;
@@ -620,7 +619,7 @@ public static class AccountCloudSaveTest
              up.currency == 345f && up.spawnShip == 3 && up.currentWorld == 1);
         Check("fresh device: nothing empty is ever uploaded", carriesCloud);
 
-        // An install that earlier stamped itself (the old behaviour) still loses.
+        // An install that earlier stamped itself still loses.
         ClearProgress();
         PlayerPrefs.SetString(CloudSync.LocalSavedAtKey, (now + 5000).ToString());
         var old = new FakeAccount { cloudJson = cloud.ToJson() };

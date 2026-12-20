@@ -1,7 +1,7 @@
 using System.IO;
 using UnityEngine;
 
-// THE SPACE SKY ART (sky_01..04, restyled 2026-11-30 in the backdrop anchors' hand: Art/Worlds/Space/src~/sky/story.md, sky.py). The art
+// THE SPACE SKY ART (sky_01..04, Art/Worlds/Space/src~/sky/story.md, sky.py). The art
 // itself, read from the PNG bytes (the importer's own checks live in WorldBackdropTest):
 //
 //   1. every sky is 896 x 1792 and opaque;
@@ -11,7 +11,7 @@ using UnityEngine;
 //   3. PIXEL ART: a limited palette (<= MaxColours distinct colours per tile, the shared Space palette), never an airbrushed ramp;
 //   4. NO COMPETING LANDMARK: inside every story site's disc (SpaceDirector.StoryParts: its drawn size + SiteMargin, both orientations) no
 //      texel brighter than SiteMaxValue (HSV value): the site's lamps read against the cloud, not against a star;
-//   5. THE STAR FIELD (2026-12-01, the user: "why did we remove so many stars"): at least MinStarShare of the pre-restyle tile's bright
+//   5. THE STAR FIELD at least MinStarShare of the pre-restyle tile's bright
 //      stars (OldBrightStars: 8-connected groups of 3 x 3 local maxima of HSV value over StarValue) are still there.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod SpaceSkyArtTest.Run

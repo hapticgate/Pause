@@ -2,10 +2,10 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// The 2026-10 retune's speed curve and the shielded-projectile score.
+// The speed curve and the shielded-projectile score.
 //
-// SPEED ("things get too hard past speed 35"; second pass: the cap):
-//   - one natural cap, HUD 35, every world and loop (was 38 ... 44, never past 50)
+// SPEED:
+//   - one natural cap, HUD 35, every world and loop
 //   - from the knee (HUD 25) the ramp eases into the cap: the climb through
 //     30 to 35 is gentle and arrives with zero slope; the early ramp is unchanged
 //   - Tick, SpeedAfter, DistanceOver and SecondsToCover agree on the curve
@@ -61,9 +61,7 @@ public static class DifficultyRetuneTest
 
     // ---- speed ---------------------------------------------------------------
 
-    // (Second pass, the speed cap. Was: per-world caps 38 / 40 / 42 / 44,
-    // never past 50 on a loop or KEEP FLYING, a soft knee at HUD 30 keeping
-    // 40% of the rate. Now: one cap, HUD 35, eased into from HUD 25.)
+    // (One cap, HUD 35, eased into from HUD 25.)
     static void SpeedCaps()
     {
         var w = WorldManager.Worlds;
@@ -94,9 +92,7 @@ public static class DifficultyRetuneTest
               Mathf.Approximately(w[0].speedRampPerSecond, .00315f) && Mathf.Approximately(w[3].speedRampPerSecond, .00365f));
     }
 
-    // (Was SoftKnee: a knee at HUD 30 keeping 40% of the rate. Now the ease:
-    // full rate to HUD 25, then the rate falls as the square root of what is
-    // left, reaching the cap with zero slope.)
+    // (The ease: full rate to HUD 25, then the rate falls as the square root of what is left, reaching the cap with zero slope.)
     static void SoftKnee()
     {
         Check("the ease starts at HUD 25", Mathf.Approximately(SpeedRamp.EaseKnee, .25f));
@@ -180,9 +176,7 @@ public static class DifficultyRetuneTest
         Check("a stock level is still 120 s to the boss on the new curve, and a faster start still gets there sooner", level);
     }
 
-    // (Was: tiers 20 / 30 / 40 / 46, x2 at a later world's cap, x2.5 only
-    // inside the loop / KEEP FLYING ceiling. Now x2 is the cap itself and
-    // x2.5 the limit break above it.)
+    // (x2 is the cap itself and x2.5 the limit break above it.)
     static void ThresholdsStayReachable()
     {
         var tiers = ScoreRules.SpeedTierHud;

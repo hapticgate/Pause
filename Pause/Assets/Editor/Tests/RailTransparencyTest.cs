@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// "Parts of the rails are transparent like the first world; Frost shows shadowing around the rails."
+// Rails must not be transparent in places, nor cast shadowing around them.
 // For every world, at a 1170x2532 phone screen with the world's own backdrop, the rail is rendered:
 //   art    rails alone with every edge treatment off (the PNG's own alpha), on black and on white
 //   game   the same with WorldPainter's real settings
@@ -27,7 +27,7 @@ public static class RailTransparencyTest
     public const float LeakMax = .0002f, HaloMax = .01f, HaloSlack = .004f;
 
     struct Result { public float transparentShare, leak, halo, widthMedian, widthMax; }
-    public const float WidthTolPx = 4f;   // was 1: the approved Storm rail is 3.7 px wider (136.9 vs 133.2 px median); tracked, raised for that one art delta
+    public const float WidthTolPx = 4f;   // the approved Storm rail is 3.7 px wider (136.9 vs 133.2 px median); tracked, raised for that one art delta
 
     public static int Execute()
     {

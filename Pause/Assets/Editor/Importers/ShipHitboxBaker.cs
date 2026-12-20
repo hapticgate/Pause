@@ -3,30 +3,19 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-// Bakes ShipHitbox's two polygons per roster ship into that ship's own folder,
-// ShipArt/<Key>/<Key>_hitbox.bytes (ShieldSilhouetteBaker writes it with
-// the silhouettes: on hull import and before every build).
+// Bakes ShipHitbox's two polygons per roster ship into that ship's own folder, ShipArt/<Key>/<Key>_hitbox.bytes
+// (ShieldSilhouetteBaker writes it with the silhouettes: on hull import and before every build).
 //
 // Hull (the damage hitbox), from the ship's baked rest silhouette S:
-//
-//   body  = S opened by a disk of ThinPx: anything narrower than ~2*ThinPx
-//           (antennae, wingtip lights, needle tips) drops out
-//   core  = body eroded by InsetPx, largest piece; its boundary pixel centres
-//           seed the outline
+//   body  = S opened by a disk of ThinPx: anything narrower than ~2*ThinPx (antennae, wingtip lights) drops out
+//   core  = body eroded by InsetPx, largest piece; its boundary pixel centres seed the outline
 //   fence = S eroded by InsetPx: no edge of the polygon may leave it
+// Vertices are then removed one at a time, cheapest (least area lost) first, each removal kept only if its chord stays
+// inside the fence and crosses no other edge, until TargetHullPoints remain.
 //
-//   then vertices are removed one at a time, cheapest first (least area
-//   lost; a reflex vertex whose chord stays inside the fence even gains
-//   area), each removal kept only if its chord stays inside the fence and
-//   crosses no other edge, until TargetHullPoints (24) remain. The result is a
-//   simple polygon whose every point lies on painted pixels at least InsetPx
-//   in from the art's edge.
-//
-// Shield zone: the visible shield line (ShieldContour.ForShip's polygon)
-// rasterised, grown by ShipHitbox.ShieldMargin (world units, converted with
-// the hull's NormalizedHullScale) plus the simplification tolerance, traced
-// and simplified to at most MaxShieldPoints, so it clears the shield line by
-// at least the margin everywhere.
+// Shield zone: the visible shield line (ShieldContour.ForShip's polygon) rasterised, grown by ShipHitbox.ShieldMargin
+// (world units, via the hull's NormalizedHullScale) plus the simplification tolerance, traced and simplified to at most
+// MaxShieldPoints, so it clears the shield line by at least the margin everywhere.
 public static class ShipHitboxBaker
 {
     // The baked file of ship `id` (null for an id with no art key).

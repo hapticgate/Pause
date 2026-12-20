@@ -91,8 +91,8 @@ public static class StormBackdropPreview
         BossRails.Measure();
     }
 
-    // Before / after clips of the backdrop's new life: frames of a ground with a turbine raft, a thunderhead tower, a mast and a
-    // skyhook, 15 fps for 8 s, once still (the old look) and once alive.
+    // Clips of the backdrop's life: frames of a ground with a turbine raft, a thunderhead tower, a mast and a
+    // skyhook, 15 fps for 8 s, once still and once alive.
     static void Life(string dir)
     {
         var cam = Scene(5, 5);

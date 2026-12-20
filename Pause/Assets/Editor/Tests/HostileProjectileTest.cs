@@ -2,30 +2,19 @@ using System.Collections.Generic;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: "the boss projectiles dont need to be bigger but we do need ... a
-// clear indicator ... a light wrapper glow ... very visible in any
-// background; when projectiles hit each other, they can destroy each other
-// too; make sure all enemy things have friendly fire on; and when they die
-// or break they can split into pieces sometimes."
+// Feature: boss projectiles keep their size but wear a clear, light wrapper glow, very visible on any background;
+// projectiles that hit each other can destroy each other; all enemy things have friendly fire on; and when they die or
+// break they can split into pieces sometimes.
 //
-//   * every hostile projectile wears a glow and keeps its size and hitbox:
-//     lasers a sheath, boss shots a thin outline hugging their own
-//     silhouette (BossArt.ShotRim, never a round halo -- "the glow effect on
-//     the boss projectiles is too large, it should be more like a light
-//     shadow framing the projectile art"), elite and ordinary enemy shots
-//     the same kind of outline (ShotOutline; they used to wear HostileGlow's
-//     round wrapper -- "the weapon shots have 2 large circles ... visible
-//     but not by having a massive circle halo"); none is the player's red;
-//   * every shot stands out of every world's backdrop: from real renders,
-//     at least MinStandOutPixels of its pixels MinContrast clear of the
-//     backdrop behind it (this replaced the round wrapper's ring contrast,
-//     which only a round wrapper has);
-//   * shots of different owners (or volleys) break each other; a laser
-//     burns shots crossing it; a heavy shell survives a bolt; a resin pool
-//     swallows shots; player shots shoot hostile shots down;
-//   * friendly fire: boss shots and lasers, elite shots and mine blasts
-//     destroy rocks / enemies / mines and hurt elites, paying the pilot
-//     nothing (an elite's death still pays its reward); chasers crash;
+//   * every hostile projectile wears a glow and keeps its size and hitbox: lasers a sheath, boss shots a thin outline
+//     hugging their own silhouette (BossArt.ShotRim, never a round halo), elite and ordinary enemy shots the same kind
+//     of outline (ShotOutline, not HostileGlow's round wrapper); none is the player's red;
+//   * every shot stands out of every world's backdrop: from real renders, at least MinStandOutPixels of its pixels
+//     MinContrast clear of the backdrop behind it;
+//   * shots of different owners (or volleys) break each other; a laser burns shots crossing it; a heavy shell survives a
+//     bolt; a resin pool swallows shots; player shots shoot hostile shots down;
+//   * friendly fire: boss shots and lasers, elite shots and mine blasts destroy rocks / enemies / mines and hurt elites,
+//     paying the pilot nothing (an elite's death still pays its reward); chasers crash;
 //   * kills split into fragments at the configured rate, capped;
 //   * the boss dodge simulation still passes; nothing allocates per step.
 public static class HostileProjectileTest
@@ -429,8 +418,7 @@ public static class HostileProjectileTest
 
     // ---- 2b. the bold outline on bright worlds ---------------------------------
     //
-    // The bright backdrops (BackdropCatalog.Spec.Bright: Verdant's lit
-    // jungle; Frost's lifted ice until its dark v3 night redraw, Spec.darkArt)
+    // The bright backdrops (BackdropCatalog.Spec.Bright: Verdant's lit jungle)
     // switch the hostile shots' outline and the boss shots' rim to the bold
     // style -- a solid dark keyline -- by the same predicate as the hearts
     // (HeartOutline.UseBold); Space, Frost and Ember keep the standard trace.
@@ -446,9 +434,9 @@ public static class HostileProjectileTest
             Check(worlds[w] + ": the shots' outline and the boss rims are " + (bright ? "BOLD" : "standard") +
                   " by the bright predicate, the hearts bold where bright or the world asks (bright " + bright + ", hearts bold " + HeartOutline.UseBold + ")",
                   ShotOutline.UseBold == bright && BossArt.ShotRimUseBold == bright && HeartOutline.UseBold == heartsBold && (!bright || heartsBold));
-            // (Frost was a bright world -- lifted ice, a pale cloud ceiling -- until its v3 night redraw: the art is painted dark and,
-            //  even lifted x1.95, reads dark (Spec.darkArt), so it keeps the standard look like Space and Ember; the bold keyline over
-            //  it measured 36-38% soft in AtomClarityTest, over the 36% hard-edge cap)
+            // (Frost is not a bright world: its art is painted dark and, even lifted x1.95, reads dark (Spec.darkArt), so it
+            //  keeps the standard look like Space and Ember; the bold keyline over it measured 36-38% soft in AtomClarityTest,
+            //  over the 36% hard-edge cap)
             if (w == 0 || w == 1 || w == 3) Check(worlds[w] + " is not brightened: its shots keep the standard look", !bright);
             if (w == 2) Check(worlds[w] + " is brightened: its shots wear the bold keyline", bright);
         }
@@ -658,15 +646,13 @@ public static class HostileProjectileTest
     }
 
     public const int MinStandOutPixels = 16;
-    // Ember's rimmed boss shots (fire-coloured by design) over the colourful lava backdrop (2026-10-27 redraw: lava lakes
-    // in the craters, gold and red rivers, forge glow): CI measured the worst of the 12 test placements at 7 px; the shots
-    // that sit on a bright lava patch lose contrast against its mean luminance, the other placements stay well above
-    // (elite / enemy shots: 116 px). The lane itself stays calm, the bright lava is in the side bands and around it, so
-    // only a boss shot drifting over a lava patch is affected; the rim and art still show there. Ember only; every other
-    // world and every other shot kind keeps 16.
-    // 2026-10-28: the check now measures the worst case (every variant at six scroll offsets); the weak spot was a pale ash
-    // plume drifting behind a shot (2 to 3 px), fixed by drawing Ember's smoke dimmed (EmberAmbient.SmokeTone) and capping
-    // v2/v3's lava peaks; the worst of the 24 samples is now 12 px (the floor stays 4).
+    // Ember's rimmed boss shots (fire-coloured by design) over the colourful lava backdrop (lava lakes in the craters,
+    // gold and red rivers, forge glow): shots that sit on a bright lava patch lose contrast against its mean luminance,
+    // the other placements stay well above (elite / enemy shots: 116 px). The lane itself stays calm, the bright lava is
+    // in the side bands and around it, so only a boss shot drifting over a lava patch is affected; the rim and art still
+    // show there. Ember only; every other world and every other shot kind keeps 16.
+    // The check measures the worst case (every variant at six scroll offsets); Ember's smoke is drawn dimmed
+    // (EmberAmbient.SmokeTone) and v2/v3's lava peaks are capped; the worst of the 24 samples is 12 px (the floor stays 4).
     public const int EmberBossMinStandOutPixels = 4;
 
     // Pixels within `half` of c (a square) whose luminance in fg stands

@@ -5,8 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-// "Sometimes when enemies zoom towards the player or come closer they just
-// jitter and vibrate up and down quickly."
+// Enemies that zoom towards the player or come closer must not jitter or vibrate up and down quickly.
 //
 // Every roster enemy (rocks, fighters, heavies, aliens, chasers, mines, in all
 // six worlds) is flown for 20 s at 60 fps and at 30 fps against a stand-in

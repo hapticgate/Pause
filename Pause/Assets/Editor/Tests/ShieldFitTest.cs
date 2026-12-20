@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The blue-atom shield wraps each hull like a glove (ShipShield +
-// ShieldContour) instead of the old round bubble:
+// ShieldContour):
 //   - every roster ship gets an outline that covers all of its hull pixels
 //     and hugs them (bounded padding, every outline point close to the hull)
 //   - the outline is cached per ship type, never rebuilt per frame/activation

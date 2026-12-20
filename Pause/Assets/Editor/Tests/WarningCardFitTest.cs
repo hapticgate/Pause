@@ -3,18 +3,16 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Playtest bug (user, 2026-12-01): "the warning ... is on the right hand side off screen during boss fight and wide
-// screen devices". The boss intro's WARNING slab slid out to x +1000 canvas units and stayed parked there, strobing,
-// for the whole fight: off screen on a phone, but on a wide window (the 800x1200 Expand canvas is ~1900 units wide at
-// 16:10) its left half sat over the right rail.
+// Bug: the warning sat off screen on the right during boss fights on wide devices (the boss intro's WARNING slab parked at
+// x +1000 canvas units; on a wide window its left half sat over the right rail).
 //
-// Every warning card and chip, at its LARGEST pose, on every screen of the fit matrix (FitDevice.All: phones, tall
-// phones, foldables, iPads) and every desktop window (FitDevice.Desktops: 16:9, 16:10 2560x1600, 21:9 2560x1080, 4:3),
-// must lie inside the safe area AND the visible lane (TopBand.LaneRect: between the drawn rails):
-//   * the danger cards (DangerCard -> WorldBanner.LayoutCard): ASCENT DENIED (the longest lock line), GRAVITY WELL
-//     descent, the climb's INFO card -- their footprint over every intro pose (slam, overshoot, jitter)
+// Every warning card and chip, at its LARGEST pose, on every screen of the fit matrix (FitDevice.All) and every desktop
+// window (FitDevice.Desktops: 16:9, 16:10 2560x1600, 21:9 2560x1080, 4:3), must lie inside the safe area AND the visible
+// lane (TopBand.LaneRect: between the drawn rails):
+//   * the danger cards (DangerCard -> WorldBanner.LayoutCard): ASCENT DENIED, GRAVITY WELL descent, the climb's INFO card,
+//     over every intro pose (slam, overshoot, jitter)
 //   * the boss warning (BossWarningHud): its banner card at its 1.12 snap, the chip at ChipMaxPunch, and the hand-off's
-//     1.3 / 1.6-wide burst -- with no read-out and with a read-out so wide the chip drops under the icons
+//     1.3 / 1.6-wide burst, with no read-out and with a read-out so wide the chip drops under the icons
 //   * the boss intro's WARNING slab (BossIntroUI.FitWarning) at rest and at its landing overshoot
 // and, driven frame by frame, the live slab is where its fit says, and hidden once it has slid out (never parked).
 //

@@ -3,12 +3,11 @@ using System.IO;
 using UnityEngine;
 
 // STILL / NEAR-STILL ENEMY IDLE FRAMES (frame-fix campaign, group "stills").
-// The audit found hazard rocks and a few ships whose four idle cells were one drawing
-// repeated (space_rock_cluster / crater / dark, frost_rock_rime, the Tide urchin, the
-// Verdant knot and spore, the Space alien's only-leg-tip shimmer, and single repeated cells
-// on three Frost ships). Each of these sheets now carries FOUR GENUINELY DIFFERENT idle
-// drawings (cells 0..3), every cell sits on the same pivot and size and is clear of the cell
-// border, and the sheet's grid (cell size, cell count) is unchanged.
+// Hazard rocks and a few ships had four idle cells that were one drawing repeated (space_rock_cluster / crater / dark,
+// frost_rock_rime, the Tide urchin, the Verdant knot and spore, the Space alien's only-leg-tip shimmer, and single
+// repeated cells on three Frost ships). Each of these sheets must carry FOUR GENUINELY DIFFERENT idle drawings (cells
+// 0..3), every cell on the same pivot and size and clear of the cell border, and the sheet's grid (cell size, cell
+// count) unchanged.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod FrameStillsTest.Run
 public static class FrameStillsTest
@@ -115,7 +114,7 @@ public static class FrameStillsTest
         return union == 0 ? 0f : (float)diff / union;
     }
 
-    // frost_big (256 px cells): its wing-flap cell 2 used to touch the cell border.
+    // frost_big (256 px cells): its wing-flap cell 2 must not touch the cell border.
     static void FrostBigCellTwo()
     {
         var px = Load("frost_big", out int w, out int h);

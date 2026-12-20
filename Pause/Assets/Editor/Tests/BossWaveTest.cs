@@ -427,7 +427,7 @@ public static class BossWaveTest
     }
 
     // The pause / slow-motion pattern repeats every 20 s, so 60 s from the 30 s mark still sees three pauses and three slow-motion
-    // stretches (it was 90 s: the extra cycle only repeated the first three).
+    // stretches.
     const double StressSeconds = 60;
 
     // pauses and slow motion in the middle of a song must not squeeze a gap shut

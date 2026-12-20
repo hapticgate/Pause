@@ -5,31 +5,20 @@ using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-// "The player should be able to go all the way up to the score board, the
-// ship's top right under it, and ram bosses and enemies in that zone with the
-// shield" (ShipReach, BossRam, TopGuard).
+// The player can go all the way up to the score board and ram bosses and enemies in that zone with the shield
+// (ShipReach, BossRam, TopGuard).
 //
-//   ZONE      on every screen shape the ship's top edge sits TopGap under the
-//             HUD band's bottom (the score read-out / home + replay icons,
-//             measured, not a constant); nothing goes above it; the touch
-//             mapping (finger + FingerOffset, movePlayer.ClampPlayerY) and a
-//             pause-jump land on it and never past it; the old 70% limit is
-//             logged beside the new one
-//   HUD       the HUD stays on top: an overlay canvas, the quick actions keep
-//             the press (movePlayer's guard), and the finger that puts the
-//             ship at the top is under the band, not on it
-//   RAM       a shielded ship rams an enemy at the top and kills it (paid); an
-//             unshielded one loses a heart; a shielded ram on a boss is a hit
-//             of BossRam.RamWeight, costs the shield, lands at most once per
-//             BossRam.RamCooldownSeconds of game time per boss (a pause freezes it,
-//             a new boss starts fresh, a blue atom / an Aegis shield buys only a
-//             few) and leaves the body; an unshielded touch hurts the pilot and the
-//             boss not at all; the boss ceiling opens for a shield and closes
-//             before it ends
-//   HOSTILES  pilots still hold above the hull and inside a pause jump's blast
-//             with the ship at the new top
-//   FAIR      nothing scrolling is born over a ship parked at the top with
-//             less than TopGuard.ReactSeconds to see it
+//   ZONE      on every screen shape the ship's top edge sits TopGap under the HUD band's bottom (measured, not a
+//             constant); nothing goes above it; the touch mapping (finger + FingerOffset, movePlayer.ClampPlayerY) and a
+//             pause-jump land on it and never past it
+//   HUD       the HUD stays on top: an overlay canvas, the quick actions keep the press, the finger that puts the ship at
+//             the top is under the band
+//   RAM       a shielded ship rams an enemy at the top and kills it (paid); an unshielded one loses a heart; a shielded
+//             ram on a boss is a hit of BossRam.RamWeight, costs the shield, lands at most once per
+//             BossRam.RamCooldownSeconds of game time per boss and leaves the body; an unshielded touch hurts only the
+//             pilot; the boss ceiling opens for a shield and closes before it ends
+//   HOSTILES  pilots still hold above the hull and inside a pause jump's blast with the ship at the top
+//   FAIR      nothing scrolling is born over a ship parked at the top with less than TopGuard.ReactSeconds to see it
 //   COST      none of it allocates per frame
 public static class PlayerZoneTopTest
 {
@@ -422,7 +411,7 @@ public static class PlayerZoneTopTest
                 Check(id + ": ... it costs the shield " + BossRam.RamShieldCost + " s (" + F(collisionDetection.invTimer) + " left) and leaves the body standing",
                       Mathf.Abs(collisionDetection.invTimer - (5.8f - BossRam.RamShieldCost)) < 1e-3f && e.Actor.BodyHitbox == body);
                 float shield = collisionDetection.invTimer;
-                // 1.2.1 ram cooldown: re-entries inside RamCooldownSeconds are shrugged off (was: every entry a heart)
+                // ram cooldown: re-entries inside RamCooldownSeconds are shrugged off
                 for (int k = 0; k < 5; k++)
                 {
                     Ram(r, body);

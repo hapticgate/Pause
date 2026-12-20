@@ -281,7 +281,7 @@ public static class AtomClarityTest
                 float pink = s.pink - p.pink;
                 int cues = (hue >= CueHueGap ? 1 : 0) + (soft >= CueSoftGap ? 1 : 0) + (size >= CueSizeRatio ? 1 : 0) +
                            (iou <= CueMaxIoU ? 1 : 0) + (pink >= CuePinkGap ? 1 : 0);
-                // (outside Space a cue colour may sit near an atom's hue by design -- NO PINK OUTSIDE SPACE, user 2026-10-11 -- so the hue gap is not required there:
+                // (outside Space a cue colour may sit near an atom's hue by design -- NO PINK OUTSIDE SPACE -- so the hue gap is not required there:
                 //  hard edge, size, silhouette and the flicker tell a shot from an atom)
                 bool ok = s.boss ? cues >= MinBossCues : (cueWorld > 0 || hue >= MinHueGap) && cues >= MinShotCues;
                 string line = name + ": " + p.name + " vs " + s.name + " -- hue " + hue.ToString("F0") + " deg (" + p.hue.ToString("F0") + " / " + s.hue.ToString("F0") + "), softness gap " +

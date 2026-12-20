@@ -2,15 +2,12 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// No gameplay video ships (user, 2026-10-12) -- one exception, asked for by the user for 1.5: the PREVIEW CLIPS (the dock's ship
-// previews and the codex's drone videos, Scripts/Preview, docs/preview-videos.md). They live only in
-// StreamingAssets/PreviewVideos, play only through PreviewVideoPlayer, and no scene carries a video component.
-// (Earlier:) The game-media merge had added a
-// recorded Space loop behind the title menu (TitleVideo, title_loop.mp4) and a
-// "HOW TO PLAY" loop on the Options screen (HowToPlayClip, tutorial_demo.mp4),
-// both played by LoopingClip from StreamingAssets/Video. The user rejected both:
-// the home backdrop is the real in-game backdrop layers (MenuBackdrop) and
-// Options has no clip. This keeps them from coming back.
+// No gameplay video ships -- one exception: the PREVIEW CLIPS (the dock's ship previews and the codex's drone videos,
+// Scripts/Preview, docs/preview-videos.md). They live only in StreamingAssets/PreviewVideos, play only through
+// PreviewVideoPlayer, and no scene carries a video component.
+// The title-menu loop (TitleVideo, title_loop.mp4) and the Options "HOW TO PLAY" clip (HowToPlayClip, tutorial_demo.mp4),
+// both played by LoopingClip from StreamingAssets/Video, were rejected: the home backdrop is the real in-game backdrop
+// layers (MenuBackdrop) and Options has no clip. This keeps them from coming back.
 public static class GameMediaTest
 {
     static int fails;

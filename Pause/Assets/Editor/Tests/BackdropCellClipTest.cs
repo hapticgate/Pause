@@ -7,11 +7,8 @@ using UnityEngine;
 // directors draw): the rect lies inside the sheet, and the one-pixel ring
 // just OUTSIDE the rect holds no opaque pixel (an opaque pixel there means
 // the rect slices through a drawing: a planet's lower limb, a rock's side,
-// "the rock was cut off in space world"). The neon_frames sheet shipped
-// with a json for an older 1024 px layout over a 1536 x 1024 sheet, so its
-// planet cells were windows through planet bottoms and the tops of the rocks
-// below; BackdropDirectors drew them (45% of the planets) as flat-cut grey
-// rocks. build_neon_frames.py now writes the json from the art.
+// "the rock was cut off in space world"). A json laid out for a smaller sheet makes cells windows through planet bottoms and
+// the tops of the rocks below. build_neon_frames.py writes the json from the art.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod BackdropCellClipTest.Run
 public static class BackdropCellClipTest

@@ -3,10 +3,10 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Desert's living props and mountains (DesertProps.cs, r1 2026-11-28):
+// Desert's living props and mountains (DesertProps.cs):
 //   * TABLE: every kind is one data row; each layout atlas (v<n>/props) carries its strips -- 8 frames (the mountains 1), all four
-//     variants of the mountains, the skiffs only where the layout has a shore (v3); a STORY LOOP (v2, the Gorge of Ammar; since the wild
-//     redo 2026-11-30 every layout: v1 / v4 the Erg Edge, v3 the Dry Lake) carries only its story's kinds (DesertPropsTuning.StoryKinds),
+//     variants of the mountains, the skiffs only where the layout has a shore (v3); a STORY LOOP (every layout:
+//     v1 / v4 the Erg Edge, v2 the Gorge of Ammar, v3 the Dry Lake) carries only its story's kinds (DesertPropsTuning.StoryKinds),
 //     no mountains, and a story with no people (v3) no atlas at all; keep-out = .42 x px + 22 (1080 px screen);
 //   * ART: no pink texel (WorldCue.IsPink), the lights' frame-to-frame brightness change small (no strobing field), the props'
 //     brightness under the landmark ceiling as drawn (PropTint < 1: every shot's core stays brighter), v4's night grade darker and
@@ -17,8 +17,8 @@ using UnityEngine;
 //     PROP: no worm (ridge or eruption), dust devil / grit gust / mirage glint or launch site inside a keep-out, ever;
 //   * FORCED OVERLAP (as FrostPropsTest): a prop cannot be planted into another's keep-out, nor placed on a live worm's path; a worm
 //     forced into a prop dives and fades and the prop stands (never razed) -- planted on v1 with its own kinds (the camp, the caravan);
-//   * BALLOONS: none on any layout (v2's were removed, user 2026-12-01: "get rid of the balloons"): none placed, in its atlas or shown;
-//   * SPREAD (user, 2026-12-01: "all 4 props are next to each other in a line"): over seeded v2 runs, no three of the live props and launch
+//   * BALLOONS: none on any layout (v2's were removed): none placed, in its atlas or shown;
+//   * SPREAD: over seeded v2 runs, no three of the live props and launch
 //     sites in view stand in a near-straight line (BackdropStoryLoopTest.SpreadWorst: every triangle under one view 40+ texels high);
 //   * dt 0 is a still frame; no allocation per frame.
 public static class DesertPropsTest
@@ -173,13 +173,11 @@ public static class DesertPropsTest
 
     static float dayLum, dayMountain;
 
-    // ---- blended into the ground (user 2026-11-28: "all props should be blended in into the world correctly such that it makes
-    // sense and doesnt look out of place"; build_r1.py BLEND) -------------------------------------------------------------------
+    // ---- blended into the ground (build_r1.py BLEND) -------------------------------------------------------------------
     // Against the layout's own ground (its mid tile): no prop is brighter than the sand round it by more than BlendLum, nor more
     // saturated by more than BlendSat (lamps / fires, v > .8 and s > .25, excluded: they blink at full strength); every prop
     // (the mountains carry painted aprons) has sand drifted round its base: at least BlendSand texels in the ground's own colour
-    // (within .07, any alpha > .05) per px of its width. Before the blend: luminance up to 1.35 x, saturation up to +.40, drift
-    // as low as 0 / px.
+    // (within .07, any alpha > .05) per px of its width.
     const float BlendLum = 1.2f, BlendSat = .16f, BlendSand = .6f;
 
     static void Blended(int v)
@@ -305,8 +303,8 @@ public static class DesertPropsTest
         if (v == 4)
         {
             float r = (float)(rSum / wsum), g = (float)(gSum / wsum), b = (float)(bSum / wsum);
-            // a story loop's night is its day's own sand in shadow, on Desert's palette (the user, 2026-11-30: the same planet, not a grey
-            // moon), and its props carry "a little blue/gray with a moonlight vibe" (the user, 2026-12-01: build_r1.moon): a MILD cool shift
+            // a story loop's night is its day's own sand in shadow, on Desert's palette (the same planet, not a grey moon), and its props
+            // carry a little blue/gray with a moonlight vibe (build_r1.moon): a MILD
             // -- blue at least .9 x red (the day's props: ~.6), at most 1.3 x (never full blue) -- and never purple (green not sunk below both
             // red and blue); the old dealt night stays moonlit blue-grey (r <= b)
             bool storyNight = DesertTuning.IsStoryLoop(4);
@@ -477,7 +475,7 @@ public static class DesertPropsTest
 
     static void Balloons()
     {
-        // v2, the one layout whose story had balloons, has none now (user, 2026-12-01: "frankly get rid of the balloons"): not in its story's
+        // v2, the one layout whose story had balloons, has none now: not in its story's
         // kinds, not placed, no strip in its atlas, so neither a story pass nor the opening can put one up (the livery lead never fires)
         var wb = Fresh(2, .25f, false);
         var d = Director(wb);

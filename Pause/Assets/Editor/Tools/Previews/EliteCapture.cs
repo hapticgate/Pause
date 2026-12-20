@@ -5,13 +5,13 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Renders each elite's whole fight for review (the elite-overhaul GIFs), a world at a time (CaptureSpace, CaptureFrost, CaptureEmber, CaptureVerdant): its home dock in
-// the world's real backdrop (Verdant: the root hangar / river bay / pod pad / tower bay / hatch on the canopy, VerdantDirector; Space: one of the drifting gantry / carrier / gate / derelict docks, SpaceDocks.cs; Frost: the icebreaker deck / offshore rig /
-// cave hangar / cryo silo, or the older hangar / rig bay / pad ring / crawler bay / silo hatch, on the ground, FrostDirector; brought into view like the elite director does), the launch (the
-// one small blinking light at the door / pad, the dock's doors opening, the elite simply leaving), the hull's animated lights, then the real brain and attacks at full speed against a scripted pilot
-// that dodges what it can see (hazards on their paths, locked lines and rings, the curtain's gap) and shoots when it has a clear
-// moment -- one guaranteed homing hit every ShootEvery seconds while the elite is on the board -- through the hide, the death or the
-// escape. Frames are 540 px wide portrait PNGs at 15 fps.
+// Renders each elite's whole fight for review, a world at a time (CaptureSpace, CaptureFrost, CaptureEmber, CaptureVerdant):
+// its home dock in the world's real backdrop (Verdant: root hangar / river bay / pod pad / tower bay / hatch, VerdantDirector;
+// Space: drifting gantry / carrier / gate / derelict docks, SpaceDocks.cs; Frost: icebreaker deck / offshore rig / cave hangar
+// / cryo silo, FrostDirector; brought into view like the elite director does), the launch, the hull's animated lights, then
+// the real brain and attacks at full speed against a scripted pilot that dodges what it can see and shoots when it has a
+// clear moment (one guaranteed homing hit every ShootEvery seconds) through the hide, the death or the escape. Frames are
+// 540 px wide portrait PNGs at 15 fps.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod EliteCapture.CaptureSpace   (or CaptureFrost / CaptureVerdant)
 //   (frames to $ELITE_CAPTURE_DIR/<name>/NNNN.png, else Builds/EliteCapture; $ELITE_CAPTURE_ONLY=<name>[,<name>] renders just those;

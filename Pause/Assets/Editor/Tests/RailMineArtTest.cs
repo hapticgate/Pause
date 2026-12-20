@@ -38,14 +38,8 @@ public static class RailMineArtTest
     static bool OwnColour(int w) => w == RailMineArt.DesertWorld;
     // The Paragon-standard redraws of Tide and Storm sleep in the drawing's own colours (brass, gunmetal); their cue shows once they wake
     static bool DormantOwnColour(int w, int column) => column == RailMineArt.Dormant && (w == 4 || w == RailMineArt.StormWorld);
-    // SHA-1 of Pause/Assets/Art/Resources/Vfx/rail_bomb_themes_atlas.png at
-    // 18b5e5f^ (git blob 0702e8004b2c486f1b6cd08b105df36cf15fcd4a), the art
-    // before the flat-cartoon restyle repacked it.
-    // 2026-10-13: the Verdant row's hot-pink head / thorn tips were recoloured to the Verdant cue green-white
-    // (Assets/Art/Attacks/MineBeams~/recolor_verdant_body.py; pink original archived in MineBeams~/verdant_body/pink_original, whose SHA-1 was
-    // 5ce92c375e467f39c839c3fcc6a060c2185840b8). Every other row is pixel-identical, so the pin moved to the recoloured file.
-    // 2026-11-27: all four rows are the Paragon-standard redraws (Art/Enemies/src~/paragon_standard/mines/build_mines.py; the
-    // previous file, sha1 33e2b29ad364b814874d70ad60a2382eb2fc0d1e, is archived there in old/), so the pin moved to the redrawn file.
+    // SHA-1 of Pause/Assets/Art/Resources/Vfx/rail_bomb_themes_atlas.png: the Paragon-standard redraw of all four rows
+    // (Art/Enemies/src~/paragon_standard/mines/build_mines.py; the previous file is archived there in old/).
     public const string OriginalSha1 = "22ddec5d5029b544ea41be2d343a77538a21f23e";
 
     public static int Execute()
@@ -392,7 +386,7 @@ public static class RailMineArtTest
                 Check(string.Format("{0} the idle pulse is subtle (waking {1}/{2} ticks <= 25%)", k, wakingTicks, idleTicks),
                       wakingTicks * 4 <= idleTicks);
 
-                // ship close: the arming tell loops waking -> charging, 4 ticks each (old 6 fps)
+                // ship close: the arming tell loops waking -> charging, 4 ticks each
                 playerGo.transform.position = new Vector3(0f, 1.5f, 0f);
                 var armed = new List<Sprite>();
                 for (int i = 0; i < 48; i++)

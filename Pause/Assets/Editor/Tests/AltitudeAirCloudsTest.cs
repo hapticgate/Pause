@@ -2,12 +2,10 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // CLOUDS AT THE SHIP'S OWN HEIGHT (AltitudeClouds' air banks; AltitudeTuning's linger and cruise knobs; docs/altitude-change.md,
-// "Clouds at the ship's height"). User, 2026-12-01: "since we are so high have the ship pass clouds on the same plane sometimes,
-// like when we rise up above the clouds from ascending, have the clouds stay and drift away slowly vs just disappear ... and
-// sometimes just in general have the clouds be there". Separate from the cloud shadows (CloudShadowLayer), which stay as they are.
+// "Clouds at the ship's height"). Separate from the cloud shadows (CloudShadowLayer), which stay as they are.
 //
 //   Soft        every bank at the ship's height is the world's own soft painted cloud (its ceiling's banks and wisps, in its
-//               ceiling material; user, 1.3.0: "i like these clouds ... i dont like these clouds"), never a script-drawn blob.
+//               ceiling material), never a script-drawn blob.
 //   Linger      after a climb (the scheduled one, and the forced way out of a low boss world) the banks stay: still drawn 2 s
 //               on, drifting down and sideways with parallax, fading, gone by about 10 s; a PAUSE holds them.
 //   Cruise      at cruise a bank group comes within the first-group window and then every CruiseEveryMin..Max s of calm, never

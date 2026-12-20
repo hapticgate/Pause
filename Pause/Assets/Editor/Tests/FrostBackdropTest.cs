@@ -3,25 +3,16 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// The Frost v3 backdrop (FrostDirector, FrostBackdropSelection,
-// FrostAmbientCatalog / AmbientEmitters): one of four ground sets per
-// landing, never the same twice running; the cloud ceiling thick at the
-// start, clearing fast and gone by ~15 s (then a light scattering of cloud:
-// CloudCoverMeter); blizzard gusts that come round and stay
-// translucent; every layer behind gameplay; the ambient loops riding their
-// landmarks (and nothing, without an error, when their atlas is missing);
-// the elites' launch sites -- offered in the upper view, opening for the
-// launch tell and the lift-off, shutting behind -- with the Rimebreaker
-// launching from one; every ground piece on ground its rule allows (open
-// water for rigs and icebreakers, never an island stacked on a painted ice
-// sheet or quay, a causeway landing on land at both ends, nothing over the
-// glacier's crevasses), pinned and never overlapping; and no per-frame
-// allocation. ALTITUDE (user, 2026-11-27: "too zoomed in ... the player
-// needs to be much higher"; "the overlay items are not pinned ... placed over
-// cliffs"): the ground drawn at FrostTuning.GroundZoom of the view's width,
-// repeated across on art seamless across, creeping by at the same share of
-// its old rate; the floe strip pinned to the mid tile like the landmarks; and
-// every piece's whole footprint with a clear rim on FLAT ground (mask O).
+// The Frost v3 backdrop (FrostDirector, FrostBackdropSelection, FrostAmbientCatalog / AmbientEmitters): one of four
+// ground sets per landing, never the same twice running; the cloud ceiling thick at the start, gone by ~15 s (then a
+// light scattering: CloudCoverMeter); blizzard gusts that stay translucent; every layer behind gameplay; the ambient
+// loops riding their landmarks (and nothing, without an error, when their atlas is missing); the elites' launch sites
+// (offered in the upper view, opening for the tell and lift-off, shutting behind) with the Rimebreaker launching from
+// one; every ground piece on ground its rule allows (open water for rigs and icebreakers, never an island on a painted
+// ice sheet or quay, a causeway landing on land at both ends, nothing over the glacier's crevasses), pinned and never
+// overlapping; no per-frame allocation. ALTITUDE: the ground drawn at FrostTuning.GroundZoom of the view's width,
+// repeated across on seamless art; the floe strip pinned to the mid tile like the landmarks; every piece's whole
+// footprint with a clear rim on FLAT ground (mask O).
 // (The tiles' seams / darkness / contrast are WorldBackdropTest's.)
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod FrostBackdropTest.Run
@@ -346,7 +337,7 @@ public static class FrostBackdropTest
               artMax > 0f && maxAlpha * artMax <= .3f);
         Check("every Frost backdrop renderer sorts behind gameplay (" + renderers.Length + ")", behind);
         int landmarks = d.Ground.ActiveCount;
-        // (v1 is wild since 2026-11-30, FrostTuning.IsWild: no landmark is dealt on it -- the scrolling landmarks are held on v3 in Ambient)
+        // (v1 is wild, FrostTuning.IsWild: no landmark is dealt on it -- the scrolling landmarks are held on v3 in Ambient)
         if (FrostTuning.IsWild(wb.Current.Variant)) Check("v" + wb.Current.Variant + " (wild): no landmark is dealt on the wilderness (" + landmarks + " in view)", landmarks == 0);
         else Check("landmarks keep scrolling by (" + landmarks + " in view)", landmarks >= 2);
 
@@ -358,9 +349,8 @@ public static class FrostBackdropTest
 
     // ---- where the pieces stand (GroundPlanner, FrostTuning.Rule) ----------------------
 
-    // User, 2026-10-11: "the backdrop layers sometimes connect in places that
-    // make no sense -- the rail piece sits randomly on top of an ice sheet".
-    // Every variant, many seeds, each piece checked when it comes into view:
+    // Pieces must not connect in places that make no sense (a rail piece on top of an ice sheet). Every variant, many
+    // seeds, each piece checked when it comes into view:
     // none stands on ground its rule forbids (icebreakers and rigs in open
     // water, the islands never on a painted sheet / quay, the glacier's on a
     // plateau, never over a crevasse), a causeway always has land under both
@@ -452,7 +442,7 @@ public static class FrostBackdropTest
         var mix = new List<string>();
         foreach (var kv in wanted) mix.Add(kv.Key + " " + kv.Value);
         Debug.Log("[FBD] placed families over all runs: " + string.Join(", ", mix));
-        // every family weighted on a flown variant (rig and icebreaker were v1's only: v1 is wild since 2026-11-30, so they are dealt nowhere and
+        // every family weighted on a flown variant (rig and icebreaker were v1's only: v1 is wild, so they are dealt nowhere and
         // their drawings live on only as the docks' rig / icebreaker deck)
         bool every = true;
         var missing = new List<string>();
@@ -490,11 +480,9 @@ public static class FrostBackdropTest
 
     // ---- cloud cover after the ceiling (CloudCover, FrostTuning.CloudDensity) ----------
 
-    // User, 2026-10-08: "too many clouds covering the backdrop; lower the
-    // amount of clouds after the first 10 seconds". Every variant, three
-    // seeds: the share of the view under cloud (CloudCoverMeter: ceiling,
-    // wisps, mist at opacity >= .1) at 12 / 20 / 40 / 70 s averages <= 15%,
-    // and no cloud parks over the centre lane for more than ~2 s.
+    // The cloud thins after the first 10 seconds. Every variant, three seeds: the share of the view under cloud
+    // (CloudCoverMeter: ceiling, wisps, mist at opacity >= .1) at 12 / 20 / 40 / 70 s averages <= 15%, and no cloud
+    // parks over the centre lane for more than ~2 s.
     public const float MaxCloudCover = .15f, MaxLaneSeconds = 2.5f;
 
     static void Clouds()
@@ -542,8 +530,7 @@ public static class FrostBackdropTest
 
     // ---- brightness (FrostTuning.Brightness, BackdropGrade) ----------------------------
 
-    // The level is drawn brighter than its art is painted (user, 2026-10-08:
-    // "the backgrounds are too dark"), the arrival continues the planetfall's
+    // The level is drawn brighter than its art is painted, the arrival continues the planetfall's
     // bright cloud deck, and the gameplay lane stays readable.
     public const float CeilingDeckTolerance = .30f;   // ceiling's mean value >= deck's x (1 - this), <= deck + .05
     public const float MinGroundLift = 1.3f, MaxGroundLift = 1.9f;   // rendered ground median value, lifted / as painted
@@ -650,7 +637,7 @@ public static class FrostBackdropTest
 
     static void Ambient()
     {
-        // (the landmarks' loops on v3, the inland plant: v4, the glacier night, is wild since 2026-11-30 -- no landmark is dealt there)
+        // (the landmarks' loops on v3, the inland plant: v4, the glacier night, is wild -- no landmark is dealt there)
         var wb = Fresh(3);
         var d = Director(wb);
         if (d == null) { Check("Frost director", false); return; }
@@ -676,8 +663,8 @@ public static class FrostBackdropTest
         });
         Check("landmarks carry their smoke / flares / beacons / lights (peak " + peak + " live loops)", peak >= 4);
         Check("... and the loops animate", advanced);
-        // (v3 is Jernberg since 2026-11-30: its landmarks are the convoy and the relays on its own plots, a few a screen, not the old plant's
-        // crowd -- so they are counted as they come over the run, not as a crowd in one frame)
+        // (v3 is Jernberg: its landmarks are the convoy and the relays on its own plots, a few a screen -- so they are
+        // counted as they come over the run, not as a crowd in one frame)
         Check("v3: landmarks keep scrolling by (" + came + " came into view over 90 s, " + d.Ground.ActiveCount + " at the end)", came >= 2);
         Object.DestroyImmediate(wb.gameObject);
         wb = Fresh(4);
@@ -730,7 +717,7 @@ public static class FrostBackdropTest
         bool shape = true;
         string bad = "";
         int samples = 0;
-        // landmarks ride the ground, which creeps by at .024 x GroundZoom (was .030, then .024): a longer flight so the random kinds
+        // landmarks ride the ground, which creeps by at .024 x GroundZoom: a longer flight so the random kinds
         // still show up (one dock on the ground at a time, and from up here one crosses the view in 1 / GroundZoom the time)
         Run(wb, 420f / FrostTuning.GroundZoom, () =>
         {

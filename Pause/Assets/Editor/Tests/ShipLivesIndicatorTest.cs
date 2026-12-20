@@ -21,14 +21,8 @@ public static class ShipLivesIndicatorTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
 
-        // lifeControler now only attaches ShipDamageFx (and only reads
-        // collisionDetection.lifeCounter for the scorch tint) in an actual
-        // gameplay scene -- the shop's own ship1-ship3 carry the same
-        // lifeControler/collisionDetection pair the real player ship does,
-        // and used to inherit whatever damage state a previous run left
-        // behind. Opening gameS1 here makes that gameplay context explicit
-        // instead of relying on whichever scene happened to be left open,
-        // matching what DamageEffectsAttachToEveryHull below actually needs.
+        // lifeControler only attaches ShipDamageFx (and reads collisionDetection.lifeCounter for the scorch tint) in a
+        // gameplay scene, so open gameS1 to make that context explicit for DamageEffectsAttachToEveryHull below.
         EditorSceneManager.OpenScene("Assets/Scenes/gameS1.unity", OpenSceneMode.Single);
 
         // collisionDetection.Start() is what normally sets these; it never runs

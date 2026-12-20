@@ -9,11 +9,11 @@ using Debug = UnityEngine.Debug;
 
 // THE ENGINE CLASSES THE GAME MAKES FROM CODE MUST EXIST IN THE PLAYER.
 //
-// Build 10026 slowed to a crawl and ran out of memory on every phone: HazardVisuals did
-// `new GameObject(.., typeof(SpriteMask))`, and the player had no SpriteMask class. Nothing in a scene or prefab uses one, and
-// the native SpriteMask module depends on the Tilemap module, which was not in Packages/manifest.json: the build silently
-// leaves such a module out ("AddComponent asking for "SpriteMask" which is not a Unity engine type"). The editor always has
-// every class, so no editor test could see it.
+// A class made from code (HazardVisuals did `new GameObject(.., typeof(SpriteMask))`) that no scene or prefab uses can be
+// missing from the player: the native SpriteMask module depends on the Tilemap module, which must be in
+// Packages/manifest.json, or the build silently leaves it out ("AddComponent asking for "SpriteMask" which is not a
+// Unity engine type") and the game crawls and runs out of memory. The editor always has every class, so no editor test
+// could see it.
 //
 // This suite reads the engine's own module table (PlaybackEngines/<target>/modules.asset: each native module's
 // dependencies and whether a built-in package switches it on) and the project's manifest, and requires that every engine

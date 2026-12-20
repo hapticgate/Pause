@@ -4,15 +4,13 @@ using UnityEngine;
 using UnityEngine.UI;
 using System.Reflection;
 
-// Covers a batch of six user-reported bugs from 2026-09-07:
+// Covers a batch of user-reported bugs from 2026-09-07:
 //   1. replay/hamburger menu buttons showed whenever pauses ran out, not
 //      only on death.
-//   2. (the old tutorial level's continue button: retired with it.)
 //   3. fixed-Y spawn points let enemies/pickups appear inside the visible
 //      area on tall phones where CameraFit grows the camera.
-//   4. (the old tutorial ship's engine flame: retired with it.)
 //   5. star-dust clusters spawned in a single vertical line (one shared x).
-//   6. each planet ran 8 minutes; now 3 (was 5 for a while).
+//   6. each planet ran 8 minutes; now 3.
 public static class BugBatch0907Test
 {
     static int fails;

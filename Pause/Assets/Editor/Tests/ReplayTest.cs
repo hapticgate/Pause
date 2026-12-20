@@ -6,24 +6,17 @@ using UnityEngine.UI;
 
 // REPLAY (buttonClicks.replay): death -> Replay -> a fresh run.
 //
-//   1  Replay starts on the world the pilot died in, not the world the dead
-//      run began in: after a Space -> Frost planetfall (Frost), after a
-//      portal (Verdant -> Ember: Ember), after a loop (Ember start: Ember,
-//      loop 0 again), twice in a row, and with the developer's start-world
-//      pick (the world died in beats the pick; menu PLAY uses the pick)
-//   2  leaving for the menu drops the pin: menu PLAY keeps the furthest-planet
-//      rule
-//   3  the replayed run is clean: clock running, pilot alive, no portal /
-//      planetfall / lift-off, no transition (the charge freeze is off), no
+//   1  Replay starts on the world the pilot died in, not the one the dead run began in (after a planetfall, a portal, a
+//      loop, twice in a row, and with the developer's start-world pick: the world died in beats the pick; menu PLAY uses
+//      the pick)
+//   2  leaving for the menu drops the pin: menu PLAY keeps the furthest-planet rule
+//   3  the replayed run is clean: clock running, pilot alive, no portal / planetfall / lift-off, no transition, no
 //      pressure, no boss, loop 0
-//   4  the top-right replay / home quick actions run their action once per
-//      tap (no persistent onClick copied from the scene buttons), so a tap
-//      loads the scene once
+//   4  the top-right replay / home quick actions run once per tap (no persistent onClick copied from the scene
+//      buttons), so a tap loads the scene once
 //
-// The reload itself can't run in edit mode; it is simulated in the order
-// Unity runs it: the old scene goes (NewScene), the new scene's score.Awake
-// begins the run (RunScore.BeginRun, which resets RunLoop), then
-// WorldManager.Start picks the world.
+// The reload can't run in edit mode; it is simulated in Unity's order: the old scene goes (NewScene), the new scene's
+// score.Awake begins the run (RunScore.BeginRun, which resets RunLoop), then WorldManager.Start picks the world.
 public static class ReplayTest
 {
     static int fails;

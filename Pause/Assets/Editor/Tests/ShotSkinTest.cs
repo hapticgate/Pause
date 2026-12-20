@@ -4,21 +4,18 @@ using UnityEngine;
 
 // The attack foundations (docs/world-attacks-implementation-plan.md phase 0b):
 //
-//   * ShotSkins: every (world, kind) resolves a sprite pair; the DEFAULT is today's shot
-//     (EliteFxArt, one frame, drawn at its nominal size, no motion); a world only changes
-//     when its phase calls ShotSkins.Enable AND its art covers the kind; skins differ across
-//     worlds once themed; the hit radius never depends on the drawn size; a two-frame skin
-//     flips at its fps and wears a matching outline.
-//   * the roster's ShotStyle carries its enemy's world (it used to collapse to a colour).
-//   * AttackArt: a missing atlas is null (never an exception); a present one is sliced into
-//     1 u / 128 px cells, rows from the top.
-//   * the pink-cue pixel audit (ShotSkinAudit) that every shipped atlas will be held to:
-//     >= 30% of the opaque area pink-family or white, no red-band pixels, < 8% of the
-//     saturated area within 20 deg of a pickup hue; with positive and negative controls.
-//   * IHostileZone: a live zone burns light and heavy shots crossing it, not its own volley,
-//     not a fixed pool, nothing while it is not live.
-//   * AttackShape (hit geometry == preview geometry), AttackPreview (>= .4 s lead, pooled),
-//     AttackPools (fixed mass, released on EliteSystem.Clear): nothing allocates after warm-up.
+//   * ShotSkins: every (world, kind) resolves a sprite pair; the DEFAULT is today's shot (EliteFxArt, one frame, nominal
+//     size, no motion); a world only changes when its phase calls ShotSkins.Enable AND its art covers the kind; the hit
+//     radius never depends on the drawn size; a two-frame skin flips at its fps and wears a matching outline.
+//   * the roster's ShotStyle carries its enemy's world.
+//   * AttackArt: a missing atlas is null (never an exception); a present one is sliced into 1 u / 128 px cells, rows
+//     from the top.
+//   * the pink-cue pixel audit (ShotSkinAudit) every shipped atlas is held to: >= 30% of the opaque area pink-family or
+//     white, no red-band pixels, < 8% of the saturated area within 20 deg of a pickup hue; with positive and negative controls.
+//   * IHostileZone: a live zone burns light and heavy shots crossing it, not its own volley, not a fixed pool, nothing
+//     while it is not live.
+//   * AttackShape (hit geometry == preview geometry), AttackPreview (>= .4 s lead, pooled), AttackPools (fixed mass,
+//     released on EliteSystem.Clear): nothing allocates after warm-up.
 public static class ShotSkinTest
 {
     static int fails;
@@ -241,7 +238,7 @@ public static class ShotSkinTest
         Texture2D tex = null;
         Sprite cell = null;
         Sprite[] beam = null;
-        // (every world ships its shots atlas since Nov 28: a file no world ships -- "fx" -- is the real Resources miss, and Ember's
+        // (every world ships its shots atlas: a file no world ships -- "fx" -- is the real Resources miss, and Ember's
         // shots atlas is withheld for the cell, as the no-art checks above do)
         AttackArt.Inject(3, "shots", null);
         try { tex = AttackArt.Atlas(3, "fx"); cell = AttackArt.ShotCell(3, AttackArt.ShotCellName.BoltA); beam = AttackArt.Beam(3); }
@@ -285,7 +282,7 @@ public static class ShotSkinTest
 
     // The numbers verify_attack_art.py reproduces: over the opaque pixels (alpha > 24) of a cell.
     // The cue of a world's hostile things: Space's hot pink band, every other world's own cue hue (WorldCue) -- or white-hot.
-    // (user, 2026-10-11: pink only in Space). Non-Space cues deliberately sit near some pickup hues (Frost / Tide cyan, Ember / Desert
+    // (Pink only in Space.) Non-Space cues deliberately sit near some pickup hues (Frost / Tide cyan, Ember / Desert
     // amber, Storm violet): they are told apart by shape, white core and flicker, not by hue, so the pickup-hue share is only audited in Space.
     public static bool CueOrWhite(Color32 c, int world)
     {
@@ -361,7 +358,7 @@ public static class ShotSkinTest
                 // Verdant's painted foliage and bark are saturated greens and rusts by nature: its atlas has its own ceilings (the pink share
                 // floor and a hostile-pink cue stay; a handful of rust-edge pixels may graze the red band, never a body of red)
                 bool verdant = w == 2;
-                // Tide's nautilus pearl and foam mine (user-approved, Nov 28) are brown shell by nature: the cue rides the glowing pearl / eye
+                // Tide's nautilus pearl and foam mine are brown shell by nature: the cue rides the glowing pearl / eye
                 float floor = w == 4 ? TideMinCueShare : MinPinkShare;
                 bool b = au.PinkShare < floor || au.red > (verdant ? VerdantMaxRedPixels : 0) || au.PickupShare >= (verdant ? VerdantMaxPickupShare : MaxPickupShare);
                 if (b) { bad++; why += AttackArt.KeyOf(w) + " cell " + cell + " (pink " + au.PinkShare.ToString("P0") + ", red " + au.red + ", pickup " + au.PickupShare.ToString("P0") + "); "; }

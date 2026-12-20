@@ -4,30 +4,29 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Tide's living props (TideProps.cs, r1 2026-11-28):
-//   * TABLE: eleven kinds, one data row each; Backdrop3/props carries every kind's four variants with their frames (8, the whales
-//     and mantas 16) and each kind's frame time (props.json "frameMs"); keep-out = .42 x px + 22 (1080 px screen);
-//   * ART: no pink texel (WorldCue.IsPink), the props' brightness as drawn (mean <= .34, p90 <= .72), the night tint darker and
+// Tide's living props (TideProps.cs, r1):
+//   * TABLE: eleven kinds, one data row each; Backdrop3/props carries every kind's four variants with their frames (8, the
+//     whales and mantas 16) and each kind's frame time (props.json "frameMs"); keep-out = .42 x px + 22 (1080 px screen);
+//   * ART: no pink texel (WorldCue.IsPink), brightness as drawn (mean <= .34, p90 <= .72), the night tint darker and
 //     cooler, the atlas ASTC 4x4 uncapped and within its 12 MB;
-//   * LIVE, every ground set: marine life only on water, every prop on its context and NEVER on a painted deck / block / feature
-//     (Built / Canopy), no two keep-outs overlapping, PINNED (y + travel = gy, the mid tile's rate, never mirrored or turned), each
-//     copy's variant never the previous copy's of its kind; NOTHING TOUCHES A PROP: no piece, cluster, pipe run or launch site in a
-//     keep-out, no smoke column rising through one, no ocean crest or smoke pall (its whole drift) in one;
-//   * FORCED OVERLAP (as FrostPropsTest): a prop cannot be planted into another's keep-out; pieces, clusters, launch sites, crests and
-//     smoke palls forced onto a planted prop are refused, nothing is placed in it; a prop is not placed where a pall will drift;
+//   * LIVE, every ground set: marine life only on water, every prop on its context and NEVER on a painted deck / block /
+//     feature (Built / Canopy), no two keep-outs overlapping, PINNED (y + travel = gy, the mid tile's rate, never mirrored
+//     or turned), each copy's variant never the previous copy's; NOTHING TOUCHES A PROP: no piece, cluster, pipe run,
+//     launch site, smoke column, ocean crest or smoke pall (whole drift) in a keep-out;
+//   * FORCED OVERLAP (as FrostPropsTest): a prop cannot be planted into another's keep-out; pieces, clusters, launch
+//     sites, crests and smoke palls forced onto a planted prop are refused; a prop is not placed where a pall will drift;
 //   * dt 0 is a still frame; no allocation per frame.
-//   * DIVE (2026-11-30, the user: "have them actually dive in"): the whale cycle's order (surfaced 02..13 twice, dive 00..05, the wake
-//     ring, the hidden swim, rise 00..02, surfaced again), its timing; Backdrop3/whales_dive holds every variant's 6 / 1 / 3 frames, is
-//     queued by WorldArtPreload, has no pink texel, imports ASTC 6x6 without mips or Read/Write and stays within 1 MB; a planted whale
-//     pair plays the cycle in that order, is drawn at alpha 0 while under but KEEPS its keep-out (nothing may be planted there), and a
-//     paused frame (dt 0) holds mid-dive.
-// 2026-11-28 (placement r3): a BAKED layout (TideBaked.cs: its static props painted into the ground, only their animated overlays live;
-// TideBakedTest holds them -- today all four) deals only the marine life, so LIVE asks there for whales and mantas alone (every rule
-// above still holds for them) and nothing else; FORCED plants its test props on open ground clear of the baked props' keep-out discs
-// (planting into a disc is TideBakedTest's forced-overlap check).
-// 2026-11-30: a WILD set (TideTuning.IsWild: v1 The Hollin Bank, v4 its night) deals only the marine life too (TideDirector.MarineOnly),
-// baked or not, and nothing human at all: LIVE also holds its ground / pipe / fire pools and its smoke palls empty, and FORCED holds that
-// the clusters forced onto its props deal nothing (the dealing machinery is held on v2 and v3).
+//   * DIVE: the whale cycle's order (surfaced 02..13 twice, dive 00..05, the wake ring, the hidden swim, rise 00..02,
+//     surfaced again) and timing; Backdrop3/whales_dive holds every variant's 6 / 1 / 3 frames, is queued by
+//     WorldArtPreload, has no pink texel, imports ASTC 6x6 without mips or Read/Write and stays within 1 MB; a planted
+//     whale pair plays the cycle in order, is drawn at alpha 0 while under but KEEPS its keep-out, and a paused frame
+//     (dt 0) holds mid-dive.
+// Placement r3: a BAKED layout (TideBaked.cs; TideBakedTest holds them, today all four) deals only the marine life, so LIVE
+// asks there for whales and mantas alone and FORCED plants its test props on open ground clear of the baked props'
+// keep-out discs (planting into a disc is TideBakedTest's check).
+// A WILD set (TideTuning.IsWild: v1 The Hollin Bank, v4 its night) deals only the marine life too (TideDirector.MarineOnly):
+// LIVE also holds its ground / pipe / fire pools and smoke palls empty, and FORCED holds that clusters forced onto its
+// props deal nothing (the dealing machinery is held on v2 and v3).
 public static class TidePropsTest
 {
     static int fails;
@@ -208,7 +207,7 @@ public static class TidePropsTest
               !imp.mipmapEnabled && imp.textureCompression != TextureImporterCompression.Uncompressed);
     }
 
-    // BLEND (user, 2026-11-28: every prop blended into its world): per kind, over its opaque texels, the mean luminance within [.15, .36]
+    // BLEND (every prop blended into its world): per kind, over its opaque texels, the mean luminance within [.15, .36]
     // (no prop brighter or duller than the sea around it), the mean saturation <= .60, a wet base (the lowest tenth of each cell's
     // rows darker than the kind's overall mean), and a soft base: the bottom row has no hard opaque edge
     static void Blend(Color[] px, int width)
@@ -615,7 +614,7 @@ public static class TidePropsTest
         Object.DestroyImmediate(wb.gameObject);
     }
 
-    // ---- sea life v2 (BackdropCatalog.SeaLifeV2, PixelLab 2026-12-01) ---------------------------------------------------------------
+    // ---- sea life v2 (BackdropCatalog.SeaLifeV2, PixelLab) ---------------------------------------------------------------
     // The sheet: one ~40-frame strip (whales2_0) that never pops (the first and last frames all but empty, no jump between two
     // frames), every frame on its canvas-centre pivot and its union inside the keep-out at SeaLifeScale; no pink texel, ASTC 6x6 without
     // mips. Live (the flag turned on for the check): a planted pair plays the strip in order, hides (keep-out held), plays again; dt 0

@@ -3,7 +3,7 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Ember's living props and mountains (EmberProps.cs, r1 2026-11-28):
+// Ember's living props and mountains (EmberProps.cs):
 //   * TABLE: every kind is one data row; each layout atlas (v<n>/props) carries its strips -- 8 frames, four variants of every kind;
 //     keep-out = .42 x px + 22 (1080 px screen); the placement classes (plant, foundry, bunker flat; rig, vents, starship open; quarry,
 //     domes, columns, springs rocky; ore train, stilts, crawler IN THE LAVA; the mountains rocky or open);
@@ -18,9 +18,8 @@ using UnityEngine;
 //   * FORCED OVERLAP (as DesertPropsTest / FrostPropsTest): a prop cannot be planted into another's keep-out or an eruption's cell, an
 //     eruption cannot be dealt into a prop, the scar's boxes are kept out of;
 //   * dt 0 is a still frame; no allocation per frame.
-// 2026-11-28: layouts v1 - v3 are BAKED (EmberBaked.cs: the props painted into the ground, only their animated overlays live; EmberBakedTest),
-// so the art and live checks run on the layouts that still deal their props, and so do forced / scar / still. Since the same day v4 is baked
-// too (the original layout 4 painting with three props), so no layout deals props: every check here is skipped while ALL layouts are baked.
+// Every layout (v1 - v4) is BAKED (EmberBaked.cs: the props painted into the ground, only their animated overlays live; EmberBakedTest),
+// so no layout deals props: every check here is skipped while ALL layouts are baked.
 public static class EmberPropsTest
 {
     static int fails;
@@ -49,9 +48,9 @@ public static class EmberPropsTest
             Table();
             for (int v = 1; v <= 4; v++) if (!Baked(v)) Art(v);
             for (int v = 1; v <= 4; v++) if (!Baked(v)) Live(v);
-            // The scattered-prop machinery (planting, keep-outs, the starship's scar, still frames) runs on a layout that deals props. Since
-            // 2026-11-28 every Ember layout is baked (EmberBaked, v4 the original painting), so these checks have no layout to run on and are
-            // skipped -- ONLY while every layout reports baked: the moment any layout deals scattered props again, they run on it.
+            // The scattered-prop machinery (planting, keep-outs, the starship's scar, still frames) runs on a layout that deals props.
+            // Every Ember layout is baked (EmberBaked), so these checks have no layout to run on and are skipped -- ONLY while every
+            // layout reports baked: the moment any layout deals scattered props again, they run on it.
             if (AllBaked()) Debug.Log("[EPR] SKIP  forced plants, scar and still frames: every Ember layout (v1 - v4) is baked (EmberBaked), none deals scattered props");
             else { Forced(); Scar(); Still(); }
         }

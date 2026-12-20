@@ -2,44 +2,31 @@ using System.Collections.Generic;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// "Have the rail mines shoot a laser."
+// The rail mines shoot a laser.
 //
-//   TIMING    every world's mine: its windup (the tell it always had) with
-//             the blinking aim line over its last AimSeconds, then
-//             BeamSeconds of beam, then CoolSeconds of flicker, then gone;
-//             the mine holds still while the beam burns
-//   SPAN      the beam lies at the mine's y, from the mine's core (its
-//             muzzle) to the opposite rail's inner face, follows the mine as
-//             the board carries it, and reaches exactly the opposite rail at
-//             9:16, 9:19.5, 9:21 and 3:4 in every world (the painted rails,
-//             RailInset included), its far end flush with the face
-//   MUZZLE    at every angle, both rails, every world: the drawn beam and aim
-//             line start centred on the core measured on the art, both ends
-//             cut along the rails' vertical
-//   DAMAGE    the hitbox exists in the Beam phase only (the aim line and the
-//             flicker are harmless); unshielded it costs a heart through
-//             collisionDetection; under a shield it is absorbed and the beam
-//             ends with no heart lost; a blink erases it
+//   TIMING    every world's mine: windup with the blinking aim line over its last AimSeconds, then BeamSeconds of beam,
+//             then CoolSeconds of flicker, then gone; the mine holds still while the beam burns
+//   SPAN      the beam lies at the mine's y, from the core (muzzle) to the opposite rail's inner face (RailInset
+//             included), follows the mine as the board carries it, and reaches exactly that rail at 9:16, 9:19.5, 9:21
+//             and 3:4 in every world
+//   MUZZLE    at every angle, both rails, every world: beam and aim line start centred on the core measured on the art,
+//             both ends cut along the rails' vertical
+//   DAMAGE    the hitbox exists in the Beam phase only; unshielded it costs a heart through collisionDetection; under a
+//             shield it is absorbed and the beam ends with no heart lost; a blink erases it
 //   FRIENDLY  other hazards on its row take the standard hostile hit, once
-//   FIRE      per pulse each, never its own mine; off (HurtsOtherEnemies
-//             false) it touches nothing
-//   FAIR      the beam is HitThickness thick: with the 1.35x ship's hitbox,
-//             the band the ship must clear, and the room to clear it in the
-//             aim line's warning, are reported and bounded
+//   FIRE      per pulse each, never its own mine; off (HurtsOtherEnemies false) it touches nothing
+//   FAIR      the beam is HitThickness thick: the band the ship must clear and the room in the aim line's warning are
+//             reported and bounded
 //   PAUSE     a frozen world freezes the aim line, the beam and its timers
-//   60 FPS    a full fire (aim, beam, flicker) allocates nothing
+//   60 FPS    a full fire allocates nothing
 //   SPRITES   the boss laser art: no player red
-//   CLOSE     the ship coming close never makes the beam vanish (both rails):
-//             a pause jump beside it leaves it, one onto it erases it; an
-//             unshielded touch costs a heart and the beam burns on
-//   SOUND     firing plays the shared small pew (PewSound, through the effects bus) exactly once per shot,
-//             never during the windup
-//   BOULDER   a decorative boulder on the beam's path changes nothing: the full span, a ship behind it is hit
-//   ANGLES    every shot a random angle within +/-MaxAngleDeg (a varied,
-//             deterministic stream that leaves UnityEngine.Random alone); the
-//             aim line, beam, hitbox, Touches, blink and burn all follow the
-//             rotated segment core to rail face; left / right mirror
-//             (the geometry checks above pin AngleOverride = 0)
+//   CLOSE     the ship coming close never makes the beam vanish: a pause jump beside it leaves it, one onto it erases
+//             it; an unshielded touch costs a heart and the beam burns on
+//   SOUND     firing plays the shared small pew (PewSound, through the effects bus) once per shot, never in the windup
+//   BOULDER   a decorative boulder on the beam's path changes nothing
+//   ANGLES    every shot a random angle within +/-MaxAngleDeg (deterministic stream that leaves UnityEngine.Random
+//             alone); aim line, beam, hitbox, Touches, blink and burn all follow the rotated segment; left / right
+//             mirror (the geometry checks above pin AngleOverride = 0)
 public static class RailMineLaserTest
 {
     static int fails;
@@ -508,12 +495,9 @@ public static class RailMineLaserTest
 
     // ---- 1c. the muzzle: the beam leaves the mine's core at every angle ------
     //
-    // "The rail laser is slightly off from the head of the rails when it
-    // shoots upwards at an angle." The beam used to pivot on the rail face
-    // behind the mine (0.26 u outboard of its core), so a tilted beam crossed
-    // the core 0.18 u off (35 deg) and left the sphere near its rim, the
-    // muzzle flash floating above it; its square-cut far end left a wedge
-    // short of the opposite rail face. Measured on the drawn quads: both
+    // The beam must leave the mine's core at every angle, not pivot on the rail face behind the mine (0.26 u outboard of its
+    // core: a tilted beam crossed the core 0.18 u off at 35 deg and left the sphere near its rim, and a square-cut far end
+    // left a wedge short of the opposite rail face). Measured on the drawn quads: both
     // ends cut along the rails' vertical (the start pair on the core's
     // x, centred on the core; the end pair exactly on the opposite rail's
     // face), the long edges along the beam, for the aim line and the beam,
@@ -762,7 +746,7 @@ public static class RailMineLaserTest
     static float HueGap(float a, float b) { float d = Mathf.Abs(a - b) % 360f; return d > 180f ? 360f - d : d; }
 
     // Ember's mine is a flame-thrower: tongue frames, a growing pilot flame, a burst and a scorch, none of Tide's or the other
-    // worlds' beams changed, the red-orange edge kept clear of the player's red, no pink anywhere (user, 2026-10-11).
+    // worlds' beams changed, the red-orange edge kept clear of the player's red, no pink anywhere.
     static void EmberFlame()
     {
         var f = MineFlameArt.Ember();

@@ -48,9 +48,9 @@ public static class HomePauseTest
 
         // PauseOverlay (the big, un-stripped gameIcon.png shown centre-screen on
         // pause) and moveStarsBackground's stripped-and-cropped glow icon fired
-        // on the identical condition, so both showed at once. The user asked to
-        // keep only the smaller one; PauseOverlay was taken out of both scenes
-        // and then deleted, so this guards against it quietly coming back.
+        // on the identical condition, so both showed at once. Only the smaller one is kept;
+        // PauseOverlay is gone from both scenes and deleted, so this guards against it quietly
+        // coming back.
         Check("PauseOverlay script is gone",
               typeof(startMenu).Assembly.GetType("PauseOverlay") == null);
         foreach (string scene in new[] { "gameS1" })

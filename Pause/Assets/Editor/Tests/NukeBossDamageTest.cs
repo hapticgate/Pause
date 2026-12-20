@@ -125,7 +125,7 @@ public static class NukeBossDamageTest
         Check("a secret power's weight-4 strike is scaled the same way", Dealt(HitKind.Power) == 3);
         Check("a normal weight-4 hit is not scaled", Dealt(HitKind.Normal) == 4);
         Check("drone fire is not scaled", Dealt(HitKind.Drone) == 4);
-        // the boss floor (2026-12-02): a light ultimate's boss hits carry its boost on top (Volt Viper x2: 4 x 0.75 x 2 = 6); its
+        // the boss floor: a light ultimate's boss hits carry its boost on top (Volt Viper x2: 4 x 0.75 x 2 = 6); its
         // secret power and drones do not
         Check("a boosted ship's ultimate weight-4 hit costs the boss 6 (4 x 0.75 x " + ShipAttackHits.UltimateBossBoost(2) + ")",
               Mathf.Approximately(ShipAttackHits.UltimateBossBoost(2), 2f) && Dealt(HitKind.Ultimate, 2) == 6);

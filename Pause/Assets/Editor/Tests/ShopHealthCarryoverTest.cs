@@ -3,14 +3,10 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using System.Reflection;
 
-// Covers a bug reported 2026-09-07: after taking damage in a real run and
-// quitting back to the space dock, the shop's own ship1-ship3 (authored
-// with the same collisionDetection/lifeControler pair the real player ship
-// carries) kept reading the last run's damage state -- scorched sprite,
-// ShipDamageFx's fire and sparks -- because collisionDetection.lifeCounter
-// is a static and nothing reset it outside gameplay. Also covers a related
-// bug spotted along the way (the confirm dialog's frozen preview) went away
-// with the dialog itself; the dock's hulls are now checked directly.
+// Guards a bug: after taking damage in a real run and quitting back to the space dock, the shop's own ship1-ship3
+// (authored with the same collisionDetection/lifeControler pair the real player ship carries) kept reading the last
+// run's damage state -- scorched sprite, ShipDamageFx's fire and sparks -- because collisionDetection.lifeCounter is
+// a static and nothing reset it outside gameplay. The dock's hulls are now checked directly.
 public static class ShopHealthCarryoverTest
 {
     static int fails;

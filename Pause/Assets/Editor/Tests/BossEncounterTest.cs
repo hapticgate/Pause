@@ -3,9 +3,8 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: "the secret bosses at the end of each level ... each boss pauses
-// the user, makes the user lose all speed and drop to a constant speed of
-// 20, then it shoots projectiles at the user that must be dodged."
+// Feature: the bosses at the end of each level pause the player, take all speed away and drop it to a constant speed of
+// 20, then shoot projectiles that must be dodged.
 //
 // Drives BossEncounter frame by frame (Step(realDt, timeScale)) in edit mode.
 public static class BossEncounterTest
@@ -300,9 +299,7 @@ public static class BossEncounterTest
         RunWhile(e, BossEncounter.Phase.Fight);
         RunWhile(e, BossEncounter.Phase.Outro);
         wm.SendMessage("Update");
-        // (Was "no portal after the last world's boss": the final choice came
-        // up instead. Now every world ends the same way, the final one with
-        // the portal back to where the run began.)
+        // (Every world ends the same way, the final one with the portal back to where the run began.)
         Check("after the last world's boss there is no portal and no pressure: the loop into Space begins",
               !wm.PortalIsOpen && !BossEncounter.Running &&
               WorldManager.CurrentIndex == WorldManager.LoopWorld && RunLoop.Index == 1 && !PortalPressure.Active &&

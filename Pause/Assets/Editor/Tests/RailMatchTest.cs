@@ -2,25 +2,18 @@ using System.Collections.Generic;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// "Frost world rails are too wide out, match the width and its visibility to
-// the Space world." Measured, not eyeballed: each world's rails are rendered
-// ALONE through the game camera on black (9:21, the layout the game flies in,
-// WorldPainter.Apply as a run does it: tint, dark inner edge, RailInset) and
-// read off the pixels:
-//   inner / outer   |x| of the innermost / outermost column where at least
-//                   LitColumn of the rows are lit (value > LitValue)
+// Frost's rails must match the Space world's width and visibility. Measured, not eyeballed: each world's rails are rendered
+// ALONE through the game camera on black (9:21, WorldPainter.Apply as a run does it: tint, dark inner edge, RailInset)
+// and read off the pixels:
+//   inner / outer   |x| of the innermost / outermost column where at least LitColumn of the rows are lit (value > LitValue)
 //   width           outer - inner
-//   light           mean brightness (max rgb) over the lit pixels: how loudly
-//                   the rail shouts against black
-//   body            the same over the solid body (columns lit in at least
-//                   half their rows): the rail's face, without its glow
+//   light           mean brightness (max rgb) over the lit pixels
+//   body            the same over the solid body (columns lit in at least half their rows), without the glow
 //   sat             mean HSV saturation of the lit pixels
-//   contrast        |rail body - the lane strip beside it| / the brighter of the two, against the world's own
-//                   backdrop: the visibility that matters (Frost's pale sky vs Space's black)
-//   mass            summed value of the whole frame / its width in u: the
-//                   existing WorldBackdropTest rail-light measurement
-// Frost has to match Space's inner edge, width and visibility within a small
-// tolerance, and so does Tide (its own rail art, 2026-10-10); Verdant and Ember are measured and reported against Space.
+//   contrast        |rail body - the lane strip beside it| / the brighter of the two, against the world's own backdrop
+//   mass            summed value of the whole frame / its width in u (the WorldBackdropTest rail-light measurement)
+// Frost has to match Space's inner edge, width and visibility within a small tolerance, and so does Tide; Verdant and
+// Ember are measured and reported against Space.
 public static class RailMatchTest
 {
     static int fails;
@@ -36,7 +29,7 @@ public static class RailMatchTest
     // tolerances: frost vs space
     public const float EdgeTol = .03f, WidthTol = .06f;
     // The outer-edge fade (same in every world) darkens dark worlds' rails more below the lit threshold than Frost's pale steel, so
-    // contrast vs the backdrop is only held within a factor (was 20% before the fade; Frost's pale sky legitimately reads a rail more).
+    // contrast vs the backdrop is only held within a factor (Frost's pale sky legitimately reads a rail more).
     public const float GapTol = 1.5f;
 
     public struct Metrics

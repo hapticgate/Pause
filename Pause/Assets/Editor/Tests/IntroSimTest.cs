@@ -204,7 +204,7 @@ public static class IntroSimTest
               sim.stage == IntroSim.Stage.Ready && log.Count("handoff") == 0 && sim.DockK == 0f && sim.ButtonK(0) == 0f);
     }
 
-    // The first launch (user, 2026-12-13: "folks cannot skip it"): taps before TAP TO START are dropped.
+    // The first launch taps before TAP TO START are dropped.
     static void FirstLaunchNoRush()
     {
         var sim = new IntroSim { noRush = true };

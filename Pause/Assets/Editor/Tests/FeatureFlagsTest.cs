@@ -21,7 +21,7 @@ using UnityEngine.UI;
 //   8  the page on a small phone (480 x 854): one row per flag, a tap flips it and marks it, RESET ALL, every text at 16
 //      units or more and inside its box; the developer section's FEATURE FLAGS row shows only in developer mode
 //   9  (PAUSE_FLAGS_SHEET=<png path>) one still sheet of the page on that phone: top, middle, bottom
-//  10  the developer-mode clashes fixed in the 1.3.0 trim: BOSS RUSH and DESCENT RUSH one at a time (DESCENT wins a stale
+//  10  the developer-mode clashes: BOSS RUSH and DESCENT RUSH one at a time (DESCENT wins a stale
 //      both-on save), BOSS RUSH holding for an armed / running gravity pull
 public static class FeatureFlagsTest
 {

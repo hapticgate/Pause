@@ -4,18 +4,13 @@ using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
-// Codex delivers elite art to Art/Enemies/Elite/<World>/ (art-only: not
-// under Resources). The game loads it from Art/Resources/Elites/<World>/
-// (EliteArt), so this copies every final strip across -- byte for byte, the
-// originals are never touched -- whenever one is imported or changed, and
-// gives the copies their import settings (a sprite, no mips, uncompressed so
-// the pixel art stays crisp, alpha as transparency).
+// Codex delivers elite art to Art/Enemies/Elite/<World>/ (art-only, not under Resources). The game loads it from
+// Art/Resources/Elites/<World>/ (EliteArt), so this copies every final strip across byte for byte whenever one is
+// imported or changed, and gives the copies their import settings (sprite, no mips, uncompressed, alpha as transparency).
 //
-// Final strips are <world>_elite_<name>.png plus the optional
-// <world>_elite_<name>_parked / _liftoff / _death / _lights.png (_lights: the hull's animated lights, an additive overlay with
-// the same cells as the hull strip; Space's four, masters from Codex's new_docks_lights~/); anything ending in
-// _candidate or _concept (Codex's working files) is skipped. A strip
-// delivered under its bare name (Frost/rimebreaker.png) is copied under the
+// Final strips are <world>_elite_<name>.png plus the optional <world>_elite_<name>_parked / _liftoff / _death / _lights.png
+// (_lights: the hull's animated lights, an additive overlay with the same cells as the hull strip); anything ending in
+// _candidate or _concept is skipped. A strip delivered under its bare name (Frost/rimebreaker.png) is copied under the
 // convention name (Frost/frost_elite_rimebreaker.png): the def's key.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod EliteArtSync.SyncAllAndExit

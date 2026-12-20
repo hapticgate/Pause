@@ -189,7 +189,8 @@ public static class SpacePlanetSheetTest
 
     // The six world planets (Storm, Tide, Ember, Verdant, Frost, Desert) are the ONLY cells of the "giant" frame
     // set the spawner draws from (SpaceDirector picks uniformly from it, with no per-cell reserve), so every
-    // one is reachable and no old purple giant (the old giant_01/03/05/06/08/10 art; the six kept cells are renumbered giant_00..05, contiguous as Atlas.Frames needs) is still listed in the manifest; each is a sphere the shader can turn, its disc is opaque and round, and no violet or
+    // one is reachable and no other giant is listed in the manifest (giant_00..05, contiguous as Atlas.Frames
+    // needs); each is a sphere the shader can turn, its disc is opaque and round, and no violet or
     // pink (hue 260-340 at real saturation and brightness) hides in it.
     static void CheckWorldPlanets()
     {
@@ -228,8 +229,8 @@ public static class SpacePlanetSheetTest
                 round &= opaque > inside * 0.995f;
                 clean &= violet < w * h * 0.002f;
             }
-            // The old giants were dropped from both manifests: any giant that is not a world planet is a regression
-            // (a stale cell would be drawn by the spawner and show purple art again).
+            // Any giant that is not a world planet is a regression (a stale cell would be drawn by the spawner and show
+            // purple art again).
             bool onlyWorld = true;
             foreach (string n in names) onlyWorld &= System.Array.IndexOf(SpaceDirector.WorldPlanetCells, n) >= 0;
             Check(file + ": the giant set is exactly the six world planets (" + giants.Length + " giants, no old purple cell)",

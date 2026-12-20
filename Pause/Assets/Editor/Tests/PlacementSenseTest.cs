@@ -3,27 +3,25 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// PLACEMENT SENSE (2026-12-01; the user: "cannons need to be placed sensibly", every prop and every cannon with a story reason -- who
-// built it, why there -- not just legal ground). Desert v2's five props stacked down one column and Frost v3's turrets scattered over an
-// open field were both "legal". This suite holds the sense rules on EVERY layout of every planet world (v1 - v4), over the gun discs
-// (Backdrop3/v<n>/guns.json; Ember: overlays.json `guns`) and the story props (the placed things the story names: Desert and Storm
-// alive.json props + sites -- not Storm's weather, the vortex and the cell --, Frost's designed sites, sites/layout.json):
-//   * LINE   (an elite launch site with the props only, not with the gun discs) no three of them within one view (the triangle's longest side <= SpreadSpan) less than SpreadHeight texels off a straight line,
-//            across the loop's wrap (BackdropStoryLoopTest.DesertSpread's rule, generalised: no columns, no rows);
-//   * CLUMP  no gun disc with ClumpN or more other disc centres within ClumpR texels (one emplacement is one disc, not a cluster);
-//   * OPEN   no disc or story prop deep in the world's OPEN class (the flats: Frost's O plots, Verdant's O clearings, Ember's O ash, the
-//            Desert's sand W O T N M) -- more than OpenD texels from the nearest cell of any other class, i.e. with nothing beside it to
-//            stand by (a wall, a bank, a ridge, a wreck, a shore). Tide's guns stand on painted rock and steel and Storm's ride their own
-//            lift platforms in the cloud sea: neither has an open class. An elite landing site (pad, silo, hangar) is exempt: the open flat is
-//            where it lands, its story;
-//   * WATER  no gun disc centred on water (mask W; the Desert's W is soft sand: its water is painted) -- nothing afloat without a barge or
-//            a rig; no story prop either on Frost, Verdant and Ember. (The masks carry no road class: the roads are B with the rest of the
-//            built ground, so a gun on a road is caught by the audit sheet, Art/Worlds/src~/story_sketch/placement_sense.py, not here.)
-//   * DEALT  (seeded runs) the dealt standing pieces -- Frost's landmarks and human props, Tide's pieces -- obey the same rules as they
-//            land: none on an open-interior or (Frost) water cell, no three live ones with the story props in a line. (Ember, Storm,
-//            Verdant and the Desert deal no standing human prop on a story loop: their props are painted or placed.)
-// The offline twin is placement_sense.py (audit / sheet / place): it moved every flagged disc to a feature-side spot within its story
-// place, and gun_ground.py's check / replay hold the gameplay (0 problems; the low pass's cannons per pass no fewer than before).
+// PLACEMENT SENSE: every prop and every cannon needs a story reason -- who built it, why there -- not just legal ground.
+// This suite holds the sense rules on EVERY layout of every planet world (v1 - v4), over the gun discs
+// (Backdrop3/v<n>/guns.json; Ember: overlays.json `guns`) and the story props (the placed things the story names: Desert
+// and Storm alive.json props + sites -- not Storm's weather --, Frost's designed sites, sites/layout.json):
+//   * LINE   (an elite launch site with the props only, not with the gun discs) no three within one view (the triangle's
+//            longest side <= SpreadSpan) less than SpreadHeight texels off a straight line, across the loop's wrap
+//            (BackdropStoryLoopTest.DesertSpread's rule, generalised);
+//   * CLUMP  no gun disc with ClumpN or more other disc centres within ClumpR texels;
+//   * OPEN   no disc or story prop deep in the world's OPEN class (the flats) -- more than OpenD texels from the nearest
+//            cell of any other class, i.e. with nothing beside it to stand by. Tide's guns stand on painted rock and
+//            steel and Storm's ride their own lift platforms: neither has an open class. An elite landing site is
+//            exempt: the open flat is where it lands;
+//   * WATER  no gun disc centred on water (mask W; the Desert's W is soft sand: its water is painted); no story prop
+//            either on Frost, Verdant and Ember. (The masks carry no road class, so a gun on a road is caught by the
+//            audit sheet, Art/Worlds/src~/story_sketch/placement_sense.py, not here.)
+//   * DEALT  (seeded runs) the dealt standing pieces -- Frost's landmarks and human props, Tide's pieces -- obey the same
+//            rules as they land: none on an open-interior or (Frost) water cell, no three live ones with the story props
+//            in a line.
+// The offline twin is placement_sense.py (audit / sheet / place); gun_ground.py's check / replay hold the gameplay.
 public static class PlacementSenseTest
 {
     static int fails;
@@ -46,7 +44,7 @@ public static class PlacementSenseTest
     static string PropWater(string w) { return w == "Frost" || w == "Verdant" || w == "Ember" ? "W" : ""; }
     // a layout another branch is re-placing (fix/jernberg-field-props): logged, not held, until that work folds
     static readonly HashSet<string> Pending = new HashSet<string>();
-    // the layouts whose gun discs ARE painted emplacements -- Tide v1 / v4's old sea-fort gun stacks, built in a line along the shelf
+    // the layouts whose gun discs ARE painted emplacements -- Tide v1 / v4's sea-fort gun stacks, built in a line along the shelf
     // edge and painted into the tile: the discs cannot leave the stacks, so the LINE and CLUMP rules are the painting's, not the
     // placement's (the 18 stacks all stay armed: AltitudeLowPassTest's wreck check needs the others in reach); OPEN and WATER still hold
     static readonly HashSet<string> PaintedStacks = new HashSet<string> { "Tide 1", "Tide 4" };

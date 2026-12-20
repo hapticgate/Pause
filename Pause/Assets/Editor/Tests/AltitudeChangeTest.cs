@@ -17,13 +17,12 @@ using UnityEngine;
 //               ground coordinate; the elite sites offered down low are on the drawn view; the ground still covers the view.
 //   Fit         at cruise, mid-dive and low, on phones, tall phones, a tablet and folded / unfolded foldables, the ground
 //               covers the whole view and the veil spans it.
-//   Clouds      the descent (playtest of #615: "make the descending animation last at least 2 seconds with clouds"): the dive
+//   Clouds      the descent: the dive
 //               lasts 2.0-2.4 s; on Tide, Storm and Desert through a live pass the three cloud layers are built before the dive,
 //               show under the ship, go past it, whiteout once at the punch (one whoosh, one kick), clear with wisps after, and
 //               are gone low; the climb runs them back lighter and leaves them lingering at cruise; a PAUSE holds them; a frame allocates nothing; the ship cannot
 //               be hit for the whole dive (DiveShield), and every world's palette is its own crisp pixel art.
-//   Pull        the dive drags the ship down (playtest of #615: "gravity pulling ... enemies disappear in the clouds ...
-//               shaking left and right barrel rolling"): the grab, then a sway and a camera shake building to the punch and
+//   Pull        the dive drags the ship down: the grab, then a sway and a camera shake building to the punch and
 //               dying away (the envelope); two rolls a dive, each a random way, the second a full roll or a wobble; the board
 //               sinks into the cloud as ghosts that end under the banks (no collider, nothing paid); no steering in the grab
 //               and only a weak drift after; a PAUSE holds every part.
@@ -124,7 +123,7 @@ public static class AltitudeChangeTest
             float texel = 1080f * AltitudeTuning.CruiseZoom * k / 448f;
             Check(w + ": a ground texel down low is " + texel.ToString("0.00") + " phone px (< 2.0; the 'chunky' full-width view was ~2.1)", texel < 2f);
             Check(w + ": cruise is the approved .49", Mathf.Approximately(AltitudeTuning.CruiseOf(w), AltitudeTuning.CruiseZoom));
-            // (a low-boss world's 40 s pass ends at its boss, so its warning comes later: up to .70 of the 190 s level, 2026-12-13)
+            // (a low-boss world's 40 s pass ends at its boss, so its warning comes later: up to .70 of the 190 s level)
             Check(w + ": the pass is the long last stretch before the boss (the warning at " + (p.diveAt - AltitudeTuning.WarnSeconds).ToString("0.0") + ": past a third of the level, the level opens at cruise)",
                   p.diveAt - AltitudeTuning.WarnSeconds >= .35f * level && p.diveAt - AltitudeTuning.WarnSeconds <= .70f * level);
             if (!AltitudeTuning.LowBoss(w))
@@ -624,7 +623,7 @@ public static class AltitudeChangeTest
                 if (boulder != null && boulder.Alive)
                 {
                     boulderSeen++;
-                    // in the set's ground space (BackdropSet.LandformHolder, 2026-12-02): drawn at root + k x its ground place, at
+                    // in the set's ground space (BackdropSet.LandformHolder): drawn at root + k x its ground place, at
                     // k x its size, as every ground piece above (its own local scale stays its cruise size; the holder carries k)
                     var bt = boulder.GetComponentOnBody().transform.parent;
                     if (bt.parent != set.LandformHolder ||
@@ -849,7 +848,7 @@ public static class AltitudeChangeTest
         });
         Check(world + ": the climb gets the cloud pass too, lighter (" + climbBanks + " banks, whiteout " + climbWhite.ToString("0.00") + ")",
               climbBanks >= 4 && climbWhite > .1f && climbWhite <= AltitudeClouds.WhiteoutClimb + 1e-3f);
-        // (user, 2026-12-01: "have the clouds stay and drift away slowly vs just disappear": AltitudeAirCloudsTest has the rest)
+        // (AltitudeAirCloudsTest has the rest)
         bool lingers = AltitudeChange.Clouds == cl && cl.Lingering && cl.LingerBanks > 0 && AltitudeChange.Phase == AltitudePhase.Done;
         StepLive(wb, AltitudeTuning.LingerSeconds + .5f);
         Check(world + ": at cruise the banks linger below the ship, then thin out and are gone (" + cl.LingerBanks + " left)",

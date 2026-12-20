@@ -1,7 +1,7 @@
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// User, 2026-11-30: "ofc the cannons can cause friendly fire too fyi". The altitude change's cannon shells are hostile fire
+// The altitude change's cannon shells are hostile fire
 // like every other hostile shot (FriendlyFire, docs/altitude-change.md): a shell landing on another enemy hits it.
 //
 //   Enemies    an ordinary enemy under a landing shell is destroyed, through FriendlyFire.HostileHit (its blast, the

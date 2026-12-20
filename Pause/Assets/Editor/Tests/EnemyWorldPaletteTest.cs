@@ -1,7 +1,7 @@
 using System.IO;
 using UnityEngine;
 
-// The Tide, Storm and Desert enemy rosters must read as three different worlds at a glance (palette unification, 2026-10-12).
+// The Tide, Storm and Desert enemy rosters must read as three different worlds at a glance.
 // Measured on the shipped idle strips (cells 0..3 of every roster unit): the chromatic pixels' mean hue, their hue histogram and the mean value.
 //   Tide = deep-sea teal, Storm = storm-iron indigo steel, Desert = sun-baked gold/umber.
 // Also guards: no pink on any body outside Space (pink belongs to hostile shots and Space), no player red.
@@ -33,9 +33,9 @@ public static class EnemyWorldPaletteTest
                   st[i].pink <= st[i].opaque * .002f && st[i].red <= st[i].opaque * .002f);
         }
         // Dominant hues: Tide teal 150..190, Storm indigo-steel 215..250 (clear of the violet capacitor pickup, 259), Desert gold/umber 15..50.
-        // Tide (art/enemy-colors-tide): the roster is no longer one teal; each ship has a warm/violet hull family with blue-yellow-violet accents and
-        // flying thrusters, chosen to pop against the teal-blue Tide backdrop. So Tide is held to "not teal, not pink" and is exempt from the
-        // single-hue separation gates below against Desert (known overlap: orange vs gold; flagged in the PR for the user to judge).
+        // Tide: each ship has a warm/violet hull family with blue-yellow-violet accents and flying thrusters, chosen to pop
+        // against the teal-blue Tide backdrop. So Tide is held to "not teal, not pink" and is exempt from the
+        // single-hue separation gates below against Desert (known overlap: orange vs gold).
         Check("Tide's dominant hue has left the backdrop teal (outside 150..190)", st[0].meanHue < 150f || st[0].meanHue > 190f);
         // Storm (art/enemy-colors-storm): every enemy has its own designed palette (gunmetal + hazard yellow, bone-white + violet, rust + amber,
         // copper coils + cyan arcs ...), so it has no single dominant hue: require a wide spread instead.

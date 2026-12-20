@@ -4,15 +4,11 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Renders the Verdant v3 backdrop in gameS1 (rails, backdrop, a ship for
-// scale) as the phone camera sees it, for review:
+// Renders the Verdant v3 backdrop in gameS1 (rails, backdrop, a ship for scale) as the phone camera sees it, for review:
 //
-//   handoff-<name>.png     the Frost -> Verdant planetfall's last moments and
-//                          the level's first (continuity through the spore
-//                          cloud ceiling), then the level at 10 / 20 / 35 s
+//   handoff-<name>.png     the Frost -> Verdant planetfall's last moments and the level's first, then the level at 10 / 20 / 35 s
 //   variant-vN-<t>s.png    each ground set at 12 / 40 / 70 s
-//   piece-<name>.png       a close crop of every smoking / burning / leaking
-//                          piece, alone on the ground, its loops running
+//   piece-<name>.png       a close crop of every smoking / burning / leaking piece, its loops running
 //   site-tell.png / site-emerge.png  the Resin Warden launching
 //
 //   VERDANT_PREVIEW_DIR=<dir> Unity -batchmode -quit -projectPath Pause

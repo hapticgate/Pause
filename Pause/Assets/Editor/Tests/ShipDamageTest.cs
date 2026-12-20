@@ -420,7 +420,7 @@ public static class ShipDamageTest
 
     // The tutorial's fly-in grows the hull from 6% on unscaled time while the
     // world (and so the FX) is frozen. Pieces are drawn as children of the
-    // hull, so a frozen piece used to grow with it: huge blurry chunks and
+    // hull, so a frozen piece would grow with it: huge blurry chunks and
     // sparks hanging over the ship. Their WORLD size must hold still.
     static void FrozenWhileTheHullGrows(int id)
     {

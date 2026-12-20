@@ -4,35 +4,23 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // The Tide v3 backdrop (TideDirector, GroundPlanner, TideAmbientCatalog):
-//   * one of four ground sets per landing, never the same twice running; the
-//     night side (v4) flagged, drawn darker, its lights stronger;
-//   * PINNED pieces: a landmark's spot on the mid tile never changes while
-//     it is in view (60 s of scroll);
-//   * AFFINITY: over 150 seeded runs per variant no piece stands on ground
-//     its rule forbids (vessels, whirlpools and slicks on open water, rigs and
-//     stacks on decks / shoals -- or anywhere on the open-sea sets, whose
-//     platforms stand on their own foam), and no two footprints overlap;
-//   * WILD (TideTuning.IsWild, 2026-11-30: v1 The Hollin Bank, v4 its night): over
-//     seeded runs nothing human is dealt -- the ground, pipe and fire pools and the
-//     smoke palls stay empty, no cluster grows even when one is asked for -- only the
-//     launch sites (afloat on open water, clear of the keep-out discs) and the
-//     marine life; the dealing machinery itself is held on the dressed sets (v2, v3);
-//   * EXACT EMITTERS: every binding draws its loop with the loop's anchor
-//     (plume base) within 3 px of the piece's measured point, mirrored or
-//     not, and that point is on the piece's opaque art -- the smoke over its
-//     derrick tip / column top / flare mouth, bubbles at the vent's crater;
-//     plumes lean with the level wind; loops draw above their piece. Run C
-//     (the loop atlases) is not painted yet: the geometry is held with
-//     SYNTHETIC loop sheets (BackdropSet.AtlasOverride), and the catalog
-//     reports which loops are still missing;
-//   * the cloud ceiling (storm cloud) thick at the start and gone by ~15 s
-//     (then a light scattering of cloud, CloudCoverMeter), continuing the
-//     planetfall's deck; gusts; every layer behind gameplay; lane
-//     readability as rendered; the dark worlds' thin shot outlines;
-//   * an elite launching from a Tide site (trench hatch / rig bay / reef dock
-//     / vent stack / wreck bay) that opens for its tell and shuts behind it
-//     (Tide has no elites of its own yet: Ember's are borrowed); and no
-//     per-frame allocation.
+//   * one of four ground sets per landing, never the same twice running; the night side (v4) flagged, drawn darker, its
+//     lights stronger;
+//   * PINNED pieces: a landmark's spot on the mid tile never changes while in view (60 s of scroll);
+//   * AFFINITY: over 150 seeded runs per variant no piece stands on ground its rule forbids (vessels, whirlpools and
+//     slicks on open water, rigs and stacks on decks / shoals, or anywhere on the open-sea sets), no two footprints overlap;
+//   * WILD (TideTuning.IsWild: v1 The Hollin Bank, v4 its night): nothing human is dealt (the ground, pipe and fire pools
+//     and the smoke palls stay empty, no cluster grows even when asked for), only launch sites (afloat, clear of the
+//     keep-out discs) and marine life; the dealing machinery itself is held on the dressed sets (v2, v3);
+//   * EXACT EMITTERS: every binding draws its loop with the loop's anchor (plume base) within 3 px of the piece's measured
+//     point, mirrored or not, on the piece's opaque art; plumes lean with the level wind; loops draw above their piece.
+//     The loop atlases are not painted yet: the geometry is held with SYNTHETIC loop sheets (BackdropSet.AtlasOverride)
+//     and the catalog reports which loops are still missing;
+//   * the cloud ceiling (storm cloud) thick at the start and gone by ~15 s (then a light scattering, CloudCoverMeter),
+//     continuing the planetfall's deck; gusts; every layer behind gameplay; lane readability as rendered; the dark
+//     worlds' thin shot outlines;
+//   * an elite launching from a Tide site (trench hatch / rig bay / reef dock / vent stack / wreck bay) that opens for its
+//     tell and shuts behind it; no per-frame allocation.
 // (The tiles' seams / brightness caps / texture budget are WorldBackdropTest's.)
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod TideBackdropTest.Run
@@ -111,7 +99,7 @@ public static class TideBackdropTest
 
     // Stages a DEALT ocean world on v4's ground for the checks of what only a dealt set has (rigs, pipe runs, flare stacks, their live loops
     // and palls): v4 un-wilded with its old night deal (flare stacks, vents, a lone lit rig), restored on Dispose. No layout deals these in
-    // the game since 2026-11-30 (v1 / v4 wild, v2 / v3 story loops with their rigs and pipes painted); the machinery is still held here.
+    // the game any more (v1 / v4 wild, v2 / v3 story loops with their rigs and pipes painted); the machinery is still held here.
     static Staged staged;
     static System.IDisposable DealtOcean() { Unstage(); staged = new Staged(); return staged; }
     static void Unstage() { if (staged != null) staged.Dispose(); staged = null; }     // (also on a throw: Emitters' finally, Execute's end)
@@ -303,7 +291,7 @@ public static class TideBackdropTest
         float worst = 0f;
         int tracked = 0;
         var tile = d.Planner.Tile;
-        var midTex = Resources.Load<Texture2D>(BackdropCatalog.TileFolder("Tide", 2) + "mid");   // tile pixel size from the art itself (896x1792 since 2026-10)
+        var midTex = Resources.Load<Texture2D>(BackdropCatalog.TileFolder("Tide", 2) + "mid");   // tile pixel size from the art itself (896x1792)
         float tileW = midTex != null ? midTex.width : 896f, tileH = midTex != null ? midTex.height : 1792f;
         Run(wb, 60f, () =>
         {
@@ -612,7 +600,7 @@ public static class TideBackdropTest
         BackdropVariants.For("Tide").Reset();
 
         // in a real run: the live plumes stay on their stacks while scrolling, over a DEALT ocean world with pipe runs and rigs. Since the
-        // story loops and the wild sets (2026-11-30) no layout deals one any more -- v1 / v4 are wild, v2 The Greyling Field and v3 the drowned
+        // story loops and the wild sets no layout deals one any more -- v1 / v4 are wild, v2 The Greyling Field and v3 the drowned
         // city have their rigs and pipes painted -- so the test stages one: v4's ground with its old night deal (DealtOcean)
         var stagedRun = DealtOcean();
         var wb = Fresh(4, .5f);
@@ -907,8 +895,7 @@ public static class TideBackdropTest
 
     // ---- cloud cover after the ceiling (CloudCover, TideTuning.CloudDensity) ----------
 
-    // User, 2026-10-08: "too many clouds covering the backdrop; lower the
-    // amount of clouds after the first 10 seconds". Every variant, three
+    // Clouds thin out after the first 10 seconds. Every variant, three
     // seeds: the share of the view under cloud (CloudCoverMeter: ceiling,
     // wisps, mist at opacity >= .1) at 12 / 20 / 40 / 70 s averages <= 15%,
     // and no cloud parks over the centre lane for more than ~2 s.

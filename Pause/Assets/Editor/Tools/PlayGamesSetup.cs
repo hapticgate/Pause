@@ -8,17 +8,11 @@ using UnityEngine;
 //   Unity -batchmode -quit -projectPath Pause -buildTarget Android \
 //         -executeMethod PlayGamesSetup.Run
 //
-// Does what the plugin's "Window > Google Play Games > Setup > Android setup"
-// dialog does, without the dialog:
-//   - enables Unity's custom Gradle templates so the External Dependency
-//     Manager can add play-services-games-v2 to the Gradle build (instead of
-//     copying AARs into Assets)
-//   - writes the Play Games APP_ID into the plugin's AndroidManifest/GameInfo
-//   - resolves the Android dependencies
+// Does what the plugin's "Window > Google Play Games > Setup > Android setup" dialog does, without the dialog: enables
+// Unity's custom Gradle templates (so the External Dependency Manager can add play-services-games-v2 to the Gradle
+// build), writes the Play Games APP_ID into the plugin's AndroidManifest/GameInfo, and resolves the Android dependencies.
 //
-// The APP_ID is the Play Console "Games services" project id. It is the same
-// number encoded in every StringHolder id (CgkI<id>EAIQ..) and the one the
-// 2016 build shipped with.
+// The APP_ID is the Play Console "Games services" project id: the number encoded in every StringHolder id (CgkI<id>EAIQ..).
 public static class PlayGamesSetup
 {
     public const string AppId = "528367766818";

@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Frost's DESIGNED SITES (FrostSites.cs, r1 user-approved 2026-11-28): each layout's sites are decals painted once onto a window of
+// Frost's DESIGNED SITES (FrostSites.cs): each layout's sites are decals painted once onto a window of
 // the clean mid tile, drawn pinned CONGRUENT to their anchor on the tile copy about to scroll in, with their animated overlays above.
 //   * DATA: every layout.json site loads (v2 3, v3 4: the sites of decals.json beside it), its decal is w x h (the PNG and the
 //     imported texture), its ring (opaque texels of identical ground) and its clear texels equal mid.png at (x0, y0) + (i, j) mod the
@@ -21,7 +21,7 @@ using UnityEngine;
 //     (frame difference > 0 in their boxes over 8 x 125 ms with the scroll frozen) and are ungraded (the brightest changed pixel =
 //     the strip's peak +- 2 / 255); dt 0 is a still frame; the starship's decal darkens the ground lamps it paints over;
 //   * no allocation per frame;
-//   * WILD (2026-11-30, FrostTuning.IsWild: v1 "The Long Lead", v4 "The Varr Ice Stream"): no designed site at all -- FrostSites.Load is null,
+//   * WILD (FrostTuning.IsWild: v1 "The Long Lead", v4 "The Varr Ice Stream"): no designed site at all -- FrostSites.Load is null,
 //     no sites/ folder is installed, and over a seeded flight no decal is drawn and only whales / orcas / narwhals are dealt (none on the glacier).
 //     DATA / LIVE / DESK / CAPTURE run on the sited layouts (v2, v3).
 public static class FrostSitesTest
@@ -677,7 +677,7 @@ public static class FrostSitesTest
             // the reference: the same decal cut from the mid tile's own texels (its alpha kept), drawn through the same quad.
             // Software GL (the CI renderer) does not sample two quads over the same texels identically: a decal cut from the
             // tile itself still differs from the bare tile by up to ~64 / 255 in ~10 % of its pixels, on texel-boundary lines
-            // (FrostSitesTest.Probe, run 46211272492). Against this reference only the art can differ, so the ring is held to
+            // (FrostSitesTest.Probe). Against this reference only the art can differ, so the ring is held to
             // 2 / 255 against it; the bare-tile compare is logged alongside.
             var cutTex = Png(dir + "decal_" + def.name + ".png", p.sr.sprite.texture.filterMode, p.sr.sprite.texture.wrapMode);
             made.Add(cutTex);
@@ -855,7 +855,7 @@ public static class FrostSitesTest
               n == d.SiteDefs.Length && ringOk == n && outsideOk == n);
         Check(tag + "overlays ungraded -- brightest changed pixel = the strip's peak +- 2 / 255 (" + peakOk + "), animated over 8 x 125 ms (" + animOk + "), dt 0 still (" + stillOk + ")",
               n == d.SiteDefs.Length && peakOk == n && animOk == n && stillOk == n);
-        if (v == 2)     // (was v1, a sited layout until it went wild)
+        if (v == 2)
         {
             long bytes = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 60; i++) wb.Step(1f / 60f); });
             Check("no allocation per frame with a site and its overlays live (" + bytes + " B over 60 steps, <= 256)", bytes <= 256);

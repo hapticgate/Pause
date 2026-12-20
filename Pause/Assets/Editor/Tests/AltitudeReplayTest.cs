@@ -4,8 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// DYING DOWN LOW, THEN REPLAY OR HOME (playtest 2026-11-30: "the replay button doesnt work i think once in decent mode and
-// you die?", and "speed is at 2 vs 20?"). The altitude change (docs/altitude-change.md) is a set of statics stepped by the
+// DYING DOWN LOW, THEN REPLAY OR HOME. The altitude change (docs/altitude-change.md) is a set of statics stepped by the
 // live backdrop; a run can end at any beat of it. For a death at every beat -- the dive, the low pass, the wind-down's
 // "ASCENDING", the climb; on Desert and Tide the denied climb's "ASCENDING" card, the glitch, "ASCENT DENIED" (the jolt, the
 // music cut), the 15 s warning down low, the low boss fight and the "ALTITUDE RESTORED" climb -- and for both ways out

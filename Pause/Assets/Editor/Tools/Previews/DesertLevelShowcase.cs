@@ -3,11 +3,10 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// The Desert level as the phone camera sees it (gameS1, 1080x2400) with the r1 ground (DesertTuning.GroundZoom .49) and the living
-// props and mountains (DesertProps.cs), for review:
+// The Desert level as the phone camera sees it (gameS1, 1080x2400) with the r1 ground (DesertTuning.GroundZoom .49) and the
+// living props and mountains (DesertProps.cs), for review:
 //
-//   desert-vN.png         each ground set (v1..v4) mid-level, past the dust ceiling: the stitched ground, the props and mountains the
-//                         director dealt, the worms / sites / wanderers about, with the player ship
+//   desert-v<N>.png       each ground set (v1..v4) mid-level, past the dust ceiling, with the player ship
 //   desert_v1_frames/     36 frames at 15 fps of v1 as it plays (CI turns each *_frames folder into <name>.gif)
 //
 //   SHOWCASE_DIR=<dir> Unity -batchmode -quit -projectPath Pause -executeMethod DesertLevelShowcase.Run

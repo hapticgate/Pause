@@ -3,9 +3,8 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: "during boss fights release 3x more star dust so it can activate
-// the powerups faster ... and during the level release 2x more blue shield
-// atoms" (PickupRules).
+// Feature: boss fights release 3x more star dust (activating powerups faster) and levels release 2x more blue shield
+// atoms (PickupRules).
 //
 // Drives the real spawnGoodStuff headlessly through spawn(dt) with seeded
 // Random, counting what it instantiates from stand-in templates.

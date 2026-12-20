@@ -2,12 +2,10 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: "when the player slows down to shoot the missiles that are on a
-// timer, once all objects are destroyed in the level, the paused state or
-// slowed down can instantly end and the player can continue".
+// Feature: once every hazard on screen is destroyed, the ultimate's paused / slowed state ends instantly and the player continues.
 //
 // The ultimate's cinematic state (no slow motion any more) holds until
-// a fixed hold after the last homing shot launches. It now also lifts the
+// a fixed hold after the last homing shot launches. It also lifts the
 // moment every hazard that was on screen is gone, through the same exit
 // (a short ease-out) the hold timer uses. Hazards are tracked by the
 // ClearTarget registry rather than a per-frame scene scan.

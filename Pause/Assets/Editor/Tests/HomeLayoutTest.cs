@@ -40,7 +40,7 @@ public static class HomeLayoutTest
     {
         new Pin { device = "and-1080x1920", logoY0 = 1293.7f, logoY1 = 1676.2f, h = 108.8f,
                   play = 1014.4f, dock = 882.6f, shop = 750.7f, options = 618.9f, credits = 487.0f, codex = 355.2f },
-        // Tall screens (>= ~21:9) lift the logo and the column (startMenu.LogoLiftFraction / ColumnExtraFraction): re-pinned 2026-11-08.
+        // Tall screens (>= ~21:9) lift the logo and the column (startMenu.LogoLiftFraction / ColumnExtraFraction).
         new Pin { device = "and-1080x2340-notch", logoY0 = 1704.4f, logoY1 = 2086.9f, h = 132.6f,
                   play = 1455.5f, dock = 1294.8f, shop = 1134.2f, options = 973.5f, credits = 812.8f, codex = 652.1f },
         new Pin { device = "iphone-13", logoY0 = 1842.9f, logoY1 = 2257.3f, h = 143.5f,

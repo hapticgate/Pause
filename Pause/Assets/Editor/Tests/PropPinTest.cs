@@ -247,7 +247,7 @@ public static class PropPinTest
                     float d = Apart(tex, landform0, mid), ds = Apart(tex, site, mid);
                     if (d > worstLandform) { worstLandform = d; worstLandformWhen = phase + " k=" + set.GroundScale.ToString("0.00") + " t=" + t.ToString("0.0"); }
                     worstLandformSite = Mathf.Max(worstLandformSite, ds);
-                    // where the old world-space landform (CoverBoulder.Place before 2026-12-02: k x Pos + the CameraKick's offset, none
+                    // where the old world-space landform (the legacy CoverBoulder.Place: k x Pos + the CameraKick's offset, none
                     // here) would have been drawn, read the same way: the "before" of this fix
                     var legacy = Texel(mid, Legacy(b, set));
                     worstLegacy = Mathf.Max(worstLegacy, Apart(legacy, landform0, mid));

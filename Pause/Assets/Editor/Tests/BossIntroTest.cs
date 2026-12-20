@@ -4,9 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Feature: "when the boss enters, don't give all the specs in the intro
-// title, the name is sufficient, and have the name fall apart and drop down
-// and past the user."
+// Feature: the boss intro title shows only the name, which falls apart and drops down and past the player.
 //
 // Drives BossIntroUI.Step(dt) frame by frame in edit mode at timeScale 0 (the
 // intro freezes the world), on every screen shape TallScreenTest covers.

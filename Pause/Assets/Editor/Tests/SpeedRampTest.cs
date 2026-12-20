@@ -176,8 +176,7 @@ public static class SpeedRampTest
     // (SpeedRamp.Cap, HUD 35) inside it.
     const float LevelSeconds = 180f;
 
-    // (Was NeverExceedsWorldMax, against the per-world caps 38/40/42/44.
-    // Every world now shares SpeedRamp.Cap.)
+    // Every world shares SpeedRamp.Cap.
     static void NeverExceedsCap()
     {
         for (int w = 0; w < WorldManager.LiveWorldCount; w++)

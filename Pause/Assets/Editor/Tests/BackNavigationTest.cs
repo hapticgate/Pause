@@ -337,8 +337,7 @@ public static class BackNavigationTest
 
     // ------------------------------------------------------------- other screens
 
-    // The leaderboard lives on the home screen now (moved from Options,
-    // 2026-10-12): Back closes its panel first, then home's own back runs.
+    // The leaderboard lives on the home screen: Back closes its panel first, then home's own back runs.
     static void OptionsLeaderboard()
     {
         EditorSceneLoader.Open(BackNavigator.HomeScene, OpenSceneMode.Single);

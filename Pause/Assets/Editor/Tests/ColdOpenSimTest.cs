@@ -322,7 +322,7 @@ public static class ColdOpenSimTest
     }
 
     // The world's pace across the pass, frame by frame at `dt`: from frozen, through the blink, back up to full speed,
-    // never a step bigger than .15 a frame (it used to jump from the drag straight to 1).
+    // never a step bigger than .15 a frame.
     static void PassPace(float dt)
     {
         var sim = New();
@@ -448,7 +448,7 @@ public static class ColdOpenSimTest
     }
 
     // The mock's promise: about ten seconds from TAP TO START to a live run for a pilot who does what the words say
-    // (Pace times that since 2026-12-13: the first launch is slowed down).
+    // (Pace times that: the first launch is slowed down).
     static void TenSeconds()
     {
         var sim = New();

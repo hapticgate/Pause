@@ -181,8 +181,8 @@ public static class SpaceAsteroidFieldTest
 
     static void WeaponsAndPowers()
     {
-        // RAIL GUN (Crimson Halo): "pierces everything in a straight line". A field rock used to spend the firing's
-        // whole elite allowance, so a second rock on the line took nothing.
+        // RAIL GUN (Crimson Halo): "pierces everything in a straight line". A field rock never spends the firing's
+        // whole elite allowance, so a second rock on the line is hit too.
         Fresh();
         var ship = ShipAt(new Vector2(0f, -4f));
         var rail = ShipAttackRunner.Attach(ship, 4);

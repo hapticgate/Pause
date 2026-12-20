@@ -10,77 +10,65 @@ public static partial class WorldBackdropTest
 
     // Budgets / guards.
     public const long TextureBudgetBytes = 9L * 1024 * 1024;   // per world, GPU size of the imported format
-    // Frost carries eight shared 1024 atlases (landmarks, sites, weather and
-    // five ambient-loop sheets), the docks strips and the living props (a
-    // 2048 x 3072 sheet since round 2's variants, ASTC 6x6 ~2.8 MB, FrostProps.cs; measured 6794 KB with the old
-    // 1024 x 768 sheet, so ~9.3 MB; 2048 x 3840 with the crashed starship's 256 px cells, ~3.5 MB, so ~10 MB) besides one 4-tile variant set.
-    // 2026-11-29 the story loop (v2 "Port Halvard", FrostTuning.TileZoom): v2's ground is one two-column 896 x 4096 mid (ASTC 6x6 ~1.6 MB, as every
-    // other world's ground) over its sky and far at half size (448 x 2048, ~.4 MB each), so the largest variant set went from v4's ~1.7 MB to v2's
-    // ~2.6 MB: CI measured 12850 KB against the old 12 MB. 13 MB, the loop's ground at the size every other world draws it.
-    // 2026-11-30 the alive pass: Port Halvard (v2, the largest set) gains its live overlays (v2/overlays, RGBA32 like Tide's and Ember's: 512 x 440,
-    // ~.9 MB; smoke, steam, beacons, the lighthouse beam -- FrostAlive.cs): 12.6 MB measured before + .9 MB, 13 -> 14 MB.
+    // Frost carries eight shared 1024 atlases (landmarks, sites, weather and five ambient-loop sheets), the docks strips and
+    // the living props (2048 x 3840 with the crashed starship's 256 px cells, ASTC 6x6 ~3.5 MB, FrostProps.cs) besides one
+    // 4-tile variant set.
+    // The story loop (v2 "Port Halvard", FrostTuning.TileZoom): v2's ground is one two-column 896 x 4096 mid (ASTC 6x6 ~1.6 MB, as every
+    // other world's ground) over its sky and far at half size (448 x 2048, ~.4 MB each): ~2.6 MB for the largest variant set; CI measured
+    // 12850 KB there, so 13 MB.
+    // Port Halvard (v2, the largest set) also has its live overlays (v2/overlays, RGBA32 like Tide's and Ember's: 512 x 440, ~.9 MB;
+    // smoke, steam, beacons, the lighthouse beam -- FrostAlive.cs): 12.6 MB measured without them + .9 MB, so 14 MB.
     public const long FrostTextureBudgetBytes = 14L * 1024 * 1024;
-    // Space carries the 2048 anim_hires planet sheet (~5.3 MB with mips; the 1x
-    // sheet was ~1.3 MB) beside the asteroid-drift sheets: 9573 KB, over the
-    // generic 9 MB. The user asked for much sharper planets (2026-10-08), so
-    // Space gets a deliberate 10 MB. The standalone ring station (station_ring_v2, a 1254 px painting that was
-    // clamped to 512 on phones, i.e. softened 2.4x) is now imported at 1024: +0.3 MB, so 11 MB. (2026-11-28: the
-    // drifting stations -- station_ring_v2 and fx.png's station cells -- and the wrecks are retired for the story
-    // sites' atlas, sites.png, ~290 KB: Space now measures well under; the budget is left as it was.)
+    // Space carries the 2048 anim_hires planet sheet (~5.3 MB with mips) beside the asteroid-drift sheets: 9573 KB, over the
+    // generic 9 MB, so Space gets a deliberate 10 MB. The standalone ring station (station_ring_v2, a 1254 px painting) is
+    // imported at 1024 instead of being clamped to 512 on phones: +0.3 MB, so 11 MB. The story sites' atlas (sites.png, ~290 KB)
+    // replaced the drifting stations and wrecks: Space now measures well under; the budget is left as it was.
     public const long SpaceTextureBudgetBytes = 11L * 1024 * 1024;
     public const long SunBudgetBytes = 20L * 1024 * 1024;        // the picked palette: disc RGBA32 + corona + flares ASTC 4x4 (about 19 MB)
     public const long TornadoBudgetBytes = 8L * 1024 * 1024;    // Storm and Tide: hazard sheet (4.7 MB, only while an event lives) + ambient sheet (1.0 MB), ASTC 4x4
-    // Verdant carries ten shared 1024 atlases (landmarks, pipes, fires,
-    // sites, weather and five ambient-loop sheets: the user asked for "more
-    // pipes and smokes and wild fires", 2026-10-08) besides one 4-tile
-    // variant set: two atlases more than Frost. Measured 5488 KB (ASTC 6x6
-    // sizes); 7 MB leaves room for one more sheet.
-    // 2026-10: Verdant's sky / far / mid / flow tiles are 896x1792 (ASTC 6x6, ~0.72 MB each, was ~0.24 MB at 512x1024): the variant set grew ~1.9 MB (~7.4 MB), 7 -> 9 MB (estimate, CI measures).
-    // 2026-11-28 r1 (the .49 altitude): the landmarks and pipes atlases and the far / flow tiles retired (-1.7 MB resident, -.7 MB a set); a set
-    // gains the repainted mid with the props baked in (896 x 4096, ASTC 6x6, ~1.6 MB), a half-size sky (448 x 2048, ~.4 MB) and the
-    // animated overlays of its baked props (v<n>/ov_<i>, up to four strips ~.3 - 1 MB each): ~9 MB (estimate, CI measures).
+    // Verdant carries ten shared 1024 atlases (landmarks, pipes, fires, sites, weather and five ambient-loop sheets) besides one
+    // 4-tile variant set: two atlases more than Frost.
+    // The .49 altitude (r1): the landmarks and pipes atlases and the far / flow tiles are retired; a set has the repainted mid with
+    // the props baked in (896 x 4096, ASTC 6x6, ~1.6 MB), a half-size sky (448 x 2048, ~.4 MB) and the animated overlays of its
+    // baked props (v<n>/ov_<i>, up to four strips ~.3 - 1 MB each): ~9 MB (estimate, CI measures).
     public const long VerdantTextureBudgetBytes = 10L * 1024 * 1024;
     // Ember carries the same ten shared 1024 atlases (landmarks, pipes, fires,
     // sites, weather and five ambient-loop sheets) as Verdant besides one
-    // 4-tile variant set (~5.5 MB measured, ASTC 6x6 sizes).
-    // 2026-10: Ember's sky / far / mid / flow tiles are 896x1792 (ASTC 6x6, 0.72 MB each, was 0.24 MB at 512x1024); measured 8037 KB, 7 -> 9 MB.
-    // 2026-11-28 r1 (the .49 altitude): the landmarks, pipes, flow and far tiles retired; a set gains the repainted mid (896 x 4096, ASTC 6x6,
+    // 4-tile variant set.
+    // The .49 altitude (r1): the landmarks, pipes, flow and far tiles are retired; a set has the repainted mid (896 x 4096, ASTC 6x6,
     // ~1.6 MB) and its living props atlas (v<n>/props, 4096 x 5332 ASTC 6x6, ~9.7 MB); the scar decals (scar, ~1 MB): ~17 MB (estimate, CI measures).
     public const long EmberTextureBudgetBytes = 20L * 1024 * 1024;
     // Tide carries the same shared 1024 atlases as Ember (landmarks, pipes, fires, sites,
     // weather) plus run C's five loop sheets (smoke, flames, surf, leaks, lights) besides
-    // one 4-tile variant set: ~6 MB measured now (ASTC 6x6 sizes), ~8.5 MB with run C.
-    // 2026-10: Tide's sky / far / mid / flow tiles are 896x1792 (ASTC 6x6, 0.72 MB each, was 0.24 MB at 512x1024): the variant set grew ~1.9 MB, 10 -> 12 MB.
-    // 2026-11-28 r1 (the .49 altitude): the living props atlas (Backdrop3/props, 4096 x 2876 ASTC 4x4, ~11.2 MB) joins the world's resident
-    // atlases (4096 x 4000 with the landmarks, ASTC 6x6 ~7.3 MB; 4x4 would be ~16 MB): 12 -> 20 MB (CI measured 22.8 MB with the 11.5 MB 4x4 atlas).
-    // 2026-11-28 placement r3 (TideBaked): the 20 MB above was measured while v1's 896 x 4096 mid still imported clamped to 2048 (448 x 2048:
-    // the hidden downscale BackdropResolutionTest forbids; 18.1 MB measured then). At its own size the mid is ASTC 6x6 ~1.6 MB, +1.2 MB
-    // (19.3 MB), and the baked layouts' live overlays (v<n>/overlays, RGBA32 like Ember's: exact lamp pixels; v1 768 x 584, 1.75 MB, the
+    // one 4-tile variant set.
+    // The .49 altitude (r1): the living props atlas (Backdrop3/props, 4096 x 2876 ASTC 4x4, ~11.2 MB) joins the world's resident
+    // atlases (4096 x 4000 with the landmarks, ASTC 6x6 ~7.3 MB; 4x4 would be ~16 MB); CI measured 22.8 MB with the 11.5 MB 4x4 atlas.
+    // Placement r3 (TideBaked): the mid is imported at its own size (896 x 4096, ASTC 6x6 ~1.6 MB; BackdropResolutionTest forbids a hidden
+    // downscale) and the baked layouts' live overlays (v<n>/overlays, RGBA32 like Ember's: exact lamp pixels; v1 768 x 584, 1.75 MB, the
     // largest) join the set: 21.1 MB measured. 22 MB, an Ember-sized props + overlays world (Desert holds 32).
     public const long TideTextureBudgetBytes = 22L * 1024 * 1024;
     // Desert carries the same shared 1024 atlases as Tide (landmarks, pipes, fires, sites, weather)
     // plus fourteen loop sheets' worth of dust, shimmer, leaks and lights, and the worms'
     // two 2048 sheets (worm, worm_giant), besides one 4-tile variant set.
-    // Since 1f0d8e87 (2026-10-13) Desert's continuous-tone art is ASTC 4x4 on phones (WorldBackdropImport.IsContinuousTone; 6x6 bands the
-    // dune gradients), 2.25x the old 6x6 size: 24 MB measured on the Android target (the worm sheets alone ~6 MB).
-    // 2026-10 painted salt flat: its sky / far / mid / flow are 1024x2048 (ASTC 6x6, ~7.5 MB with mips, was ~2.7 MB at 512x1024), so the largest variant set grew ~5 MB: 26 -> 32 MB.
-    // 2026-11-28 r1 (the .41 altitude): the landmarks, pipes, fires, leaks, lights, lights_2, shimmer_2 and dust_3 sheets and the far tiles
-    // retired; the worm sheets capped at 1024 (drawn at under half their px now); a set gains the stitched mid (896 x 4096) and its living
+    // Desert's continuous-tone art is ASTC 4x4 on phones (WorldBackdropImport.IsContinuousTone; 6x6 bands the
+    // dune gradients), 2.25x the 6x6 size: 24 MB measured on the Android target (the worm sheets alone ~6 MB).
+    // Its painted salt flat's sky / far / mid / flow are 1024x2048 (ASTC 6x6, ~7.5 MB with mips) in the largest variant set.
+    // The .41 altitude (r1): the landmarks, pipes, fires, leaks, lights, lights_2, shimmer_2 and dust_3 sheets and the far tiles are
+    // retired; the worm sheets are capped at 1024 (drawn at under half their px); a set has the stitched mid (896 x 4096) and its living
     // props atlas (v<n>/props, cut at the .49 altitude with room for the blend's contact shadow and sand drift: 4096 x ~3610 ASTC 4x4,
-    // ~14.1 MB): ~31.3 MB, inside the old cap.
+    // ~14.1 MB): ~31.3 MB, inside the cap.
     public const long DesertTextureBudgetBytes = 32L * 1024 * 1024;   // (+1 MB for the docks atlas: four 6-cell launch strips, ~0.7 MB ASTC 4x4)
     // Storm's HD tiles use ASTC 6x6; its painted atlases use 4x4. The launch-strip docks
     // added in cd2db99ec are 1578x1054 (1,668,480 bytes at 4x4): the existing ~8049 KiB
     // plus those ~1629 KiB totals ~9678 KiB. Keep a 10 MiB cap for this installed set.
-    // 2026-11-28 r3: the stitched ground tile (896 x 4096, ASTC 6x6: +~0.7 MB a set over the old 1024 x 2048 mid), the soft vapour strip
-    // (512 x 2048, -0.7 MB), the living props (props 2040 x 1424 ASTC 4x4 ~2.8 MB; aloft 2016 x 2424 ASTC 6x6 ~2.1 MB): ~14.6 MB.
-    // later the same day: the crashed gunship + the moored tug, lightning-rod platform and buoy chain (ground props, ASTC 4x4) and the
-    // manta rays (aloft, 6x6), all four liveries each: props 2040 x 3480 (~7.1 MB, the moored skimmer moved here), aloft 2016 x 2424 (~2.2 MB): ~18.6 MB.
-    // 2026-12-01 the alive pass's story life (v<n>/life, 1024 x up to 1788 ASTC 6x6) at its own size: the 1024 import cap had halved v3's and
-    // v4's sheets (BackdropResolutionTest); unclamped they add ~.8 MB: 20326 KB measured before, 21166 KB after. 21 MB (Tide holds 22).
+    // The stitched ground tile (896 x 4096, ASTC 6x6, +~0.7 MB a set over a 1024 x 2048 mid), the soft vapour strip (512 x 2048,
+    // -0.7 MB), the living props (props 2040 x 3480 ASTC 4x4 ~7.1 MB: the crashed gunship, moored tug, lightning-rod platform and buoy
+    // chain, all four liveries each; aloft 2016 x 2424 ASTC 6x6 ~2.2 MB: the manta rays): ~18.6 MB.
+    // The story life (v<n>/life, 1024 x up to 1788 ASTC 6x6) at its own size (BackdropResolutionTest forbids the 1024 import cap that
+    // halved v3's and v4's sheets) adds ~.8 MB: 20326 KB measured before, 21166 KB after. 21 MB (Tide holds 22).
     public const long StormTextureBudgetBytes = 21L * 1024 * 1024;
     const float SeamTolerance = 0.02f;          // mean |top row - bottom row|, premultiplied RGBA
-    // 2026-10: the Desert hi-res pixel-art ground tiles (4 px cells, build_tiles.py) are seamless by construction, but the top and bottom
+    // The Desert hi-res pixel-art ground tiles (4 px cells, build_tiles.py) are seamless by construction, but the top and bottom
     // rows are two different CELLS, so their difference is a cell-boundary difference: measured .018-.041 on the shipped tiles, the same as the
     // tiles' own interior cell boundaries (.024-.042). The limit is 1.4x the worst interior boundary.
     const float PixelGridSeamTolerance = 0.06f;
@@ -91,16 +79,16 @@ public static partial class WorldBackdropTest
         if (System.Text.RegularExpressions.Regex.IsMatch(asset.Replace('\\', '/'), "/Verdant/Backdrop3/v[1234]/(mid|sky)\\.png$")) return VerdantR1SeamTolerance;   // (Verdant r1: the quilted ground and its half-size copy)
         return System.Text.RegularExpressions.Regex.IsMatch(asset.Replace('\\', '/'), "/Desert/Backdrop3/v[1234]/(sky|far|mid)\\.png$") ? PixelGridSeamTolerance : SeamTolerance;
     }
-    // 2026-11-28 Storm's r3 ground (896 x 4096, quilted from the approved painting and wrapped by construction, pl/storm/r3/stitch.py):
+    // Storm's r3 ground (896 x 4096, quilted from the approved painting and wrapped by construction, pl/storm/r3/stitch.py):
     // a fine-grained cloud deck whose OWN neighbouring rows differ by .024 - .031 on average (p95 .037 - .045); the wrap rows differ
     // .012 - .032, inside that. The limit is the worst interior p95.
     const float StormR3SeamTolerance = .045f;
-    // 2026-11-28 Tide's r3 grounds (896 x 4096, the approved placement baked into the quilted r1 sea, pl/placement_lead): Storm's rule
+    // Tide's r3 grounds (896 x 4096, the approved placement baked into the quilted r1 sea, pl/placement_lead): Storm's rule
     // measured on Tide's own tiles. Their neighbouring rows differ by .042 - .053 on average, p95 .052 (v4, the calmest) - .066; the wrap
     // rows differ .038 - .048, inside every tile's own spread. The limit is the LEAST interior p95 of the four (stricter than Storm's
     // "worst p95" rule would give, .066).
     const float TideR3SeamTolerance = .052f;
-    // 2026-11-28 Verdant's r1 ground (896 x 4096, PixelLab repaints quilted along minimum-error cuts and wrapped both ways, pl/verdant/r1/ground.py)
+    // Verdant's r1 ground (896 x 4096, PixelLab repaints quilted along minimum-error cuts and wrapped both ways, pl/verdant/r1/ground.py)
     // is a fine-grained canopy whose OWN neighbouring rows differ by .033 - .046 on average (p95 .043 - .057); the wrap rows differ .027 - .044 (its
     // half-size sky .031 - .042), inside that. The limit is the worst interior p95.
     const float VerdantR1SeamTolerance = .06f;
@@ -117,8 +105,7 @@ public static partial class WorldBackdropTest
     const float TileMaxValueP90 = 0.35f;
     const float AtlasMaxLuminance = 0.66f;      // set-piece art (lights included) before its dimming runtime tint
 
-    // FROST IS BRIGHTER, DELIBERATELY (user, 2026-10-08: "the backgrounds
-    // are too dark, can you make it be more bright?"). Its art is still
+    // FROST IS BRIGHTER, DELIBERATELY. Its art is still
     // painted to the rules above (value <= .33); FrostTuning.Brightness
     // lifts it at draw time (BackdropGrade), and Frost is held to these
     // limits AS DRAWN (the checks grade the pixels the way the shader does).
@@ -134,14 +121,13 @@ public static partial class WorldBackdropTest
     // purpose, to continue the planetfall's cloud deck (mean value ~.86).
     const float FrostCloudMaxLuminance = 0.80f;
 
-    // VERDANT IS BRIGHTER TOO, AS PAINTED: its v3 jungle art (approved by
-    // the user 2026-10-08: "new forest is great") is painted lit and lush,
+    // VERDANT IS BRIGHTER TOO, AS PAINTED: its v3 jungle art is painted lit and lush,
     // value p90 ~.47 on every ground tile, and drawn as painted on the day
     // side (the night side v4 is drawn darker, VerdantTuning). It is held
     // to these limits AS DRAWN; the gameplay guard (enemy bodies 2.5:1,
     // brightest tone 7:1 against the rendered lane: CheckReadability and
     // VerdantBackdropTest) is the same as every world's.
-    // Measured as drawn (2026-10-08): value p90 .40-.47, luminance .23-.32
+    // Measured as drawn: value p90 .40-.47, luminance .23-.32
     // (the "sky" tile is the deepest ground plane -- canopy far below, not
     // a night sky -- so it is as lit as the rest), chroma .13-.24.
     const float VerdantTileMaxValueP90 = 0.52f;
@@ -156,17 +142,16 @@ public static partial class WorldBackdropTest
     // keep the thin outline). Held to these limits AS DRAWN; the gameplay
     // guard (enemy bodies 2.5:1, brightest tone 7:1 against the rendered
     // lane: CheckReadability and EmberBackdropTest) is every world's.
-    // 2026-11-28 r1: the PixelLab-repainted grounds (measured: value p90 .573 / .475 / .475 / .686, mean luminance .203 / .193 / .240 / .199, chroma
-    // .147 / .125 / .142 / .231) carry more lit lava and rock texture than the old chunky paint, so the tile caps follow the art
-    // (value p90 .45 -> .72, luminance .18 -> .26); the lava stays the brightest accent, soft-kneed under EmberTuning.ShotLine (.24, the 32 px
-    // patches' p99 linear luminance: EmberBackdropTest.ShotLine), and the lane guard (CheckReadability, EmberBackdropTest) is every world's.
-    // The sky tile (hidden under the opaque mid) is still the old painting.
+    // The PixelLab-repainted grounds (measured: value p90 .573 / .475 / .475 / .686, mean luminance .203 / .193 / .240 / .199, chroma
+    // .147 / .125 / .142 / .231) carry lit lava and rock texture, so the tile caps are value p90 .72 and luminance .26; the lava stays
+    // the brightest accent, soft-kneed under EmberTuning.ShotLine (.24, the 32 px patches' p99 linear luminance: EmberBackdropTest.ShotLine).
+    // The sky tile (hidden under the opaque mid) is the old painting.
     const float EmberTileMaxValueP90 = 0.72f;
     const float EmberSkyMaxLuminance = 0.16f;
     const float EmberTileMaxLuminance = 0.26f;
     const float EmberTileMaxChroma = 0.25f;
-    // Ember enemy bodies read >= 2.0:1 (every other world 2.5:1) against the rendered lane, user decision 2026-10-27 ("the
-    // Ember backdrops are all black, make them colourful"): the 2.5:1 rule forced a lane median luminance <= .011 and so
+    // Ember enemy bodies read >= 2.0:1 (every other world 2.5:1) against the rendered lane: the 2.5:1 rule forced a lane
+    // median luminance <= .011 and so
     // a near-black visible ground; at 2.0:1 it is <= .026, which lets the lava, rust and copper colour show. The brightest
     // tone must still read >= 7:1 and the lane p90 value stays under the enemy hull's.
     public const float EmberBodyContrastMin = 2.0f;
@@ -191,13 +176,13 @@ public static partial class WorldBackdropTest
     // (enemy bodies 2.5:1, brightest tone 7:1 against the rendered lane: CheckReadability and
     // DesertBackdropTest) is every world's.
     //
-    // ROUND 5 (2026-11): the owner approved four brighter, more colourful painted grounds (khaki dune sea, lilac salt mine with blue
-    // brine and brown rails, rose dusk rock oasis with palms and solar panels, purple night craters with work fires) and said their
-    // props keep natural colours, so Desert's tile caps are retuned to that art (measured: mean luminance .525 / .472 / .414 / .174,
-    // value p90 .733 / .604 / .773 / .490, chroma .194 / .073 / .268 / .201) and no longer to the old muted dark base:
-    //   value p90 .50 -> .80, tile luminance .31 -> .55 (chroma .30 unchanged). These are Desert-only; the sky layer (hidden under the
+    // The four brighter, more colourful painted grounds (khaki dune sea, lilac salt mine with blue brine and brown rails, rose dusk
+    // rock oasis with palms and solar panels, purple night craters with work fires) keep their props' natural colours, so Desert's tile
+    // caps follow that art (measured: mean luminance .525 / .472 / .414 / .174, value p90 .733 / .604 / .773 / .490, chroma
+    // .194 / .073 / .268 / .201):
+    //   value p90 .80, tile luminance .55 (chroma .30). These are Desert-only; the sky layer (hidden under the
     //   opaque mid) is the same painting as the mid (the Codex backdrop thumbnails and the menus read the variant's sky texture), so its
-    //   luminance cap rises .26 -> .55 with the tile's; the far layer (also hidden) is a .8 x copy. Enemy readability is NOT left to these caps:
+    //   luminance cap is .55 too; the far layer (also hidden) is a .8 x copy. Enemy readability is NOT left to these caps:
     //   see DesertReadable (CheckReadability here, DesertBackdropTest.Brightness): the bright ground must still hold the enemies.
     const float DesertTileMaxValueP90 = 0.80f;
     const float DesertSkyMaxLuminance = 0.55f;
@@ -345,7 +330,7 @@ public static partial class WorldBackdropTest
 
     static readonly Dictionary<string, string[]> RequiredSprites = new Dictionary<string, string[]>
     {
-        // (the station / ring station cells retired 2026-11-28 with the drifting stations: Space's story sites, SpaceSitesTest)
+        // (the station / ring station cells retired with the drifting stations: Space's story sites, SpaceSitesTest)
         { "Space", new[] { "giant_00", "giant_05", "rocky_00", "rocky_03",
                            "mini_rocky_00", "galaxy0", "galaxy1", "wisp0", "wisp1",
                            "moon", "star", "dot", "streak" } },
@@ -429,7 +414,7 @@ public static partial class WorldBackdropTest
     };
 
     // Desert's shared atlases and the drawings the director relies on (the r1 living props live per ground set, v<n>/props:
-    // DesertPropsTest; the round-1 landmarks, pipes and features retired 2026-11-28; the loop sheets and the worms are checked by name below).
+    // DesertPropsTest; the round-1 landmarks, pipes and features are retired; the loop sheets and the worms are checked by name below).
     static readonly Dictionary<string, string[]> DesertAtlases = new Dictionary<string, string[]>
     {
         { "sites", new[] { "worm_burrow_closed", "worm_burrow_open", "crawler_bay_closed", "crawler_bay_open", "glass_pad_closed", "glass_pad_open",
@@ -456,7 +441,7 @@ public static partial class WorldBackdropTest
         return names.ToArray();
     }
 
-    // Every drawing of an Ember piece atlas the director names (the eruptions: the round-1 landmarks and pipes retired 2026-11-28).
+    // Every drawing of an Ember piece atlas the director names (the eruptions: the round-1 landmarks and pipes retired).
     static string[] EmberPieces(string atlas)
     {
         var names = new List<string>();
@@ -466,7 +451,7 @@ public static partial class WorldBackdropTest
         return names.ToArray();
     }
 
-    // Every drawing of a Verdant piece atlas the director names (the wildfires: the round-1 landmarks and pipes retired 2026-11-28).
+    // Every drawing of a Verdant piece atlas the director names (the wildfires: the round-1 landmarks and pipes retired).
     static string[] VerdantPieces(string atlas)
     {
         var names = new List<string>();
@@ -485,8 +470,6 @@ public static partial class WorldBackdropTest
         float savedSpeed = moveBackGround.speed;
         try
         {
-            // A tile can gain its importer rule after the image was first
-            // dropped in; force one normal import so that rule takes effect.
             // A tile can gain its importer rule after the image was first
             // dropped in (Frost's / Verdant's / Ember's v3 sheets): reimport those.
             foreach (string world in new[] { "Frost", "Verdant", "Ember", "Tide", "Desert", "Storm" })
@@ -529,10 +512,9 @@ public static partial class WorldBackdropTest
             var theme = WorldManager.Worlds[w];
             var spec = BackdropCatalog.For(theme.displayName);
             Check(theme.displayName + " has its own backdrop spec", spec.world == theme.displayName);
-            // Space carries two runs of body tiers (planets, structures).
             // Space carries two runs of body tiers (planets, structures);
             // Frost its weather at several depths.
-            // Storm (2026-11-28) 15: its own aloft layer (StormProps.cs: the props seen closer than the ground) between the vapour
+            // Storm 15: its own aloft layer (StormProps.cs: the props seen closer than the ground) between the vapour
             // strip and the lightning; still far under gameplay (BaseOrder -500 + 14 x 10 = -360).
             int maxLayers = spec.world == "Storm" ? 15 : spec.world == "Space" || V3(spec) ? 14 : 10;
             Check(theme.displayName + " has 4-" + maxLayers + " depth layers (" + spec.layers.Length + ")",

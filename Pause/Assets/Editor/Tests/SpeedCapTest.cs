@@ -8,20 +8,15 @@ using UnityEngine;
 
 // The speed cap and the limit break (docs/speed-and-loops.md, section 1 and 2).
 //
-//   1  natural speed never passes SpeedRamp.Cap (HUD 35): every world, every
-//      loop, long runs, through the walls and the closed form, whatever a
-//      wall's own maxSpeed says, at any start or arrival speed
-//   2  the limit break: only the blue atom's boost passes the cap; it comes
-//      on over a fraction of a second, the ramp runs underneath it, and when
-//      the shield ends it settles smoothly back to natural (<= the cap);
-//      distance flown in it counts toward the level; x2.5 while it lasts
-//   3  the ramp into 35: old versus new seconds to HUD 10 / 20 / 30 / 35 per
-//      world (logged), slightly slower into the cap, unchanged early
-//   4  ship start speed: old versus new seconds to the boss per world and
-//      start (logged); a faster start always gets there sooner
+//   1  natural speed never passes SpeedRamp.Cap (HUD 35): every world, every loop, long runs, through the walls and the
+//      closed form, whatever a wall's own maxSpeed says, at any start or arrival speed
+//   2  the limit break: only the blue atom's boost passes the cap; it comes on over a fraction of a second, the ramp runs
+//      underneath, and when the shield ends it settles smoothly back to natural (<= the cap); distance flown in it counts
+//      toward the level; x2.5 while it lasts
+//   3  the ramp into 35: seconds to HUD 10 / 20 / 30 / 35 per world (logged), slightly slower into the cap, unchanged early
+//   4  ship start speed: seconds to the boss per world and start (logged); a faster start always gets there sooner
 //   5  a start at the cap (35) is not broken
-//   6  "top speed" is gone: no code path or UI string refers to it, old
-//      saves with the legacy best-speed field still load
+//   6  "top speed" is gone: no code path or UI string refers to it, saves with the legacy best-speed field still load
 //   7  no per-frame allocation in the speed code
 public static class SpeedCapTest
 {

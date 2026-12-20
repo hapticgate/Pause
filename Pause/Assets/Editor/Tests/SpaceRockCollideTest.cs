@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Space's background rocks collide (the user, 2026-12-01: "since they fly around can they crash into each other or crash into
-// props? the 1 asteroid that's so large and floating around is doing too much and feels empty just by itself"):
+// Space's background rocks collide (they fly around, so they crash into each other and into props; the one huge
+// floating asteroid felt empty by itself):
 //
 //   * two rocks of one depth band never interpenetrate for more than MaxOverlapFrames frames, over a long seeded run
 //   * alike rocks bounce (both survive, closing speed reversed, kicked apart, spin changed, dust); unalike: the small one

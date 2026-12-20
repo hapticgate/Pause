@@ -5,8 +5,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-// READABLE BUTTONS (user, 2026-12-02: "a lot of the buttons are now neon blue and the white text is hard to read like
-// watch replay in codex under log"). The semantic-tag pass (TagPalette) swapped the codex's red selection for
+// READABLE BUTTONS (e.g. watch replay in codex under log). The semantic-tag pass (TagPalette) swapped the codex's red selection for
 // TagPalette.Info, the neon cyan meant for TYPE, and every filled chip under bone type became bone on cyan (~1.1:1).
 //
 //   * every shared filled-button style keeps its label >= 4.5:1 against its fill (WCAG AA for text);

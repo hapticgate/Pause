@@ -4,17 +4,16 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The score board's STATUS strip (ScoreHud.Status) against its frame's own PIXELS (user, 2026-12-13: "nothing may clip";
-// the pause icon's orbs had touched the bottom bezel's centre connector). Every icon's DRAWN part (its art's padding
+// The score board's STATUS strip (ScoreHud.Status) against its frame's own PIXELS. Every icon's DRAWN part (padding
 // trimmed: ScoreHud.DrawnShare) and every count's glyphs sit on the frame's flat inside colour -- no bezel piece, corner
-// bracket, connector or snow -- with Margin units to spare on every side, and no two of them (the LOOP badge included)
-// touch. The LOOP badge on the strip's row is held to the same clearance. The frame is read from its PNG and mapped through its nine-slice, so this checks the art as drawn, not
-// HudSkin.BoardClearPx (ScoreHudStatusTest checks that table against the same PNGs).
+// bracket, connector or snow -- with Margin units to spare, and no two of them (the LOOP badge included) touch. The frame
+// is read from its PNG and mapped through its nine-slice, so this checks the art as drawn, not HudSkin.BoardClearPx
+// (ScoreHudStatusTest checks that table against the same PNGs).
 //
-// Run by ScreenFit's BandChecks on every device (ResponsiveLayoutTest), once per device for every world, with the widest
-// content: 3-digit hearts, pauses and drones, the ULT lamp and a 3-digit LOOP badge. The strip is never under
-// ScoreHud.MinStripScale (the board widens, else the LOOP badge moves under it: ScoreHud.SizeBoard); a badge under the
-// board sits fully under the frame's painted bottom edge. The rig's own callback checks the widened board's placement.
+// Run by ScreenFit's BandChecks on every device, once per world, with the widest content (3-digit hearts, pauses,
+// drones, the ULT lamp, a 3-digit LOOP badge). The strip is never under ScoreHud.MinStripScale (the board widens, else
+// the LOOP badge moves under it: ScoreHud.SizeBoard); a badge under the board sits fully under the frame's painted
+// bottom edge. The rig's own callback checks the widened board's placement.
 public static class StatusStripClear
 {
     public const float Margin = 2f;     // units (the strip keeps ScoreHud.ClearMargin, 3)
