@@ -8,7 +8,7 @@ using UnityEngine.UI;
 //   2  the reveal: the cards deal as reels, left to right; a tap during it skips it and never picks; a finger held from before
 //      the pick is not a tap
 //   3  resume: after the pick the world waits; nothing restarts without a press; the press that flies on is free
-//   4  the cards: DRONE or MODULE, its icon and chip, the level, the rarity colour on the plate from the start of the reel
+//   4  the cards: DRONE or MODULE, its icon, the level, the rarity colour on the plate from the start of the reel
 //   5  the popup's pieces: the stamp slams, the reel shows only the dealt cards, the picked card flies and bursts, HOLD TO FLY
 //   6  the Fortune meter hook
 //   7  nothing allocated per frame, a settled popup writes nothing
@@ -205,10 +205,6 @@ public static class PickPopupTest
         foreach (var t in DroneTypes.Pool) everyType &= DronePickDeck.CategoryWord(new PickCard { kind = PickKind.NewType, type = t, to = 1 }).Length > 0;
         Check("every dealt type has a label", everyType);
         // the generated art is in the project and wired where a type matches
-        bool chips = true;
-        foreach (string key in new[] { "twin", "pierce", "split", "ricochet", "arc", "rapid", "big_shot", "crit", "overclock", "siphon", "lucky_star", "time_shard", "echo" })
-            chips &= Resources.Load<Sprite>(DronePickView.ModuleChips + key) != null;
-        Check("the 13 generated module chips load as sprites", chips);
         bool drones = true;
         foreach (string key in new[] { "sentry", "missile_pod", "mine_layer" })
             foreach (int l in new[] { 1, 3, 5 }) drones &= Resources.Load<Sprite>(DronePickView.DroneArt + key + "_L" + l) != null;
@@ -216,21 +212,15 @@ public static class PickPopupTest
         var sentry = new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Sentry, slot = 0, from = 2, to = 4 };
         Check("a levelled drone shows its own art for the level; a drone without art keeps its pick icon",
               DronePickView.IconFor(sentry) != null && DronePickView.IconFor(sentry).name == "sentry_L3" && DronePickView.IconFor(gunner) == DroneTypes.Icon(DroneType.Gunner) && DronePickView.IconFor(twin) != null);
-        Check("a module has its chip; a drone has none (the tag is the fallback)", DronePickView.ChipFor(twin) != null && DronePickView.ChipFor(gunner) == null && DronePickView.ChipFor(dust) == null);
+        Check("no stray corner badge on a module's icon: the DRONE / MODULE tag is its only mark", !File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs").Contains("\"Chip\""));
     }
 
-    // ---- 4b: the generated art ----
+    // ---- 4b: the art ----
     static void Art()
     {
-        bool frames = true;
-        foreach (string n in new[] { "common", "rare", "elite", "legendary", "gift", "dust" }) frames &= Resources.Load<Sprite>(DronePickView.CardArt + n) != null;
-        Check("the six generated card frames (common, rare, elite, legendary, gift, dust) load as sprites", frames);
-        var common = new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Gunner, slot = 0, to = 1 };
-        var epic = new PickCard { rarity = PickRarity.Epic, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 3 };
-        var dust = new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, dust = 6f };
-        Check("the frame follows the card: rarity (Epic = elite), a gift's own frame, the dust frame",
-              DronePickView.FrameFor(common, false).name == "common" && DronePickView.FrameFor(epic, false).name == "elite" && DronePickView.FrameFor(epic, true).name == "gift" && DronePickView.FrameFor(dust, false).name == "dust");
-        Check("the generated PAUSED! stamp loads", Resources.Load<Sprite>(DronePickView.CardArt + "paused_stamp") != null);
+        // (no card frames: the icons stand on their own; no stamp art: the stamp is the pause screen's own PAUSED!!)
+        Check("the card frames and the stamp art are gone from the project", Resources.Load<Sprite>("PickCards/common") == null && Resources.Load<Sprite>("PickCards/paused_stamp") == null &&
+              !File.Exists("Assets/Art/Resources/PickCards/paused_stamp.png"));
         // the tiered crates follow the shipped Space boxes (gunmetal, hazard stripes, strap and core lock neutral, tinted per world by a mask)
         bool box = true, masks = true;
         foreach (string n in new[] { "normal", "rare", "elite", "legendary", "boss" })
@@ -257,33 +247,12 @@ public static class PickPopupTest
               DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Normal) == "normal" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Legendary) == "legendary" &&
               DroneChestOpening.ArtName(PickSource.BossVault, BoxTier.Rare) == "boss" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Elite) == "elite");
         var view = DronePickView.Build();
-        view.Show(new[] { common, epic, dust }, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 100f, 3);
+        view.Show(new[] { new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Gunner, slot = 0, to = 1 } }, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 100f, 3);
         view.Snap();
-        Check("the popup wears the art: the generated stamp replaces the drawn lettering, every card has its frame",
-              view.StampArt.enabled && !view.Stamp.enabled && view.Frame(0).enabled && view.Frame(1).enabled && view.Frame(2).enabled && view.Frame(1).sprite.name == "elite");
+        var st = view.Stamp;
+        Check("the stamp is the pause screen's own: PauseSlam's caption (" + PauseSlam.Caption + ") in its lettering -- PausedLabel's gradient, contour and shadow",
+              st.text == PauseSlam.Caption && st.GetComponent<PausedLabelGradient>() != null && st.GetComponent<Outline>() != null && st.GetComponent<Shadow>() != null && st.font == WorldBanner.OrbitronOrBuiltin());
         Object.DestroyImmediate(view.Ui.gameObject);
-        // the art has no pink (pink is the Space world's alone)
-        bool pink = false;
-        foreach (string n in new[] { "common", "rare", "elite", "legendary", "gift", "dust", "paused_stamp" }) pink |= HasPink(Resources.Load<Sprite>(DronePickView.CardArt + n));
-        Check("none of the generated card art has a pink pixel", !pink);
-    }
-
-    static bool HasPink(Sprite sp)
-    {
-        if (sp == null) return false;
-        var tex = sp.texture;
-        // (a fresh readable copy: the imported texture is not readable at runtime)
-        var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32);
-        Graphics.Blit(tex, rt);
-        var prev = RenderTexture.active; RenderTexture.active = rt;
-        var copy = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false);
-        copy.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0); copy.Apply();
-        RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
-        bool found = false;
-        foreach (var c in copy.GetPixels32())
-            if (c.a > 0 && c.r > 150 && c.b > 120 && c.g < 110 && c.r > c.g * 1.6f) { found = true; break; }
-        Object.DestroyImmediate(copy);
-        return found;
     }
 
     // ---- 5 ----
@@ -297,7 +266,7 @@ public static class PickPopupTest
             new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Siphon, slot = 1, from = 5, to = 6 },
         };
         view.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 100f, 3);
-        Check("the stamp says PAUSED! and the pause bars sit beside it", view.Stamp.text == "PAUSED!" && DronePickView.PauseBars() != null);
+        Check("the stamp says the pause screen's PAUSED!!", view.Stamp.text == PauseSlam.Caption);
         view.Animate(0f, 0f);
         Check("at the first frame the stamp is not drawn yet, the cards not dealt", view.Row(0).GetComponent<CanvasGroup>().alpha == 0f);
         view.Animate(PauseSlam.SlamIn + .01f, PauseSlam.SlamIn + .01f);
@@ -322,8 +291,7 @@ public static class PickPopupTest
         Check("the first card lands before the second, the second before the third (the rows land top to bottom, each face slides in from the left): " + f0.ToString("0.00") + " / " + f1.ToString("0.00") + " / " + f2.ToString("0.00"), f0 > 0f && f1 == 0f && f2 == 0f);
         view.Animate(2f, DronePicks.RevealSeconds + 1f);
         Check("every card lands on its own icon at the end", icon0.sprite == view.FaceSprite(0) && FaceAlpha(view, 0) == 1f && FaceAlpha(view, 1) == 1f && FaceAlpha(view, 2) == 1f);
-        Check("each card is tagged DRONE or MODULE with its rarity-coloured plate", view.Cat(0).text == "DRONE" && view.Cat(1).text == "MODULE" && view.Cat(2).text == "MODULE" &&
-              view.Chip(1).enabled && !view.Chip(0).enabled);
+        Check("each card is tagged DRONE or MODULE with its rarity-coloured plate", view.Cat(0).text == "DRONE" && view.Cat(1).text == "MODULE" && view.Cat(2).text == "MODULE");
         // pick: the card flies, bursts, then HOLD TO FLY
         view.BeginFly(1, new Vector2(Screen.width * .5f, Screen.height * .2f), 10f);
         view.AnimateResolve(10.1f, true);
@@ -645,12 +613,11 @@ public static class PickPopupTest
                 if (view.Stamp.fontSize < DronePickView.MinType) why = device.id + ": the stamp type is tiny";
                 // the slam's first frames: the stamp is big and fully drawn at 30 ms; the pause bars and the word stay on the screen
                 view.Animate(.03f, .03f);
-                Rect bars = rig.PixelRect(view.StampBars.rectTransform), word = rig.PixelRect(view.Stamp.rectTransform);
-                foreach (Rect r in new[] { bars, word })
-                    if (r.xMin < safe.xMin - 1f || r.xMax > safe.xMax + 1f) why = device.id + ": the stamp leaves the screen at 30 ms of its slam (" + r + " in " + safe + ")";
+                Rect word = rig.PixelRect(view.Stamp.rectTransform);
+                if (word.xMin < safe.xMin - 1f || word.xMax > safe.xMax + 1f) why = device.id + ": the stamp leaves the screen at 30 ms of its slam (" + word + " in " + safe + ")";
                 view.Animate(PauseSlam.SlamIn + .01f, PauseSlam.SlamIn + .01f);
-                bars = rig.PixelRect(view.StampBars.rectTransform);
-                if (bars.xMin < safe.xMin - 1f) why = device.id + ": the stamp's bars leave the screen at the impact";
+                word = rig.PixelRect(view.Stamp.rectTransform);
+                if (word.xMin < safe.xMin - 1f || word.xMax > safe.xMax + 1f) why = device.id + ": the stamp leaves the screen at the impact";
                 view.Snap();
                 // a box's single card with SKIP ALL, and an evolution's TAKE | SKIP: inside the screen, side by side
                 var one = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Hyperdrive, slot = 0, otherSlot = 1, partA = DroneType.Overclock, partB = DroneType.Rapid, to = 5 };
@@ -668,9 +635,8 @@ public static class PickPopupTest
                 if (all.xMin < safe.xMin - 1f || all.xMax > safe.xMax + 1f || all.yMin < safe.yMin - 1f || all.Overlaps(rig.PixelRect(view.Row(0)))) why = device.id + ": SKIP ALL leaves the safe area or touches the card";
                 // a box opening: the stamp alone, mid-slam, inside the screen as well
                 view.ShowStamp(.03f);
-                Rect obars = rig.PixelRect(view.StampBars.rectTransform), oword = rig.PixelRect(view.Stamp.rectTransform);
-                foreach (Rect r in new[] { obars, oword })
-                    if (r.xMin < safe.xMin - 1f || r.xMax > safe.xMax + 1f) why = device.id + ": the opening's stamp leaves the screen (" + r + ")";
+                Rect oword = rig.PixelRect(view.Stamp.rectTransform);
+                if (oword.xMin < safe.xMin - 1f || oword.xMax > safe.xMax + 1f) why = device.id + ": the opening's stamp leaves the screen (" + oword + ")";
             };
             var shot = ScreenFitRunner.Run(PopupScreen(), device, null, 0);
             ScreenFitRunner.Inspect = null;
