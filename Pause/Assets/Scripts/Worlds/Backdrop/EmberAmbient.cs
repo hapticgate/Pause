@@ -1,28 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The ambient loops of the Ember backdrop and the MEASURED points they sit
-// on, as data.
+// The ambient loops of the Ember backdrop and the MEASURED points they sit on, as data.
 //
-// Loops are flipbooks from the run C atlases (smoke, lavafire, eruption,
-// leaks, lights: 256 px cells). fps / draw alpha start from the run C
-// manifest (Art/Worlds/Ember/backdrop_v3~/src~/manifest.json); the dark
-// smokes are drawn stronger than recommended so they read over the dark
-// ground. Everything positional comes from points.json (Backdrop3/points.json),
-// which Art/Worlds/Ember/backdrop_v3~/src~/measure_points.py measures on the
-// pixels -- never by eye (the run B manifest's emitter points are nominal):
-//   * every loop's ANCHOR, the point of its cell put on the emitter: the
-//     plume / flame / lantern foot (bottom-centre of the opaque art, which
-//     the run C art aligned to (128, 236); the script finds them within a
-//     few px);
-//   * every piece's EMITTER points: stack mouths (column-top profile of the
-//     opaque art: the centre of the dark mouth under a chimney's rim), the
-//     lava-lit rim of a cooling tower, the crater centre of a lava fountain
-//     or eruption scar, the hottest blobs of pools, coal beds and lava
-//     channels, mast lamp knobs, the mouth of a venting or spilling pipe;
-//     and its opaque box and pipe-end flange faces.
-// Rerun the script after any art change; the tests hold the drawn plumes to
-// these points (EmberBackdropTest).
+// Loops are flipbooks from the run C atlases (smoke, lavafire, eruption, leaks, lights: 256 px cells). fps / draw alpha start
+// from the run C manifest (Art/Worlds/Ember/backdrop_v3~/src~/manifest.json); the dark smokes are drawn stronger than
+// recommended so they read over the dark ground. Everything positional comes from points.json (Backdrop3/points.json), which
+// Art/Worlds/Ember/backdrop_v3~/src~/measure_points.py measures on the pixels -- never by eye:
+//   * every loop's ANCHOR, the point of its cell put on the emitter (the plume / flame / lantern foot);
+//   * every piece's EMITTER points (stack mouths, cooling-tower rims, fountain and scar craters, the hottest blobs of pools,
+//     coal beds and lava channels, mast lamp knobs, pipe mouths), its opaque box and pipe-end flange faces.
+// Rerun the script after any art change; the tests hold the drawn plumes to these points (EmberBackdropTest).
 public static class EmberAmbientCatalog
 {
     // The measured points (points.json): schema and cache shared with the other ambient catalogs (AmbientPoints.cs).

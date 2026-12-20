@@ -1,30 +1,21 @@
 using System;
 using System.Collections.Generic;
 
-// The decision logic of the "ship offer": the death-screen offer of a NEW
-// ship, made when the ship the player just flew has nothing left to upgrade.
-// ShipOfferStore wires it to the save, ShipOfferCard draws it. Plain C#, no
-// Unity types, so ShipOfferTest can drive every branch.
+// The decision logic of the "ship offer": the death-screen offer of a NEW ship, made when the ship the player just
+// flew has nothing left to upgrade. ShipOfferStore wires it to the save, ShipOfferCard draws it. Plain C#, no Unity
+// types, so ShipOfferTest can drive every branch.
 //
-// It is the same flow as the upgrade offer (UpgradeOfferRules): the same
-// moment (after a death, before the Flight Complete panel), the same Options
-// toggle and the same backoff state. The two never compete: the upgrade offer
-// is for a ship that still has a colour to buy, the ship offer only for one
-// that has none.
+// Same flow as the upgrade offer (UpgradeOfferRules): same moment (after a death, before the Flight Complete panel),
+// same Options toggle and backoff state. They never compete: the upgrade offer is for a ship that still has a colour
+// to buy, the ship offer only for one that has none.
 //
-// WHEN: the upgrade offer's backoff says an offer is due (2nd death in a row,
-// then 4, then 8 after declines, none after MaxDeclines until something is
-// bought), the toggle is on, the flown ship is fully upgraded (every colour
-// owned), the offered ship is affordable, and that ship has not already been
-// offered this app session.
+// WHEN: the upgrade offer's backoff says an offer is due, the toggle is on, the flown ship is fully upgraded, the
+// offered ship is affordable, and it has not already been offered this app session.
 //
-// WHICH: the next ship on the roster after the flown one, in the dock's
-// order (SpaceDock.BayOrder: cheapest first), skipping ships already owned,
-// real-money ships (Paragon) and anything without a dust price. Past the
-// last berth it wraps to the first, so every unowned dust ship is reachable.
-// Only the first such ship is considered: if it is too dear there is no
-// offer (never a cheaper ship further round), so the offer always matches
-// the next step the player sees in the dock.
+// WHICH: the next ship on the roster after the flown one, in the dock's order (SpaceDock.BayOrder: cheapest first),
+// skipping owned ships, real-money ships (Paragon) and anything without a dust price. Past the last berth it wraps to
+// the first. Only the first such ship is considered: if it is too dear there is no offer (never a cheaper ship further
+// round), so the offer always matches the next step the player sees in the dock.
 public static class ShipOfferRules
 {
     // ---- tuning (every number of the ship offer lives here) -------------

@@ -13,7 +13,7 @@ using UnityEngine;
 // where ads are forced on for testing with Google's test IDs. With MasterSwitch true (the shipped state) nothing
 // is removed, so AD_ID is merged in and the SDK behaves as shipped.
 //
-// AdMob off (AdProviderChoice.Compiled is not AdMob, the default since the switch to LevelPlay): in EVERY build the
+// AdMob off (AdProviderChoice.Compiled is not AdMob): in EVERY build the
 // Google Mobile Ads SDK's MobileAdsInitProvider is removed. That content provider starts the SDK at app launch
 // (OPTIMIZE_INITIALIZATION), before any game code runs; without it the SDK stays completely idle unless AdMobProvider
 // calls MobileAds.Initialize, which it does only when AdMob is the chosen provider (the remote override can still pick

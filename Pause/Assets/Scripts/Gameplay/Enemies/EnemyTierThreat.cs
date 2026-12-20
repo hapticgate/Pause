@@ -1,25 +1,23 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// TIERED ENEMIES FIGHT BACK. An enemy that spawned with a blue or crystal bar (HeartTiers.cs) is more dangerous, not only tankier.
-// The tier is rolled once at spawn (EnemyHearts.Tier); Toughness.Attach then hands it to the enemy's EnemyBrain, which swaps its
-// behaviour for a TUNED COPY of the table's row (Tuned, built once per key and tier, never per frame). Red-only keeps the table's own
-// behaviour object, so its numbers are exactly today's.
+// TIERED ENEMIES FIGHT BACK. An enemy that spawned with a blue or crystal bar (HeartTiers.cs) is more dangerous, not
+// only tankier. The tier is rolled once at spawn (EnemyHearts.Tier); Toughness.Attach hands it to the enemy's
+// EnemyBrain, which swaps its behaviour for a TUNED COPY of the table's row (Tuned, built once per key and tier,
+// never per frame). Red-only keeps the table's own behaviour object.
 //
 //   tier      fire interval   shot speed   dive / run speed   extra
-//   red       x1              x1           x1                 nothing (exactly as before)
+//   red       x1              x1           x1                 nothing
 //   blue      x.75            x1.1         x1.1               nothing
 //   crystal   x.55            x1.2         x1.2               +1 shot (a small spread) on a Shot / Cross attack of up to 3 shots;
-//                                                             an enemy that never shoots gets one simple shot (Mites, Gnats, Jellies...)
+//                                                             an enemy that never shoots gets one simple shot
 //
-// Per behaviour: Shot / Cross: interval, speed, and at crystal one extra shot (spread >= ExtraSpreadDegrees, so a lone aimed shot becomes
-// a pair). Ring / Lob / area hazards (Blast, Strike, Jet, Wave, Lash): interval only (their pattern is already dense; the speed row
-// applies to the ring's shots). Lunge: the dive is faster (shorter lunge time, faster attack run). No attack at all: crystal only, one
-// slow straight-down shot of the world's own kind. The shots keep the world's material: they are fired through the same pooled
-// EliteShots with the behaviour's own shot kind and the world's ShotSkins / cue colours (Space neon-pink, Frost ice shards, Verdant
-// spores, Ember embers, Tide droplets, Storm sparks, Desert sand): NO new art, and pink only in Space (EnemyBehaviours.ShotColor).
-// The extra shots are reserved in the roster shot budget with the rest of the volley (EnemyThreat.TryReserveVolley), so the live
-// total can never pass EnemyThreat.ShotBudget (12 + loop / portal bonuses, capped by PortalPressure.ShotCap).
+// Shot / Cross: interval, speed, and at crystal one extra shot (spread >= ExtraSpreadDegrees). Ring / Lob / area
+// hazards (Blast, Strike, Jet, Wave, Lash): interval only. Lunge: a faster dive. No attack at all: crystal only, one
+// slow straight-down shot of the world's own kind. Shots keep the world's material (same pooled EliteShots, the
+// behaviour's own shot kind, the world's ShotSkins / cue colours): NO new art, and pink only in Space
+// (EnemyBehaviours.ShotColor). The extra shots are reserved with the rest of the volley
+// (EnemyThreat.TryReserveVolley), so the live total never passes EnemyThreat.ShotBudget (capped by PortalPressure.ShotCap).
 public static class EnemyTierThreat
 {
     // ---- THE TABLE (index = tier 0 red, 1 blue, 2 crystal) ----
@@ -132,7 +130,7 @@ public static class EnemyTierThreat
 }
 
 
-// LOOP BEAMS (user, 2026-12-08: "for loop 2 and such have more enemies do laser type attacks" -> flying enemies get beams). From
+// LOOP BEAMS: flying enemies get beams. From
 // the second pass on, a growing share of the flying enemies that shoot bullets (a fan, a ring, a cross) fly a beam instead: the
 // jet column (AttackJet) -- a thin straight beam from the nose at the point the pilot was in when the tell began, with the
 // dotted outline of exactly where it burns shown for the whole tell, so it is read and dodged like the rail mines' lasers.

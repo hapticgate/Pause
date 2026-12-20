@@ -4,8 +4,8 @@ using UnityEngine;
 //
 // Finds the objects by the names the scene already uses rather than requiring
 // new references, and caches the originals so the space world can always be
-// restored with the shared Frost rail thickness. The backdrop behind the walls is no longer a
-// texture swap: WorldBackdrop builds an animated parallax set per world.
+// restored with the shared Frost rail thickness. The backdrop behind the walls is built by
+// WorldBackdrop (an animated parallax set per world).
 public static class WorldPainter
 {
     const string LeftWallName = "leftPipe";
@@ -23,14 +23,11 @@ public static class WorldPainter
     static float appliedInset;
 
     // ---- dark inner edge (WorldRailRepeat's _Edge* properties) ----
-    // The lane-facing band of every reinforced rail is shaded toward
-    // near-black in stepped bands (RGB of the painted pixels only). The old
-    // near-black fill in the cable gaps / past the silhouette (shadow) is OFF:
-    // it painted opaque shadow over the art's transparent gaps, which a pale
-    // backdrop (Frost) showed as a dark halo. Transparent art stays transparent. The outer edge (against the screen border) fades
-    // darker too (outerDark; same in every world), and saturated neon lamps keep their light (lampKeep).
-    // Tune here; per world in EdgeFor. Costs nothing per frame: a handful of
-    // ALU ops in the rail's own fragment shader, no extra draw.
+    // The lane-facing band of every reinforced rail is shaded toward near-black in stepped bands (RGB of the painted
+    // pixels only). Transparent art stays transparent: a near-black fill in the cable gaps / past the silhouette showed
+    // as a dark halo on a pale backdrop (Frost). The outer edge (against the screen border) fades darker too (outerDark;
+    // same in every world), and saturated neon lamps keep their light (lampKeep). Tune here; per world in EdgeFor.
+    // Costs nothing per frame: a few ALU ops in the rail's fragment shader, no extra draw.
     public struct RailEdge
     {
         public float dark;         // shade at the very inner edge (0..1)
@@ -64,10 +61,8 @@ public static class WorldPainter
     // ---- rail brightness ----
     // The rail art's colour is multiplied by this (rgb only: hue, alpha and
     // the drawn silhouette, which BossRails and the rail mines clamp to, stay
-    // as they are). A per-world dial; every world draws its rail as painted.
-    // Frost was dimmed to .6 ("so the lane leads") but, measured against its
-    // pale sky, that made its rails twice as heavy as Space's against the black
-    // (RailMatchTest: rail-vs-lane contrast .27 vs .13); as painted it is .15.
+    // as they are). A per-world dial; every world draws its rail as painted: dimming Frost's made its rails
+    // twice as heavy as Space's against its pale sky (RailMatchTest: rail-vs-lane contrast).
     public static float FrostRailBrightness = 1f;
 
     public static float RailBrightness(string world)
@@ -76,8 +71,7 @@ public static class WorldPainter
     }
 
     // ---- rail opacity ----
-    // Every world's rails are drawn this much as opaque as painted ("make the
-    // rails about 15% more transparent"): the rail material's tint alpha, which
+    // Every world's rails are drawn this much as opaque as painted: the rail material's tint alpha, which
     // WorldRailRepeat multiplies into the art's own alpha. The silhouette the
     // boss rails, rail mines and crash edge measure is the PNG's, so it stays.
     public const float RailOpacity = .85f;
@@ -111,7 +105,6 @@ public static class WorldPainter
         CacheOriginals();
 
         // Every world flies between reinforced rails. A world without one
-        // (none today; the old flat wallLeft / wallRight fallback is gone)
         // keeps the scene's own walls.
         string railName = RailTextureName(theme.displayName);
         if (railName == null)
@@ -210,7 +203,7 @@ public static class WorldPainter
             case "Frost": min = 140f / 725f; max = 583f / 725f; break;
             case "Verdant": min = 139f / 725f; max = 580f / 725f; break;
             case "Ember": min = 157f / 725f; max = 497f / 725f; break;
-            case "Tide": min = 159f / 725f; max = 499f / 725f; break;   // opaque columns >= 10% of the rows (Codex rail, 2026-10-10)
+            case "Tide": min = 159f / 725f; max = 499f / 725f; break;   // opaque columns >= 10% of the rows
             case "Storm": min = 159f / 725f; max = 499f / 725f; break;   // Codex rail, opaque columns >= 10% of the rows: Tide's footprint
             default: min = 159f / 725f; max = 499f / 725f; break;
         }
@@ -218,11 +211,10 @@ public static class WorldPainter
 
     // Where the rail a wall is showing really is: the world x (as a distance
     // from the centre line) of the inner, gameplay-facing edge of its art
-    // and of its outer edge. The wall quad itself is no guide any more: it is
+    // and of its outer edge. The wall quad itself is no guide: it is
     // padded with the texture's transparent canvas, so its renderer bounds
     // reach well into the lane (to about 2.26 on Frost and Verdant, 1.87 on
-    // Space and Ember) while the drawn rail starts near 2.82 in every world
-    // (2.61 before the rails were squashed to 80%).
+    // Space and Ember) while the drawn rail starts near 2.82 in every world.
     // False if the wall is not showing one of the reinforced rails.
     static readonly string[] RailWorlds = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm" };
 

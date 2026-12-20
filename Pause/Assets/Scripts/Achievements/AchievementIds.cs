@@ -2,21 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The ONE table of store ids: internal achievement id -> Google Play Games id
-// (Android) and Game Center id (iOS).
+// The ONE table of store ids: internal achievement id -> Google Play Games id (Android) and Game Center id (iOS).
 //
-//   Android  Every id starts as a placeholder "TODO_android_<id>" (the old
-//            Play Console project is gone; all of them are created fresh under
-//            me.hapticgate.pause). The owner pastes the real
-//            ids of the rows they create into Resources/AchievementStoreIds.csv
-//            (internal_id,CgkI...), which overrides this table at runtime; no
-//            code edit needed.
-//   iOS      me.hapticgate.pause.ach_<id> (the scheme the exported Game Center
-//            CSV uses). The first 68 were created in App Store Connect on
-//            2026-11-20, so IosIdsConfirmed is on and iOS reports.
+//   Android  Every id starts as a placeholder "TODO_android_<id>". The owner pastes the real ids into
+//            Resources/AchievementStoreIds.csv (internal_id,CgkI...), which overrides this table at runtime.
+//   iOS      me.hapticgate.pause.ach_<id> (the exported Game Center CSV's scheme), so IosIdsConfirmed is on.
 //
-// A placeholder (or an unconfirmed iOS id) is never sent anywhere
-// (IsPlaceholder / AchievementStores).
+// A placeholder (or an unconfirmed iOS id) is never sent anywhere (IsPlaceholder / AchievementStores).
 public static class AchievementIds
 {
     public const string IosPrefix = "me.hapticgate.pause.";
@@ -24,7 +16,7 @@ public static class AchievementIds
     public const string PlaceholderPrefix = "TODO_";
     public const string OverrideResource = "AchievementStoreIds";
 
-    // The Game Center achievements exist in App Store Connect (created 2026-11-20) with the ids above.
+    // The Game Center achievements exist in App Store Connect with the ids above.
     public static bool IosIdsConfirmed = true;
 
     static Dictionary<string, string> android;

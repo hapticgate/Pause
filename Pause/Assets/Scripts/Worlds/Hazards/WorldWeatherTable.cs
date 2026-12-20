@@ -36,12 +36,12 @@ public static class WorldWeatherTable
     public const float MinWarning = 1.5f;     // the telegraph is never shorter than this
     public const float RampIn = .8f, RampOut = 1f;
     public const float PlayerGain = .6f, ReturnRate = 2.2f, PlayerCap = 1.0f;   // the ship's finger-offset
-    public const float BodyMaxSpeed = 4.5f, ShotMaxSpeed = 7.5f, EliteAccel = 5f, EliteMaxSpeed = 7.5f, PilotShare = .6f;   // the old caps were 2.4 / 4 / 3 / 6: the weather could not push hard enough to read
+    public const float BodyMaxSpeed = 4.5f, ShotMaxSpeed = 7.5f, EliteAccel = 5f, EliteMaxSpeed = 7.5f, PilotShare = .6f;
     public const float MinGapAfterElite = 4f;
     public const float BossLeadSeconds = 14f;
     public const float LoopShorten = .08f, LoopShortenMax = 1.3f;
     public const int MaxFields = 2, AmbientMax = 72;
-    public const float AmbientBoost = 1.6f;   // the table's counts x this: the old layer (40 specks) read as nothing
+    public const float AmbientBoost = 1.6f;   // the table's counts x this
     public const float AmbientMaxAlpha = .6f;
     public const float AmbientWindGain = 1.3f;   // how much a live hazard's field drags the ambient particles
 
@@ -72,7 +72,7 @@ public static class WorldWeatherTable
     {
         var space = new WorldWeatherEntry
         {
-            // SOLAR FLARES replace the old gravity well / ion wind: a flare is a hot plasma front that crosses the screen
+            // SOLAR FLARES: a flare is a hot plasma front that crosses the screen
             // sideways after a long, readable warning and SHOVES everything in it along the way it travels.
             world = "Space", first = 24f, gap = new Vector2(48f, 78f), bossFirst = new Vector2(16f, 28f),
             ambient = new[]

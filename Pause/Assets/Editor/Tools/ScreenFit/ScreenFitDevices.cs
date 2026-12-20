@@ -1,15 +1,10 @@
 using UnityEngine;
 
-// The device matrix the screen-fit suite lays every screen out on: phone and
-// tablet shapes, each with the safe area and display cutouts the OS reports
-// for it in portrait. Pixel values are the panel's native pixels; cutouts
-// are given from the TOP-left (how spec sheets give them) and converted to
-// Unity's bottom-left screen space by Cutouts.
-//
-// iOS insets are Apple's published safe-area insets in points x the screen
-// scale. Android ones are typical for the cutout type (a status-bar-high
-// band under the cutout); real devices vary by a few pixels, which is why
-// every check keeps a margin.
+// The device matrix the screen-fit suite lays every screen out on: phone and tablet shapes, each with the safe area and
+// display cutouts the OS reports in portrait. Pixel values are native panel pixels; cutouts are given from the TOP-left
+// (as spec sheets do) and converted to Unity's bottom-left screen space by Cutouts. iOS insets are Apple's published
+// safe-area insets x screen scale; Android ones are typical for the cutout type and vary by a few pixels on real
+// devices, which is why every check keeps a margin.
 public class FitDevice
 {
     public string id, name;

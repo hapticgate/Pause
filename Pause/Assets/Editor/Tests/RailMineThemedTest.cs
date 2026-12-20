@@ -6,11 +6,11 @@ using UnityEngine;
 // EVERY WORLD'S RAIL MINE ATTACKS IN THAT WORLD'S OWN MATERIAL (docs/world-attacks-design.md, the add-world skill's THEMED ATTACKS rule).
 //
 //   Space                    the mine fires the world's painted laser kit (Resources/Attacks/Space/space_attack_laser*, AttackArt.BossLaser:
-//                            ion beam, PINK, left as painted: Space is the one world with a pink mine laser, 2026-10-12), NOT the boss cells
+//                            ion beam, PINK, left as painted: Space is the one world with a pink mine laser), NOT the boss cells
 //   Ember                    the flame-thrower (ember_attack_mineflame.png, MineFlameArt)
 //   Frost / Verdant /        their own custom attack in the same shape (<w>_attack_minebeam.png, AttackArt.MineBeam, MineFlameArt.ForWorld):
 //   Tide / Storm             a cryo laser, a thorned vine lash, a pressurised water jet, a lightning arc: pilot flare, aim line, beam loop,
-//                            muzzle burst, rail impact and haze, all painted, none of it pink (user, 2026-10-11): each carries its world's own warning colours
+//                            muzzle burst, rail impact and haze, all painted, none of it pink: each carries its world's own warning colours
 //
 // Per world: the beam's / aim line's / muzzle's / impact's sprites really come from that kit's atlases (live sprites of a firing mine, not
 // just the cache); the kit is built once and cached; the painted body's opaque width is the hit width; the kit still carries the hostile
@@ -30,7 +30,7 @@ public static class RailMineThemedTest
     const float Dt = 1f / 60f;
     const int W = 540, H = 960;
     static readonly string[] Keys = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert" };
-    const float MaxPinkShare = .01f;   // NO PINK on a rail mine (user, 2026-10-11)
+    const float MaxPinkShare = .01f;   // NO PINK on a rail mine
     const float MinCueShare = .03f;    // ... and the world's own cue colours are there instead
 
     public static int Execute()
@@ -75,7 +75,7 @@ public static class RailMineThemedTest
             if (HostileGlow.IsPlayerRed(px[i])) { red++; continue; }
             Color.RGBToHSV(px[i], out float hh, out float ss, out float vv);
             float d = hh * 360f;
-            if (vv > .25f && ss * vv >= .035f && d >= 280f && d < 352f) pink++;   // any visibly pinkish pixel, saturated or pale (NO PINK, user 2026-10-11)
+            if (vv > .25f && ss * vv >= .035f && d >= 280f && d < 352f) pink++;   // any visibly pinkish pixel, saturated or pale (NO PINK)
         }
         return opaque == 0 ? 0f : pink / (float)opaque;
     }
@@ -102,7 +102,7 @@ public static class RailMineThemedTest
         var src = AttackArt.BossLaser(w);
         if (w == 0)
         {
-            // SPACE IS PINK (user, 2026-10-12): the mine fires the painted ion kit as it is, never remapped (white-violet is Storm's)
+            // SPACE IS PINK: the mine fires the painted ion kit as it is, never remapped (white-violet is Storm's)
             Check(t + "the mine's art is the painted laser kit itself, not remapped", src != null && a.kit == src && a.flame == null && MineCue.KeepsPink(0) && !MineCue.KeepsPink(5));
             float pb = PinkShare(a.kit.body[0], out int rb, out int ob), ps = PinkShare(a.kit.sight[0], out int rs, out int os);
             Check(t + "its beam body is pink (" + (pb * 100f).ToString("F0") + "%) and its aim line is pink (" + (ps * 100f).ToString("F0") + "%)", pb > .3f && ps > .2f);   // (the aim line is the new rail kit's dark-keylined magenta dashes: 25 %)

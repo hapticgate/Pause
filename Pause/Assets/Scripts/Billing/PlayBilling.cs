@@ -4,17 +4,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections.Generic;
 
-// Google Play Billing: the pre-registration reward (PreRegistrationReward) and
-// the real-money Paragon ship (ParagonPurchase) share this client.
-//
-// Android drives the Play Billing library (com.android.billingclient:billing,
-// added in Assets/Editor/PlayBillingDependencies.xml and the Gradle template)
-// through JNI; there is no Unity IAP package. Everywhere else -- the editor,
-// iOS, a device without Play -- nothing starts and the game plays on. The
-// reward is queried at launch and on every return to the app (a promo code or
-// the pre-registration delivery is redeemed outside the game), and arrives live
-// through the purchases-updated callback. Store callbacks come in on Android's
-// threads, so they are queued and handled on Unity's main thread.
+// Google Play Billing: the pre-registration reward (PreRegistrationReward) and the Paragon ship (ParagonPurchase) share
+// this client. Android drives the Play Billing library (com.android.billingclient:billing, added in
+// Assets/Editor/PlayBillingDependencies.xml and the Gradle template) through JNI; no Unity IAP package. Elsewhere
+// nothing starts. The reward is queried at launch and on every return to the app (promo codes are redeemed outside the
+// game) and arrives live through the purchases-updated callback. Store callbacks come in on Android's threads, so they
+// are queued and handled on Unity's main thread.
 public class PlayBilling : MonoBehaviour
 {
     static PlayBilling instance;
@@ -134,10 +129,8 @@ public class PlayBilling : MonoBehaviour
         }
     }
 
-    // Ends the old client's connection and frees it and the details that belong
-    // to it. Main thread only (Connect, OnDestroy): LaunchFlowFor uses the
-    // details synchronously inside one main-thread call, so nothing can be
-    // mid-flow while this runs.
+    // Ends the old client's connection and frees it and its details. Main thread only (Connect, OnDestroy):
+    // LaunchFlowFor uses the details synchronously inside one main-thread call, so nothing is mid-flow here.
     void ReleaseClient()
     {
         if (client != null)
@@ -600,9 +593,8 @@ public class PlayBilling : MonoBehaviour
             }
             owner.mainThread.Enqueue(() =>
             {
-                // Replaced details are freed here, on the main thread. LaunchFlowFor
-                // uses details synchronously inside a single main-thread call, so no
-                // in-flight launchBillingFlow can still be holding the old ones.
+                // Replaced details are freed here, on the main thread; LaunchFlowFor uses details synchronously inside a
+                // single main-thread call, so no in-flight launchBillingFlow can still hold the old ones.
                 DisposeQuiet(owner.paragonDetails);
                 owner.paragonDetails = paragon;
                 DisposeQuiet(owner.removeAdsDetails);

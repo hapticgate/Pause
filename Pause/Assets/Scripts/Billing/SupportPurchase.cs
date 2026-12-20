@@ -2,28 +2,18 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Star dust packs: repeatable real-money one-time Google Play products (the
-// Packs table below: $3.99 pays 1,000 star dust, $9.99 pays 3,000, $19.99 pays 10,000; 1.3.0 -- the ids keep the old amounts;
-// $99.99 pays 60,000, the best value, on stardust_60000 -- hidden until its store product exists, see Pack.HideWithoutPrice)
-// that each pay their dust every time they are bought. (The class and the
-// support_developer_* product ids keep their old names; the player-visible
-// text no longer says "support the developer".) Adding a pack is one row in Packs.
+// Star dust packs: repeatable real-money one-time Google Play products (the Packs table below; adding a pack is one row)
+// that pay their dust every time they are bought. The class and the support_developer_* product ids keep their old names.
+// The best-value stardust_60000 pack is hidden until its store product exists (Pack.HideWithoutPrice).
 //
-// It is a consumable: PlayBilling queries its details (Play's own localized
-// price), launches the billing flow from the Shop screen's button, and feeds every
-// owned or updated purchase to Handle below, which pays and consumes it so the
-// player can buy it again.
+// A consumable: PlayBilling queries its details, launches the billing flow from the Shop button, and feeds every owned or
+// updated purchase to Handle below, which pays and consumes it so the player can buy again.
 //
-// Granting is idempotent without trusting the consume, exactly like the
-// pre-registration reward: the purchase token is written to PlayerPrefs in the
-// same save as the dust and forgotten only once the consume succeeded. A crash
-// between grant and consume (or a failed consume) just retries the consume on
-// the next launch -- no second payout. A new purchase has a new token, so it
-// pays again. Every real-money grant is also recorded in IapDustLedger (the
-// lifetime / since-reset pack dust, synced) in that same save.
+// Granting is idempotent without trusting the consume, like the pre-registration reward: the purchase token is written to
+// PlayerPrefs in the same save as the dust (and the IapDustLedger entry) and forgotten only once the consume succeeded. A
+// crash between grant and consume just retries the consume next launch -- no second payout; a new purchase has a new token.
 //
-// Without a store price (the editor, a store that has not answered) Available stays false
-// and the Shop shows the pack as unavailable (never buyable); a HideWithoutPrice pack is not shown at all.
+// Without a store price Available stays false and the Shop shows the pack as unavailable (HideWithoutPrice: not at all).
 public static class SupportPurchase
 {
     // One purchasable pack. Its price and buy state are per pack.
@@ -138,11 +128,9 @@ public static class SupportPurchase
     }
 
     static readonly HashSet<string> consuming = new HashSet<string>();
-    // Tokens whose consume succeeded this session. The store's owned list is
-    // queried on every focus return, which is also when a live purchase lands:
-    // a query snapshot taken before the consume can still be delivered after
-    // it, and by then the token is gone from GrantedTokens -- it must not read
-    // as a fresh purchase and pay a second time.
+    // Tokens whose consume succeeded this session. The owned list is queried on every focus return, so a query snapshot
+    // taken before the consume can still be delivered after it, when the token is gone from GrantedTokens -- it must not
+    // read as a fresh purchase and pay a second time.
     static readonly HashSet<string> consumed = new HashSet<string>();
 
     // Handles one owned or updated purchase. `consume(token, done)` asks the

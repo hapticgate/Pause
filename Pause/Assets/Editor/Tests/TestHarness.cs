@@ -161,9 +161,6 @@ public static class TestHarness
     // (many do: Random.InitState(<its seed>)); this only removes the "unseeded" case.
     public const int SuiteSeed = 20260101;
 
-    // Source text without comments: `//...` to end of line and `/* ... */`, string and char literals kept
-    // intact (a "//" inside "http://x" is not a comment). For source-text assertions that must not break on
-    // a reworded or added comment (count call sites, check ordering) -- never on layout, never on distance.
     // Marks every Codex backdrop seen in play (the menus only offer unlocked ones: MenuBackdropSelection.Unlocked), for
     // suites that roll the menu backdrop across worlds. Callers run inside a Sandbox (it restores Codex.PrefsKey).
     public static void SeeAllBackdrops()
@@ -363,11 +360,9 @@ public static class TestHarness
             }
             PlayerPrefs.Save();
 
-            // Free what the suite made. Released art is only unloadable, not
-            // unloaded: left alive it was re-kept by the next suite's first
-            // scene swap and so on to the end of the run (RunAll grew to
-            // 5-8 GB, ScreenFitTest alone kept 12k+ textures). Now that the
-            // suite's statics are put back, nothing of it is referenced.
+            // Free what the suite made. Released art is only unloadable, not unloaded: left alive it was re-kept by the
+            // next suite's first scene swap and so on to the end of the run. Now that the suite's statics are put back,
+            // nothing of it is referenced.
             if (keepDepth == 0) EditorUtility.UnloadUnusedAssetsImmediate(true);
             FlushGpu();
         }
@@ -435,17 +430,11 @@ public static class TestHarness
         return true;
     }
 
-    // Every editor scene swap (NewScene / OpenScene) unloads "unused" assets,
-    // and that includes the sprites and textures the game builds at runtime
-    // (Sprite.Create / new Texture2D) and caches in statics: the caches then
-    // hold dead entries and rebuild them. In a player those caches live for
-    // the whole session. Rebuilding is expensive in the editor -- the build
-    // target's textures are ETC2, and Sprite.Create's tight outline decodes
-    // the whole atlas on the CPU (~0.5-1s for the gun roster) -- and suites
-    // that make a fresh scene per case paid it hundreds of times (minutes).
-    // So, inside a Sandbox, runtime-made sprites/textures survive scene swaps
-    // like they do in the game; when the Sandbox ends they become unloadable
-    // again, so suites still don't share them.
+    // Every editor scene swap (NewScene / OpenScene) unloads "unused" assets, including the sprites and textures the
+    // game builds at runtime (Sprite.Create / new Texture2D) and caches in statics: the caches then hold dead entries
+    // and rebuild them, which is expensive in the editor (ETC2 textures; Sprite.Create's tight outline decodes the whole
+    // atlas on the CPU). So, inside a Sandbox, runtime-made sprites/textures survive scene swaps like they do in the
+    // game; when the Sandbox ends they become unloadable again, so suites still don't share them.
     static int keepDepth;
     static readonly List<UnityEngine.Object> kept = new List<UnityEngine.Object>();
 

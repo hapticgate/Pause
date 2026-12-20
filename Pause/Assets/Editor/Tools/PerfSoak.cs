@@ -6,15 +6,14 @@ using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.Profiling;
 
-// Play-mode performance soak: `Unity -batchmode -executeMethod PerfSoak.Run` (NO -quit: the editor has to
-// enter Play; scripts/perf-soak.sh does that through the batch queue) flies real runs with the marketing
-// autopilot and logs "[PERFSOAK]" lines (see Assets/Marketing/PerfSoakRunner.cs for what and the PS_*
-// options). The bounded-growth gate that CI runs is PerfSoakTest; this is the tool for finding WHAT grows.
+// Play-mode performance soak: `Unity -batchmode -executeMethod PerfSoak.Run` (NO -quit: the editor has to enter Play;
+// scripts/perf-soak.sh does that through the batch queue) flies real runs with the marketing autopilot and logs "[PERFSOAK]"
+// lines (see Assets/Marketing/PerfSoakRunner.cs and the PS_* options). CI runs the bounded-growth gate PerfSoakTest; this
+// finds WHAT grows.
 //
-// PS_PROFILE=1 also reads every frame back from the editor profiler and logs, every PS_PROFILE_FRAMES frames
-// (default 1800 = 30 simulated seconds): the markers that allocated the most managed memory (a GC.Alloc
-// sample is charged to its parent marker) and the ones with the most self time; and, for every frame slower
-// than PS_SPIKE_MS (default 40), that frame's own top markers.
+// PS_PROFILE=1 also reads every frame back from the profiler and logs, every PS_PROFILE_FRAMES frames (default 1800), the
+// markers that allocated the most managed memory and the ones with the most self time, and for every frame slower than
+// PS_SPIKE_MS (default 40) that frame's own top markers.
 [InitializeOnLoad]
 public static class PerfSoak
 {

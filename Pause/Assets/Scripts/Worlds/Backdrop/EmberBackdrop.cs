@@ -1,33 +1,27 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Ember's backdrop: the ship flies HIGH (r1, 2026-11-28: GroundZoom .49, as Frost / Desert) over the forge planet, under an
-// amber-charcoal ash-cloud ceiling, looking down on lava rivers, cracked basalt crust, ash plains and calderas, with a dying
-// industrial age standing on them.
+// Ember's backdrop: the ship flies HIGH (GroundZoom .49, as Frost / Desert) over the forge planet, under an amber-charcoal
+// ash-cloud ceiling, looking down on lava rivers, cracked basalt crust, ash plains and calderas, with a dying industrial age
+// standing on them.
 //
-//   GROUND     one of four PixelLab-repainted tile sets per landing (BackdropVariants), 896 x 4096, drawn at EmberTuning.TileZoom
-//              (two columns side by side): v1 caldera fields -- since 2026-11-30 the STORY LOOP "Hearthwell, the drowned concession"
-//              (Art/Worlds/Ember/backdrop_story_v1~/story.md: the Cauldron, the one lava river, the trestle, the foundry, Cinder Lake; dealt
-//              pieces only on its three ash flats, BackdropStoryLoopTest), v2 forge city -- since 2026-11-30 the STORY LOOP "Anvil, the
-//              company town on the Main Run" (backdrop_story_v2~/story.md: the walled lava river, the Mother Furnace, the slag terraces,
-//              Cinder Row, Company Hill, the Old Forge and the Breakout, the marshalling yard; eruptions only on the Breakout Flats),
-//              v3 ash ridges (furrowed ash, lava threads), v4 the cracked-crust NIGHT side (EmberTuning.Night: drawn darker).
-//              Each has its class grid (mask.txt: W lava, B built, O open, C crust) and context grid (ctx.txt: flat, rocky,
-//              shore, plain; GroundMask.WithContext).
-//   PROPS      the living props and the mountains (EmberProps.cs): power plant, foundry, mining rig, stuck ore train over the lava,
-//              bunker, quarry, stilted station in a lava lake, flooded domes, a sinking crawler, basalt columns, hot springs,
-//              flare-stack vents, the MASSIVE crashed starship with its molten scar, and the volcano / caldera / spires. Pinned to
-//              the mid tile, each on the ground its context says (GroundPlanner), keep-out claimed on the planner.
-//   ERUPTIONS  the one ground feature of round 1 that stays: lava fountains, eruption scars with coal beds and flare stacks, lava
-//              pools (the fires atlas), grown as small CLUSTERS (EmberDirector.SpawnCluster) with an ash pall over each. Their loops --
-//              eruption smoke, flares, steam and lava leaks, ember rain -- sit on MEASURED points (EmberAmbientCatalog), all leaning
-//              with the one level wind. They are MOVERS to the props: claimed whole-cell, their palls' drift boxes too.
-//   SITES      the elites' launch sites on the same pinned plane (foundry hangar, magma bay, slag pad, furnace bay, hatch, crucible,
-//              bunker, gantry, kiln mouth), shut until the launch tell opens them.
+//   GROUND     one of four PixelLab-repainted tile sets per landing (BackdropVariants), 896 x 4096, drawn at EmberTuning.TileZoom:
+//              v1 caldera fields -- the STORY LOOP "Hearthwell, the drowned concession" (Art/Worlds/Ember/backdrop_story_v1~/
+//              story.md; dealt pieces only on its three ash flats, BackdropStoryLoopTest), v2 forge city -- the STORY LOOP
+//              "Anvil, the company town on the Main Run" (backdrop_story_v2~/story.md; eruptions only on the Breakout Flats),
+//              v3 ash ridges, v4 the cracked-crust NIGHT side (EmberTuning.Night: drawn darker). Each has its class grid
+//              (mask.txt: W lava, B built, O open, C crust) and context grid (ctx.txt: flat, rocky, shore, plain;
+//              GroundMask.WithContext).
+//   PROPS      the living props and mountains (EmberProps.cs): pinned to the mid tile, each on the ground its context says
+//              (GroundPlanner), keep-out claimed on the planner.
+//   ERUPTIONS  the one ground feature besides the props: lava fountains, eruption scars with coal beds and flare stacks, lava
+//              pools, grown as small CLUSTERS (EmberDirector.SpawnCluster) with an ash pall over each. Their loops sit on MEASURED
+//              points (EmberAmbientCatalog), all leaning with the one level wind. They are MOVERS to the props: claimed whole-cell,
+//              their palls' drift boxes too.
+//   SITES      the elites' launch sites on the same pinned plane, shut until the launch tell opens them.
 //   WEATHER    the CEILING of ash cloud, thick at the start (continuing the planetfall's ash deck), held CeilingHold s, then
-//              clearing fast, gone by CeilingClearSeconds (CloudCover); then only a light scattering of wisps and low mist
-//              drifting with the wind (EmberTuning.CloudDensity), ASH GUSTS sweeping across now and then, and drifting embers.
-//              (weather.png: the soft painted redo under the old sprite names)
+//              clearing fast, gone by CeilingClearSeconds (CloudCover); then a light scattering of wisps and low mist
+//              (EmberTuning.CloudDensity), ASH GUSTS now and then, and drifting embers (weather.png: the soft painted weather art).
 //
 // Everything sits far below gameplay (BackdropCatalog.BaseOrder); the pools are fixed and a frame allocates nothing.
 public static class EmberTuning
@@ -47,8 +41,8 @@ public static class EmberTuning
     // The cracked-crust NIGHT side (v4) is the darkest and draws its lights
     // stronger (NightLightBoost). One number each.
     public static float Brightness = 1f;
-    // 2026-10-27: the colourful redraw is drawn as painted (the old .6 / .35 / .7 / .55 darkening made every set near-black);
-    // the guard moved to the art (calm central lane, vivid colour in the side bands) and to EmberBodyContrastMin 2.0.
+    // The colourful redraw is drawn as painted (no darkening); the guard is in the art (calm central lane, vivid colour in the
+    // side bands) and in EmberBodyContrastMin 2.0.
     public static readonly float[] VariantBrightness = { 1f, 1f, 1f, .9f, .8f };   // index = variant (0 none)
     public static readonly bool[] Night = { false, false, false, false, true };
     public static float NightLightBoost = 1.3f;
@@ -57,9 +51,9 @@ public static class EmberTuning
     public static float LoopBrightness = 1f;
     public static float LightBoostNow = 1f;           // set by the director for its variant
 
-    // ---- ALTITUDE (2026-11-28, the user-approved r1 ground; as Desert's) ---------------------------------------------------------
-    // The ground is seen from GroundZoom (.49) of the old view; the r1 tiles (896 x 4096, PixelLab repaint of the old layouts) hold TWO
-    // columns side by side, so they are drawn at TileZoom (2 x GroundZoom) of the view's width (BackdropCatalog.Spec.groundZoom).
+    // ---- ALTITUDE -----------------------------------------------------------------------------------------------------------
+    // The r1 tiles (896 x 4096) hold TWO GroundZoom columns side by side, so they are drawn at TileZoom (2 x GroundZoom) of the
+    // view's width (BackdropCatalog.Spec.groundZoom).
     // Everything that stands on it is keyed to GroundZoom (Spec.pieceZoom), never TileZoom: the ground layers' rates, the sites, the
     // eruptions, the props, the cover boulders; x PieceFit (.7, as Frost) for the pieces' sizes.
     public const float GroundZoom = .49f, TileZoom = 2f * GroundZoom, PieceFit = .7f;
@@ -76,8 +70,8 @@ public static class EmberTuning
     public static float PlateFeather = BackdropGrade.PlateFeatherTexels;
 
     // ---- the eruptions (the fires atlas: lava fountains, eruption scars, coal beds, flare stacks, lava pools) -------------------
-    // The only ground pieces left of the round-1 forge world (the landmarks and pipes retired 2026-11-28: the living props, EmberProps.cs,
-    // replace them). They erupt, smoke and glow (EmberAmbientCatalog loops, ash palls), so every prop keeps out of them: their footprint
+    // The only ground pieces besides the living props (EmberProps.cs). They erupt, smoke and glow (EmberAmbientCatalog loops, ash
+    // palls), so every prop keeps out of them: their footprint
     // is the whole drawn cell (the plume's reach) and the pall's drift box is claimed on the planner while it hangs.
     public static float FireMin = 1.4f * PieceScale, FireMax = 1.75f * PieceScale, SatelliteMin = 1.05f * PieceScale, SatelliteMax = 1.35f * PieceScale;
     public static float ClusterGapMin = 9f * GroundZoom, ClusterGapMax = 16f * GroundZoom;     // scrolled ground distance after an eruption cluster
@@ -123,11 +117,11 @@ public static class EmberTuning
     public static float SiteMin = 1.5f * PieceScale, SiteMax = 1.7f * PieceScale, SiteFirst = 3f * GroundZoom, SiteGapMin = 5f * GroundZoom, SiteGapMax = 8.5f * GroundZoom;
     public static float SiteCloseDelay = .9f, SiteMinSize = 1.2f * PieceScale;
     // how much further up the ground BringHome may place the dock it is asked for when the band over the view has no room
-    // (EmberDirector.SiteAhead's `ahead`: past the widest stretch with no open ground; since 2026-11-30 the story loops, whose launch
+    // (EmberDirector.SiteAhead's `ahead`: past the widest stretch with no open ground; the story loops' launch
     // sites stand only on their open grounds: v2 "Anvil" from the Dead Sidings to the Parade, ~9.5 u; v1 "Hearthwell" the trestle and
     // the foundry bench between the Bench Flats and the Fissure Field, ~8.5 u)
     public static float HomeAhead = 10f;
-    // Entries 0-4 are the old two-drawing sites (sites atlas); 5-8 the launch-strip ones (docks atlas: <name>_00..05, DocksAtlas), for which
+    // Entries 0-4 are the two-drawing sites (sites atlas); 5-8 the launch-strip ones (docks atlas: <name>_00..05, DocksAtlas), for which
     // SiteClosed / SiteOpen name the idle and the open cell (Rule picks the ground by the name).
     public static readonly string[] SiteNames = { "foundryhangar", "magmabay", "slagpad", "furnacebay", "hatch", "crucible", "bunker", "brassgantry", "kilnmouth" };
     public static readonly string[] SiteClosed = { "foundryhangar_closed", "magmabay_closed", "slagpad_idle", "furnacebay_closed", "hatch_closed", "crucible_00", "bunker_00", "brassgantry_00", "kilnmouth_00" };
@@ -303,8 +297,7 @@ public partial class EmberDirector : PlanetDirector
         pallArt = weather.Frames("smokepall");
         emberArt = weather.Frames("embers");
 
-        // ground plane, back to front: mountains (-6), props (-3), eruptions (-2), sites (0). The landmarks and pipes of round 1 are retired
-        // (2026-11-28): the living props are EmberProps.cs.
+        // ground plane, back to front: mountains (-6), props (-3), eruptions (-2), sites (0). The living props are EmberProps.cs.
         fires = LandmarkPool("ground", 6, -2);
         sites = LandmarkPool("ground", 3);
         // Every pool's loops draw above EVERY pool's plates: a fire's plume rises through the ground, so a plate higher up the screen
@@ -739,7 +732,7 @@ public partial class EmberDirector : PlanetDirector
 
     // A launch site entering at the top (or at screen `y`), where its rule fits.
     // ahead (a site entering at the top only): when the band just over the view has no room for it (a baked prop's keep-out disc spans
-    // the lane there: v2's works and Cinder Row hold ~9.5 u of painted ground, v1's trestle and foundry bench ~8.5 u), the next bands further up the ground are tried, up to `ahead` u more, so the
+    // the lane there), the next bands further up the ground are tried, up to `ahead` u more, so the
     // site is placed where the ground first has room and scrolls in from there (BringHome: "on its way").
     // (DockAuditTest finds SpawnSite(y, kind) by name: its signature stays, the `ahead` search is SiteAhead's.)
     public bool SpawnSite(float y, int kind = -1) { return SiteAhead(y, kind, 0f); }

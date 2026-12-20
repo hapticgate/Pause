@@ -1,24 +1,19 @@
 using UnityEngine;
 
-// THE LOW PASS FLIES SLOW (docs/altitude-change.md "Speed"; user, 2026-11-30: "player loses its max speed and brought down to
-// 20 ... and when they fly back up they go back to their original speed before decend"). The speed is the one the pilot
-// reads on the HUD: moveBackGround.speed x 100, capped at 35 (SpeedRamp.Cap); 20 is AltitudeTuning.LowSpeed, the same 20 a
-// boss fight holds (BossConfig.FightSpeed).
+// THE LOW PASS FLIES SLOW (docs/altitude-change.md "Speed"). The speed is the one the pilot reads on the HUD:
+// moveBackGround.speed x 100, capped at 35 (SpeedRamp.Cap); 20 is AltitudeTuning.LowSpeed, the same 20 a boss fight holds
+// (BossConfig.FightSpeed).
 //
-//   the dive    the ship's speed as it was on the dive's first frame is STORED (a blue atom's boost is let go first), and the
-//               speed eases to 20 over the dive -- down from a fast ship's, UP from a slow one's. (It used to leave a ship under
-//               20 at its own speed: a DESCENT RUSH pass, a few seconds into the level, then flew a stock ship -- start HUD 0,
-//               the ramp a third of a point a second -- at HUD 2 for the whole pass, with the ramp held off. User, 2026-11-30:
-//               "speed is at 2 vs 20?")
+//   the dive    the ship's speed on the dive's first frame is STORED (a blue atom's boost is let go first) and the speed eases
+//               to 20 over the dive -- down from a fast ship's, UP from a slow one's
 //   down low    held at 20: the ramp does not run (moveBackGround), a blue atom adds no boost (SpeedRamp.AddBoost), a hit's
-//               slowdown does not apply, and the max-speed x2 streak is paused as it is -- it neither builds nor breaks
-//               (RunScore.Tick). A boss fight down low (Desert, Tide) holds its own 20: this stands aside for it
-//   the climb   eases back to EXACTLY the stored speed, and the ramp carries on from there. On a low boss world that is the
-//               climb after the win ("ALTITUDE RESTORED")
+//               slowdown does not apply, and the max-speed x2 streak neither builds nor breaks (RunScore.Tick). A boss fight
+//               down low (Desert, Tide) holds its own 20: this stands aside for it
+//   the climb   eases back to EXACTLY the stored speed and the ramp carries on ("ALTITUDE RESTORED" after a low boss win)
 //
-// THE LEVEL IS NO LONGER FOR IT: the level's distance and clock (WorldManager.Tick, SecondsLeftInWorld) go on being flown
-// at the stored speed while this holds (LevelSpeed, LevelNatural), so the boss comes when it always did; only what the pilot
-// sees and feels -- the scroll, the HUD figure, the score's speed multiplier -- is slow.
+// THE LEVEL IS NOT SLOWED: the level's distance and clock (WorldManager.Tick, SecondsLeftInWorld) keep running at the stored
+// speed (LevelSpeed, LevelNatural), so the boss comes when it always did; only the scroll, HUD figure and score multiplier
+// are slow.
 //
 // Written only on frames the world runs (a PAUSE holds it). Nothing is written while a boss owns the speed.
 public static class AltitudeSpeed

@@ -2,35 +2,25 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Builds a playable enemy from its roster entry. Same pieces the old prefabs
-// carried -- art, trigger collider, tag, mover -- so collisionDetection, the
+// Builds a playable enemy from its roster entry: art, trigger collider, tag, mover -- so collisionDetection, the
 // ultimate's targeting and the cinematic clear all treat it like any hazard:
-//
-//   Rock     tag Astr, moveEnimes (zig-zag) + AsteroidSpin (floating rocks
-//            sway upright instead of tumbling)
+//   Rock     tag Astr, moveEnimes (zig-zag) + AsteroidSpin
 //   Alien    tag Enimey, moveEnimes, named "alien1"
-//   Mine     tag Enimey, moveItemEnmInStrightLine + RailBombAnimator, named
-//            "mine" (the spawner adds the RailMineMount)
+//   Mine     tag Enimey, moveItemEnmInStrightLine + RailBombAnimator, named "mine" (the spawner adds the RailMineMount)
 //   Chaser   tag Enimey, ChaserEnemy (no scroller -- it steers itself)
 //   others   tag Enimey, moveItemEnmInStrightLine, kinematic body
 //
-// On top of its mover every enemy but the chaser carries an EnemyBrain
-// running its EnemyBehaviours record (its own pattern and attack; with one,
-// a rock or alien's moveEnimes only scrolls -- the brain moves it sideways);
-// the chaser's ChaserEnemy takes its style and numbers from the same record.
+// Every enemy but the chaser carries an EnemyBrain running its EnemyBehaviours record (a rock or alien's
+// moveEnimes then only scrolls); the chaser's ChaserEnemy takes its style and numbers from the same record.
+// Every enemy carries a SpawnFootprint bound to its mover and is a ClearTarget (Create also registers explicitly
+// so edit-mode builds count).
 //
-// Every enemy carries a SpawnFootprint (its reserved space, see SpawnSpace)
-// bound to its mover. Every enemy is a ClearTarget (the movers register themselves in Awake;
-// Create also registers explicitly so edit-mode builds count too).
-//
-// POOLING. An ordinary enemy's body (the GameObject, its SpriteRenderer, trigger collider, kinematic body and EnemyIdentity) is
-// built once per roster entry and reused (PrefabPool: its snapshot restores transform, tag, layer, colour, sprite, collider and body
-// to the fresh state). Everything that carries a life of its own -- movers, spin, flipbook, ClearTarget, brain, footprint, hearts,
-// armour plates, the obsidian glint, whatever a weapon or a flare added -- is NOT part of the pooled body: it is added again by
-// Configure on every spawn (exactly the calls and the order Create always made) and removed again on release (PooledObject drops
-// everything that is not in the snapshot). So a reused enemy cannot carry a timer, a registry entry or a status from its last life.
-// Not pooled (built and destroyed as before): mines (rail mounts), chasers, and every caller that asks pooled: false (elites, the
-// tutorial). Outside play mode the pool is off (PrefabPool), so edit-mode tests build plain objects as they always did.
+// POOLING. An ordinary enemy's body (GameObject, SpriteRenderer, trigger collider, kinematic body, EnemyIdentity)
+// is built once per roster entry and reused (PrefabPool restores its snapshot). Everything with a life of its own
+// -- movers, spin, flipbook, ClearTarget, brain, footprint, hearts, armour, obsidian glint, weapon/flare additions
+// -- is added again by Configure on every spawn and removed on release (PooledObject), so a reused enemy carries
+// no timer, registry entry or status from its last life. Not pooled: mines, chasers, and callers that pass
+// pooled: false (elites, the tutorial). Outside play mode the pool is off, so edit-mode tests build plain objects.
 public static class EnemyFactory
 {
     // The roles whose bodies are pooled.

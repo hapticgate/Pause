@@ -1,26 +1,19 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Every screen and overlay (ScreenFitScreens) laid out on every phone /
-// tablet shape of the matrix (FitDevice.All: 16:9 to 22:9 Android, the Z Flip7,
-// a low-dpi phone, foldable inner / tablet shapes, iPhone SE to 16 Pro Max,
-// iPads), each with its safe area, cutouts (notch, Dynamic Island,
-// punch-holes, waterfall edges), rounded corners and home indicator / nav
-// bar, and checked by ScreenFitRig:
+// Every screen and overlay (ScreenFitScreens) laid out on every phone / tablet shape of the matrix (FitDevice.All: 16:9 to
+// 22:9 Android, the Z Flip7, a low-dpi phone, foldable and tablet shapes, iPhone SE to 16 Pro Max, iPads), each with its
+// safe area, cutouts, rounded corners and home indicator / nav bar, and checked by ScreenFitRig:
 //
-//   * every tap target on screen, inside the safe area, clear of cutouts,
-//     rounded corners and the home indicator, finger-sized, not overlapping
-//     another one
-//   * every text inside the safe area, clear of cutouts, not truncated, above
-//     the legibility floor
+//   * every tap target on screen, inside the safe area, clear of cutouts, corners and the home indicator, finger-sized,
+//     not overlapping another
+//   * every text inside the safe area, clear of cutouts, not truncated, above the legibility floor
 //   * full-bleed screens leave no bare pixel (behind cutouts too)
-//   * gameplay framing: rails span the view, spawn / despawn / portal / boss
-//     arrival lines off screen, backdrop laid out for the whole view
-//   * overlays near the top (codex toast, PAUSED, boss name) clear the top
-//     band (read-out, quick actions, boss chip and banner)
+//   * gameplay framing: rails span the view, spawn / despawn / portal / boss arrival lines off screen, backdrop laid out
+//     for the whole view
+//   * overlays near the top (codex toast, PAUSED, boss name) clear the top band
 //
-// Findings accepted on purpose (ScreenFitScreens.Waivers: design decisions
-// still open) are logged as WAIVED and do not fail. The Galaxy Z Flip7 column
+// Findings accepted on purpose (ScreenFitScreens.Waivers) are logged as WAIVED and do not fail. The Galaxy Z Flip7 column
 // always runs; the rest of the matrix is a slow check (RunAll, not RunFast).
 //
 // Contact sheets: ScreenFitSheets.Run, then docs/tools/screen_fit_sheets.py.

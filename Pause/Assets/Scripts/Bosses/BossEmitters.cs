@@ -80,7 +80,7 @@ public static class BossEmitters
     }
 
     // The muzzle of `part` on the rich animation's fire drawing of its attack number `attack` (the packer's order: BossRichAnim.Set.ids),
-    // in the same cell pixels; falls back to the legacy drawing `frame` for a boss the table has no rich points for.
+    // in the same cell pixels; falls back to the body drawing `frame` for a boss the table has no rich points for.
     public static Vector2Int RichPixel(BossDef boss, int part, int attack, int frame)
     {
         int w = World(boss);

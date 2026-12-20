@@ -1,43 +1,34 @@
 using UnityEngine;
 
-// CLOUD SHADOWS: big, soft, pixel-art shadows of clouds hovering over the ground, in every planet world but Storm (Frost, Verdant,
-// Ember, Tide, Desert); never in Space (the Space loop after Desert included) and never in Storm, which has its own thunderheads
-// (no table row = no layer).
+// CLOUD SHADOWS: big, soft, pixel-art shadows of clouds hovering over the ground, in every planet world but Storm (Frost,
+// Verdant, Ember, Tide, Desert); never in Space and never in Storm, which has its own thunderheads (no table row = no layer).
 //
-// WHAT IT IS  2-3 pooled SpriteRenderers under the backdrop set's root, all sharing ONE material (shader Pause/CloudShadow) and
-//   ONE procedural mask atlas (CloudShadowArt: six cloud shapes, 384 cells across at most, built once per process, time-sliced
-//   through WorldArtPreload so a world swap never hitches). A shape is a density mask: cumulus (lobes, billowy fBm rim, satellite
-//   wisps), stratocumulus (broken rolls with clear lanes) or cirrus (thin streaks), dense in the core and ragged and thin at the edge.
-//   The shader reads each cell's density, multiplies it by two slowly scrolling noise samples (the cloud morphs while it drifts),
-//   and draws it as a stepped alpha (5 levels, ordered 4x4 dither on the rims). One mask texel is one 4-art-pixel cell (the ground
-//   tiles are 896 px wide, so a cell is mainWidth / 896 * 4 world units) and the quad is snapped to that grid: pixel art, no blur.
-//   A SOFT world (Look.soft: Frost, 2026-11, the user: "all the clouds ... too ugly and pixile ... fix this in frost") draws the same
-//   clouds smooth: the shader's _Soft path (smooth mask interpolation, continuous alpha, no steps or dither) and the quad glides
-//   (no grid snap).
+// WHAT IT IS  2-3 pooled SpriteRenderers under the backdrop set's root, sharing ONE material (shader Pause/CloudShadow) and ONE
+//   procedural mask atlas (CloudShadowArt). The shader reads each cell's density, multiplies it by two slowly scrolling noise
+//   samples (the cloud morphs while it drifts) and draws it as a stepped alpha (5 levels, ordered 4x4 dither on the rims). One
+//   mask texel is one 4-art-pixel cell (mainWidth / 896 * 4 world units) and the quad is snapped to that grid: pixel art, no
+//   blur. A SOFT world (Look.soft: Frost) draws the same clouds smooth (the shader's _Soft path) and the quad glides.
 //
-// HOW BIG  A shape is up to 384 x 320 cells (about 1.45 screen widths x 0.7 screen heights). Spawns are gated by the world's
-//   `budget`: a new shadow starts only while the shadows already out leave room, so roughly 30-45% of the view is shadowed at a
-//   time with clear lit gaps between them (Coverage() measures it; CloudShadowTest holds it).
+// HOW BIG  A shape is up to 384 x 320 cells (about 1.45 screen widths x 0.7 heights). Spawns are gated by the world's `budget`:
+//   roughly 30-45% of the view is shadowed at a time with clear lit gaps (Coverage() measures it; CloudShadowTest holds it).
 //
-// WHERE IT SORTS  Above EVERY ground-plane layer of the world (tiles, strips, landmarks, docks, pipes: everything with role Ground /
-//   Landmark, plus their +1 / +2 lamps and mist), so a cloud shadow darkens the landforms and structures too; below the world's
-//   weather (Atmosphere / Cloud layers) and far below gameplay (order 0: enemies, elites, shots, pickups, the ship) and the HUD.
+// WHERE IT SORTS  Above EVERY ground-plane layer (role Ground / Landmark, plus their +1 / +2 lamps and mist), so a shadow
+//   darkens landforms and structures too; below the world's weather (Atmosphere / Cloud layers) and far below gameplay
+//   (order 0) and the HUD.
 //
-// HOW DARK  Each shadow's draw alpha is  peak x fade x suppress x setAlpha, every factor in 0..1, and the shader's stepped alpha is <= 1
-//   (written to the vertex alpha, the only place the cap is applied: PeakAlpha), so no pixel is darker than `Cap` (<= HardCap, 0.55).
-//   Two shadows keep apart (the younger of two overlapping ones fades), so cores never stack. Night-side variants (Spec.Night)
-//   take NightCapMul of the cap so the backdrop never goes black.
+// HOW DARK  A shadow's draw alpha is peak x fade x suppress x setAlpha, every factor in 0..1, written to the vertex alpha (the
+//   only place the cap is applied: PeakAlpha), so no pixel is darker than `Cap` (<= HardCap, 0.55). Two shadows keep apart (the
+//   younger of two overlapping ones fades). Night-side variants (Spec.Night) take NightCapMul of the cap.
 //
-// MOTION  Scaled time only (dt = 0 while paused: frozen). A shadow drifts at its own slow heading (wandering a few degrees) plus the
-//   ground's scroll x Parallax (1.2: it floats above the ground, so it slides slowly relative to it). Born just outside the view, fades
-//   in over FadeSeconds, retired when it has left the view or its life is over. Nothing allocates after the set is built.
+// MOTION  Scaled time only (dt = 0 while paused). A shadow drifts at its own slow heading plus the ground's scroll x Parallax
+//   (1.2). Born just outside the view, fades in over FadeSeconds, retired when it has left the view or its life is over.
+//   Nothing allocates after the set is built.
 //
-// COST  2-3 quads (the shapes are bounded by their rects, so the worst case is the sum of up to three quads of up to 320 x 384 cells, up to ~117% of the
-//   screen each, but only the part over the view is filled, and the spawn gate keeps about two out at a time; one shared material, one batch); a low-end phone (the KillCamRecorder memory thresholds) gets 2 smaller shapes at a lower
-//   cover, a very low-memory one none (OffSystemMemoryMb). Kill switch: Enabled. The mask is built once (512 KB) and a 128x128 detail map.
+// COST  2-3 quads, one shared material, one batch; a low-end phone (the KillCamRecorder memory thresholds) gets 2 smaller shapes
+//   at a lower cover, a very low-memory one none (OffSystemMemoryMb). Kill switch: Enabled. The mask is built once (512 KB).
 //
-// EDIT-MODE SUITES  measure the art tiles (luminance, lane, dock, mask): the layer is only built in play (or when a test sets
-//   ForceInEditMode), so those measurements never include it.
+// EDIT-MODE SUITES  measure the art tiles: the layer is only built in play (or when a test sets ForceInEditMode), so those
+//   measurements never include it.
 public sealed class CloudShadowLayer
 {
     public static bool Enabled = true;               // kill switch
@@ -83,26 +74,24 @@ public sealed class CloudShadowLayer
 
     public static readonly Look[] Looks =
     {
-        // Frost's budget 1.3 -> 1.4 (2026-11-28): seen from high up (FrostTuning.GroundZoom, then .41) the ground, and the shadows riding
-        // it, creep by slower, so each shadow spends longer half out of the view while still holding its full share of the budget:
-        // the mean cover in view fell .37 -> .33 (CloudShadowTest wants >= .34 for Frost); the peak stays under the .6 veil line.
+        // Frost's budget 1.4: seen from high up (FrostTuning.GroundZoom) the ground, and the shadows riding
+        // it, creep by slower, so each shadow spends longer half out of the view while still holding its full share of the budget
+        // (CloudShadowTest wants >= .34 for Frost); the peak stays under the .6 veil line.
         new Look { world = "Frost",   color = new Color(.01f, .04f, .12f), cap = .50f, nightCapMul = .6f,  count = 3, big = true, budget = 1.4f, speed = .08f, dir = 200f, soft = true },
-        // Verdant at the .49 altitude (2026-11-28): seen from high up the ground, and the shadows riding it, creep by slower and the view spans more
-        // of it (Desert's / Ember's finding: the small shapes held only ~.25 of the view), so its three shadows are the big shapes, budget as Ember's.
+        // Verdant at the .49 altitude: seen from high up the ground, and the shadows riding it, creep by slower and the view spans more
+        // of it (the small shapes held only ~.25 of the view), so its three shadows are the big shapes, budget as Ember's.
         new Look { world = "Verdant", color = new Color(.00f, .07f, .02f), cap = .48f, nightCapMul = .5f,  count = 3, big = true, budget = 1.2f, speed = .07f, dir = 330f },
-        // Ember: no baked centre band in the ground any more (2026-10-27), so its clouds carry the shade: big shapes only, Frost-like cover,
+        // Ember: no baked centre band in the ground, so its clouds carry the shade: big shapes only, Frost-like cover,
         // a very dark red-brown umber core up to .55 (the layer sorts below every enemy, shot, the ship and the HUD), night side a bit dimmer.
         new Look { world = "Ember",   color = new Color(.07f, .025f, .012f), cap = .55f, nightCapMul = .7f,  count = 3, big = true, budget = 1.2f, speed = .09f, dir = 155f },
-        // Tide at the .49 altitude (2026-11-28): the big shapes only (as Desert: the small ones held ~.29 of the view at any budget, the test wants >= .30)
-        // Tide's drift .10 -> .08 (2026-11-28): the budget counts each out shadow's FULL share, so the mean cover in view is the budget times
-        // the share of its life a shadow spends in view. At the .49 altitude the scroll carrying the shadows down is slow and their own drift
-        // (25 deg: mostly across the narrow view) takes them out sideways; Tide drifted fastest of the five and held .29 where Desert
-        // (same shapes, budget, count and heading, drift .08) holds .37 -- the ratio .37 / .29 is the drift ratio .10 / .08. Not the ground
-        // tiles (the layer reads only the view and the ground rate). Drift as Desert's / Frost's, budget unchanged.
+        // Tide at the .49 altitude: the big shapes only (as Desert: the small ones held ~.29 of the view at any budget, the test wants >= .30).
+        // Drift .08 as Desert's / Frost's: the budget counts each out shadow's FULL share, so the mean cover in view is the budget times
+        // the share of its life a shadow spends in view, and a faster drift takes the shadows out sideways of the narrow view sooner.
+        // Budget unchanged.
         new Look { world = "Tide",    color = new Color(.00f, .05f, .11f), cap = .50f, nightCapMul = .6f,  count = 3, big = true, budget = 1.2f, speed = .08f, dir = 25f },
-        // Desert at the .49 altitude (2026-11-28): the view spans more ground, so its three shadows are the big shapes (as Frost and
-        // Ember, also seen from high up): with the small ones the mean cover in view fell to .24 / .27 even at budget 1.2 (the budget
-        // was not the limit, the shapes were; CloudShadowTest wants >= .30), budget as Ember's.
+        // Desert at the .49 altitude: the view spans more ground, so its three shadows are the big shapes (as Frost and
+        // Ember, also seen from high up): the small ones left the mean cover in view at .24 / .27 even at budget 1.2
+        // (CloudShadowTest wants >= .30), budget as Ember's.
         new Look { world = "Desert",  color = new Color(.11f, .045f, .01f), cap = .50f, nightCapMul = .55f, count = 3, big = true, budget = 1.2f, speed = .08f, dir = 20f },
     };
     public const float LowEndCoverMul = .55f;
@@ -487,8 +476,7 @@ public sealed class CloudShadowLayer
         return y < 0 ? 0 : 1 << y;
     }
 
-    // 0..1: how far slot i must yield (fade) to the older shadows it overlaps -- only the younger of two yields, so
-    // two cores never stack.
+    // 0..1: how far slot i must yield (fade) to the older shadows it overlaps -- only the younger of two yields.
     float YieldTarget(int i)
     {
         ref Slot s = ref slots[i];

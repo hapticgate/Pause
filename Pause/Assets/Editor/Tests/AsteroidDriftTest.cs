@@ -178,7 +178,7 @@ public static class AsteroidDriftTest
         Time.timeScale = 1f;
         moveBackGround.speed = 0.2f;
         SpaceDirector.AsteroidSeedOverride = -1;
-        SpaceDirector.RunOnOverride = true;         // a run is on: this used to be what armed the rocks
+        SpaceDirector.RunOnOverride = true;         // a run is on
         SpaceDirector.EventsDisabled = true;
         SpaceAsteroidField.ClearAll();
         var go = new GameObject("~AsteroidDecorTest");

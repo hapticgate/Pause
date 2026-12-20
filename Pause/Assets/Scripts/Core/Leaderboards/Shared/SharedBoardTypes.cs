@@ -216,7 +216,7 @@ public static class SharedBoardMerge
     // Seasons (firebase/firestore.rules enforces the same):
     //   the server row is from an OLDER season   the first write of the new season replaces it outright, even with a
     //                                            lower score (the player's Season 1 row becomes their Season 2 row)
-    //   the same season                          best-of, as always
+    //   the same season                          best-of
     //   the server row is from a NEWER season    nothing is written (an old client never clobbers a newer row)
     public static SharedDoc Apply(SharedDoc server, SharedDoc overlay, string name, out bool changed, string platform = SharedBoardLimits.Android)
     {

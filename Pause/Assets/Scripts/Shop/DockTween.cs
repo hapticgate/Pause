@@ -48,11 +48,9 @@ public static class DockTween
     }
 }
 
-// The space dock's launch move (SpaceDock.LaunchRoutine), as reusable curves:
-// clamps release, the hull lifts and eases back out of its berth (undock),
-// then accelerates hard along a banked curve with its exhaust flaring and
-// growing as it goes. The home-screen traffic's zip-offs and zoomers fly the
-// same curves so every launch in the game reads as one family.
+// The space dock's launch move (SpaceDock.LaunchRoutine), as reusable curves: clamps release, the hull lifts and eases
+// out of its berth (undock), then accelerates along a banked curve with its exhaust flaring. The home-screen traffic
+// flies the same curves so every launch reads as one family.
 //
 //   t: seconds into the undock (0..UndockTime)
 //   f: 0..1 progress through the fly-out (FlightTime long)

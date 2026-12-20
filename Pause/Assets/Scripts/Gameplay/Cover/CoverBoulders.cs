@@ -2,14 +2,11 @@ using UnityEngine;
 
 // COVER BOULDERS: big decorative LANDFORMS of the backdrop (docs/cover-boulders.md), in every world.
 //
-// A huge landform stands at each AUTHORED SITE of the live backdrop layout (LandformSites: Backdrop3/v<n>/landforms.json, a story
-// reason each; CoverBoulderDirector puts it up as its spot of the ground comes into view, the table CoverBoulderTable says how it
-// looks) -- never at a random time or place. It is pinned to the backdrop's ground, drawn IN its ground space (BackdropSet.LandformHolder)
-// on the ground plane under everything else (CoverBoulder.OrderFor), so it scrolls, scales and shakes with it. It is scenery only: it has
-// no collision and no effect on the ship, shots, beams, enemies, elites or world hazards. A boss arriving, a world change
-// or a death just fades it out.
-//
-// Everything is pooled (Slots boulders, built once by Prewarm) and steps on the world's clock.
+// A landform stands at each AUTHORED SITE of the live backdrop layout (LandformSites: Backdrop3/v<n>/landforms.json;
+// CoverBoulderDirector puts it up as its ground comes into view, CoverBoulderTable says how it looks), never at a random time or
+// place. It is drawn IN the backdrop's ground space (BackdropSet.LandformHolder) under everything else (CoverBoulder.OrderFor),
+// so it scrolls and shakes with it. Scenery only: no collision, no effect on anything. A boss, a world change or a death fades
+// it out. Pooled (Slots, built once by Prewarm).
 public static class CoverBoulders
 {
     // ---- tunables (the per-world numbers are CoverBoulderTable) ----
@@ -18,7 +15,7 @@ public static class CoverBoulders
     public const float FirstSeconds = 20f;       // none in the first 20 s of a world (the 8 s calm start is inside it)
     public const float BossLeadSeconds = 14f;    // none in the run-up to a boss
     public const float SpawnMargin = .4f;        // enters this far above the view
-    // bigger and slower than the old cover boulders, with a steady depth haze
+    // big and slow, with a steady depth haze
     public const float DecorScale = 1.5f, DecorHaze = .2f, DecorMaxShare = .98f;    // a boulder is at most this share of the rail-to-rail width wide
 
     // test / tool switches

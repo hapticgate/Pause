@@ -4,15 +4,12 @@ using UnityEngine.UI;
 // The developer rows of the Options screen (leaderboardS3): two rows on top of the player's column (OptionsLayout),
 // nothing interleaved with the player's settings.
 //
-//   DEVELOPER MENU     (developer mode on only) opens DeveloperMenuPanel: every developer control, grouped (RUN,
-//                      ECONOMY, SAVE & SEASON, ADS & UPDATES, FEATURE FLAGS: the FeatureFlagsPanel and its DEV ACTIONS).
+//   DEVELOPER MENU     (developer mode on only) opens DeveloperMenuPanel: every developer control, grouped.
 //   DEVELOPER ON/OFF   the developer mode switch, right over LEADERBOARD SETTINGS.
 //
-// Built at runtime from the screen's own "Tutorial" button, so they share the screen's font, size and transparent-button
-// look; the labels are tinted star-dust amber to read as a developer extra. Added only in builds where
-// DeveloperUnlocks.Available (editor, development and PAUSE_DEV builds); a player build never builds either row.
-//
-// Clone is shared by every runtime-built Options row (sound, vibration, perch, ...).
+// Built at runtime from the screen's own "Tutorial" button (same font, size and transparent-button look), labels tinted
+// star-dust amber. Added only where DeveloperUnlocks.Available (editor, development and PAUSE_DEV builds); a player
+// build never builds either row. Clone is shared by every runtime-built Options row (sound, vibration, perch, ...).
 public class DeveloperOptions : MonoBehaviour
 {
     static readonly Color DevTint = AkiraPalette.Amber;

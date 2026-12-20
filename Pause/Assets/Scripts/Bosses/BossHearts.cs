@@ -2,31 +2,20 @@ using UnityEngine;
 
 // A boss's hearts (thirteen on the starting world, increasing each world): its health, spinning round it.
 //
-// The shared HeartOrbit engine (the player's lives, the elites' hearts) on
-// a boss's terms: the player's own 3D spin (the Halo style: one tilted ring
-// whose plane nods, rocks and precesses round the boss) with the hearts evenly
-// spaced and turning together once every HeartRevolutionSeconds. A heart
-// swings round the back, behind the boss (under it, smaller and dimmer), and
-// comes round the front over it and its shots (HeartSortingOrder), under
-// the HUD. The ring is sized from the body's drawn silhouette (Body, measured
-// from each atlas's idle drawings): an ellipse just clear of it (HeartClearance
-// past it, plus half a heart), so the ring's wide ends pass outside the art.
-// Where the tilt swings a back heart across the art it is drawn above the body,
-// dimmed, rather than vanishing under it (HidesBehindHull). Where the ring would
-// cross a rail or reach the HUD band it flattens against that side instead
-// (ClampRect), so a heart never goes under either on any screen. The
-// player's own heart (same drawing and colour as ShipLivesIndicator's), with
-// HeartOutline's trace.
+// The shared HeartOrbit engine (the player's lives, the elites' hearts) on a boss's terms: the player's 3D spin (the Halo
+// style: one tilted ring whose plane nods, rocks and precesses) with the hearts evenly spaced, turning together once every
+// HeartRevolutionSeconds. A heart swings round the back (under the boss, smaller, dimmer) and comes round the front over it
+// and its shots (HeartSortingOrder), under the HUD. The ring is sized from the body's drawn silhouette (Body, measured
+// from each atlas's idle drawings): an ellipse just clear of it (HeartClearance plus half a heart). Where the tilt swings
+// a back heart across the art it is drawn above the body, dimmed (HidesBehindHull). Where the ring would cross a rail or
+// reach the HUD band it flattens against that side (ClampRect). The heart drawing and colour are ShipLivesIndicator's.
 //
-// Hearts are drawings only -- no collider, nothing to hit or block. They pop
-// in when the fight starts; each one lost (BossEncounter: every HeartWeight
-// of damage) darts to the hit and crumbles like an elite's, and the rest
-// close up to even spacing again. They retreat with the boss at once and
-// go with its body when it dies.
+// Hearts are drawings only -- no collider. They pop in when the fight starts; each one lost (every HeartWeight of damage in
+// BossEncounter) darts to the hit and crumbles like an elite's, and the rest close up to even spacing. They retreat with
+// the boss and go with its body when it dies.
 //
-// Stepped by BossActor (Step), never by its own Update, on world time: the
-// ring holds still while the world is frozen. Pooled: nothing is built after
-// Bind, nothing allocates a frame.
+// Stepped by BossActor (Step), never by its own Update, on world time: the ring holds still while the world is frozen.
+// Pooled: nothing is built after Bind, nothing allocates a frame.
 public class BossHearts : HeartOrbit
 {
     public const string SpritePath = EliteHearts.SpritePath;
@@ -36,13 +25,10 @@ public class BossHearts : HeartOrbit
     bool impactPending;
     Vector3 impactAt;
 
-    // The ellipse round the body's drawn silhouette (every pixel of alpha
-    // >= 0.5 in every idle drawing lies inside it), relative to the boss's
-    // centre, in world units at BossWorldSize 3.3: its centre and
-    // half-axes, as a rect. Measured from the atlases (the silhouette's box,
-    // grown to the ellipse through its furthest pixel); BossHeartsTest
-    // re-measures them from the source files. Space / Frost / Verdant / Ember / Tide / Storm / Desert: the v3 redraws
-    // (Art/Bosses~/redraw-v3/build.py prints them).
+    // The ellipse round the body's drawn silhouette (every pixel of alpha >= 0.5 in every idle drawing lies inside it),
+    // relative to the boss's centre, in world units at BossWorldSize 3.3: its centre and half-axes, as a rect. Measured
+    // from the atlases (the silhouette's box, grown to the ellipse through its furthest pixel); BossHeartsTest re-measures
+    // them from the source files (Art/Bosses~/redraw-v3/build.py prints them).
     public static Rect Body(BossDef boss)
     {
         switch (boss != null ? boss.artKey : null)

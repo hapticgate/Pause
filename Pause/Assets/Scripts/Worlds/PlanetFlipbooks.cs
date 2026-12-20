@@ -46,21 +46,16 @@ public static class FlipbookGrid
     }
 }
 
-// EVERY WORLD PLANET'S ONE SOURCE OF TRUTH: its art and its rotation. Per world, the rotation sheet
-// (Worlds/Dock/<world>_rot_bare: 16 views of one full turn in a 4x4 atlas, frame 1 top-left, row-major) is the ONLY
-// art a world's planet is drawn with, and PlanetSpin is the ONLY way it turns. Every place that shows a world's
-// planet goes through here: the Space Dock's destination (DockBody), the Space sky's next-world planet after a boss
-// (SpaceDirector), the lift-off flight's planet ahead (LegPlanet), the planetfall's approach and descent and the
-// lift-off's planet left below (PlanetfallArt: Planetfall, Liftoff). The old static orbital planets (<world>_planet,
-// with their halo and ring city) were deleted 2026-12-13: entering and leaving a world showed two different planets.
-// (LegPlanet's far end draws <world>_rot_far: these very frames area-averaged to 256 px with mips, the same art.)
+// EVERY WORLD PLANET'S ONE SOURCE OF TRUTH: its art and its rotation. Per world, the rotation sheet (Worlds/Dock/<world>_rot_bare:
+// 16 views of one full turn in a 4x4 atlas, frame 1 top-left, row-major) is the ONLY art a planet is drawn with, and
+// PlanetSpin the ONLY way it turns. Every place that shows a world's planet goes through here (DockBody, SpaceDirector,
+// LegPlanet, PlanetfallArt for Planetfall / Liftoff), so entering and leaving a world show the same planet.
+// (LegPlanet's far end draws <world>_rot_far: these frames area-averaged to 256 px with mips.)
+// The FINAL art is 4096x4096 (1024 px frames); the loader reads the frame size from the texture.
 //
-// The FINAL art is 4096x4096 (1024 px frames); the loader reads the frame size from the texture, so a re-render at
-// another size needs nothing else.
-//
-// MEMORY. A sheet is a 4096 ASTC texture (7.5 MB at 6x6 on phones, 16 MB DXT5 on the Mac), so at most MaxLoaded (2)
-// are ever resident: the one on show and the one warping in. Users Acquire / Request a world and Release it; the
-// last release cuts the sprites loose and unloads the texture. Nothing here allocates per frame.
+// MEMORY. A sheet is a 4096 ASTC texture (7.5 MB at 6x6 on phones, 16 MB DXT5 on the Mac), so at most MaxLoaded (2) are
+// resident: the one on show and the one warping in. Users Acquire / Request a world and Release it; the last release
+// unloads the texture. Nothing here allocates per frame.
 public static class PlanetFlipbooks
 {
     public const int FrameCount = 16, MaxLoaded = 2;

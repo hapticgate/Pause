@@ -599,10 +599,10 @@ public static class WeatherOverhaulTest
         return s;
     }
 
-    // BOSS WAVES (PR #30, BossWaves.cs): WaveGaps.Choose picks each wave's gap so the ship, at 4 u/s planning speed (it really moves ~5), can
+    // BOSS WAVES (BossWaves.cs): WaveGaps.Choose picks each wave's gap so the ship, at 4 u/s planning speed (it really moves ~5), can
     // reach it. Weather moves every boss-fight bullet together by at most BossShotWindCap, so a wave's actual gap is its planned gap
     // plus the drift it collected in flight. This walks 400 random wave chains through the REAL WaveGaps (found by reflection, so this
-    // file also compiles in a tree without PR #30) and tracks the interval of ship positions that can still be in the actual gaps,
+    // file also compiles in a tree without BossWaves) and tracks the interval of ship positions that can still be in the actual gaps,
     // at 5 u/s with the reaction time, under the worst-case wind. It must never empty; and it must (sanity) fail at 8x the cap.
     static void WaveGapsStayReachable()
     {

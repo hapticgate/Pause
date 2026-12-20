@@ -1,8 +1,7 @@
 using System.IO;
 using UnityEngine;
 
-// STITCH SEAMS (2026-12-02; the user: "vet all the maps and fix the stitching, some of them have bad stitching in them and mountains
-// connecting to roads etc and the line is visible"). Every world's ground loop (Backdrop3/v<n>/mid.png, 896 x 4096) was painted in four
+// STITCH SEAMS. Every world's ground loop (Backdrop3/v<n>/mid.png, 896 x 4096) was painted in four
 // overlapping sections and stitched; a bad join is a straight line across the tile: the step from one row to the next jumps across
 // most of the width at once. Measured per row boundary y (row y-1 -> row y, cyclic, so y = 0 is the loop's wrap), in 64-column windows:
 // a window "steps" where its mean step across the boundary is over twice its mean step across the neighbouring boundaries (y-6 .. y-2
@@ -41,7 +40,7 @@ public static class BackdropSeamTest
                 Check(w + " v" + v + ": no stitch line across the ground loop (worst row " + y + " steps in " + span.ToString("F2") +
                       " of the width <= " + SpanLimit.ToString("F2") + ")", span <= SpanLimit);
             }
-        // SIDE WRAP (pass 2, 2026-12-02): the tile also repeats across (BackdropTile.Layout: TileZoom .98 of 1.02 x the view, three
+        // SIDE WRAP: the tile also repeats across (BackdropTile.Layout: TileZoom .98 of 1.02 x the view, three
         // columns), so its right edge meets its left edge. The same measure turned on its side, at the wrap and the band either side of
         // it (the repair's own cuts): before the pass the wraps stepped in .27 - 1.00 of the 64-row windows (Tide v1 / v4 a full-height
         // line); after it <= .08 (Verdant v3, its canopy); a drawn vertical edge inside a tile reaches .39 (Ember v2's pipe rack) but
@@ -56,9 +55,7 @@ public static class BackdropSeamTest
                     Check(w + " v" + v + ": the ground loop's side wrap tiles (worst column " + c + " steps in " + span.ToString("F2") +
                           " of the height <= " + SideLimit.ToString("F2") + ")", span <= SideLimit);
                 }
-                // the other looping layers: the flow strip (drawn over the ground, both ways) and every world's far / sky (pass 3,
-                // 2026-12-02: Desert's sky stepped across in .97 - 1.00 of its height -- install.py padded its rows only --, Verdant v1's
-                // in .34, Ember v2's in .11; all re-derived / re-laid to <= .06).
+                // the other looping layers: the flow strip (drawn over the ground, both ways) and every world's far / sky (all held to <= .06).
                 var others = new System.Collections.Generic.List<string> { "flow", "far", "sky" };
                 foreach (var layer in others)
                 {
@@ -69,7 +66,7 @@ public static class BackdropSeamTest
                           " <= " + SideLimit.ToString("F2") + ")", sv <= SideLimit && sh <= SideLimit);
                 }
             }
-        // THIN LINE (pass 3, 2026-12-02): a stitch can also leave a thin strip a shade lighter or darker than the ground either side
+        // THIN LINE: a stitch can also leave a thin strip a shade lighter or darker than the ground either side
         // (the multi-band blend smears its step over a few rows, so the one-row step above misses it). Smoothed: per 64-column window
         // the mean luminance of rows y, y+1 against the mean of the 4 rows above and the 4 below; a window counts where it is over
         // ThinLum lighter or darker, and the row's score is the longest run of windows that agree in sign. Before the pass: Tide v2

@@ -1,40 +1,37 @@
 using UnityEngine;
 
 // The ground cannons' sound (Altitude Change): authored clips at Resources/Audio/Altitude/<cue>_vN, loudness-matched like the
-// ultimates (loudest A-weighted 50 ms near -16 dB, peak <= -1 dBFS, mono 44.1 kHz). The booms, crumps and the rumble bed are
-// PixelLab takes (Assets/Audio/AltitudeSrc~/process_pixellab_takes.py), the whistles too; the denied hit and the klaxon are
-// procedural (build_altitude_sounds.py). See AltitudeSrc~/README.md.
+// ultimates (loudest A-weighted 50 ms near -16 dB, peak <= -1 dBFS, mono 44.1 kHz). Booms, crumps, whistles and the rumble bed
+// are PixelLab takes (Assets/Audio/AltitudeSrc~/process_pixellab_takes.py); the denied hit and klaxon are procedural
+// (build_altitude_sounds.py). See AltitudeSrc~/README.md.
 //
-// BoomGain .27 (.3 x CannonVolume): a boom every .09-.1 s for seconds on end through MaxBoomVoices voices (oldest stolen) sums to about -1 dBFS
-// at worst with the 1.4 s takes; louder would clip the mix.
+// BoomGain .27 (.3 x CannonVolume): booms every .09-.1 s through MaxBoomVoices voices (oldest stolen) sum to about -1 dBFS at
+// worst; louder would clip the mix.
 //
 //   Boom     one cannon shot: a random take of four, never the same twice in a row, pitch +-8%
-//   Whistle  an incoming shell: its rise is fitted (pitch, then a late start) so the top of the rise lands on arrival
+//   Whistle  an incoming shell: its rise is fitted so the top of the rise lands on arrival
 //   Crump    a shell bursts
-//   Denied   the blocked climb ("ASCENT DENIED"): the deep impact with its metal groan, and the klaxon over it
-//   Whoosh   the dive punching through the cloud (AltitudeClouds): the Dove's gust take (Audio/Ultimate/Dove/gust_v2),
-//            pitched down for weight; one voice
-//   Pull     the dive's low rumble (the bed's own take, rumble_v1, on its own looping voice): rising in level and pitch
-//            from the grab into the whoosh at the punch, then cut away (asked for every frame by AltitudeClouds)
-//   Rumble   the barrage bed: one looping clip (rumble_v1) under the booms, its level asked for every frame and smoothed
+//   Denied   the blocked climb: the deep impact with its metal groan, and the klaxon over it
+//   Whoosh   the dive punching through the cloud (AltitudeClouds): the Dove's gust take pitched down; one voice
+//   Pull     the dive's low rumble on its own looping voice: rising in level and pitch into the whoosh, then cut away
+//   Rumble   the barrage bed: one looping clip under the booms, its level asked for every frame and smoothed
 //
-// Distance: Boom(pos, far) with far 0 (near: punchy, bright) .. 1 (far): FarGain of the gain, a low-pass from fully open down
-// to FarCutoffHz (one AudioLowPassFilter per boom voice, made with the pool) and FarPitch of the pitch, so it rolls longer.
+// Distance: Boom(pos, far) with far 0 (near: punchy, bright) .. 1 (far): FarGain of the gain, a low-pass down to FarCutoffHz
+// (one AudioLowPassFilter per boom voice) and FarPitch of the pitch.
 //
-// The game's pause: while Time.timeScale is 0 a one-shot call plays nothing (it still counts), the voices already sounding
-// hold (paused) until the world runs again, and the rumble bed ducks to silence.
+// Pause: while Time.timeScale is 0 a one-shot plays nothing (it still counts), sounding voices hold until the world runs
+// again, and the rumble bed ducks to silence.
 //
-// The Effects bus, like CombatAudio: the sources follow AudioListener.volume (SoundSettings), nothing plays while Effects is
-// off, and the level is the cue's fixed gain (the mix), nothing else. There is no AudioMixer in the project.
+// The Effects bus, like CombatAudio: sources follow AudioListener.volume (SoundSettings), nothing plays while Effects is off,
+// and the level is the cue's fixed gain. There is no AudioMixer in the project.
 //
-// Voices: one pooled 2D AudioSource set, made once on the first Warm (no allocation per shot). Booms and crumps steal their
-// own oldest voice past MaxBoomVoices / MaxCrumpVoices, and a boom / crump inside MinGap of the last one is dropped -- a
-// volley of shells in one frame is one sound; a boom inside BoomMinGap (.09 s) of the last is dropped too, so there is at
-// most one BOOM per ~.1 s however fast the cannons fire (the rumble bed carries the density). A whistle is skipped when all MaxWhistleVoices are busy (cutting one would
-// lose its arrival). With the cue gains below, MaxBoomVoices overlapping booms still sum under full scale.
+// Voices: one pooled 2D AudioSource set, made once on the first Warm. Booms and crumps steal their own oldest voice past
+// MaxBoomVoices / MaxCrumpVoices; a boom / crump inside MinGap of the last is dropped (a volley in one frame is one sound), and
+// a boom inside BoomMinGap (.09 s) too, so there is at most one BOOM per ~.1 s (the rumble bed carries the density). A whistle
+// is skipped when all MaxWhistleVoices are busy (cutting one would lose its arrival).
 //
-// The counters count every call, played or not (edit-mode tests read them); without Application.isPlaying, or with a
-// clip missing, nothing is heard and nothing throws.
+// The counters count every call, played or not (edit-mode tests read them); without Application.isPlaying, or with a clip
+// missing, nothing is heard and nothing throws.
 public static class AltitudeSfx
 {
     public const string Folder = "Audio/Altitude/";
@@ -46,9 +43,9 @@ public static class AltitudeSfx
     public const float PullGain = .55f;                           // the dive's rumble at level 1
     public const float PullPitchLow = .62f, PullPitchHigh = 1.3f; // its pitch from the grab to the punch
 
-    // THE CANNON SHELLS' SOUNDS (user, 2026-12-01: "for all the cannon bullets can you reduce their volumes by about 10%"): the
-    // boom, the whistle, the crump and the barrage bed under them, each CannonVolume x its old gain (.3, .5, .6, .35) -- the
-    // same mix between them, a tenth quieter as a whole. (A wreck's crash uses the boom and the crump too.)
+    // THE CANNON SHELLS' SOUNDS: the boom, the whistle, the crump and the barrage bed under them, each CannonVolume x its base
+    // gain (.3, .5, .6, .35) -- the same mix between them, a tenth quieter as a whole. (A wreck's crash uses the boom and the
+    // crump too.)
     public const float CannonVolume = .9f;
     public const float BoomGain = .3f * CannonVolume, WhistleGain = .5f * CannonVolume, CrumpGain = .6f * CannonVolume;
     public const float DeniedGain = .9f, KlaxonGain = .6f;

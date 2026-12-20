@@ -25,17 +25,16 @@ public static class BackdropCatalog
     // clouds, haze bands, snow, spores, ash -- may pass close to the ship.
     public enum Role { Sky, Ground, Landmark, Atmosphere, Cloud }
 
-    // THE WHALES (user 2026-12-01, playtest #615: "so out of place feeling right now coming in and out of water"): were off until the
-    // PixelLab redo (Art/Worlds/Tide/sealife_pixellab~, SeaLifeV2 below) was approved -- user-approved 2026-12-01, back on. Off, no whale is DEALT on any ground: Tide's whale
-    // pairs (TidePropsTuning.Whales, their whales_dive cycle) and Frost's whales (FrostPropsTuning.Whale). Their art, table rows,
-    // keep-out rules and the explicit test / preview paths (SpawnProp(kind), PlantProp) stay, so turning this back on is the whole
-    // undo; every other prop, keep-out and story placement is untouched (a Tide whale pick is a no-show and the deal retries).
+    // THE WHALES: when off, no whale is DEALT on any ground: Tide's whale pairs (TidePropsTuning.Whales, their whales_dive cycle)
+    // and Frost's whales (FrostPropsTuning.Whale). Their art, table rows, keep-out rules and the explicit test / preview paths
+    // (SpawnProp(kind), PlantProp) stay, so turning this back on is the whole undo; every other prop, keep-out and story placement
+    // is untouched (a Tide whale pick is a no-show and the deal retries).
     public static readonly bool WhalesEnabled = true;
-    // SEA LIFE v2 (PixelLab, 2026-12-01: Art/Worlds/Tide/sealife_pixellab~): ~40-frame cycles for Tide's whale pairs and Frost's whale,
+    // SEA LIFE v2 (PixelLab, Art/Worlds/Tide/sealife_pixellab~): ~40-frame cycles for Tide's whale pairs and Frost's whale,
     // orcas and narwhals -- a deep shadow rising, the surface break, the blow, the roll, the arch / flukes / breach, the dive into fading
-    // foam rings, each frame on ONE centre pivot with water round it. User-approved 2026-12-01 (sealife_pixellab_v1_old_vs_new): on, the
-    // creatures play Backdrop3/sealife (TidePropsTuning / FrostPropsTuning SeaLife*) instead of their old cells (their size and keep-out
-    // unchanged); off, the old cells play. Settable so the suites can run either.
+    // foam rings, each frame on ONE centre pivot with water round it. On, the creatures play Backdrop3/sealife
+    // (TidePropsTuning / FrostPropsTuning SeaLife*) instead of their old cells (their size and keep-out unchanged); off, the
+    // old cells play. Settable so the suites can run either.
     public static bool SeaLifeV2 = true;
 
     // Depth limits WorldBackdropTest holds the planet worlds to.
@@ -105,7 +104,7 @@ public static class BackdropCatalog
         public float pieceZoom;
         public float PieceZoom { get { return pieceZoom > 0f ? pieceZoom : groundZoom; } }
         // Per variant set (index = variant, 0 = none): the share of the view's width THAT set's tiles are drawn at, when it differs
-        // from groundZoom (0 / null: groundZoom). Frost v2 (the story redo, Port Halvard) is one two-column 896 x 4096 loop like the
+        // from groundZoom (0 / null: groundZoom). Frost v2 (Port Halvard) is one two-column 896 x 4096 loop like the
         // other worlds' grounds -- a coast needs land on one side and sea on the other, which a tile repeated across cannot give --
         // so its tiles are drawn at FrostTuning.TileZoom (2 x GroundZoom: the same texel size on screen as the 448 px tiles at
         // GroundZoom). The altitude everything on the ground is keyed to (PieceZoom) is the same for every set.
@@ -152,7 +151,7 @@ public static class BackdropCatalog
         public bool Bright => !darkArt && (brightArt || brightness != null && brightness() >= BrightLift);
         // The hearts' outline only goes bold over this world too (HeartOutline.UseBold), its shots keeping their standard trace:
         // Frost seen from high up (FrostTuning.GroundZoom) is a fine-grained mid-tone ground under the lane, where the standard
-        // trace's thin keyline and light core both lose their 3:1 (BossHeartsTest, 2026-11-28). (Its shots stay standard:
+        // trace's thin keyline and light core both lose their 3:1 (BossHeartsTest). (Its shots stay standard:
         // the bold keyline softens Frost's small bolts past AtomClarityTest's hard-edge cap -- darkArt above.)
         public bool boldHearts;
         // UNDER THE CLOUD DECK the shots go bold too (BackdropCatalog.CurrentUnderDeck): while the planetfall's pale ceiling is
@@ -161,8 +160,8 @@ public static class BackdropCatalog
         // boss rims fired then wear the bold style; once the ceiling has thinned they launch with the standard trace again.
         public bool boldUnderCeiling;
         public bool HeartsBold => Bright || boldHearts;
-        // ... HEAVY (its bold outline with a thinner light core and a thicker dark keyline, the same reach): a world whose lava runs
-        // through the hearts' band (Ember, 2026-11-30: over lava only the keyline holds 3:1 -- the plain bold one carried 29%, need 30%)
+    // ... HEAVY (its bold outline with a thinner light core and a thicker dark keyline, the same reach): a world whose lava runs
+    // through the hearts' band (Ember: over lava only the keyline holds 3:1 -- the plain bold one carried 29%, need 30%)
         public bool heavyHearts;
 
         // CLOUD COVER (CloudCover): this world's knobs, read when a set is
@@ -300,16 +299,14 @@ public static class BackdropCatalog
             Layer.Tile("sky", 0.006f * FrostTuning.GroundZoom, W).Graded(.55f),
             Layer.Tile("far", 0.014f * FrostTuning.GroundZoom, FrostGround).Graded(.8f),
             Layer.Tile("mid", FrostTuning.GroundRate, FrostGround).Graded(1f),
-            // The drifting floes / frost streaks strip is PINNED to the mid tile too (same rate, no flow of its own): it used to
-            // run at 0.025 x the scroll + 0.35 u/s, two to three times faster than the ground under it, so the floes slid under
-            // the landmarks and the whole map read as moving while the pieces standing on it did not (user, 2026-11-27).
+            // The drifting floes / frost streaks strip is PINNED to the mid tile too (same rate, no flow of its own), so the floes
+            // never slide under the landmarks.
             Layer.Strip("flow", FrostTuning.GroundRate, 0f, 0f, FrostGround).PinnedTo("mid", FrostTuning.GroundRate).Graded(1f),
             Layer.Pieces("aurora", 0.027f, Role.Atmosphere).Graded(.3f),
             // Rigs, refineries, icebreakers ... and the elite launch sites
             // (one ground plane: they never slide over each other).
             // PINNED to the mid tile: the pieces stand on the ground, so they
-            // scroll at exactly its rate (they used to run at 0.030 against
-            // its 0.024 and slid 25% faster than the ice they stand on).
+            // scroll at exactly its rate.
             Layer.Pieces("landmarks", FrostTuning.GroundRate, Role.Landmark).PinnedTo("mid", FrostTuning.GroundRate).Graded(1f),
             // the living props (FrostProps.cs: whales, orcas, an icebreaker, a station, a lab, a crashed plane): rare accents
             // on the same ground plane, pinned and graded like the landmarks
@@ -323,14 +320,13 @@ public static class BackdropCatalog
             Layer.Pieces("snow_mid", 0.450f, Role.Atmosphere),
             Layer.Pieces("snow_near", 0.700f, Role.Atmosphere),
         }},
-        // Verdant (VerdantDirector, docs in VerdantBackdrop.cs): flown HIGH (r1, 2026-11-28: the user-approved .49 altitude, as Frost /
-        // Desert / Ember) over the jungle planet: a canopy sea with rivers and waterfalls, a swamp delta, an overgrown ruined city, or the
-        // NIGHT side's bioluminescent forest (VerdantTuning.Night; one of four variant sets per landing). The 896 px repainted ground tile
-        // is drawn at 2 x GroundZoom of the view (VerdantTuning.TileZoom: two columns side by side), so everything standing on it is keyed
-        // to VerdantTuning.GroundZoom (.49). The wildfires and the elite launch sites stand on the ground, PINNED to the mid tile
-        // (GroundPlanner: same rate, same scroll) and placed where its affinity mask says they belong; the props are painted into the ground
-        // (VerdantBaked: their animated overlays and keep-outs ride the same plane). The art is painted lit and lush (value p90 ~.5) and
-        // drawn as painted on the day side (the night side is drawn darker, variantBrightness).
+        // Verdant (VerdantDirector, docs in VerdantBackdrop.cs): flown HIGH (r1, the .49 altitude, as Frost / Desert / Ember) over
+        // the jungle planet: a canopy sea with rivers and waterfalls, a swamp delta, an overgrown ruined city, or the NIGHT side's
+        // bioluminescent forest (VerdantTuning.Night; one of four variant sets per landing). The 896 px ground tile is drawn at
+        // 2 x GroundZoom (VerdantTuning.TileZoom), so everything on it is keyed to VerdantTuning.GroundZoom (.49). The wildfires and
+        // elite launch sites stand on the ground, PINNED to the mid tile (GroundPlanner) where its affinity mask says; the props are
+        // painted into the ground (VerdantBaked: overlays and keep-outs ride the same plane). The art is painted lit and lush and
+        // drawn as painted on the day side (the night side darker, variantBrightness).
         new Spec { world = "Verdant", folder = "Worlds/Verdant/Backdrop3/", keyAtlas = "sites",
                    variantSets = BackdropVariants.MaxVariants, groundZoom = VerdantTuning.TileZoom, pieceZoom = VerdantTuning.GroundZoom,
                    brightness = () => VerdantTuning.Brightness, saturation = () => 1f,
@@ -352,17 +348,14 @@ public static class BackdropCatalog
             Layer.Pieces("spores", 0.400f, Role.Atmosphere),
             Layer.Pieces("fireflies", 0.550f, Role.Atmosphere),
         }},
-        // Ember (EmberDirector, docs in EmberBackdrop.cs): flown HIGH (r1, 2026-11-28: the user-approved .49 altitude, as Frost / Desert) over
-        // the forge planet: caldera fields and lava rivers, cooled-crust plates, ash ridges, or the NIGHT side's cracked crust
-        // (EmberTuning.Night; one of four variant sets per landing). The 896 px repainted ground tile is drawn at 2 x GroundZoom of the
-        // view (EmberTuning.TileZoom: two columns side by side), so everything standing on it is keyed to EmberTuning.GroundZoom (.49).
-        // The living props and the mountains (EmberProps.cs) stand on the ground, PINNED to the mid tile (GroundPlanner) where its mask and
-        // context say they belong, with the eruptions (lava fountains, scars, coal beds, flare stacks, pools) and the elite launch sites.
-        // The art is painted dark and lava-lit (drawn as painted, brightness 1: not Spec.Bright), so the dark worlds' shot outlines apply.
-        // Its HEARTS wear the bold outline (boldHearts, as Frost's), 2026-11-30: the story loops put their lava in the lane -- v1
-        // Hearthwell's one river crosses the boss's band left of centre in the opening view (lava luminance ~.3-.45), v2 Anvil's Main Run
-        // runs down the left band where the boss sways -- and over lava the standard trace's light core is under 3:1 and its thin
-        // keyline carries ~14% of the outline (BossHeartsTest, need 30%); the bold solid keyline holds there, the core over the dark crust.
+        // Ember (EmberDirector, docs in EmberBackdrop.cs): flown HIGH (r1, the .49 altitude, as Frost / Desert) over the forge
+        // planet: caldera fields and lava rivers, cooled-crust plates, ash ridges, or the NIGHT side's cracked crust (EmberTuning.Night;
+        // one of four variant sets per landing). The 896 px ground tile is drawn at 2 x GroundZoom (EmberTuning.TileZoom), so
+        // everything on it is keyed to EmberTuning.GroundZoom (.49). The living props and mountains (EmberProps.cs) stand on the
+        // ground, PINNED to the mid tile (GroundPlanner), with the eruptions and the elite launch sites. The art is painted dark and
+        // lava-lit (brightness 1: not Spec.Bright), so the dark worlds' shot outlines apply. Its HEARTS wear the bold outline
+        // (boldHearts, as Frost's): the story loops put lava in the lane, and over lava the standard trace's thin keyline carries too
+        // little of the outline (BossHeartsTest, need 30%); the bold solid keyline holds there.
         new Spec { world = "Ember", folder = "Worlds/Ember/Backdrop3/", keyAtlas = "sites", boldHearts = true, heavyHearts = true,
                    variantSets = BackdropVariants.MaxVariants, groundZoom = EmberTuning.TileZoom, pieceZoom = EmberTuning.GroundZoom,
                    brightness = () => EmberTuning.Brightness, saturation = () => 1f,
@@ -383,18 +376,12 @@ public static class BackdropCatalog
             Layer.Pieces("gusts", 0.250f, Role.Atmosphere),
             Layer.Pieces("embers", 0.450f, Role.Atmosphere),
         }},
-        // Tide (TideDirector, docs in TideBackdrop.cs): flown at atmosphere
-        // level over the ocean planet: open sea, a field of oil rigs and
-        // refineries, a drowned city, or the NIGHT side's glowing currents
-        // (TideTuning.Night; one of four variant sets per landing). Rigs,
-        // pipework, vessels, vents and flare stacks stand (or float) on the
-        // ground, PINNED to the mid tile (GroundPlanner) where its affinity
-        // mask says they belong. The art is painted dark with mint foam and
-        // lamps (value p90 ~.38-.47) and drawn as painted (brightness 1: not
-        // Spec.Bright), so the dark worlds' shot outlines apply. The ground tiles are 896x1792 (a 1.75x
-        // resample of the first 512x1024 art, 149.33 px per unit: WorldBackdropImport.IsTideHdTile).
-        // 2026-11-28: flown at the .49 altitude like every world: the tiles drawn at TideTuning.TileZoom (2 x GroundZoom), everything on the
-        // ground keyed to TideTuning.GroundZoom (pieceZoom); the living props (TideProps.cs) stand on the ground plane too.
+        // Tide (TideDirector, docs in TideBackdrop.cs): flown at atmosphere level over the ocean planet: open sea, oil rigs and
+        // refineries, a drowned city, or the NIGHT side's glowing currents (TideTuning.Night; one of four variant sets per landing).
+        // Rigs, pipework, vessels, vents and flare stacks stand (or float) on the ground, PINNED to the mid tile (GroundPlanner). The
+        // art is painted dark (value p90 ~.38-.47) and drawn as painted (brightness 1: not Spec.Bright), so the dark worlds' shot
+        // outlines apply. Ground tiles are 896x1792 (WorldBackdropImport.IsTideHdTile), drawn at TideTuning.TileZoom (2 x GroundZoom),
+        // everything on the ground keyed to TideTuning.GroundZoom (pieceZoom); the living props (TideProps.cs) stand on it too.
         new Spec { world = "Tide", folder = "Worlds/Tide/Backdrop3/", keyAtlas = "landmarks",
                    variantSets = BackdropVariants.MaxVariants, groundZoom = TideTuning.TileZoom, pieceZoom = TideTuning.GroundZoom,
                    brightness = () => TideTuning.Brightness, saturation = () => 1f,
@@ -404,7 +391,7 @@ public static class BackdropCatalog
             Layer.Tile("sky", 0.006f * TideTuning.GroundZoom, W).Graded(.6f),
             Layer.Tile("far", 0.014f * TideTuning.GroundZoom, W).Graded(.8f),
             Layer.Tile("mid", TideTuning.GroundRate, W).Graded(1f),
-            // the current streaks: UNDER the pinned plane (user rule 2026-11-28: nothing moving passes through a prop)
+            // the current streaks: UNDER the pinned plane (nothing moving passes through a prop)
             Layer.Strip("flow", TideTuning.FlowRate, TideTuning.FlowDrift, 0.01f, new Color(1f, 1f, 1f, 0.85f)).Graded(1f),
             // landmarks, pipes, vents, vessels, the living props and the elite sites: one ground
             // plane pinned to the mid tile
@@ -432,12 +419,12 @@ public static class BackdropCatalog
                    variantBrightness = StormTuning.VariantBrightness, variantNight = StormTuning.Night,
                    cloudDensity = () => StormTuning.CloudDensity, ceilingHold = () => StormTuning.CeilingHold,
                    ceilingClearSeconds = () => StormTuning.CeilingClearSeconds, layers = new[] {
-            // (sky / far lie under the opaque mid: kept as they were, their rates scaled with the altitude like Frost's)
+            // (sky / far lie under the opaque mid: their rates scaled with the altitude like Frost's)
             Layer.Tile("sky", 0.006f * StormTuning.GroundZoom, W).Graded(.6f),
             Layer.Tile("far", 0.014f * StormTuning.GroundZoom, W).Graded(.8f),
             Layer.Tile("mid", StormTuning.GroundRate, W).Graded(1f),
             // soft wind-sheared vapour streaks drifting over the deck (a little faster than the ground: the wind). UNDER the pinned
-            // plane (user rule 2026-11-28: nothing moving passes through a prop): the vapour runs beneath the floating structures
+            // plane (nothing moving passes through a prop): the vapour runs beneath the floating structures
             Layer.Strip("flow", StormTuning.FlowRate, StormTuning.FlowDrift, 0.004f, new Color(1f, 1f, 1f, 0.85f)).Graded(1f),
             // masts, towers, skyhooks, refineries, the elite sites and the ground props (StormProps.cs): one ground plane pinned to the mid tile
             Layer.Pieces("ground", StormTuning.GroundRate, Role.Landmark).PinnedTo("mid", StormTuning.GroundRate).Graded(1f),
@@ -457,13 +444,13 @@ public static class BackdropCatalog
             Layer.Pieces("debris", 0.320f, Role.Atmosphere),
             Layer.Pieces("rain", 0.450f, Role.Atmosphere),
         }},
-        // Desert (DesertDirector, docs in DesertBackdrop.cs): flown HIGH (r1, 2026-11-28: the user-approved .41 altitude, as Frost
-        // and Storm) over the dead strip-mined planet: a khaki dune sea, the red-rock Gorge of Ammar (v2, a story loop), a rose dusk oasis in the rock, or the NIGHT
-        // side (DesertTuning.Night; one of four variant sets per landing) -- with giant sand worms under the sand (ridge trails and
-        // eruptions, DesertDirector). The 896 px stitched ground tile is drawn at 2 x GroundZoom of the view (DesertTuning.TileZoom: two
-        // columns side by side), so everything standing on it is keyed to DesertTuning.GroundZoom (.49). The living props and the
-        // mountains (DesertProps.cs) stand on the ground, PINNED to the mid tile (GroundPlanner) where its mask and context say they
-        // belong. Drawn as painted (brightness 1: not Spec.Bright), so the dark worlds' shot outlines apply.
+        // Desert (DesertDirector, docs in DesertBackdrop.cs): flown HIGH (r1, the .41 altitude, as Frost and Storm) over the dead
+        // strip-mined planet: a khaki dune sea, the red-rock Gorge of Ammar (v2, a story loop), a rose dusk oasis in the rock, or
+        // the NIGHT side (DesertTuning.Night; one of four variant sets per landing) -- with giant sand worms under the sand (ridge
+        // trails and eruptions, DesertDirector). The 896 px stitched ground tile is drawn at 2 x GroundZoom of the view
+        // (DesertTuning.TileZoom: two columns side by side), so everything standing on it is keyed to DesertTuning.GroundZoom (.49).
+        // The living props and the mountains (DesertProps.cs) stand on the ground, PINNED to the mid tile (GroundPlanner) where its
+        // mask and context say they belong. Drawn as painted (brightness 1: not Spec.Bright), so the dark worlds' shot outlines apply.
         new Spec { world = "Desert", folder = "Worlds/Desert/Backdrop3/", keyAtlas = "sites",
                    variantSets = BackdropVariants.MaxVariants, groundZoom = DesertTuning.TileZoom, pieceZoom = DesertTuning.GroundZoom,
                    brightness = () => DesertTuning.Brightness, saturation = () => 1f,
@@ -474,7 +461,7 @@ public static class BackdropCatalog
             Layer.Tile("sky", 0.006f * DesertTuning.GroundZoom, W).Graded(.6f),
             Layer.Tile("far", 0.014f * DesertTuning.GroundZoom, W).WithTexture("sky").Graded(.8f),
             Layer.Tile("mid", DesertTuning.GroundRate, W).Graded(1f),
-            // the blowing sand streaks: UNDER the pinned plane (user rule 2026-11-28: nothing moving passes through a prop)
+            // the blowing sand streaks: UNDER the pinned plane (nothing moving passes through a prop)
             Layer.Strip("flow", DesertTuning.FlowRate, DesertTuning.FlowDrift, 0.01f, new Color(1f, 1f, 1f, 0.85f)).Graded(1f),
             // the mountains, the living props, the worms, the wanderers and the elite sites: one ground plane pinned to the mid tile
             Layer.Pieces("ground", DesertTuning.GroundRate, Role.Landmark).PinnedTo("mid", DesertTuning.GroundRate).Graded(1f),
@@ -576,29 +563,18 @@ public static class BackdropCatalog
     }
 }
 
-// How much cloud a planet world shows (user, 2026-10-08: "both ice and
-// verdant have too many clouds covering the backdrop; lower the amount of
-// clouds after the first 10 seconds or so"). Shared by every planet
-// director; each world exposes the knobs in its tuning class (FrostTuning /
-// VerdantTuning .CloudDensity, .CeilingHold, .CeilingClearSeconds) through
-// its Spec, and a world without them gets these defaults.
+// How much cloud a planet world shows. Shared by every planet director; each world exposes the knobs in its tuning class
+// (FrostTuning / VerdantTuning .CloudDensity, .CeilingHold, .CeilingClearSeconds) through its Spec, and a world without them
+// gets these defaults.
 //
-//   THE CEILING  the thick cloud deck the planetfall drops through: held at
-//                full thickness for CeilingHold s (the arrival reads as
-//                "we came out of the clouds"), then eased out fast -- the
-//                banks fade and part from the middle, no new ones roll in
-//                below BankSpawnFloor -- <= ~10% of the view covered by
+//   THE CEILING  the thick cloud deck the planetfall drops through: held at full thickness for CeilingHold s, then eased out
+//                fast -- banks fade and part from the middle, none roll in below BankSpawnFloor -- <= ~10% of the view covered by
 //                ~10 s, gone at CeilingClearSeconds.
-//   THE AIR      after it, a light scattering of wisps and low mist drifting
-//                with the world's wind, so the ground art stays in view:
-//                <= ~12% of the view veiled on average (CloudCoverMeter,
-//                FrostBackdropTest / VerdantBackdropTest).
-//   CloudDensity scales the air: 1 = that thin look (default), 2 = about
-//                twice the pieces, a little stronger; .5 = half; 0 = none.
-//                "A bit more / less cloud" = change this one number.
+//   THE AIR      after it, a light scattering of wisps and low mist drifting with the wind, so the ground art stays in view:
+//                <= ~12% of the view veiled on average (CloudCoverMeter, FrostBackdropTest / VerdantBackdropTest).
+//   CloudDensity scales the air: 1 = that thin look (default), 2 = about twice the pieces; .5 = half; 0 = none.
 //
-// Weather particles (snow, blizzard / pollen gusts, spores) and wildfire
-// smoke are not clouds and keep their own tuning.
+// Weather particles (snow, blizzard / pollen gusts, spores) and wildfire smoke are not clouds and keep their own tuning.
 public static class CloudCover
 {
     public const float Density = 1f;

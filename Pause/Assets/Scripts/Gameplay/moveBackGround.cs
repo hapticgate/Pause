@@ -19,13 +19,9 @@ public class moveBackGround : MonoBehaviour {
     Material wallMaterial;
     Renderer wallRenderer;
 
-    // The rail art rides the BOARD's scroll: `speed` x BoardScroll world
-    // units a second, the rate every hazard, pickup and rail mine falls at
-    // (SpawnSpace.ScrollSpeed). It used to advance the texture offset by
-    // `speed` tiles a second whatever a tile measured -- about 5.2 u
-    // (Frost, Verdant) or 6.8 u (Space, Ember) with the wide rails, 14 u
-    // before them -- so a mine clamped to a rail slid along the rail's own
-    // art. One switch back: RailRidesBoard = false.
+    // The rail art rides the BOARD's scroll: `speed` x BoardScroll world units a second, the rate every hazard, pickup
+    // and rail mine falls at (SpawnSpace.ScrollSpeed), so a mine clamped to a rail does not slide along the rail's own
+    // art. One switch: RailRidesBoard.
     //
     // The scroll itself is BoardRoll: one distance for the rail art and the
     // rail mines, drawn on whole screen pixels (see BoardRoll).
@@ -110,10 +106,8 @@ public class moveBackGround : MonoBehaviour {
         }
     }
 
-    // Scrolls the wall texture in 'y' for the illusion of the player moving.
-    // The offset is integrated (speed x dt); it used to be time x speed, which
-    // made the walls jump whenever speed changed and scroll faster than
-    // `speed` the longer a run went on.
+    // Scrolls the wall texture in 'y' for the illusion of the player moving. The offset is integrated (speed x dt), so the
+    // walls do not jump whenever speed changes.
     void moveBackground()
     {
         // both walls, and every rail lane, share the one roll (frame-guarded)

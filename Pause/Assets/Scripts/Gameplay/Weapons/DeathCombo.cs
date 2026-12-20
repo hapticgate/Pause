@@ -1,45 +1,27 @@
 using UnityEngine;
 
-// DEATH COMBO -- the domino, in play and in the death crash. Every number is
-// here (one place to tune); docs/enemy-behaviours.md ("Death combo") says
-// the same in words.
+// DEATH COMBO -- the domino, in play and in the death crash. Every number is here (one place to tune);
+// docs/enemy-behaviours.md ("Death combo") says the same in words.
 //
-// IN PLAY. A hazard the pilot destroys (collisionDetection.
-// AwardDestroyedTarget: weapons, the ultimate, secret powers, a shielded
-// ram, a blink; or an elite brought down by a weapon, a blink or a shielded
-// ram, EliteShip.Die) sets off a COMBO TriggerChance of the time: a hard-edged
-// shockwave ring and flash at the wreck (magenta / amber, never the pilot's
-// red). Every other hazard on screen within BlastRadius of it (plus half its
-// own size) is then rolled for on its own: ChainChance of them are hit,
-// HopDelay later (a domino wave, not a mass delete). A hit kills a rock,
-// enemy or rail mine like a weapon kill -- its own blast, sound, score with
-// the kill chain, star dust, codex, achievements; a mine still bursts on its
-// own friendly-fire rules -- and costs an elite ONE heart (EliteDamage.Combo,
-// which respects the elite's grace; elites are never one-shot). Each combo
-// KILL is a combo death of its own: its own burst, its own ChainChance roll
-// per hazard in range, one hop deeper. An elite that only loses a heart does
-// not chain on. The chain stops at MaxDepth hops, at MaxPending queued hits,
-// and at hazards farther apart than the radius.
-//   * Chain victims never roll TriggerChance again (Resolving): they only
-//     spread through the chain roll.
-//   * Never touched: the player, the boss (body, shots, beams), elite shots,
-//     pickups, anything already destroyed this frame.
-//   * Not in the tutorial; not during the death crash (it owns the board);
-//     frozen while the world is paused (gameplay time, TargetExplosion.Delta,
-//     stepped by HazardRuntime).
-//   * Pays like any kill: one AwardDestroyedTarget per victim (no extra
-//     multiplier, nothing paid twice); unpaid at an open portal past its
-//     grace like every other kill (RunScore).
+// IN PLAY. A hazard the pilot destroys (collisionDetection.AwardDestroyedTarget, or an elite downed by a weapon, blink
+// or shielded ram, EliteShip.Die) sets off a COMBO TriggerChance of the time: a hard-edged shockwave ring and flash
+// (magenta / amber, never the pilot's red). Every other hazard within BlastRadius (plus half its own size) is rolled on
+// its own: ChainChance of them are hit, HopDelay later (a domino wave, not a mass delete). A hit kills a rock, enemy or
+// rail mine like a weapon kill (a mine still bursts on its own friendly-fire rules) and costs an elite ONE heart
+// (EliteDamage.Combo, which respects its grace; elites are never one-shot and one that only loses a heart does not
+// chain on). Each combo KILL is a combo death of its own, one hop deeper; the chain stops at MaxDepth hops, at
+// MaxPending queued hits, and at hazards farther apart than the radius.
+//   * Chain victims never roll TriggerChance again (Resolving): they only spread through the chain roll.
+//   * Never touched: the player, the boss (body, shots, beams), elite shots, pickups, anything destroyed this frame.
+//   * Not in the tutorial or the death crash (it owns the board); frozen while paused (gameplay time,
+//     TargetExplosion.Delta, stepped by HazardRuntime).
+//   * Pays like any kill: one AwardDestroyedTarget per victim, nothing paid twice; unpaid at an open portal past its
+//     grace (RunScore).
 //
-// THE DEATH CRASH (DeathCrashDomino), the same rule: the ship's wreckage
-// breaks an enemy it touches DeathHitChance of the time (rolled once per
-// enemy, on the first touch; a miss is a glancing spark and the enemy is
-// spared by the wreckage), and each chain kill's own pieces are live (can
-// break more) DeathChainChance of the time, otherwise harmless debris. Before,
-// every touch killed and every kill threw more killing pieces, so a busy
-// board was nearly always wiped (DeathComboTest / the old probe: 83% of
-// deaths with 6 hazards on screen, 93% with 10). MEGA DOMINO keeps its own
-// rare rule (DeathCrash.MegaChance).
+// THE DEATH CRASH (DeathCrashDomino), same rule: wreckage breaks an enemy it touches DeathHitChance of the time (rolled
+// once per enemy, on first touch; a miss is a glancing spark), and each chain kill's pieces are live DeathChainChance
+// of the time, else harmless debris, so a busy board is not nearly always wiped (DeathComboTest). MEGA DOMINO keeps its
+// own rare rule (DeathCrash.MegaChance).
 public static class DeathCombo
 {
     // ---- tuning ----

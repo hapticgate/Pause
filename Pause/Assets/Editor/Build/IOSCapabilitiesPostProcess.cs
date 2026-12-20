@@ -4,22 +4,16 @@ using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.iOS.Xcode;
 
-// Adds the capabilities the iOS account code needs to the generated Xcode
-// project, so they don't have to be ticked by hand after every build:
-//
+// Adds the capabilities the iOS account code needs to the generated Xcode project, so they need no ticking by hand:
 //   Game Center  - sign-in, achievements, leaderboard
 //   StoreKit     - StoreKit.framework + Swift settings for in-app purchases (no entitlement)
-//   iCloud       - iCloud Documents with the default container, which Game
-//                  Center saved games (GKSavedGame, the cloud save) live in
+//   iCloud       - iCloud Documents, default container (Game Center saved games, the cloud save, live there)
 //
-// The App ID (me.hapticgate.pause) must have Game Center and iCloud enabled in
-// the Apple Developer portal, with a provisioning profile that includes them;
-// signing itself is left to Xcode.
+// The App ID (me.hapticgate.pause) must have Game Center and iCloud enabled in the Apple Developer portal, with a
+// provisioning profile that includes them; signing itself is left to Xcode.
 //
-// Sideload build for a free personal Apple ID (no paid Game Center / iCloud
-// profile): PAUSE_IOS_NO_GAMECENTER=1 leaves Pause.entitlements empty and adds
-// neither capability, and PAUSE_IOS_TEAM_ID=<10-char team id> turns on
-// automatic signing for that team. Unset, the output is unchanged.
+// Sideload build for a free personal Apple ID: PAUSE_IOS_NO_GAMECENTER=1 leaves Pause.entitlements empty and adds
+// neither capability, and PAUSE_IOS_TEAM_ID=<10-char team id> turns on automatic signing for that team.
 public static class IOSCapabilitiesPostProcess
 {
     public const string EntitlementsFile = "Unity-iPhone/Pause.entitlements";

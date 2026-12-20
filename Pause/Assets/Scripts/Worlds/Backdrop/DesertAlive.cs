@@ -1,23 +1,20 @@
 using UnityEngine;
 
-// Desert's STORY LIFE (2026-11-30, the user's "alive pass": smoke and life in every environment): the live loops a story layout pins to
-// its painted places, as DATA in the layout's folder (Backdrop3/v<n>/alive.json: v2 "The Gorge of Ammar", and the wild v1 / v3 / v4, 2026-11-30):
+// Desert's STORY LIFE (smoke and life in every environment): the live loops a story layout pins to its painted places, as DATA
+// in the layout's folder (Backdrop3/v<n>/alive.json):
 //
-//   spots     a loop from the shared ambient atlases (DesertAmbientCatalog: heat_shimmer, mirage_glint, sandplume, ...) or from the layout's
-//             own atlas (v<n>/life: "spill", the dune sea's sand pouring over the broken rim, in the plateau's own sand colour) PINNED to a
-//             tile texel (x, y = the sprite's centre), w texels wide, at its own alpha: the sand pouring through the Sand Gap, the heat
-//             shimmer over the reservoir's crust, the glint on the Weeping Wall's pool. r (texels) is its KEEP-OUT: no worm, dust devil
-//             or other wanderer is placed in it (DesertDirector.TouchesProp counts it), so nothing moving ever runs through the art.
-//   circles   birds circling a ground point (x, y), r texels out, one turn every `period` seconds, n of them evenly spaced: the vultures
-//             riding the thermals over the necropolis. Their 8-frame strip (glide, one slow wingbeat) is the layout's own atlas
-//             (v<n>/life: vulture_00..07, drawn facing UP, turned to their heading).
-//   props     the story's live props PLACED (kind, its centre's tile texel): DesertDirector.StoryProps puts each up once a pass, on level floor
-//             clear of the talus (data.py PROPS; BackdropStoryLoopTest holds every footprint on open ground and clear of the others)
-//   riders    a loop that rides each live prop of a kind (DesertPropsTuning): the nomad camp's cook smoke, the dig's dust. Positions are
-//             fractions of the prop's drawn width from its centre; the riders sit in the prop's own keep-out.
-// Everything rides the ground (the "ground" layer's rate) one copy at a time (the tile is several screens tall), animated from the
-// director's clock (a paused game is a still frame). A layout without alive.json shows none of it. Nothing is allocated
-// per frame.
+//   spots     a loop from the shared ambient atlases (DesertAmbientCatalog) or the layout's own atlas (v<n>/life: "spill", ...)
+//             PINNED to a tile texel (x, y = the sprite's centre), w texels wide, at its own alpha. r (texels) is its KEEP-OUT: no
+//             worm, dust devil or other wanderer is placed in it (DesertDirector.TouchesProp counts it).
+//   circles   birds circling a ground point (x, y), r texels out, one turn every `period` seconds, n evenly spaced. Their 8-frame
+//             strip (v<n>/life: vulture_00..07, drawn facing UP, turned to their heading) is the layout's own atlas.
+//   props     the story's live props PLACED (kind, its centre's tile texel): DesertDirector.StoryProps puts each up once a pass, on
+//             level floor clear of the talus (data.py PROPS; BackdropStoryLoopTest holds every footprint on open ground)
+//   riders    a loop that rides each live prop of a kind (DesertPropsTuning): the nomad camp's cook smoke, the dig's dust.
+//             Positions are fractions of the prop's drawn width from its centre; riders sit in the prop's own keep-out.
+// Everything rides the ground (the "ground" layer's rate) one copy at a time (the tile is several screens tall), animated from
+// the director's clock (a paused game is a still frame). A layout without alive.json shows none of it. Nothing is allocated per
+// frame.
 public static class DesertAliveTuning
 {
     public const string File = "alive", Atlas = "life", Bird = "vulture";   // (the atlas is a texture + manifest pair: it cannot share the data's name)

@@ -41,30 +41,16 @@ using System.Collections.Generic;
 //                                    earlier first day (FusionDiscoveryStore.Merge)
 //   ultimateMode (UltimateSettings)  the newer side's, unless it has none (0: a save from before 1.3.0),
 //                                    then the other side's: a choice is never erased by an old save
-//   currency, spawnShip,             from whichever side has the newer
-//   currentWorld, startWorld,        savedAtUtc (local wins a tie). A side with
-//   equipped skins                   no progress at all (HasProgress false: a
-//                                    fresh install) counts as savedAtUtc 0, so
-//                                    it never beats a real save.
-//   currency, economy                the newer side's balance, MINUS the price of
-//                                    every ship / skin owned only on the OTHER
-//                                    side. Purchases are unioned, so without
-//                                    this a ship bought on phone B would come
-//                                    back with its dust refunded by newer phone
-//                                    A's old balance. (Dust earned on the older
-//                                    side after the newer side's stamp is still
-//                                    superseded; the newer balance is the truth.)
-//   currency, real-money packs      plus the dust of every pack purchase in the
-//                                    OTHER side's IapDustLedger set and not in
-//                                    the newer side's (PackDustMissing): pack dust
-//                                    granted on the older side after the newer
-//                                    side's stamp is not lost. Only ids missing
-//                                    from the newer side's set pay, and the merged
-//                                    set is the union, so merging again (or
-//                                    replaying) pays nothing. A newer side whose
-//                                    blob has no ledger field (an older build:
-//                                    its balance may already hold that dust) gets
-//                                    no top-up. Earned dust is unchanged.
+//   currency, spawnShip,             from whichever side has the newer savedAtUtc (local wins a tie). A side with no
+//   currentWorld, startWorld,        progress at all (HasProgress false: a fresh install) counts as savedAtUtc 0.
+//   equipped skins
+//   currency, economy                the newer side's balance, MINUS the price of every ship / skin owned only on the OTHER
+//                                    side (purchases are unioned, so a ship bought on phone B would otherwise come back
+//                                    with its dust refunded by newer phone A's old balance)
+//   currency, real-money packs       plus the dust of every pack purchase in the OTHER side's IapDustLedger set and not in
+//                                    the newer side's (PackDustMissing); the merged set is the union, so merging again
+//                                    pays nothing. A newer side whose blob has no ledger field (an older build) gets no
+//                                    top-up. Earned dust is unchanged.
 //
 // The result is stamped with the newer of the two timestamps.
 public static class ProgressMerge

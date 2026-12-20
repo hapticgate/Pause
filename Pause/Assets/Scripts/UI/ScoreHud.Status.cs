@@ -1,46 +1,36 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The read-out's STATUS strip (user, 2026-12-13: the board shows the hearts and whether the ultimate can fire; then
-// "for hearts on the score board maybe we can show icons like heart icon with number but larger version, same with
-// pauses and drones? this way we get some real estate back"). It takes over the PAUSES row: one row of large icons,
-// each with its count in bold, instead of word labels:
+// The read-out's STATUS strip: the board shows the hearts and whether the ultimate can fire. It takes over the PAUSES
+// row: one row of large icons, each with its count in bold, instead of word labels:
 //
 //   [heart] 3   [pause] 5   [drone] 2   ULT                 LOOP 2
 //
 //   heart  the hearts left (ShipLives.Left): the hull hearts' own heart (Vfx/lifeHeart). MAGENTA; it punches as a heart
 //          is lost or comes back, and on the last heart it strobes danger-red / bone.
-//   pause  the pauses left, exactly as the PAUSES row counted them (PauseSlam.ShownPauses: a charged lift reads one less):
-//          the PAUSED icon's slanted red bars (PauseIcon: Resources/PauseGlow; user, 2026-12-14: "for the bar also dont
-//          use the atom for pause" -- the red atom stays the in-world PICKUP's drawing only). The count wears the PAUSES row's own colour
-//          (HudStyler: bone, the danger strobe when nearly out) and punches with it.
-//   drone  the drones flying (DroneSquad.ActiveCount): the flown ship's own drone drawing (DroneArt, the picture the
-//          drone HUD strip shows), else the dock's drone mark (DockLoadoutArt.Drone; never the ship's roster tile, which
-//          reads as a ship). CYAN.
-//   ULT    a lamp, only in PULL BACK (in AUTO nothing can be fired by hand): LIT reward gold (punching as it lights)
-//          while a charge is banked, else a dim outline of itself.
+//   pause  the pauses left, as the PAUSES row counted them (PauseSlam.ShownPauses): the PAUSED icon's slanted red bars
+//          (PauseIcon: Resources/PauseGlow), not the red atom (the in-world PICKUP's drawing only). The count wears the
+//          PAUSES row's own colour (HudStyler) and punches with it.
+//   drone  the drones flying (DroneSquad.ActiveCount): the flown ship's own drone drawing (DroneArt), else the dock's
+//          drone mark (DockLoadoutArt.Drone; never the ship's roster tile). CYAN.
+//   ULT    a lamp, only in PULL BACK: LIT reward gold (punching as it lights) while a charge is banked, else a dim outline.
 //
-// The PAUSES row stays in the layout (it keeps its height, its text and its punch: HudStyler and score.cs still write
-// it) but its own word is not drawn (its CanvasRenderer alpha is 0): the strip is drawn in its place, as its children,
-// so it punches with the row. The LOOP badge stays at the row's right end. No row is added: the board is SCORE, SPEED and
-// this strip, 131 units tall (HudStyler.GameReadoutHeight), one row shorter than the HEARTS row's 171.
+// The PAUSES row stays in the layout (HudStyler and score.cs still write it) but its own word is not drawn (its
+// CanvasRenderer alpha is 0): the strip is drawn in its place, as its children, so it punches with the row. The LOOP
+// badge stays at the row's right end. No row is added: the board is SCORE, SPEED and this strip, 131 units tall
+// (HudStyler.GameReadoutHeight).
 //
-// NOTHING CLIPS (user, 2026-12-13: the pause icon's orbs touched the bottom bezel's centre connector). The strip lives in
-// the board frame's CLEAR inside (BoardClear: HudSkin.BoardClearPx, measured from each world's art, so the bezel's corner
-// brackets and connectors are outside it), ClearMargin in from it on every side (PlaceStrip). Its band is the PAUSES row
-// cut to that area (reaching RowReach up into the gap over the row); the icons are sized from the band's height (at most
-// PauseIconUnits / IconUnits drawn) and centred in it. ScreenFit (BandChecks) checks every device and world with the
-// widest content against the frame's own pixels.
+// NOTHING CLIPS: the strip lives in the board frame's CLEAR inside (BoardClear: HudSkin.BoardClearPx, measured from
+// each world's art), ClearMargin in from it on every side (PlaceStrip). Its band is the PAUSES row cut to that area
+// (reaching RowReach up into the gap); icons are sized from the band's height (at most PauseIconUnits / IconUnits) and
+// centred. ScreenFit (BandChecks) checks every device and world with the widest content against the frame's pixels.
 //
-// NEVER UNDER 0.9x (user, 2026-12-13: the strip shrunk to ~0.55x beside "LOOP 999" read too small; "happy to make the
-// score board a little longer when needed"). FitStrip may shrink the strip, but SizeBoard first makes room, every tick:
-//   1. it fits at full size beside the LOOP badge: nothing changes (every normal run: the board stays 351 x 131);
-//   2. else the board WIDENS to the right, up to BoardFree (the width the read-out's lane leaves before it would shrink
-//      beside the quick actions: HudStyler.BoardFreeUnits), if that brings the strip to MinStripScale or more beside the
-//      badge; the frame's nine-slice stretches with it;
-//   3. else the LOOP badge moves UNDER the board (right-aligned, just under the frame's painted bottom edge) and the board
-//      widens until the strip fits at full size on its row alone (past BoardFree if it must: the lane then fits the wider
-//      board as it always does, never into the quick actions).
+// NEVER UNDER 0.9x: FitStrip may shrink the strip (e.g. beside "LOOP 999"), but SizeBoard first makes room, every tick:
+//   1. it fits at full size beside the LOOP badge: nothing changes (the board stays 351 x 131);
+//   2. else the board WIDENS to the right, up to BoardFree (HudStyler.BoardFreeUnits), if that brings the strip to
+//      MinStripScale or more beside the badge; the frame's nine-slice stretches with it;
+//   3. else the LOOP badge moves UNDER the board (right-aligned) and the board widens until the strip fits at full
+//      size on its row alone (past BoardFree if it must, never into the quick actions).
 public partial class ScoreHud
 {
     public const string StatusRowName = "StatusStrip";

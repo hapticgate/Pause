@@ -1,16 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// An elite's drawings: Resources/Elites/<World>/<key>.png (square cells;
-// which is which is the def's EliteCells map -- by default idle 0..3, tell,
-// action, hit), sliced so one cell is the def's cellWorldSize in the world, plus the optional strips that take over from
-// the procedural placeholders the moment they exist (see EliteDef):
-// <key>_parked, <key>_liftoff, <key>_death -- any number of square cells -- and <key>_lights: the hull's animated lights, an
-// additive overlay with the SAME cells as the hull strip (the same count and size: cell i lights hull cell i; EliteShip draws it).
+// An elite's drawings: Resources/Elites/<World>/<key>.png (square cells; the def's EliteCells map says which is which, by default
+// idle 0..3, tell, action, hit), sliced so one cell is the def's cellWorldSize, plus optional strips that replace the procedural
+// placeholders once they exist (see EliteDef): <key>_parked, _liftoff, _death (any number of square cells) and <key>_lights, an
+// additive overlay of the hull's animated lights with the SAME cell count and size as the hull strip (EliteShip draws it).
 //
-// EliteFxArt below draws the placeholder FX in code (glow dots, dust puffs,
-// heat streaks, shot drawings, debris sparks) in the house neon pixel style:
-// hard-stepped rings, no smooth gradients.
+// EliteFxArt below draws the placeholder FX in code in the house neon pixel style: hard-stepped rings, no smooth gradients.
 public static class EliteArt
 {
     public const int FrameCount = 7;
@@ -270,8 +266,8 @@ public static class EliteFxArt
     }
     public const string SlabArtKey = "frost_rock_chunk";
 
-    // The slab of a world (a skid / floe hazard, EliteShots.Kind.Slab): Frost's ice chunk everywhere it was designed for, but the
-    // Desert's own sandstone boulder (desert_rock_dune) for the Scorpion Skiff's boulder roll -- it used to throw Frost's ice block.
+    // The slab of a world (a skid / floe hazard, EliteShots.Kind.Slab): Frost's ice chunk, but Desert's own sandstone boulder
+    // (desert_rock_dune) for the Scorpion Skiff's boulder roll.
     public static string SlabArtKeyOf(int world) => world == 6 ? "desert_rock_dune" : SlabArtKey;
     static readonly Sprite[] slabs = new Sprite[8];
     public static Sprite SlabFor(int world)

@@ -4,27 +4,20 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // The Desert v3 backdrop (DesertDirector, GroundPlanner, DesertAmbientCatalog):
-//   * one of four ground sets per landing, never the same twice running; the
-//     night side (v4) flagged, its lights stronger;
-//   * the r1 ALTITUDE (2026-11-28): the stitched mid tile drawn at TileZoom, everything on it keyed to GroundZoom;
-//   * PINNED pieces: a prop's, a mountain's or a site's spot on the mid tile never changes while
-//     it is in view (60 s of scroll);
-//   * AFFINITY: over seeded runs per variant no site stands on ground its rule forbids, nothing the
-//     game places stands on a painted feature, and no two footprints overlap (the props' own rules:
-//     DesertPropsTest);
+//   * one of four ground sets per landing, never the same twice running; the night side (v4) flagged, its lights stronger;
+//   * the r1 ALTITUDE: the stitched mid tile drawn at TileZoom, everything on it keyed to GroundZoom;
+//   * PINNED pieces: a prop's, a mountain's or a site's spot on the mid tile never changes while in view (60 s of scroll);
+//   * AFFINITY: over seeded runs per variant no site stands on ground its rule forbids, nothing the game places stands on
+//     a painted feature, and no two footprints overlap (the props' own rules: DesertPropsTest);
 //   * the installed loop atlases animate; the free loops wander the ground;
-//   * the GIANT SAND WORMS: a ridge trail on the dune sand, an eruption (emerge,
-//     arc, dive, spray) at the same spot, pinned to the ground, behind every
-//     piece, alpha capped (body .85, spray .7), one at a time, never in the
-//     first 12 s, the giant at most once a minute, none at a boss, ridge-only
-//     on the low-quality switch, every frame of a long run allocation free;
-//   * the cloud ceiling (dust haze) thick at the start and gone by ~14 s
-//     (then a light scattering of haze, CloudCoverMeter), continuing the
-//     planetfall's deck; gusts; every layer behind gameplay; lane
-//     readability as rendered; the dark worlds' thin shot outlines;
-//   * each of Desert's six elites launching from its own site (worm burrow /
-//     crawler bay / glass pad / buried silo / ruin dock) that opens for its tell
-//     and shuts behind it; and no per-frame allocation.
+//   * the GIANT SAND WORMS: a ridge trail on the dune sand, an eruption (emerge, arc, dive, spray) at the same spot,
+//     pinned to the ground, behind every piece, alpha capped (body .85, spray .7), one at a time, never in the first
+//     12 s, the giant at most once a minute, none at a boss, ridge-only on the low-quality switch, allocation free;
+//   * the cloud ceiling (dust haze) thick at the start and gone by ~14 s (then a light scattering, CloudCoverMeter),
+//     continuing the planetfall's deck; gusts; every layer behind gameplay; lane readability as rendered; the dark
+//     worlds' thin shot outlines;
+//   * each of Desert's six elites launching from its own site that opens for its tell and shuts behind it; no per-frame
+//     allocation.
 // (The tiles' seams / brightness caps / texture budget are WorldBackdropTest's.)
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod DesertBackdropTest.Run
@@ -111,7 +104,7 @@ public static class DesertBackdropTest
 
     // the fewest pieces a seeded run of a story loop must show (-1: not one; a dealt layout shows more than four): its own people, the Erg
     // Edge's camp and caravan (a wild story with none -- v3, the Dry Lake -- nothing at all), and Ammar's gorge (v2) every one of its story
-    // props in view (camp, caravan, dig, station: four since the balloons went, 2026-12-01)
+    // props in view (camp, caravan, dig, station: four)
     static int Least(int v)
     {
         if (!DesertTuning.IsStoryLoop(v)) return -1;
@@ -232,7 +225,7 @@ public static class DesertBackdropTest
                 float blocked = mask.Share(GroundClass.Canopy), most = DesertTuning.IsStoryLoop(v) ? .75f : .45f;   // (a story loop: the walls, rims, plateaus, the city and the talus at the walls' feet are all painted)
                 // (a story loop is one narrow gorge: its docks fit on the wash, the crust and the floor between the talus, a fifth of the grid)
                 float room = DesertTuning.IsStoryLoop(v) ? .2f : .3f;
-                // (a WILD story loop -- the wild redo 2026-11-30: v1 / v4 the Erg Edge, v3 the Dry Lake -- is open country: its painted
+                // (a WILD story loop: v1 / v4 the Erg Edge, v3 the Dry Lake -- is open country: its painted
                 // features are a knoll, a carcass, cairns, a brine pool, an islet, never a city, so they block far less of the grid)
                 float least = DesertTuning.IsStoryLoop(v) && v != 2 ? .01f : .03f;
                 Check("v" + v + " blocks its painted features (C " + blocked.ToString("F3") + " in " + least + ".." + most + ") and still has room for a dock (" + (fit / (float)tot).ToString("F2") + " >= " + room + ")",
@@ -375,7 +368,7 @@ public static class DesertBackdropTest
                         pieces++; docks++;
                         string name = p.sr.sprite != null ? p.sr.sprite.name : "";
                         var rule = DesertTuning.Rule(name, v);
-                        // OWNER RULE (2026-11): nothing the game places may sit on the painted features (mask class C)
+                        // OWNER RULE: nothing the game places may sit on the painted features (mask class C)
                         if (d.Planner.Match(p.x, p.gy, GroundPlanner.HalfX(rule, p.size), GroundPlanner.HalfY(rule, p.size), GroundClass.Canopy) > 0f) { onArt++; if (bad.Length < 300) bad += name + "@art "; }
                         if (!d.Planner.Accepts(rule, p.x, p.gy, p.size) && !d.Planner.Accepts(new PieceRule(GroundClass.Any, 0f), p.x, p.gy, p.size)) { wrong++; if (bad.Length < 300) bad += name + " "; }
                     }
@@ -445,7 +438,7 @@ public static class DesertBackdropTest
 
     static void Emitters()
     {
-        // r1 (2026-11-28): the retired landmarks carried the measured emitters; the sites carry none, the props their own light and
+        // the retired landmarks carried the measured emitters; the sites carry none, the props their own light and
         // smoke in their strips. Every binding left must still name a known loop on a drawing that exists.
         var table = DesertAmbientCatalog.Table;
         bool known = true;
@@ -643,8 +636,7 @@ public static class DesertBackdropTest
 
     // ---- cloud cover after the ceiling (CloudCover, DesertTuning.CloudDensity) ----------
 
-    // User, 2026-10-08: "too many clouds covering the backdrop; lower the
-    // amount of clouds after the first 10 seconds". Every variant, three
+    // Cloud cover stays low after the first 10 seconds. Every variant, three
     // seeds: the share of the view under cloud (CloudCoverMeter: ceiling,
     // wisps, mist at opacity >= .1) at 12 / 20 / 40 / 70 s averages <= 15%,
     // and no cloud parks over the centre lane for more than ~2 s.
@@ -711,7 +703,7 @@ public static class DesertBackdropTest
         for (int i = 0; i < dpx.Length; i += 7) dsum += Mathf.Max(dpx[i].r, Mathf.Max(dpx[i].g, dpx[i].b)) / 255f;
         float deck = (float)(dsum / ((dpx.Length + 6) / 7));
         Object.DestroyImmediate(deckTex);
-        // Round 5: the haze is a pale veil in each ground's own dust (CeilingTints, 70% strength) over bright grounds, no longer the dark smoke that
+        // The haze is a pale veil in each ground's own dust (CeilingTints, 70% strength) over bright grounds, no longer the dark smoke that
         // continued the planetfall's dark deck (mean value .27), so the old "within 30% of the deck" match retires: the veil must still be there
         // (not darker-than-nothing: at least the deck's tone) and must not blank the map (upper view mean value <= .85).
         Check("the cloud ceiling at the start is a light veil over the map (upper view mean value " + top.mean.ToString("F2") + " in " +
@@ -732,8 +724,8 @@ public static class DesertBackdropTest
             float body = Contrast(RelLum(theme.hull), shot.laneLum);
             float bright = Mathf.Max(RelLum(theme.light), Mathf.Max(RelLum(theme.hullHighlight), RelLum(theme.bone)));
             float kick = Contrast(bright, shot.laneLum);
-            // Round 5 (bright painted grounds): the pale bone-gold hull reads by its indigo shadow and its sun-white light, so the best tone must
-            // reach 2.5:1 (body) and the brightest-or-darkest accent 3:1 against the rendered lane (was 7:1 for the old dark lanes); see WorldBackdropTest.CheckReadability.
+            // Bright painted grounds: the pale bone-gold hull reads by its indigo shadow and its sun-white light, so the best tone must
+            // reach 2.5:1 (body) and the brightest-or-darkest accent 3:1 against the rendered lane; see WorldBackdropTest.CheckReadability.
             float shade = Contrast(RelLum(theme.hullShadow), shot.laneLum);
             body = Mathf.Max(body, shade); kick = Mathf.Max(kick, shade);
             Check("v" + v + " rendered lane with enemies on top: body " + body.ToString("F2") + ":1 >= 2.5, brightest " + kick.ToString("F2") +
@@ -1107,12 +1099,12 @@ public static class DesertBackdropTest
             if (sizes[i] == 2) { gap = Mathf.Min(gap, spawnClock[i] - lastGiant); lastGiant = spawnClock[i]; }
         int giants = 0;
         foreach (int z in sizes) if (z == 2) giants++;
-        // (2026-10: no "giants >= 1": whether a giant rolls AND fits in one seeded 10 minutes depends on the seeded layout of the new painted ground; the giant's whole eruption is the forced run below)
+        // (no "giants >= 1": whether a giant rolls AND fits in one seeded 10 minutes depends on the seeded layout of the new painted ground; the giant's whole eruption is the forced run below)
         Check("small and medium worms are the common ones; the giant is rare and at most once a minute (" + giants + " of " + sizes.Count + ", closest " +
               (gap == float.MaxValue ? "-" : gap.ToString("F0")) + " s)", giants <= sizes.Count / 2 && (gap == float.MaxValue || gap >= DesertTuning.GiantEvery - 1f));
         Object.DestroyImmediate(wb.gameObject);
 
-        // the worms are 20% bigger (user, 2026-11-29), their margin with them; small < medium < giant
+        // the worms are 20% bigger, their margin with them; small < medium < giant
         float pk = DesertTuning.PieceScale * DesertTuning.WormSizeScale;
         Check("worm sizes are x" + DesertTuning.WormSizeScale + " (" + string.Join(", ", DesertTuning.WormCell) + " units), the margin too",
               Mathf.Approximately(DesertTuning.WormSizeScale, 1.2f) && Mathf.Approximately(DesertTuning.WormCell[0], 1.25f * pk) &&
@@ -1178,7 +1170,7 @@ public static class DesertBackdropTest
             d = Director(wb);
             Run(wb, 15f);
             bool any = false;
-            for (int t = 0; t < 48 && !any; t++) { any = d.SpawnWorm(); if (!any) Run(wb, 2f); }     // up to ~1.5 min of ground (was 24 tries): whether free sand is in view right now depends on the layout (v2's sand is the gorge's wash and its Sand Reach)
+            for (int t = 0; t < 48 && !any; t++) { any = d.SpawnWorm(); if (!any) Run(wb, 2f); }     // up to ~1.5 min of ground: whether free sand is in view right now depends on the layout (v2's sand is the gorge's wash and its Sand Reach)
             Check("v" + v + " can carry a worm on its own sand (" + any + ")", any);
             Object.DestroyImmediate(wb.gameObject);
         }

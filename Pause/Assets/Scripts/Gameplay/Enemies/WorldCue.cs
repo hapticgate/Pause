@@ -1,10 +1,9 @@
 using UnityEngine;
 
-// THE HOSTILE CUE COLOUR OF EACH WORLD (user, 2026-10-11: "only Space is supposed to have pink").
+// THE HOSTILE CUE COLOUR OF EACH WORLD.
 //
-// Every hostile thing -- roster / elite / boss shots, their trails and impacts, telegraph lines, hazard
-// footprints, warning flashes -- carries one cue colour so the player reads "this hurts" at a glance.
-// It used to be the same hot pink (HostileShotPalette 312..326) in every world; now each world has its own:
+// Every hostile thing -- roster / elite / boss shots, their trails and impacts, telegraph lines, hazard footprints,
+// warning flashes -- carries one cue colour so the player reads "this hurts" at a glance:
 //
 //   Space   hot pink (the only pink left)       Verdant  bright green-white (jade, clear of repair-green 82)
 //   Frost   icy white-cyan                      Tide     aqua-white
@@ -12,9 +11,8 @@ using UnityEngine;
 //   Desert  sun-white / gold
 //
 // The hue / saturation cap / minimum value of the pale end are THE SAME numbers as MineCue and
-// Art/Attacks/MineBeams~/recolor_nopink.py (the approved rail-mine lasers); the body is that hue a little
-// more saturated so a tinted procedural sprite still has a colour. Shots stay pointed, stepped and
-// flickering (the cue's shape contract), so the atoms (round, smooth, breathing) are never confused with them.
+// Art/Attacks/MineBeams~/recolor_nopink.py; the body is that hue a little more saturated. Shots stay pointed,
+// stepped and flickering, so the atoms (round, smooth, breathing) are never confused with them.
 public static class WorldCue
 {
     //                                         space  frost verdant ember  tide  storm desert

@@ -2,7 +2,7 @@ using UnityEngine;
 
 // Ship UI drawn at a fixed world size (charge indicator, secret meter) must
 // follow the ship's growth out of the portal arrival (PortalArrival.ShipFactor),
-// not tower over the tiny hull ("items are large around the ship" on the
+// not tower over the tiny hull (on the
 // first-run tutorial fly-in).
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod PortalShipFactorTest.Run

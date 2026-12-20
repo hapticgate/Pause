@@ -23,26 +23,20 @@ public struct ShipSkin
     public string DisplayName { get { return (name ?? "").ToUpperInvariant(); } }
 }
 
-// Purchasable hull colourways ("skins"): the table, the economy and the
-// saved state. The skin list is the "skins" of the ship's data file (ShipArt/<Key>/<Key>_data.json).
-// The art is ShipHullArt's (one sheet per ship and skin,
-// written by Art/Resources/ShipArt/src~/build_restyle.py / build_skins.py into Art/Resources/ShipArt/<Key>/).
+// Purchasable hull colourways ("skins"): the table, the economy and the saved state. The skin list is the "skins" of
+// the ship's data file (ShipArt/<Key>/<Key>_data.json); the art is ShipHullArt's (sheets written by
+// Art/Resources/ShipArt/src~/build_restyle.py / build_skins.py).
 //
-// Every ship has PerShip skins: 0 is Stock (its own hue, free and always
-// owned), 1-3 are palette swaps, 4 is the ship's special livery.
+// Every ship has PerShip skins: 0 is Stock (free, always owned), 1-3 are palette swaps, 4 is the special livery.
 //
 // Saved (PlayerPrefs, synced by ProgressSnapshot):
 //   shipSkin<id>        the equipped skin index (absent = 0, Stock)
 //   skinOwned<id>_<n>   1 when skin n (1..PerShip-1) of ship id was bought
 //
-// Developer mode (DeveloperUnlocks) shows every skin as owned without
-// writing any of those keys, the way the codex shows every entry: ownership
-// is answered at read time, and an equip while it is on goes to
-// developerShipSkin<id>, which is ignored (and cleared) once it is off. So
-// switching it off leaves the real choice and ownership exactly as they were.
+// Developer mode (DeveloperUnlocks) shows every skin as owned without writing those keys: ownership is answered at
+// read time, and an equip while it is on goes to developerShipSkin<id>, which is ignored (and cleared) once it is off.
 //
-// The dock can preview a skin on the hull before it is bought (Preview);
-// Shown(id) is what every renderer of the ship uses.
+// The dock can preview a skin before it is bought (Preview); Shown(id) is what every renderer of the ship uses.
 public static class ShipSkins
 {
     public const int PerShip = 5;

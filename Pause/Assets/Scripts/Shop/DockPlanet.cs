@@ -1,20 +1,18 @@
 using UnityEngine;
 
-// The destination behind the Space Dock: where the start world the pilot has picked in the picker at the top of the
-// dock (DockStartWorld / PlayerStartWorld) takes them. Each world shows its own rotating planet (a 16-frame turn in a
-// 4x4 atlas, PlanetFlipbooks); plain Space has no central body (DockBody). The shared asteroid field roams behind every selection
-// (DockAsteroids). Drawn BEHIND the translucent deck (Order), above the menu backdrop's tile layers, below every lot
-// piece, dimmed so the deck lines and labels stay readable.
+// The destination behind the Space Dock: the start world picked at the top of the dock (DockStartWorld /
+// PlayerStartWorld). Each world shows its own rotating planet (a 16-frame turn in a 4x4 atlas, PlanetFlipbooks); plain
+// Space has no central body (DockBody). The shared asteroid field roams behind every selection (DockAsteroids). Drawn
+// BEHIND the translucent deck (Order), above the menu backdrop's tile layers, below every lot piece, dimmed so the
+// deck lines and labels stay readable.
 //
-// PLACEMENT (owner: "not too close", then "another 15% to the right": 25% off centre): the sphere is whole on screen but for its right edge, its diameter
-// DiameterShare of the pane's width (55-65%) and its centre OffsetShare of that width right of the middle; it may crop at the right edge only (Fit, all
-// tunable; the height of the lot's space caps it so it always fits on a short screen). SpaceDock gives it the pane.
+// PLACEMENT: the sphere is whole on screen but for its right edge, its diameter DiameterShare of the pane's width and
+// its centre OffsetShare of that width right of the middle (Fit; all tunable); the lot's height caps it on a short
+// screen. SpaceDock gives it the pane.
 //
-// WARP (a change of the picker's selection): the old destination shrinks and fades out, the star streaks
-// (DockWarp, 18 frames) rush past and the new one zips in from small to its resting size, ~0.7 s in all. It is
-// interruptible: a new selection mid-warp throws the unseen target away and aims at the latest, so a fast tap
-// through the worlds never queues a long animation. No flash. Only the planet on show and the one warping in
-// are ever loaded (PlanetFlipbooks.MaxLoaded); the sheet of the one that left is unloaded when it is gone.
+// WARP (the picker's selection changes): the old destination shrinks and fades out, the star streaks (DockWarp) rush
+// past and the new one zips in, ~0.7 s in all. Interruptible: a new selection mid-warp throws the unseen target away
+// and aims at the latest. Only the planet on show and the one warping in are loaded (PlanetFlipbooks.MaxLoaded).
 //
 // Nothing is allocated per frame: the bodies, the streak quad and the sprites are built once.
 public class DockPlanet : MonoBehaviour

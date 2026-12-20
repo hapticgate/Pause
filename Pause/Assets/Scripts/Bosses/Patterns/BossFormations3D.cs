@@ -1,20 +1,17 @@
 using UnityEngine;
 
-// THE 3D FORMATIONS (partial of BossPatternRunner; user, 2026-11-28: "the bullets i want still be 2d art ... i meant the attack
-// pattern to feel 3d"). The BULLETS are flat 2D sprites; the PATTERN is a rigid body of bullets turning in space -- a tilted
-// hoop, a globe, a funnel, a knot, a cube -- whose points are PROJECTED onto the play plane (PatternMotion.Project):
+// THE 3D FORMATIONS (partial of BossPatternRunner). The BULLETS are flat 2D sprites; the PATTERN is a rigid body of bullets
+// turning in space -- a tilted hoop, a globe, a funnel, a knot, a cube -- whose points are PROJECTED onto the play plane
+// (PatternMotion.Project):
 //
-//   body point q (unit-ish)  ->  spun `spin` deg/s about the body's own axis  ->  that axis leaned `tilt` degrees toward the
-//   camera (tumbling `tiltRate` deg/s)  ->  scaled to the body's radius R(t) = orbitR + grow t (it starts small and far and
-//   swells as it comes)  ->  perspective from `persp` u away (the near side wider and faster than the far side)
+//   body point q  ->  spun `spin` deg/s about the body's axis  ->  that axis leaned `tilt` degrees toward the camera
+//   (tumbling `tiltRate` deg/s)  ->  scaled to R(t) = orbitR + grow t  ->  perspective from `persp` u away
 //
-// and the body's centre flies the shot's own straight velocity down the lane. So the far side of a hoop crawls and bunches
-// while its near side sweeps wide and fast, a globe's meridians cross, a funnel opens toward the ship: depth read from MOTION.
-// The projected position IS the shot -- its path, its hit circle (the style's world radius, unchanged), the place the fairness
-// tests and the guaranteed lane measure (BossPatternRunner.Fits flies the same PatternMotion before a shot is fired and drops
-// it if it would cross the lane). The drawing only adds what the projection already says: a shot on the near side is drawn a
-// little larger and in front, one on the far side at its authored size, a touch dimmer and behind (BossShotDepth) -- never
-// smaller than authored, so no hit circle is ever larger than the art that carries it.
+// and the body's centre flies the shot's own straight velocity down the lane. The projected position IS the shot: its
+// path, its hit circle (the style's world radius, unchanged), and what the fairness tests and the guaranteed lane measure
+// (BossPatternRunner.Fits flies the same PatternMotion before a shot is fired and drops it if it would cross the lane).
+// The drawing only adds what the projection says: the near side a little larger and in front, the far side at authored
+// size, dimmer and behind (BossShotDepth) -- never smaller than authored.
 //
 //   kind     the body                                                     who wears it
 //   Ring3D   `count` points on a circle (a hoop; successive hoops a torus)  Void Archon, Iron Kraken

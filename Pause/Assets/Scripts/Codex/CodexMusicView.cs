@@ -2,15 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The MUSIC tab of the codex: a header strip (what is playing, a STOP button)
-// above one scrolling list of track cards. A card shows the track's name and
-// kind; tapping an unlocked card plays it (tap again to stop), and the card
-// that is playing reads NOW PLAYING with a red edge and a STOP chip. A track
-// the player has not heard in a run yet reads "???" and does nothing.
-// Same cel cards, ink outlines and palette as the other tabs.
-//
-// Playback and the menu-music ducking live in CodexMusicPlayer; the panel
-// stops it whenever the tab or the codex is left.
+// The MUSIC tab of the codex: a header strip (what is playing, a STOP button) above one scrolling list of track cards. A card
+// shows the track's name and kind; tapping an unlocked card plays it (tap again to stop) and the playing card reads NOW
+// PLAYING with a red edge and a STOP chip. An unheard track reads "???" and does nothing. Playback and the menu-music ducking
+// live in CodexMusicPlayer; the panel stops it whenever the tab or the codex is left.
 public sealed class CodexMusicView
 {
     // The cx_card 9-slice border is 28 canvas units (56 px at 200 ppu under a 100 ppu canvas):

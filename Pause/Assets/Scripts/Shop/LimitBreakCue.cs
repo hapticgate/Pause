@@ -1,19 +1,17 @@
 using UnityEngine;
 
-// "LIMIT BREAK AVAILABLE" (1.3.0, user: "right now its not easy to see a ship can be limit broken"): the cue that tells the
-// player a ship has something new to buy once it has had its final upgrade (ShipLimitBreak).
+// "LIMIT BREAK AVAILABLE": the cue that tells the player a ship has something new to buy once it has had its final
+// upgrade (ShipLimitBreak).
 //
-//   WHEN    ShowsFor(id): the ship is Eligible (owned + final upgrade), it has a
-//           step left to buy and it is NOT limit broken yet. Once the first step is bought the berth's own crackle
-//           (LimitBreakPulse) marks it instead, so the cue retires. Dust is not part of it: the cue says what the ship CAN do;
-//           the chips' prices say what the player can afford.
-//   BERTH   (DockBay.LimitCue) an electric dashed frame just outside the bay that marches and breathes, and a small
+//   WHEN    ShowsFor(id): the ship is Eligible (owned + final upgrade), has a step left to buy and is NOT limit broken
+//           yet (afterwards the berth's own crackle, LimitBreakPulse, marks it). Dust is not part of it.
+//   BERTH   (DockBay.LimitCue) an electric dashed frame outside the bay that marches and breathes, and a small
 //           "LIMIT BREAK" pill on the bay's lane edge. Crisp: point-filtered procedural pixels, no blur.
-//   CARD    (DockPopup.LimitBreak) the LIMIT row is framed in the same electric line, a highlight sweeps across it, and both
-//           chips' rings breathe until one is tapped; a previewed first break sweeps the LIMIT BREAK button too.
-//   ONCE    TryCallout(): the first time any ship shows the cue in the dock, a "NEW: LIMIT BREAK" bubble (DockLimitCallout)
-//           beside that berth explains it, remembered in PlayerPrefs (CalloutSeenKey). Never in developer mode (every ship is at its final upgrade there,
-//           so it would spend the player's one callout).
+//   CARD    (DockPopup.LimitBreak) the LIMIT row is framed in the same electric line with a sweeping highlight and
+//           breathing chip rings until one is tapped.
+//   ONCE    TryCallout(): the first time any ship shows the cue, a "NEW: LIMIT BREAK" bubble (DockLimitCallout) beside
+//           that berth explains it (CalloutSeenKey in PlayerPrefs). Never in developer mode (every ship is at its final
+//           upgrade there, so it would spend the one callout).
 //
 // Every animation is a pure function of unscaled time (Breath, Sweep, DashPhase): nothing allocates per frame.
 public static class LimitBreakCue

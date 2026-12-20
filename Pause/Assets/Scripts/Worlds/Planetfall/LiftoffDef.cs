@@ -1,17 +1,11 @@
-// What a lift-off needs to know about the planet it leaves: the planet's
-// own planetfall art (the same globe, limb, cloud decks, plasma and burst,
-// flown the other way), the world whose backdrop is the space between
-// planets, and its words. One entry per world that is left by lift-off
-// (LiftoffCatalog: Frost, Verdant, Ember, Tide, Storm, Desert, Spire); everything else about the sequence is the same for
-// every planet (Liftoff, LiftoffTimeline).
+// What a lift-off needs to know about the planet it leaves: the planet's own planetfall art (globe, limb, cloud decks,
+// plasma and burst, flown the other way), the world whose backdrop is the space between planets, and its words. One
+// entry per world left by lift-off (LiftoffCatalog); the rest of the sequence is the same for every planet (Liftoff,
+// LiftoffTimeline).
 //
-// The way on after the interlude is not the lift-off's business: it is
-// WorldManager.OpenGateway, which flies the next planet's planetfall when
-// PlanetfallCatalog has one (Verdant after Frost, Ember after Verdant, Tide
-// after Ember, Storm after Tide, Desert after Storm, Spire after Desert once WorldManager.SpireLive) and opens the portal otherwise.
-// The final world's lift-off (Desert's; Spire's once SpireLive) has no gateway: the interlude already
-// flies Space's sky, so the run simply starts Space again, one loop on
-// (WorldManager.StartLoop).
+// The way on after the interlude is WorldManager.OpenGateway: the next planet's planetfall when PlanetfallCatalog has
+// one (Spire after Desert only once WorldManager.SpireLive), else the portal. The final world's lift-off has no gateway:
+// the interlude already flies Space's sky, so the run starts Space again, one loop on (WorldManager.StartLoop).
 public class LiftoffDef
 {
     public int world;                   // WorldManager.Worlds index it leaves

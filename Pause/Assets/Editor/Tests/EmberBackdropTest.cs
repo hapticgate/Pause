@@ -29,8 +29,8 @@ using UnityEngine;
 public static class EmberBackdropTest
 {
     // Each layout's ground tile height in texels (width 896 for all; the affinity mask is 64 cells across, MaskCell texels a cell):
-    // v1 - v3 the stitched r1 repaints (896 x 4096), v4 the user's pick (2026-11-28), the ORIGINAL layout 4 painting at its own 896 x 1792.
-    static readonly int[] LayoutTileH = { 4096, 4096, 4096, 4096 };   // (v4: the wild redo's 896 x 4096 Cracked Crust, 2026-11-30)
+    // all four are 896 x 4096 loops (v4 is the Cracked Crust).
+    static readonly int[] LayoutTileH = { 4096, 4096, 4096, 4096 };
     const int MaskCell = 14;
 
     static int fails;
@@ -254,7 +254,7 @@ public static class EmberBackdropTest
         float worst = 0f;
         int tracked = 0;
         var tile = d.Planner.Tile;
-        var midTex = Resources.Load<Texture2D>(BackdropCatalog.TileFolder("Ember", 1) + "mid");   // tile pixel size from the art itself (896 x 4096 since 2026-11-28)
+        var midTex = Resources.Load<Texture2D>(BackdropCatalog.TileFolder("Ember", 1) + "mid");   // tile pixel size from the art itself (896 x 4096)
         float tileW = midTex != null ? midTex.width : 896f, tileH = midTex != null ? midTex.height : 4096f;
         Run(wb, 60f, () =>
         {
@@ -419,7 +419,7 @@ public static class EmberBackdropTest
         foreach (var piece in EmberAmbientCatalog.Pieces)
         {
             if (piece.emit == null || piece.emit.Length == 0) continue;
-            if (piece.atlas == "landmarks" || piece.atlas == "pipes") continue;      // (the round-1 forge landmarks and pipes retired 2026-11-28; their points stay in points.json)
+            if (piece.atlas == "landmarks" || piece.atlas == "pipes") continue;      // (the retired round-1 forge landmarks and pipes; their points stay in points.json)
             var atlas = set.Atlas(piece.atlas);
             var sprite = atlas.Get(piece.name);
             if (sprite == null) { Check(piece.name + " drawing exists", false); continue; }
@@ -457,8 +457,8 @@ public static class EmberBackdropTest
         Object.DestroyImmediate(root.gameObject);
         BackdropVariants.For("Ember").Reset();
 
-        // in a real run: the live plumes stay on their stacks while scrolling (on v3's ash ridges: v1 and v2 are story loops since
-        // 2026-11-30, erupting only on their open ash flats, one or two stretches a loop -- too few eruptions for 90 s of samples)
+        // in a real run: the live plumes stay on their stacks while scrolling (on v3's ash ridges: v1 and v2 are story loops,
+        // erupting only on their open ash flats, one or two stretches a loop -- too few eruptions for 90 s of samples)
         var wb = Fresh(3, .5f);
         var d = Director(wb);
         float runWorst = 0f;
@@ -581,8 +581,7 @@ public static class EmberBackdropTest
 
     // ---- cloud cover after the ceiling (CloudCover, EmberTuning.CloudDensity) ----------
 
-    // User, 2026-10-08: "too many clouds covering the backdrop; lower the
-    // amount of clouds after the first 10 seconds". Every variant, three
+    // Cloud cover stays low after the first 10 seconds. Every variant, three
     // seeds: the share of the view under cloud (CloudCoverMeter: ceiling,
     // wisps, mist at opacity >= .1) at 12 / 20 / 40 / 70 s averages <= 15%,
     // and no cloud parks over the centre lane for more than ~2 s.
@@ -671,13 +670,10 @@ public static class EmberBackdropTest
                   ":1 >= 7 (lane median value " + shot.median.ToString("F2") + ", p90 " + shot.p90.ToString("F2") + ", hull " + hullV.ToString("F2") + ")",
                   body >= WorldBackdropTest.EmberBodyContrastMin && kick >= 7f);
         }
-        // Guard relaxed (user decision, 2026-10-26): since the Codex redraws every Ember variant has a dark, low-contrast
-        // play layer, so the night side is no longer a darker lane than the day (measured: day .067, night .078, the
-        // night's extra being its stronger lights / loops). Night differs by lights and hue, not by a darker lane: it
-        // only has to stay within ~25% of the day and under an absolute sanity bound, so it can never become a bright lane.
-        // 2026-10-27 (colourful redraw, VariantBrightness {1, 1, 1, .9, .8}): the lanes are brighter overall (CI measured
-        // day .169, night .129 lane median value), so the absolute bound moved .09 -> .2 (still under half the enemy
-        // hull's value .42); the relative night <= 1.25 x day rule is unchanged.
+        // Every Ember variant has a dark, low-contrast play layer, so the night side is no darker a lane than the day (its extra
+        // is its stronger lights / loops): night differs by lights and hue, not by a darker lane. It only has to stay within ~25%
+        // of the day and under an absolute sanity bound (.2, under half the enemy hull's value .42), so it can never become a
+        // bright lane.
         Check("the night side stays within 25% of the day's lane and dark (median " + nightMedian.ToString("F3") + " <= " + (dayMedian * 1.25f).ToString("F3") +
               " and <= .2)", nightMedian <= dayMedian * 1.25f && nightMedian <= .2f);
     }

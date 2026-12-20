@@ -6,17 +6,15 @@ using UnityEngine.UI;
 // ADD, ScoreMultiplier.FactorFor: x2 + x1.5), "x1.5 LOW" without one. A heart lost down low ends the x2: the plate drops to
 // "x1.5 LOW" with a small punch. After the climb the x2 plate (ScoreX2Cue) is back if the streak is still held.
 //
-// WHERE (user: "on low altitude you cannot get 2x for max speed so replacing that spot makes most sense"): in the x2 plate's
-// slot, just past the score figure. The streak cannot build down low, so ScoreX2Cue hides its own plate while this shows:
-// the two never appear together. It is a child of a row Text (no layout element): the panel and its rows never move or resize.
-//   1. the SCORE row at 19 units (the rows' own type), where it fits with its punch before the kill-chain badge;
-//   2. else the SCORE row at 17 units, where that is still >= 7 pt / dp on this screen (every phone; not a dense cover
-//      screen or a small desktop window, which go straight to 3);
-//   3. else, as the NEW tag drops a line when its row is full, the line below that has room: the PAUSES row's right end (the
-//      LOOP badge's column; LOOP n yields for the pass -- the loop cannot change down low), at 19 units.
-// The NEW tag (PlaceNewTag) sits right of it when there is room, else takes its own drop spot on the SPEED row.
-// It punches in when the bonus starts (LowTagPunchInline on the SCORE row, whose slot is tight; LowTagPunch on the PAUSES row)
-// and blinks out when it ends. Unscaled time, like the rest of the HUD; nothing is formatted while the factor holds.
+// WHERE: in the x2 plate's slot, just past the score figure; ScoreX2Cue hides its own plate while this shows. It is a
+// child of a row Text (no layout element): the panel and its rows never move or resize.
+//   1. the SCORE row at 19 units, where it fits with its punch before the kill-chain badge;
+//   2. else the SCORE row at 17 units, where that is still >= 7 pt / dp on this screen (not a dense cover screen or a
+//      small desktop window, which go straight to 3);
+//   3. else the PAUSES row's right end (the LOOP badge's column; LOOP n yields for the pass), at 19 units.
+// The NEW tag (PlaceNewTag) sits right of it when there is room, else takes its own drop spot on the SPEED row. It
+// punches in when the bonus starts (LowTagPunchInline on the SCORE row; LowTagPunch on the PAUSES row) and blinks out
+// when it ends. Unscaled time; nothing is formatted while the factor holds.
 public partial class ScoreHud
 {
     public const string LowTagName = "LowTag";

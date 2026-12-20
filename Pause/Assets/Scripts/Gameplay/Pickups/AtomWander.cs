@@ -1,37 +1,21 @@
 using UnityEngine;
 
-// How a real-game pickup atom (blue shield, red pause, green heal) floats down
-// the screen: a playful curly wander on top of a guaranteed downward drift.
+// How a real-game pickup atom (blue shield, red pause, green heal) floats down the screen: a playful curly wander
+// on top of a guaranteed downward drift.
 //
-// Why it exists: atoms rode the shared world scroller,
-// moveItemEnmInStrightLine, whose transform.Translate(down) is in LOCAL space,
-// while AtomSpin turns the atom 32 deg/s. Local "down" therefore swept round
-// the full circle every 11.25 s and the atom flew a circle of radius
-// v / 0.5585 rad/s instead of falling: y(t) = y0 - (v/w) sin(wt). For 5.6 s of
-// every 11.25 s it climbed, back up through its spawn height above the screen
-// to v/w (1.79 v) beyond it. It only ever dipped v/w below the spawn, so
-// unless v/w covered the ~12.5 units from the spawn (5.5) to the bottom
-// destroyer (-7) -- v >= 7 u/s, HUD ~23 -- it never left: it dipped, flew back
-// off the top, and came round again, out of the ship's reach (the ship tops
-// out at y 4.5 then; ShipReach now). Every run starts below HUD 23 (stock HUD 0 ramps ~0.3/s).
+// Why it exists: moveItemEnmInStrightLine translates in LOCAL space, and AtomSpin turns the atom 32 deg/s, so
+// local "down" swept a full circle every 11.25 s and an atom never left the screen at a normal speed (HUD < 23).
 //
-// Now the scroller hands atoms to this instead (Space.World; the spin stays
-// purely visual):
-//   - descent  vDown = max(world speed x 30, MinDescent), every frame the
-//              world moves -- so it falls at least as fast as the world and
-//              still falls when the world crawls (HUD 0 starts, boss drain);
-//   - wander   a loop-de-loop: lateral sway +/-~0.8 and a vertical swing
-//              whose up-stroke can briefly beat the descent (a little bob),
-//              capped so it never adds up to a net climb; it averages to zero
-//              over each loop, so the net path is always vDown;
-//   - ceiling  a soft ceiling just under the top of the view and within the
-//              ship's reach: inside the band below it any upward motion is
-//              eased out, and an atom above it (still entering, or let go by
-//              the magnet) never moves up at all;
+// The scroller hands atoms to this instead (Space.World; the spin stays purely visual):
+//   - descent  vDown = max(world speed x 30, MinDescent), every frame the world moves -- it falls at least as
+//              fast as the world and still falls when the world crawls (HUD 0 starts, boss drain);
+//   - wander   a loop-de-loop: lateral sway +/-~0.8 and a vertical swing whose up-stroke can briefly beat the
+//              descent, capped so it never adds up to a net climb; it averages to zero over each loop;
+//   - ceiling  a soft ceiling just under the top of the view and within the ship's reach: below it any upward
+//              motion is eased out, and an atom above it never moves up at all;
 //   - rails    the sway bounces off the lane edges instead of sliding along;
-//   - exit     once it is below the visible bottom it is destroyed.
-// It moves on the scaled dt it is given, so slow-mo stretches the same path
-// and a pause (no step) freezes it in place.
+//   - exit     once below the visible bottom it is destroyed.
+// It moves on the scaled dt it is given, so slow-mo stretches the same path and a pause freezes it in place.
 public class AtomWander
 {
     // ---- tuning (world units, seconds) ----

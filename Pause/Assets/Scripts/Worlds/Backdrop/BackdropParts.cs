@@ -439,7 +439,7 @@ public class BackdropPool
 // fight runs, WorldArtPreload.Next asks for the destination's pieces (Want) and Pump builds a small budget of them a frame,
 // inactive and parked under one staging object; BackdropPool takes them (Take) instead of creating. The count wanted is
 // what the world's last set actually used (Learn), else a default; leftovers are destroyed a few a frame after the swap
-// (Trim / Drain). A swap that finds the stock short just creates the rest, as it always did.
+// (Trim / Drain). A swap that finds the stock short just creates the rest.
 public static class BackdropPieceStock
 {
     public const int PerFrame = 10;           // pieces built per Pump (30 GameObjects)

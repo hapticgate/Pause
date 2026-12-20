@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// WHERE A WORLD'S ATTACK ART IS LOOKED UP, AND THAT THE LOOK-UPS DON'T ANSWER FOR EACH OTHER (attack-art audit, 2026-11-28):
+// WHERE A WORLD'S ATTACK ART IS LOOKED UP, AND THAT THE LOOK-UPS DON'T ANSWER FOR EACH OTHER
 //
 //   B1  AttackArt.PathOf gave Storm (5) and Desert (6) Tide's folder for every file but the laser kit and the mine beam (its world
 //       keys clamped to ShotSkins' five): a Tide strike sheet would have drawn Storm's lightning. Every world reads its own folder.
@@ -8,12 +8,12 @@ using UnityEngine;
 //       was asked first answered for both. Asked in either order, each family answers for itself.
 //   B3  The Desert Scorpion Skiff's boulder roll (EliteShots.Kind.Slab) drew Frost's ice block: the Desert's slab is its own
 //       sandstone boulder; Frost's floe slabs are unchanged.
-//   Painted  the user-approved Storm / Tide lane strikes and the Desert ring of grit load from their own folders, in the
+//   Painted  the Storm / Tide lane strikes and the Desert ring of grit load from their own folders, in the
 //       documented cells, with Tide's splash foot under its column (no borders: the art carries no outline ring).
-//   Misc  the user-approved Frost freezing fog (frost_attack_jet), glacier plates (frost_attack_plate) and every world's impact
+//   Misc  the Frost freezing fog (frost_attack_jet), glacier plates (frost_attack_plate) and every world's impact
 //       burst (<w>_attack_impact): the fog cone is drawn over its unchanged hit cone (1x .. 2x at the far end, at least the hit at the
 //       nozzle), the plates hang from their apex, and EliteFx.Sparks throws the world's burst under its spark pixels.
-//   Pools the user-approved landed pools (Ember kiln pool, Tide tide pool, Storm static cloud, Desert quicksand) are the shots atlas's
+//   Pools the landed pools (Ember kiln pool, Tide tide pool, Storm static cloud, Desert quicksand) are the shots atlas's
 //       pool cells 8 / 9; Space and Frost keep the puddle; a landed glob's hit radius is unchanged by the art.
 public static class AttackArtFolderTest
 {
@@ -112,7 +112,7 @@ public static class AttackArtFolderTest
         EliteSystem.Clear();
     }
 
-    // the approved painted strikes and ring (Nov 28)
+    // the approved painted strikes and ring
     static void Painted()
     {
         AttackArt.Clear(); AttackHazardArt.Forget();
@@ -148,7 +148,7 @@ public static class AttackArtFolderTest
         AttackArt.Clear(); AttackHazardArt.Forget();
     }
 
-    // the approved fog, plates and impact bursts (Nov 28)
+    // the approved fog, plates and impact bursts
     static void Misc()
     {
         AttackArt.Clear(); AttackHazardArt.Forget();
@@ -193,7 +193,7 @@ public static class AttackArtFolderTest
         AttackArt.Clear(); AttackHazardArt.Forget();
     }
 
-    // the approved pools (Nov 28)
+    // the approved pools
     static void Pools()
     {
         AttackArt.Clear(); ShotSkins.ResetForTests();

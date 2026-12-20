@@ -121,16 +121,11 @@ public static class DeveloperUnlocks
         return true;
     }
 
-    // A release build (available == false) that finds the mode left on by an
-    // earlier developer build (`adb install -r` keeps PlayerPrefs) must undo what
-    // that mode wrote: the unlocked-everything ownership, worlds and tutorial
-    // flag live under the REAL keys, and Enabled is false here so nothing else
-    // would ever restore them. Puts the snapshot of real progress back, clears
-    // the flag and the developer-only choices. Without a snapshot the real keys
-    // are left untouched (a genuine purchase can't be told from a granted one)
-    // and only the flag is cleared. Idempotent: the flag is gone afterwards.
-    // Returns true if it found leftover state. Pure over PlayerPrefs plus the
-    // `available` argument, so tests can run it without a release binary.
+    // A release build (available == false) that finds the mode left on by an earlier developer build (`adb install -r` keeps
+    // PlayerPrefs) must undo what that mode wrote: the unlocked-everything ownership, worlds and tutorial flag live under the REAL
+    // keys. Puts the snapshot of real progress back and clears the flag and developer-only choices; without a snapshot only the
+    // flag is cleared (a genuine purchase can't be told from a granted one). Idempotent. Returns true if it found leftover state.
+    // Pure over PlayerPrefs plus the `available` argument, so tests can run it without a release binary.
     public static bool RestoreLeftoverIfUnavailable(bool available)
     {
         if (available) return false;

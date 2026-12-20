@@ -1,96 +1,46 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// DEPTH SOFTNESS: the backdrop rocks read as a further layer than the crisp hazard rocks of SpaceAsteroidField: they are
-// tinted grey and dim (DriftRockTint), slightly see-through (DriftHaze: lower contrast against the sky), and the four
-// strip types are sampled one mip level softer (mipBias +1 in their importers: a tiny blur at no runtime cost). No
-// post effect, no extra pass, no extra material. The hazard rocks have their own art and are never softened.
+// Space's drifting asteroid field: Codex's three cratered rocks with glowing magenta cracks (asteroid_00..02), plus four
+// more rock types (ice, molten, iron, geode: SpaceRockTypes, each with its own 4-frame glow loop) cross the backdrop
+// like comets, tumbling, cracks blinking, smoke trailing. They are BACKGROUND rocks and must never be mistaken for the
+// hazard rocks of SpaceAsteroidField (different art, fall from the top, cost a heart).
 //
-// Space's drifting asteroid field: Codex's three cratered rocks with the
-// glowing magenta cracks (asteroid_00..02), plus four more rock types (ice, molten, iron, geode: SpaceRockTypes, each
-// with its own 4-frame glow loop instead of cracks), cross the backdrop like comets,
-// tumbling, their cracks blinking and smoke trailing off them. They are the
-// BACKGROUND rocks: they must never be mistaken for the hazard rocks of
-// SpaceAsteroidField (they have their own, different art: those fall from the top, full colour, and
-// cost a heart), so these differ in three ways:
+//   look       bigger than any hazard rock, tinted grey and dim (DriftRockTint), slightly see-through (DriftHaze), the
+//              four strip types sampled one mip softer (mipBias +1 in their importers): reads as a further layer.
+//   motion     purely horizontal, in from one edge and across (the side with fewer rocks is preferred); no backdrop
+//              parallax, no random heading. A tiny bob (AsteroidSwayMin..Max) and a gentle dodge round planets.
+//   presence   a steady few in flight (AsteroidDensity), recycled through a fixed pool. Space only (SpaceDirector).
+//   size       continuous AsteroidSizeMin..Max x AsteroidBaseSize, weighted small, capped at AsteroidMaxScreenShare of
+//              the screen width. Size picks the depth tier (big = near, bright, in front; small = deep, hazed) with
+//              overlap. Small rocks faster, far ones slower (AsteroidSpeedMin..Max u/s), spin AsteroidSpinMin..Max deg/s.
+//   events     decorative only (no ship or gameplay effect, no pay). Two rocks of one depth band (Band: deep+far,
+//              mid+near) never pass through each other; others dodge, and every EventGapMin..Max s the event clock
+//              lines one rock up with something ahead (a meeting course, AimSpeed). On contact:
+//                - alike rocks (sizes within AlikeSizeT): a glancing BOUNCE (BounceRestitution), dust;
+//                - unalike: the smaller SHATTERS into FragsMin..Max fragments with dust and a flash; the bigger is
+//                  only shaken;
+//                - a story site part or landmark (PropDiscs): flash, dust, chips; a small rock shatters, a big one
+//                  deflects. Props never move or change (movers never damage props);
+//                - the belt clump: the small rock shatters on it;
+//                - a backdrop planet / planetoid: flash, smoke plume and a crater glow that fades over MarkLife (it
+//                  rides with the planet); the rock breaks up. (The sun is never a target.)
+//              Effects are this field's own pooled sprites in the rock's backdrop layer, never the gameplay explosion.
+//   clump      THE BELT CLUMP (SpaceBeltClump.cs), see the sky story.md.
+//   blink      only the cracks: an additive mask (crack{i}_*, baked by build_asteroid_drift.py from the saturated
+//              magenta pixels) stepped through three brightness levels by one of three patterns, each rock on its own
+//              phase. 1-3 hot spots also pop a small spark.
+//   smoke      pixel puffs (puff{i}x{64|32|16}_00..03, from Codex's asteroid_fx frames, point-sampled from the copy
+//              nearest the puff's size) shed from the hot spots and pushed back against the rock's travel. Bigger
+//              rocks smoke more.
+//   scenery    no collider or hit body; the ship, shots, auto-aim, homing and powers cannot touch them; no score,
+//              dust, codex or kill credit.
 //
-//   look       noticeably bigger than any hazard rock (the smallest is wider
-//              than the largest hazard), tinted toward grey and dimmer
-//              (DriftRockTint) with muted cracks, so they read as distant.
-//   motion     purely horizontal: in from the left edge and across to the
-//              right, or in from the right and across to the left (the side
-//              with fewer rocks in flight is preferred, so both are always
-//              used). NO scroll with the backdrop parallax and no random
-//              heading: they never travel down (nor up) the screen. Only a tiny
-//              sideways-axis bob (AsteroidSwayMin..Max, zero net) and a gentle
-//              dodge round planets keep them from being rulers.
-//   presence   a steady few in flight (AsteroidDensity), recycled through a
-//              fixed pool once they have left the view. Space only (only
-//              SpaceDirector builds this).
-//   size       every rock its own size: a continuous AsteroidSizeMin..Max x
-//              AsteroidBaseSize, weighted toward the smaller end with a few
-//              big ones, capped at AsteroidMaxScreenShare of the screen width.
-//              The size picks the depth tier (big -> near: brighter, sorted in
-//              front; small -> deep: hazed and dim) with some overlap, so any
-//              size can turn up at any depth. Speed: small rocks faster, big
-//              ones slower, far ones slower (AsteroidSpeedMin..Max u/s), and a
-//              slow tumble of AsteroidSpinMin..Max deg/s either way.
-//   events     purely decorative (they never touch the ship or gameplay and
-//              pay nothing). COLLISIONS (the user, 2026-12-01: "can they crash
-//              into each other or crash into props?"): two rocks of one depth
-//              band (Band: deep+far, mid+near) never pass through each other.
-//              Every other rock dodges (a vertical slide: near misses), and
-//              about every EventGapMin..Max s the event clock deliberately lines
-//              one rock up with something ahead of it (a meeting course it
-//              eases onto, AimSpeed). What happens on contact:
-//                - alike rocks (sizes within AlikeSizeT): a glancing BOUNCE --
-//                  momentum traded along the travel (BounceRestitution), a
-//                  vertical kick apart, a spin change and a puff of dust;
-//                - unalike: the smaller SHATTERS into FragsMin..Max pixel
-//                  fragments that drift and step-fade, with dust and a flash;
-//                  the bigger is only shaken (a flash, a spin nudge);
-//                - into a story site part or a landmark (PropDiscs: a wreck,
-//                  the rig, the picket, the observatory, buoys...): an impact
-//                  flash on the part's edge, dust and chips; a small rock
-//                  shatters, a big one deflects (it turns back). The prop
-//                  never moves or changes (movers never damage props);
-//                - into the belt clump: the small rock shatters on it;
-//                - into a backdrop planet / planetoid: a flash on its surface,
-//                  a smoke plume and a crater glow that fades over MarkLife
-//                  (it rides with the planet); the rock breaks up.
-//              (The sun is never a target: it is not a body of the field.)
-//              The effects are this field's own pooled sprites in the rock's
-//              own backdrop layer, never the gameplay explosion.
-//   clump      THE BELT CLUMP (SpaceBeltClump.cs): the Space cover boulder (one
-//              huge lone asteroid) is retired; now and then a slow claim-staked
-//              clump of the old belt crosses instead (see the sky story.md).
-//   blink      only the cracks: an additive mask of the crack pixels
-//              (crack{i}_*, baked by build_asteroid_drift.py from the
-//              saturated magenta pixels of each PNG) stepped through three
-//              brightness levels by one of three patterns (slow pulse,
-//              double blink, flicker), each rock on its own phase and pace.
-//              1-3 crack hot spots also pop a small hard-edged spark.
-//   smoke      pixel puffs (puff{i}x{64|32|16}_00..03: Codex's asteroid_fx
-//              smoke flipbook frames for that rock, hardened to two alpha
-//              steps, point-sampled from the copy nearest the puff's size)
-//              shed from the crack hot spots, inheriting part of the rock's
-//              velocity and pushed back against its travel, so they trail
-//              behind it while they grow through their four stages and fade.
-//              Bigger rocks smoke more, bigger and longer.
-//   scenery    the rocks are purely decorative: no collider, no hit body, nothing the ship, its shots, auto-aim,
-//              homing or powers can touch; no score, dust, codex or kill credit. They only meet each other and
-//              the planets (decorative events below). Hazard rocks are SpaceAsteroidField's.
+// Pixel look without mipmaps: the atlas carries each rock pre-shrunk to 256 / 128 / 64 px (Codex's 512 original above
+// that) and a rock picks the copy nearest its drawn size at spawn, so it is never minified more than ~1.6x.
 //
-// Pixel look without mipmaps (the backdrop has none): the atlas carries
-// each rock pre-shrunk to 256 / 128 / 64 px (Codex's 512 original above
-// that) and a rock picks, when it spawns, the copy nearest its drawn size,
-// so the art is never minified more than ~1.6x and stays crisp as it turns.
-//
-// Cost: AsteroidSlots pooled pieces (each: rock + crack mask + 2 spark
-// renderers, made once) and AsteroidPuffCap pooled puff renderers. Per frame
-// a few float ops per rock and per live puff; no allocations. Everything
-// integrates the scaled dt the backdrop is handed, so a paused game freezes
-// drift, tumble, blink and smoke mid-motion.
+// Cost: AsteroidSlots pooled pieces (rock + crack mask + 2 spark renderers) and AsteroidPuffCap pooled puff renderers,
+// made once; no per-frame allocation. Integrates the scaled dt, so a paused game freezes everything mid-motion.
 public partial class SpaceDirector
 {
     // ---- presence ----
@@ -103,8 +53,7 @@ public partial class SpaceDirector
     public const float AsteroidSizeMin = 0.85f, AsteroidSizeMax = 2.1f;
     public const float AsteroidSizeSkew = 2.0f;         // > 1: most rocks small / medium, a few big
     public const float AsteroidArtFill = 0.86f;         // the rock's art spans this share of its sprite
-    public const float AsteroidMaxScreenShare = 0.36f;  // the biggest rock's art: at most this share of the screen width (was .42:
-                                                        // no drift rock reads as a second lone giant now the clump is the big one)
+    public const float AsteroidMaxScreenShare = 0.36f;  // the biggest rock's art: at most this share of the screen width (no drift rock reads as a second lone giant: the clump is the big one)
     // ---- motion ----
     public const float AsteroidSpeedMin = 0.12f, AsteroidSpeedMax = 0.55f;       // own (horizontal) speed, u/s
     public const float AsteroidSpeedSmall = 0.48f, AsteroidSpeedBig = 0.16f;    // ... at the smallest / biggest size

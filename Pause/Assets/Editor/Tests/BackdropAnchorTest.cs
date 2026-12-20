@@ -2,26 +2,18 @@ using System.Collections.Generic;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// ANCHORED OVERLAYS stay put on their backdrop. A planet world's landmarks,
-// launch sites, pipes and fires are painted as separate overlay sprites over
-// the ground tile they stand on; if they scroll at any other rate than that
-// tile they slide over it and the illusion breaks (Frost's landmarks ran at
-// 0.030 against the mid tile's 0.024).
+// ANCHORED OVERLAYS stay put on their backdrop. A planet world's landmarks, launch sites, pipes and fires are painted as
+// separate overlay sprites over the ground tile they stand on; if they scroll at any other rate than that tile they
+// slide over it.
 //
-// For every live world with a ground tile and every installed backdrop
-// variant this advances the real WorldBackdrop for longer than a full loop
-// of the host tile and asserts that every stationary piece of an anchored
-// layer keeps a constant offset to its host tile (drift < 0.01 world units),
-// and that each anchored layer shares its host's exact rate. NO anchored
-// piece may carry a velocity of its own (Frost's icebreaker and convoy used to
-// creep over the ice at up to 0.3 u in 6 s: they are pinned like the rest),
-// and the host tile itself must be drawn from the same travel (its copies keep
-// a constant ground phase through every wrap) at the size its current art
-// and the world's altitude give (the view's width x Spec.groundZoom: Frost
-// is seen from higher up; no hard-coded 512 / 1024 / 896 sizes). Free-floating
-// ambient layers (snow, mist, wisps, aurora, gusts, cloud shadows, the flow
-// strip -- but Frost's, whose floes slid under its landmarks, is pinned) and
-// the Desert worms (creatures under the sand) are deliberately not anchored.
+// For every live world with a ground tile and every installed backdrop variant this advances the real WorldBackdrop
+// for longer than a full loop of the host tile and asserts that every stationary piece of an anchored layer keeps a
+// constant offset to its host tile (drift < 0.01 world units) and that each anchored layer shares its host's exact
+// rate. NO anchored piece may carry a velocity of its own (Frost's icebreaker and convoy are pinned like the rest),
+// and the host tile itself must be drawn from the same travel (its copies keep a constant ground phase through every
+// wrap) at the size its art and the world's altitude give (the view's width x Spec.groundZoom; no hard-coded sizes).
+// Free-floating ambient layers (snow, mist, wisps, aurora, gusts, cloud shadows, the flow strip -- but Frost's is
+// pinned) and the Desert worms are deliberately not anchored.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod BackdropAnchorTest.Run
 public static class BackdropAnchorTest
@@ -201,8 +193,7 @@ public static class BackdropAnchorTest
     // Decorative LANDFORMS (the mountain / tree mass / spire / reef / mesa the cover-boulder system draws in every world but Space)
     // are scenery painted on the ground: for a whole crossing of the view, at jittery frame times and a changing scroll speed,
     // with the landform and the backdrop stepped in either order, a landform keeps its ground coordinate (y + the mid tile's
-    // travel) and its x, never leans, bobs or tumbles, and keeps its size. (It used to fall and drift at a pace of its own and
-    // sway / bob / rock about its centre, so it slid and wiggled over the ground it was meant to stand on.)
+    // travel) and its x, never leans, bobs or tumbles, and keeps its size.
     static void Landform(string world)
     {
         int idx = -1;

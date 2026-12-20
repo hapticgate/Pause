@@ -2,18 +2,9 @@ using UnityEngine;
 
 // Keeps a spawn point above whatever the camera currently shows.
 //
-// "Enemey_Item_Position" (the shared object enmiesOnBoard/spawnGoodStuff
-// spawn from, in gameS1) sat at a fixed world Y -- 5.5 in
-// gameS1, tuned for the camera's default orthographicSize of 5, half a unit
-// of headroom above its visible top edge. CameraFit grows that size on
-// phones (6.6 on a 16:9 one, 8.7 on a 21:9 one, ~9.1 on 22:9), and nothing
-// repositioned the spawn point to match, so enemies and pickups started
-// appearing already inside the visible area on exactly the devices CameraFit
-// exists to support.
-//
-// Recomputes Y as the camera's current visible top edge plus the same 0.5
-// margin the original 5.5 implied, so it keeps the original off-screen feel
-// at any camera size rather than a value only correct for the default one.
+// "Enemey_Item_Position" (the shared object enmiesOnBoard/spawnGoodStuff spawn from, in gameS1) sat at a fixed world Y
+// tuned for the default orthographicSize of 5. CameraFit grows that size on phones, so the spawn point is recomputed as
+// the camera's visible top edge plus a 0.5 margin, keeping the off-screen feel at any camera size.
 public class SpawnAboveCamera : MonoBehaviour
 {
     [Tooltip("Clearance above the camera's actual visible top edge.")]

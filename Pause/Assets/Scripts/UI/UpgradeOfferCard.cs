@@ -2,27 +2,20 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The small "UPGRADE OFFER" card shown after a death and before the Flight
-// Complete panel (playerIsDead), only when UpgradeOfferStore says so. One tap
-// buys with star dust (price and the balance it leaves are on the card), one
-// tap on NO THANKS goes straight on; either way `onDone` builds the results
-// panel, so the score screen is never more than one tap away.
+// The small "UPGRADE OFFER" card shown after a death and before the Flight Complete panel (playerIsDead), only when
+// UpgradeOfferStore says so. One tap buys with star dust (price and remaining balance are on the card), one tap on NO THANKS
+// goes straight on; either way `onDone` builds the results panel.
 //
-// Same look as the Flight Complete panel (its sprites, palette and press
-// feedback), built on PopUpCanvas over a dimmed, frozen run; animation runs on
-// unscaled time. No bordered line boxes.
+// Same look as the Flight Complete panel, built on PopUpCanvas over a dimmed, frozen run; animation runs on unscaled time.
+// No bordered line boxes.
 //
-// SHORT kind (UpgradeOfferRules.ShouldOfferAny, affordable = false): the same
-// card for an upgrade the player can't afford yet. It sells nothing -- no BUY,
-// no real money, nothing in a run: the upgrade, its price, the balance and how
-// much is missing, and "BUY IT IN THE SPACE DOCK", with one CONTINUE that goes
-// on to the results (and counts as a decline in the offer backoff).
+// SHORT kind (UpgradeOfferRules.ShouldOfferAny, affordable = false): the same card for an upgrade the player can't afford
+// yet. It sells nothing: it shows the upgrade, price, balance, what is missing and "BUY IT IN THE SPACE DOCK", with one
+// CONTINUE to the results (counted as a decline in the offer backoff).
 //
-// HEART kind (ShowHeart; UpgradeOfferRules.ShouldOfferFirstDeathHeart, the
-// first death of a streak): the same BUY card, led by what it buys -- the
-// title slab reads "+1 HEART" in gold, then the ship in its new colour, the
-// ship and colour, "YOUR NEXT RUN STARTS WITH N HEARTS", the price and
-// balance, BUY / NO THANKS. Answers count exactly as on the BUY card.
+// HEART kind (ShowHeart; UpgradeOfferRules.ShouldOfferFirstDeathHeart, the first death of a streak): the same BUY card, led
+// by "+1 HEART" in gold, the ship in its new colour, "YOUR NEXT RUN STARTS WITH N HEARTS", price and balance, BUY / NO
+// THANKS. Answers count exactly as on the BUY card.
 public class UpgradeOfferCard : MonoBehaviour
 {
     public const string RootName = "UpgradeOffer";

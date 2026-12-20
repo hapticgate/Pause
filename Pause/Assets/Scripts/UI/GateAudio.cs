@@ -1,17 +1,13 @@
 using UnityEngine;
 
-// Sounds of the HapticGate gate. The home intro (HomeIntro / IntroAudio) plays
-// the user's own HapticGate clip (PlayOpen / AlignOpen / StopOpen). The short
-// cues (gate_rattle, gate_step, gate_crack, gate_smash) are the old splash
-// card's: Resources/Audio/Gate/<cue>_<n>, a random variant (never the same one
-// twice in a row per cue), a small pitch jitter, on a few pooled voices.
+// Sounds of the HapticGate gate. The home intro (HomeIntro / IntroAudio) plays the HapticGate clip (PlayOpen / AlignOpen /
+// StopOpen). The short cues (gate_rattle, gate_step, gate_crack, gate_smash) are Resources/Audio/Gate/<cue>_<n>: a random
+// variant (never the same one twice in a row per cue), a small pitch jitter, on a few pooled voices.
 //
-// The voices live on a DontDestroyOnLoad host, so the smash tail keeps ringing
-// after the card hands over to the next scene (0.45 s later). The rattle has a
-// voice of its own and the smash cuts it. The SOUND setting is honoured twice:
-// AudioListener.volume (SoundSettings) silences every source, and a muted
-// device does not even start a clip. No beeps, no per-frame work: a cue is one
-// array lookup and one AudioSource.Play.
+// The voices live on a DontDestroyOnLoad host, so the smash tail keeps ringing after the card hands over to the next
+// scene. The rattle has a voice of its own and the smash cuts it. The SOUND setting is honoured twice:
+// AudioListener.volume (SoundSettings) silences every source, and a muted device does not even start a clip. No beeps,
+// no per-frame work: a cue is one array lookup and one AudioSource.Play.
 public static class GateAudio
 {
     public const string Folder = "Audio/Gate/";
@@ -24,15 +20,12 @@ public static class GateAudio
     public static float RattleGain = .7f, StepGain = .6f, CrackGain = .9f, SmashGain = 1f;
     public static float StepJitter = .25f;     // step volume x (1 - up to this)
 
-    // The user's own gate-opening clip (5.6 s, Audio/Resources/Audio/GateOpen/gate_open.wav,
-    // Vorbis q0.65, stereo; byte for byte the user's "haptic gate/Neon Latch opening.wav"; the
-    // same file is the brand film's soundtrack). The home intro starts it so the hit below lands
-    // on the doors (IntroSim.GateSoundAt) and fades it at the surge. In the old splash it REPLACED the
-    // natural-run rattle and the step shrieks (they would pile into mush under it); the tap
-    // cracks and the smash stay. Its first big hit (broadband sweep ends, latch lets go) is
-    // 1.11 s into the file, and splashScene starts it OpenClipStart (0.03 s, as in the film)
-    // after the card begins so that hit lands on the film's first split (1.133 s). A smash
-    // stops it in OpenSmashFade; leaving naturally (4.0 s) fades it over OpenLeaveFade.
+    // The gate-opening clip (5.6 s, Audio/Resources/Audio/GateOpen/gate_open.wav, Vorbis q0.65, stereo; the same file is
+    // the brand film's soundtrack). The home intro starts it so the hit below lands on the doors (IntroSim.GateSoundAt) and
+    // fades it at the surge. It replaces the rattle and the step shrieks (they would pile into mush under it); the tap cracks
+    // and the smash stay. Its first big hit (broadband sweep ends, latch lets go) is 1.11 s into the file, and splashScene
+    // starts it OpenClipStart after the card begins so that hit lands on the film's first split (1.133 s). A smash stops it
+    // in OpenSmashFade; leaving naturally (4.0 s) fades it over OpenLeaveFade.
     public const string OpenResource = "Audio/GateOpen/gate_open";
     public const float OpenGain = .9f;
     public const float OpenSmashFade = .1f;

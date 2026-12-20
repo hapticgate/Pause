@@ -1,42 +1,24 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The run score on the in-game read-out, plus the kill-chain badge and the
-// "+N" popups. Added by HudStyler in gameS1 only -- the tutorial scores
-// nothing, so its read-out stays SPEED / PAUSES. Neither shows star dust
-// during a run: the dust a run earned is on the Flight Complete card.
+// The run score on the in-game read-out, plus the kill-chain badge and the "+N" popups. Added by HudStyler in gameS1
+// only -- the tutorial scores nothing, so its read-out stays SPEED / PAUSES. Neither shows star dust during a run.
 //
-//   SCORE  12,345  x3     top row of the read-out (BONE, like the other rows'
-//                         flat cel type with an INK outline). The number ticks
-//                         up towards RunScore.Total instead of jumping, and
-//                         punches on a big gain. The chain badge shows the
-//                         current kill multiplier while a chain is alive and
-//                         fades as its window runs out.
-//                         The max-speed streak's cue (ScoreX2Cue) sits on this
-//                         row too: a slim bar along its bottom, then an "x2"
-//                         plate hugging the figure's right edge.
-//   SPEED  46   SPD x1.5  the speed multiplier (ScoreRules tiers) as a badge on
-//                         the SPEED row, coloured by tier; it punches, flashes
-//                         and calls out "SPD x2" under the read-out as it
-//                         steps up, and hides at x1
-//   PAUSES  5    LOOP 2   the run's loop (RunLoop) on the PAUSES row, only
-//                         once the run has looped back past the final world.
-//                         (SCORE and SPEED are too full for it: SCORE
-//                         9,999,999 + x4, SPEED 60 + SPD x2.5 leave no room
-//                         for a second badge in the 323-unit row.)
-//   [heart] 3 [pause] 5 [drone] 2 ULT   the PAUSES row is drawn as an icon strip
-//                         (ScoreHud.Status): hearts, pauses and drones as large icons with
-//                         bold counts, and a lamp lit only while the ultimate can be fired
-//   +5                    pops up and rises from where a kill, a star dust or
-//                         atom pickup, a boss or a world clear happened
-//                         (RunScore.Scored), coloured by what it was; bosses
-//                         and worlds are bigger and stay up longer. Pooled,
-//                         and on the world's clock, so they freeze with it.
+//   SCORE  12,345  x3     top row (BONE, flat cel type with an INK outline). The number ticks up towards
+//                         RunScore.Total and punches on a big gain. The chain badge shows the current kill multiplier
+//                         while a chain is alive and fades as its window runs out. The max-speed streak's cue
+//                         (ScoreX2Cue) sits on this row too.
+//   SPEED  46   SPD x1.5  the speed multiplier (ScoreRules tiers) as a badge on the SPEED row, coloured by tier; it
+//                         punches and calls out "SPD x2" under the read-out as it steps up, and hides at x1
+//   PAUSES  5    LOOP 2   the run's loop (RunLoop), only once the run has looped back past the final world (SCORE and
+//                         SPEED are too full for a second badge in the 323-unit row)
+//   [heart] 3 [pause] 5 [drone] 2 ULT   the PAUSES row drawn as an icon strip (ScoreHud.Status)
+//   +5                    pops up and rises from where a kill, a pickup, a boss or a world clear happened
+//                         (RunScore.Scored), coloured by what it was; bosses and worlds are bigger and stay longer.
+//                         Pooled, and on the world's clock, so they freeze with it.
 //
-// The row is one more slot in the read-out's VerticalLayoutGroup (PanelTexts):
-// the stack and the panel both grow by one row + gap, so every row keeps its
-// height and the panel keeps its padding. The read-out itself animates on
-// unscaled time -- the HUD lives on through the freeze.
+// The row is one more slot in the read-out's VerticalLayoutGroup (PanelTexts): the stack and the panel both grow by
+// one row + gap. The read-out animates on unscaled time -- the HUD lives on through the freeze.
 public partial class ScoreHud : MonoBehaviour
 {
     public const string RowName = "ScoreText";
@@ -106,9 +88,8 @@ public partial class ScoreHud : MonoBehaviour
         return speedText != null;
     }
 
-    // The popups alone: the same pooled "+N" / word popups as a run (same look, motion and clock), with no
-    // SCORE row. No scene uses it since the old tutorial level went (it was its HUD); the popup suites build
-    // their HUD with it (FirstUseHitchTest, PauseEnhancementsTest, ShotAtomsTest). Idempotent.
+    // The popups alone: the same pooled "+N" / word popups as a run (same look, motion and clock), with no SCORE row.
+    // The popup suites build their HUD with it (FirstUseHitchTest, PauseEnhancementsTest, ShotAtomsTest). Idempotent.
     public static ScoreHud AttachPopupsOnly(GameObject host, Text speedText)
     {
         if (speedText == null) return null;
@@ -188,11 +169,9 @@ public partial class ScoreHud : MonoBehaviour
 
     // ---- first-use warm-up ----
     //
-    // The popup pool and the font glyphs every popup / fusion callout draws used to be made on the first pickup:
-    // BuildPopups (12 Text + Outline objects) and, for a dynamic font, the rasterising of each new (character,
-    // size) into the font atlas -- "SHIELD" at 28, "NEW COMBO DISCOVERED" and the fusion names at 40 / 46 -- on
-    // the frame the word first shows. Now the pool is built as the HUD attaches and the glyphs are requested one
-    // size per frame (a handful of ms spread over ~a dozen frames, inside the run's calm start).
+    // The popup pool (BuildPopups: 12 Text + Outline objects) is built as the HUD attaches, and the glyphs every popup /
+    // fusion callout draws are requested one size per frame (a handful of ms spread over ~a dozen frames, inside the run's
+    // calm start), so a dynamic font never rasterises a new (character, size) into its atlas on the frame a word first shows.
     public static readonly int[] PrewarmSizes = { 16, 18, 22, 26, 28, 30, 32, 34, 36, 38, 40, 44, 46 };
     const string PrewarmBase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-x!.,:%/'&()";
     static string prewarmChars;
@@ -923,16 +902,11 @@ public partial class ScoreHud : MonoBehaviour
 
     // ---- popup size ----------------------------------------------------------
     //
-    // The HUD canvas scales by the screen's WIDTH (800 units across), so a
-    // popup's size in units is a fixed share of the width on every device --
-    // and the canvas is only as tall as the screen's shape allows: ~1870 units
-    // on a 21:9 phone, 1422 on 9:16, but ~1070 on a 4:3 iPad. The same 40-unit
-    // fusion word that is 2% of the view's height on the Flip7 is 3.7% on an
-    // iPad, and it grows with the tablet's physical size on top. The rule:
-    // popups are authored for a 16:9-or-taller view (every phone), and on a
-    // squarer one their type, rise and motion shrink with the view's
-    // height-to-width ratio (never under PopupMinScale), so a popup keeps its
-    // share of the view's height. Phones (ratio >= 16:9) are untouched.
+    // The HUD canvas scales by the screen's WIDTH (800 units across), so a popup's size in units is a fixed share of the
+    // width on every device, while the canvas height varies with the screen's shape (~1870 units on 21:9, 1422 on 9:16,
+    // ~1070 on a 4:3 iPad). The rule: popups are authored for a 16:9-or-taller view (every phone), and on a squarer one
+    // their type, rise and motion shrink with the view's height-to-width ratio (never under PopupMinScale), so a popup
+    // keeps its share of the view's height. Phones (ratio >= 16:9) are untouched.
     public const float PopupDesignRatio = 16f / 9f;   // view height / width the popup sizes were authored for
     public const float PopupMinScale = .6f;
     public const float PopOvershoot = 1.6f;           // the first drawing of a popup's pop (StepPopups)
@@ -987,11 +961,9 @@ public partial class ScoreHud : MonoBehaviour
                                full.xMin + size.x * Mathf.Clamp01(safe.xMax / w), full.yMin + size.y * Mathf.Clamp01(safe.yMax / h));
     }
 
-    // A popup's start point moved so that its whole line -- at rest and at
-    // the top of its rise -- stays inside the safe area (clear of the notch,
-    // the rounded corners' insets and the home indicator). A line wider than
-    // the safe area (a long banner on a narrow phone) is set smaller to fit.
-    // The fixed clamps in ToCanvas assumed a short "+N" and the bare screen.
+    // A popup's start point moved so that its whole line -- at rest and at the top of its rise -- stays inside the safe area
+    // (clear of the notch, the rounded corners' insets and the home indicator). A line wider than the safe area (a long banner
+    // on a narrow phone) is set smaller to fit.
     Vector2 KeepInSafeArea(Text t, Vector2 at, float rise)
     {
         const float margin = 12f;
@@ -1012,8 +984,7 @@ public partial class ScoreHud : MonoBehaviour
         return at;
     }
 
-    // ---- WORDS NEVER OVERLAP (user, 2026-12-15: "FREE SHOT" was drawn over "+1 PAUSE", "WEAPON CHARGED" over the NOVA notice,
-    // the friendly-fire word over SINGULARITY's) ----
+    // ---- WORDS NEVER OVERLAP (e.g. "FREE SHOT" over "+1 PAUSE", "WEAPON CHARGED" over the NOVA notice) ----
     // A word or callout over a world position (ShowWord / ShowCallout) keeps its box clear of every other live word and of the
     // fusion notice: the newer one steps up above the older (WordGap between them), every frame, so two that rise together stay
     // stacked. The "+N" score popups are left where they land.

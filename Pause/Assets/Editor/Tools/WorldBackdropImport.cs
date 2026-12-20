@@ -2,33 +2,22 @@ using UnityEditor;
 using UnityEngine;
 
 // Import settings for the generated world backgrounds under
-// Assets/Art/Backgrounds/Resources/Worlds/<World>/Backdrop/, applied on every (re)import
-// so a re-render can't drift from them.
+// Assets/Art/Backgrounds/Resources/Worlds/<World>/Backdrop/, applied on every (re)import so a re-render can't drift.
 //
-//   sky/far/mid/flow, and any other texture a BackdropCatalog tile layer
-//   names (Layer.WithTexture)
-//                     Sprite (single). Seamless vertical tiles: wrap V =
-//                     Repeat (bilinear at the seam samples the other edge,
-//                     which is the continuation), wrap U = Clamp. sky is
-//                     opaque (full-rect mesh); the alpha tiles use tight
-//                     meshes so transparent areas aren't drawn (overdraw).
-//   <World>/Backdrop3/ (Frost, Verdant, Ember, Tide) the same rules for the v1..v4 tile sets and atlases
-//                     (landmarks, sites, weather and the ambient loops),
+//   sky/far/mid/flow, and any other texture a BackdropCatalog tile layer names (Layer.WithTexture)
+//                     Sprite (single). Seamless vertical tiles: wrap V = Repeat (bilinear at the seam samples the
+//                     other edge), wrap U = Clamp. sky is opaque (full-rect mesh); alpha tiles use tight meshes so
+//                     transparent areas aren't drawn (overdraw).
+//   <World>/Backdrop3/ (Frost, Verdant, Ember, Tide) the same rules for the v1..v4 tile sets and atlases,
 //                     point-sampled except the soft atlases (IsSoftAtlas).
-//   fx/anim atlases   Default texture; WorldBackdrop cuts sprites at
-//                     runtime from the JSON manifest beside each atlas.
+//   fx/anim atlases   Default texture; WorldBackdrop cuts sprites at runtime from the JSON manifest beside each atlas.
 //
-// All: no mipmaps (fixed ortho scale), bilinear, alpha-is-transparency
-// (dilates colour under transparent pixels so soft edges don't fringe dark),
-// compressed. Mobile: ASTC 6x6 (3.56 bpp); desktop: DXT1/DXT5 automatic.
+// All: no mipmaps (fixed ortho scale), bilinear, alpha-is-transparency (dilates colour under transparent pixels so
+// soft edges don't fringe dark), compressed. Mobile: ASTC 6x6; desktop: DXT1/DXT5 automatic.
 //
-// Except Space's planet sheet (anim, or its high-resolution re-render
-// anim_hires, IsPlanetSheet): its cells are drawn from ~0.4x (deep giants)
-// to ~2.8x (hero giants) and their surface slides under the BackdropPlanet
-// shader, so it keeps mipmaps with trilinear filtering (no shimmer when
-// small; the shader picks the level) and ASTC 4x4 on phones: 6x6 visibly
-// drops the station's lamp pixels (PSNR 33 vs 39 dB on anim.png).
-// anim_hires may be up to PlanetSheetMaxSize.
+// Except Space's planet sheet (anim, or anim_hires, IsPlanetSheet): its cells are drawn from ~0.4x to ~2.8x and slide
+// under the BackdropPlanet shader, so it keeps mipmaps with trilinear filtering and ASTC 4x4 on phones (6x6 visibly
+// drops the station's lamp pixels). anim_hires may be up to PlanetSheetMaxSize.
 public class WorldBackdropImport : AssetPostprocessor
 {
     public const float TilePixelsPerUnit = 512f / 6f;   // a tile is 6 units wide
@@ -73,7 +62,7 @@ public class WorldBackdropImport : AssetPostprocessor
     // Frost's launch-site strips (Backdrop3/docks: four 6-cell strips of 256 px cells, 1578 x 1054): wider than the 1024 atlases, so never clamped
     // (a 1024 cap would shrink the cells by a third and make the cut rects drift).
     public static bool IsFrostLaunchSites(string path) { return path.Contains("/Worlds/Frost/Backdrop3/") && path.EndsWith("/docks.png"); }
-    // Frost's soft weather sheet (Backdrop3/weather: the cloud ceiling, wisps, mist, blizzard sheets, snow fields; 2026-11 rebuilt SOFT at
+    // Frost's soft weather sheet (Backdrop3/weather: the cloud ceiling, wisps, mist, blizzard sheets, snow fields; built SOFT at
     // 2048 x 2048, 512 px cells with 16 px transparent gutters, build_soft_weather.py): drawn 2 - 7 units wide, so it keeps every pixel
     // (a 1024 cap would halve it back into blur) and stays bilinear (IsSoftAtlas). Its JSON carries sheetW / sheetH, so a clamp could never
     // make the cut rects drift, only soften.
@@ -81,17 +70,17 @@ public class WorldBackdropImport : AssetPostprocessor
 
     public static bool IsBackdrop3(string path) { return path.Contains("/Backdrop3/"); }
 
-    // Storm's r3 ground (2026-11-28): 896 x 4096 tiles drawn at StormTuning.TileZoom (.98 since the .49 altitude) of the view, ~1.2 screen px a texel:
+    // Storm's r3 ground: 896 x 4096 tiles drawn at StormTuning.TileZoom (.98 since the .49 altitude) of the view, ~1.2 screen px a texel:
     // never clamped (a 2048 cap would halve them), bilinear (a soft painted deck, minified a little on small phones), repeating
     // across as well as down (BackdropTile columns). The vapour strip (flow, 512 x 2048) is drawn at the same width: 512 / 6 px a unit.
-    // Desert's r1 ground (2026-11-28) is the same format: its v<n>/mid.png (896 x 4096, DesertTuning.TileZoom) takes the same rules.
+    // Desert's r1 ground is the same format: its v<n>/mid.png (896 x 4096, DesertTuning.TileZoom) takes the same rules.
     public static bool IsStormR3Tile(string path, bool tile)
     {
-        // Ember's r1 ground (2026-11-28, the PixelLab repaint, EmberTuning.TileZoom) is the same format, and so is Verdant's (VerdantTuning.TileZoom)
+        // Ember's r1 ground (EmberTuning.TileZoom) is the same format, and so is Verdant's (VerdantTuning.TileZoom)
         return tile && (path.Contains("/Worlds/Storm/Backdrop3/v") || ((path.Contains("/Worlds/Desert/Backdrop3/v") || path.Contains("/Worlds/Ember/Backdrop3/v") || path.Contains("/Worlds/Verdant/Backdrop3/v")) && path.EndsWith("/mid.png")) || (path.Contains("/Worlds/Tide/Backdrop3/v") && path.EndsWith("/mid.png")) || IsFrostLoopMid(path));   // (Tide r3: all four grounds baked at 896 x 4096; Frost's story loop)
     }
     public const float StormFlowPixelsPerUnit = 512f / 6f;
-    // Frost's story loops (2026-11-29, FrostTuning.VariantTileZoom: v2 "Port Halvard"; 2026-11-30 v3 "Jernberg" and the wild v1 "The Long Lead" and
+    // Frost's story loops (FrostTuning.VariantTileZoom: v2 "Port Halvard", v3 "Jernberg", v1 "The Long Lead" and
     // v4 "The Varr Ice Stream"): the mid tile is one two-column 896 x 4096 ground like the other worlds' (never clamped, bilinear, 896 / 6 px a unit:
     // still 6 units wide); its sky / far are the same ground at half size (448 x 2048).
     public static bool IsFrostLoopMid(string path)
@@ -111,7 +100,7 @@ public class WorldBackdropImport : AssetPostprocessor
     public static bool IsVerdantProps(string path) { string f = System.IO.Path.GetFileName(path); return path.Contains("/Worlds/Verdant/Backdrop3/v") && (f.StartsWith("ov_") || f == "beasts.png"); }
     public static bool IsEmberProps(string path) { return path.Contains("/Worlds/Ember/Backdrop3/") && (path.EndsWith("/props.png") || path.EndsWith("/scar.png")); }
     // Ember's BAKED props' live overlays (EmberBaked, Backdrop3/v<n>/overlays.png: every animated pixel of the layout's props -- smoke,
-    // lamps, windows, fire, the crater's glow -- packed frame by frame, ~1024 x 1400): drawn UNSCALED and UNGRADED (user rule: lamps stay
+    // lamps, windows, fire, the crater's glow -- packed frame by frame, ~1024 x 1400): drawn UNSCALED and UNGRADED (lamps stay
     // bright), so they stay UNCOMPRESSED (RGBA32: ASTC's 4x4 / 6x6 blocks smear a 1 - 3 px lamp into its transparent surround and dim it),
     // point-sampled, never clamped. (~5.7 MB a layout at most, under the 4096 x 5332 ASTC 6x6 props atlas it replaces, ~9.7 MB.)
     // Tide's baked props (TideBaked, Backdrop3/v<n>/overlays.png, placement r3: lamps, smoke, flares, turbine blades) are the same format,
@@ -164,7 +153,7 @@ public class WorldBackdropImport : AssetPostprocessor
         return (path.Contains("/Worlds/Tide/Backdrop3/") || path.Contains("/Worlds/Desert/Backdrop3/")) && file != "weather";
     }
 
-    // Desert's worm sheets (worm, worm_giant): authored 2048 px sheets of 256 / 512 px cells. Since the r1 altitude (2026-11-28) they
+    // Desert's worm sheets (worm, worm_giant): authored 2048 px sheets of 256 / 512 px cells. They
     // are drawn at DesertTuning.PieceScale, about half their px, so they are STORED at 1024 (backdrop_r1~/build_r1.py worms) and
     // import at 1024 like the other atlases (their JSON keeps sheetW / sheetH 2048, so the cut rects scale).
     // Storm's and Desert's painted art is continuous-tone (thousands of colours: smooth cloud / dune gradients), not
@@ -178,13 +167,13 @@ public class WorldBackdropImport : AssetPostprocessor
     // Storm's v1 / v2 ground tiles are 1024x2048 (2x the other worlds' 512x1024, "HD neon pixel art"): they keep every pixel
     // (max size 2048 on every platform), draw 170.67 px per unit (a tile is still 6 units wide), take ASTC 6x6 on phones
     // (0.93 MB each; 4x4 would be 8 bpp = 2 MB each) and the sparse flow strips a plain quad.
-    // 2026-10: Desert's hi-res pixel-art grounds (v1 day dunes, v2 canyon and ruins, v3 salt flat, v4 night dunes) are the same 1024x2048 format.
+    // Desert's hi-res pixel-art grounds (v1 day dunes, v2 canyon and ruins, v3 salt flat, v4 night dunes) are the same 1024x2048 format.
     public static bool IsStormHdTile(string path, bool tile)
     {
         return tile && (path.Contains("/Worlds/Storm/Backdrop3/") || IsDesertHdGround(path) || IsTideHdTile(path) || IsVerdantHdTile(path) || IsEmberHdTile(path) || IsFrostHdTile(path));
     }
 
-    // 2026-10: Tide's four ground variants (v1..v4 sky / far / mid / flow) are a 1.75x resample of the old 512x1024 art, 896x1792
+    // Tide's four ground variants (v1..v4 sky / far / mid / flow) are 896x1792
     // (a tile is still 6 units wide: 149.33 px per unit), same HD import rules as Storm's tiles.
     public const float TideHdPixelsPerUnit = 896f / 6f;
     public static bool IsTideHdTile(string path)
@@ -192,7 +181,7 @@ public class WorldBackdropImport : AssetPostprocessor
         return path.Contains("/Worlds/Tide/Backdrop3/v1/") || path.Contains("/Worlds/Tide/Backdrop3/v2/") || path.Contains("/Worlds/Tide/Backdrop3/v3/") || path.Contains("/Worlds/Tide/Backdrop3/v4/");
     }
 
-    // 2026-10: Verdant's four ground variants (v1..v4 sky / far / mid / flow) are repainted at 896x1792 (a tile is still 6 units wide:
+    // Verdant's four ground variants (v1..v4 sky / far / mid / flow) are repainted at 896x1792 (a tile is still 6 units wide:
     // 149.33 px per unit), same HD import rules as Tide's tiles.
     public const float VerdantHdPixelsPerUnit = 896f / 6f;
     public static bool IsVerdantHdTile(string path)
@@ -200,7 +189,7 @@ public class WorldBackdropImport : AssetPostprocessor
         return path.Contains("/Worlds/Verdant/Backdrop3/v1/") || path.Contains("/Worlds/Verdant/Backdrop3/v2/") || path.Contains("/Worlds/Verdant/Backdrop3/v3/") || path.Contains("/Worlds/Verdant/Backdrop3/v4/");
     }
 
-    // 2026-10: Ember's four ground variants (v1..v4 sky / far / mid / flow) are crisp pixel-art repaints at 896x1792 (a tile is still
+    // Ember's four ground variants (v1..v4 sky / far / mid / flow) are crisp pixel-art repaints at 896x1792 (a tile is still
     // 6 units wide: 149.33 px per unit), same HD import rules as Storm's and Tide's tiles.
     public const float EmberHdPixelsPerUnit = 896f / 6f;
     public static bool IsEmberHdTile(string path)
@@ -208,9 +197,9 @@ public class WorldBackdropImport : AssetPostprocessor
         return path.Contains("/Worlds/Ember/Backdrop3/v1/") || path.Contains("/Worlds/Ember/Backdrop3/v2/") || path.Contains("/Worlds/Ember/Backdrop3/v3/") || path.Contains("/Worlds/Ember/Backdrop3/v4/");
     }
 
-    // 2026-10: Frost's four ground variants (v1..v4 sky / far / mid / flow) are crisp, bright pixel-art repaints at 896x1792, same HD
-    // import rules as Tide's, Verdant's and Ember's tiles. (docks.png etc. in Backdrop3/ stay as they were.)
-    // 2026-11-28: Frost is seen from high up (FrostTuning.GroundZoom .41 then .49: a tile ~450, now ~540 screen px wide on a 1080 px phone), so the tiles
+    // Frost's four ground variants (v1..v4 sky / far / mid / flow) are crisp, bright pixel-art repaints at 896x1792, same HD
+    // import rules as Tide's, Verdant's and Ember's tiles.
+    // Frost is seen from high up (FrostTuning.GroundZoom .49: a tile ~540 screen px wide on a 1080 px phone), so the tiles
     // are installed HALVED to 448x896 (frost_redraw/install_tiles.py: one texel per 2 px art cell, ~1 texel per screen pixel) and
     // drawn BILINEAR with U wrapping too (the tiles repeat across): point sampling the 896 tiles at ~2x minification skipped every
     // other texel and the ground shimmered as it scrolled (no mipmaps: a non-power-of-two mipmapped texture stays uncompressed,

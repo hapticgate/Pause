@@ -5,8 +5,8 @@ using UnityEngine;
 // Renders each world's backdrop with its cloud shadows (and without: off-*.png), as the phone camera sees it, at 1080x2340 and 480x854,
 // with real elite sprites (first frame of the world's elite strips) and a few shots at gameplay order to show they stay on top of
 // the shadow; plus frame sequences of Frost and Desert showing a cloud drifting and morphing.
-// CLOUD_FROST_CAND=<dir with sky/far/mid/flow.png> draws Frost with those candidate tiles (brightness 1) under the layer
-// (the candidate bright Frost art is not on master yet); CLOUD_SHADOW_DIR=<dir> is the output folder.
+// CLOUD_FROST_CAND=<dir with sky/far/mid/flow.png> draws Frost with those candidate tiles (brightness 1) under the layer;
+// CLOUD_SHADOW_DIR=<dir> is the output folder.
 //
 //   CLOUD_SHADOW_DIR=<dir> Unity -batchmode -quit -projectPath Pause -executeMethod CloudShadowPreview.Run
 public static class CloudShadowPreview

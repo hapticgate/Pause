@@ -4,9 +4,8 @@ using System.Linq;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Every elite banks with its own drawings, and its engines follow them (user, Oct 25: "have Codex create the left and right
-// animation frames ... make sure the left and right frames' jet engines are correctly behaving too"; Space's four got Codex
-// bank drawings with animated 3-drawing bank loops; the white outline on three Frost elites was peeled off).
+// Every elite banks with its own drawings, and its engines follow them (Space's four have animated 3-drawing bank
+// loops).
 //
 //  - every def has bank cells (Space: bank loops 17-19 / 20-22 in the <key>_banks companion strip), the lights strip covers
 //    every hull cell (the bank drawings included), and nothing in the cell map runs past the strip

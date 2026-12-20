@@ -1,22 +1,19 @@
 using UnityEngine;
 
 // BOUNCING BOSS SHOTS (docs/boss-bullet-waves.md, "Ricochets"): about BouncyFraction of the boss bullets that meet a side
-// rail ricochet off it instead of splashing. A ricochet mirrors the shot off the rail's inner face (angle in = angle out),
-// keeps SpeedKeep of its speed, and a shot bounces at most MaxBounces times: the next rail contact splashes it as usual.
-// Top / bottom exits, the ship, the shield and a bomb end it like any hostile shot; hitbox, speed class and damage are
-// the shot's own.
+// rail ricochet off it instead of splashing: the shot mirrors off the rail's inner face, keeps SpeedKeep of its speed, and
+// bounces at most MaxBounces times (then the next rail contact splashes it). Hitbox, speed class and damage are the shot's own.
 //
-// Which shots: only straight-flying bullets (no homing seed, no lob, no bomb / mine and not a bomb's burst shards) whose
-// course meets a rail inside the play field. A wall / slant falls straight down its lane and never meets a rail, so the
-// eligible bullets are the rings, fans and aimed / spiral / pincer streams. The pick is a running accumulator
-// (BounceSelector): every eligible bullet adds the fraction, a bullet is picked when it reaches one -- exactly the
-// fraction over a fight, spread evenly through each wave (no clumps, never a whole wave).
+// Which shots: only straight-flying bullets (no homing seed, lob, bomb / mine or bomb shard) whose course meets a rail
+// inside the play field, so a wall / slant never qualifies. The pick is a running accumulator (BounceSelector): every
+// eligible bullet adds the fraction and one is picked when it reaches one -- exactly the fraction over a fight, spread
+// evenly (no clumps, never a whole wave).
 //
-// Fairness: a picked bullet is only made bouncy when it is CERTIFIED. Trace() follows its course after the first bounce
-// through the ship's band (the zone it can fly in, grown by the ship's and the shot's radius); the x range it sweeps there
-// (grown by the worst weather drift) is its SHADOW. In the song (BossWaveVoice) the shadow must miss every x the ship
-// uses to reach this wave's gap, and every later gap is planned around the live shadows (WaveGaps). A vetoed bullet keeps
-// the accumulator's credit, so the next eligible bullet is picked instead.
+// Fairness: a picked bullet is only made bouncy when CERTIFIED. Trace() follows its course after the first bounce through
+// the ship's band (grown by the ship's and shot's radius); the x range it sweeps there (grown by the worst weather drift)
+// is its SHADOW. In the song (BossWaveVoice) the shadow must miss every x the ship uses to reach this wave's gap, and
+// every later gap is planned around the live shadows (WaveGaps). A vetoed bullet keeps the accumulator's credit, so the
+// next eligible bullet is picked instead.
 public static class BossBounce
 {
     public const float BouncyFraction = .30f;   // of the bullets that meet a rail

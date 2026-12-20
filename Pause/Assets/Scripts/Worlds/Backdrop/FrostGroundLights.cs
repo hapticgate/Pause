@@ -1,26 +1,24 @@
 using UnityEngine;
 
-// Frost's ground is ALIVE: the lamps the mid tiles paint (quay posts, plant windows, camp braziers, crane tops) glow,
-// flicker, pulse and blink (user, 2026-11-27: "blinking lights and things in the backdrop that make it feel more alive").
+// Frost's ground is ALIVE: the lamps the mid tiles paint (quay posts, plant windows, camp braziers, crane tops) glow, flicker,
+// pulse and blink.
 //
-// Seen from up here (FrostTuning.GroundZoom .49) the painted plant / harbour / camps are mostly IN the tile art, not the
-// landmark pieces, so these lights are pinned to the mid tile itself: every point is a spot of the tile (master pixels of
-// the 896 x 1792 drawing, frost_redraw/ground_lights.py finds the painted lamp dots: warm, lit, standing out of their
-// neighbourhood) and is drawn on every copy of the tile in view, from the tile's own scroll (BackdropTile.travel), so it
-// never drifts off its lamp (FrostGroundLightsTest checks every light against GroundPlanner.UV).
+// Seen from up here (FrostTuning.GroundZoom .49) the painted plant / harbour / camps are mostly IN the tile art, so these lights
+// are pinned to the mid tile itself: every point is a spot of the tile (master pixels of the 896 x 1792 drawing;
+// frost_redraw/ground_lights.py finds the painted lamp dots) and is drawn on every copy of the tile in view, from the tile's own
+// scroll (BackdropTile.travel), so it never drifts off its lamp (FrostGroundLightsTest checks every light against GroundPlanner.UV).
 //
 // Kinds (one letter per point, picked per variant by ground_lights.py):
-//   w  window   warm amber, steady with a gentle flicker (a lit window, a quay lamp)
-//   f  fire     orange, a livelier flicker (the camps' braziers)
-//   b  beacon   amber, a slow pulse (an aircraft-warning lamp on a tall stack / crane)
+//   w  window   warm amber, steady with a gentle flicker
+//   f  fire     orange, a livelier flicker (braziers)
+//   b  beacon   amber, a slow pulse (warning lamp on a stack / crane)
 //   c  beacon   cyan, a slow pulse
 //   r  rim      cyan-white, a short blink running along its neighbours (pad / quay edge lights)
 //   s  strobe   white, one short flash every few seconds
-// Small (FrostGroundLightsTuning.Size of the tile's width: ~7-10 screen px on a phone, the painted dot ~2), never lifted by
-// the grade, alpha-capped, no pink (WorldCue.IsPink: pink is the hostile cue), nothing changes faster than MaxHz (and the
-// strobes flash at most every StrobeEveryMin s): photosensitivity-safe. Each copy of the tile gets its own phases, so the
-// repeated ground never blinks in a grid. Scaled dt only (a paused game is a still frame), a fixed pool, no allocation per
-// frame. Sorted just above the floe strip (flow) and under the landmarks, mist and clouds.
+// Small (FrostGroundLightsTuning.Size of the tile's width), never lifted by the grade, alpha-capped, no pink (WorldCue.IsPink),
+// nothing changes faster than MaxHz (strobes at most every StrobeEveryMin s): photosensitivity-safe. Each tile copy gets its own
+// phases. Scaled dt only (a paused game is a still frame), a fixed pool, no allocation per frame. Sorted just above the floe
+// strip (flow) and under the landmarks, mist and clouds.
 public static class FrostGroundLightsTuning
 {
     public const int Pool = 192;                    // renderers: ~24 lights a tile x the ~6 tile copies a phone sees

@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// What a boss's ATTACKS sound like: its own authored cues, three takes each, through CombatAudio (a random take a play, never
-// the same twice in a row, a little pitch jitter). Clips at Resources/Audio/BossAttack/<World>/<phase>_v1 .. _v3, and the
-// pause check's hole / crumble, shared by every boss, at Resources/Audio/BossAttack/Shared.
+// What a boss's ATTACKS sound like: its own authored cues, three takes each, through CombatAudio. Clips at
+// Resources/Audio/BossAttack/<World>/<phase>_v1 .. _v3, and the pause check's hole / crumble, shared by every boss, at
+// Resources/Audio/BossAttack/Shared.
 //
-// The fight is locked to the boss song (~146-150 BPM: a beat .4 s, a sixteenth .1 s), so every cue is a short transient
-// that lands on the beat and sits UNDER the music, and a cue is one per VOLLEY, never one per bullet: the pattern streams'
-// and the waves' shots fire with no pew of their own (BossActor's IPatternHost.Fire), the volley plays its cue instead.
+// The fight is locked to the boss song (~146-150 BPM), so every cue is a short transient that lands on the beat and sits
+// UNDER the music, and a cue is one per VOLLEY, never one per bullet: pattern streams' and waves' shots fire with no pew
+// of their own (BossActor's IPatternHost.Fire).
 //   Wave        a director wave leaves (BossMusicDirector), and an accent's heavy wave / bomb / mine throw
 //   Rhythm      a fast rhythm pattern's sixteenth (BossRhythmPatterns): a light tick, one voice that cuts itself off
 //   Signature   a signature pattern's volley
@@ -16,7 +16,7 @@ using UnityEngine;
 //   beams       the tell's charge (BossBeam.Begin) and a burn loop from Ignite until it fades
 //   hazards     the Bloom Queen's vine lash and trunk toss, the Cinder Drake's eruptions (AttackHazard.Ignite)
 //   bursts      the Drake's magma bomb, the Dune-Eater's mines (BossProjectile.Detonate)
-// A missing volley cue falls back to the old pew; nothing plays while Effects is off.
+// A missing volley cue falls back to the plain pew; nothing plays while Effects is off.
 public enum BossCue { Wave, Rhythm, Signature, WallForm, WallSlam, WallHole }
 
 public static class BossAttackAudio

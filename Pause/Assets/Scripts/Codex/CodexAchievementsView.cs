@@ -4,22 +4,15 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// The ACHIEVEMENTS tab of the codex: a header strip ("12/58 UNLOCKED", what
-// is waiting to be collected, the star dust balance, COLLECT ALL), jump chips
-// and one scrolling list of badge cards in seven sections (CodexAchievements
-// layout mirrors the ENEMIES list: pinned section header, smooth jump).
+// The ACHIEVEMENTS tab of the codex: a header strip ("12/58 UNLOCKED", what is waiting to be collected, the star dust
+// balance, COLLECT ALL), jump chips and one scrolling list of badge cards in seven sections (layout mirrors the ENEMIES list).
 //
-// A card is LOCKED (dark badge, padlock, a progress bar for counters),
-// UNLOCKED (gold edge and glow, a pulsing COLLECT +5 / +25 chip) or CLAIMED (full
-// colour, "COLLECTED"). Tapping a card opens its detail with the same states
-// and a big COLLECT button. A hidden achievement reads "???" until earned; the
-// dormant Tide ones are not listed at all (AchievementCatalog.IsActive).
+// A card is LOCKED (dark badge, padlock, progress bar for counters), UNLOCKED (gold edge, pulsing COLLECT chip) or CLAIMED
+// ("COLLECTED"). Tapping a card opens its detail with a big COLLECT button. A hidden achievement reads "???" until earned;
+// the dormant Tide ones are not listed (AchievementCatalog.IsActive).
 //
-// Touch: every button is a real Button; each sits on its own isolated
-// sub-canvas WITH a GraphicRaycaster (a graphic on a nested canvas is only
-// seen by a raycaster on that canvas), so a pulsing chip never rebuilds the
-// list's big canvas. Nothing allocates per frame: the pulse is arithmetic on
-// the visible chips' scale.
+// Touch: every button sits on its own isolated sub-canvas WITH a GraphicRaycaster (a graphic on a nested canvas is only seen
+// by a raycaster on that canvas), so a pulsing chip never rebuilds the list's big canvas. Nothing allocates per frame.
 public sealed class CodexAchievementsView
 {
     public const float StripHeight = 112f, StripGap = 10f;
@@ -35,7 +28,7 @@ public sealed class CodexAchievementsView
 
     // ---- tint roles ----
     static Color Gold { get { return CodexPalette.Amber; } }
-    static readonly Color LockedBadge = new Color(.58f, .60f, .70f, 1f); // dimmed but still readable (was .26/.28/.36)
+    static readonly Color LockedBadge = new Color(.58f, .60f, .70f, 1f); // dimmed but still readable
 
     sealed class Card
     {
@@ -801,7 +794,7 @@ public sealed class CodexAchievementsView
         dLoreEdge.color = dFrameEdge.color;
         dPillLabel.text = secret ? "?" : TierName(d.tier) + "  -  " + AchievementCatalog.SectionLabel(d.Section);
         dPill.color = secret ? CodexUi.Locked : AchievementArt.Metal(d.tier);
-        dPillLabel.color = secret ? CodexUi.Muted : CodexUi.Ink;   // ink on the locked (indigo) pill was ~1.6:1
+        dPillLabel.color = secret ? CodexUi.Muted : CodexUi.Ink;
         dLore.text = secret ? HiddenHint : d.description;
         dLore.color = unlocked ? CodexUi.Body : CodexUi.Muted;
 

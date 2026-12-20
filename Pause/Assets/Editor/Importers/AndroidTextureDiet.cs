@@ -4,21 +4,13 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-// Android texture size diet. Most shipping textures had no Android override
-// and their "Default" tab said uncompressed (or the automatic format fell
-// back to RGBA32), so a 2304x768 hull sheet shipped as 9.4 MB of raw pixels.
-// This gives every sizeable, non-readable, shipping texture an explicit
-// ASTC override for Android (and iPhone, same hardware class):
+// Android texture size diet: gives every sizeable, non-readable, shipping texture an explicit ASTC override for
+// Android (and iPhone, same hardware class):
+//   ASTC 4x4  (8 bpp)    anything with crisp pixel outlines (ships, enemies, pickups, VFX, UI ...)
+//   ASTC 6x6  (3.56 bpp) soft painted art: backdrops, planetfall surfaces, the star field
 //
-//   ASTC 4x4  (8 bpp)    anything with crisp pixel outlines: ships, guns,
-//                        exhaust, enemies, bosses, elites, pickups, weapons, VFX, UI
-//   ASTC 6x6  (3.56 bpp) soft painted art: backdrops, planetfall surfaces,
-//                        the star field
-//
-// Other importers (WorldBackdropImport, PlanetfallArtImporter, ...) that
-// already set an ASTC override keep theirs. Textures that are readable (code
-// calls GetPixels on them) are left alone, as are small ones (< 128 px),
-// textures in ~ folders (not imported at all) and Editor/Tests art.
+// Importers that already set an ASTC override (WorldBackdropImport, PlanetfallArtImporter, ...) keep theirs. Left alone:
+// readable textures (code calls GetPixels), small ones (< 128 px), ~ folders and Editor/Tests art.
 // Runs after the other postprocessors (callbackOrder), on every (re)import;
 // "Pause > Textures > Apply Android ASTC to all" re-imports what is stale.
 public class AndroidTextureDiet : AssetPostprocessor

@@ -1073,7 +1073,7 @@ public static class FrostEliteTest
         Barrage(e, armour, 4);
     }
 
-    // The painted barrage (FrostIcicleArt, user-approved "crystal spears", 2026-11-28): the lane glyphs are the painted sigil (untinted,
+    // The painted barrage (FrostIcicleArt, "crystal spears"): the lane glyphs are the painted sigil (untinted,
     // the painted alphas), the icicle forms at the top of the next lane before it drops, every falling icicle wears the painted spear
     // skin with its shatter -- and the shell's kind, hit radius and fall speed are exactly the procedural barrage's.
     static void PaintedBarrage()

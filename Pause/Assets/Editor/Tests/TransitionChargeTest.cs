@@ -4,27 +4,17 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// The weapon charge holds through every world transition
-// (WorldTransition.InProgress, ShipPowerController.TransitionFrozen):
+// The weapon charge holds through every world transition (WorldTransition.InProgress, ShipPowerController.TransitionFrozen):
 //
-//   1  outside a transition nothing changed: the charge ticks on running
-//      time, pickups cut it, it fires at zero
-//   2  the portal (and the loop portal): from the moment it opens until the
-//      ship flies through, the charge doesn't tick, pickups don't cut it,
-//      nothing fires (no ultimate, no red-atom free shot, the gun tucked
-//      in); after, the same charge carries on and fires as usual
-//   3  the planetfall: the approach and the whole descent (commit, shroud,
-//      the switch, the breakthrough) until control returns
-//   4  the lift-off (Frost's, Verdant's, Ember's, Desert's): held through the
-//      beat and the rise; LIVE through the flight to the next planet (its
-//      skirmish is play: the charge ticks, pickups cut it, it fires); held
-//      again from the gateway (Verdant's planetfall after Frost, Ember's
-//      after Verdant, flown down until control returns; after Desert's the
-//      portal round to Space, flown through) and carries on after
-//   5  the boss: the fight charges as normal; its end opens the portal and
-//      the charge holds from there
-//   6  the signal can't stick: a scene reload, a dead pilot's reload, a
-//      dev skip, a torn-down sequence or manager all clear it
+//   1  outside a transition nothing changed: the charge ticks on running time, pickups cut it, it fires at zero
+//   2  the portal (and the loop portal): from the moment it opens until the ship flies through, the charge doesn't tick,
+//      pickups don't cut it, nothing fires (no ultimate, no red-atom free shot); after, the same charge carries on
+//   3  the planetfall: the approach and the whole descent (commit, shroud, switch, breakthrough) until control returns
+//   4  the lift-off (Frost's, Verdant's, Ember's, Desert's): held through the beat and the rise; LIVE through the flight
+//      to the next planet (its skirmish is play); held again from the gateway (the planetfall, or after Desert's the
+//      portal round to Space) and carries on after
+//   5  the boss: the fight charges as normal; its end opens the portal and the charge holds from there
+//   6  the signal can't stick: a scene reload, a dead pilot's reload, a dev skip, a torn-down sequence or manager clear it
 //   7  reading it allocates nothing
 //
 //   scripts/unity-batch.sh -projectPath Pause -executeMethod AllTests.RunSuites -suites TransitionChargeTest

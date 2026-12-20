@@ -74,17 +74,13 @@ public static class BossArt
 
     // ---- battle damage (bosses with a BossDef.damageKey: Space, Frost, Ember, Tide) ---
     //
-    //   Resources/Bosses/<Key>_damage.png     2 x 4 cells: row r = damage
-    //     stage r + 1 (4 .. 1 hearts left), cols = a 2-frame idle loop A,B;
-    //     every cell registered to the pristine idle (Space: SpaceIdle0,
-    //     the others: Idle0)
-    //   Resources/Bosses/<Key>_damage_fx.png  6 x 2 cells, an overlay drawn
-    //     over any body frame at the same registration: row 0 smoke loop,
-    //     row 1 electrical arcs loop
+    //   Resources/Bosses/<Key>_damage.png     2 x 4 cells: row r = damage stage r + 1 (4 .. 1 hearts left), cols = a
+    //     2-frame idle loop A,B; every cell registered to the pristine idle (Space: SpaceIdle0, the others: Idle0)
+    //   Resources/Bosses/<Key>_damage_fx.png  6 x 2 cells, an overlay over any body frame at the same registration:
+    //     row 0 smoke loop, row 1 electrical arcs loop
     //
-    // Stage = hearts lost (0 pristine .. 4 one heart left). The damaged hull
-    // stands in for the idle pose only (tell / fire / hit / death / retreat
-    // have no damaged drawings); the smoke and arcs go over every pose.
+    // Stage = hearts lost (0 pristine .. 4 one heart left). The damaged hull stands in for the idle pose only; the smoke
+    // and arcs go over every pose.
     public const int DamageStages = 4, DamageColumns = 2, DamageCells = DamageStages * DamageColumns;
     public const int DamageFxColumns = 6, DamageFxRows = 2, DamageFxCells = DamageFxColumns * DamageFxRows;
     public const int Smoke0 = 0, Arc0 = DamageFxColumns;
@@ -100,10 +96,9 @@ public static class BossArt
     public const float ArcBurstChance = .4f;   // ... this share of slots lit
 
     public static bool HasDamageArt(BossDef boss) => boss != null && !string.IsNullOrEmpty(boss.damageKey);
-    // The hearts lost spread over the DamageStages looks: with 5 hearts one lost
-    // is one stage (as it always was); with more, the same four looks are
-    // spread evenly across the longer fight (10 hearts: 1-2 lost stage 1, 3-4
-    // stage 2, 5-6 stage 3, 7+ stage 4). Never pristine once a heart is lost.
+    // The hearts lost spread over the DamageStages looks: with 5 hearts one lost is one stage; with more, the same four
+    // looks are spread evenly across the longer fight (10 hearts: 1-2 lost stage 1, 3-4 stage 2, 5-6 stage 3, 7+ stage
+    // 4). Never pristine once a heart is lost.
     public static int DamageStage(int maxHearts, int heartsLeft)
     {
         int lost = Mathf.Clamp(maxHearts - heartsLeft, 0, Mathf.Max(0, maxHearts));
@@ -277,7 +272,7 @@ public static class BossArt
     }
 
     // The sheet paths of the last boss asked about: a damaged boss asks for its damage, smoke and attack-pose
-    // sheets every frame of the fight, and building the path each time was ~150 B of strings a frame.
+    // sheets every frame of the fight, and building the path each time allocated strings per frame.
     static BossDef pathBoss;
     static string damagePath, damageFxPath, attackDamagePath, deathPath;
     static void Paths(BossDef boss)
@@ -420,9 +415,9 @@ public static class BossArt
     //
     // Resources/Bosses/<Key>_attackshots.png: 2 columns (frame a, b) x N rows of 128 px cells, one row per attack variant.
     // PatternStream.art = k (1-based) draws row k-1 instead of the boss's shared bolt / shard pair; art 0, a missing
-    // file or a row outside it keeps the shared pair (so the game plays before the art lands). The variant is drawn at
-    // its stream's style size (Bolt or Shard) and keeps that style's hit radius: the hitbox never depends on the art.
-    // The variants carry their own dark keyline, so they wear no extra rim.
+    // file or a row outside it keeps the shared pair. The variant is drawn at its stream's style size (Bolt or Shard) and
+    // keeps that style's hit radius: the hitbox never depends on the art. The variants carry their own dark keyline, so
+    // they wear no extra rim.
     public const string AttackShotsSuffix = "_attackshots";
     public const int AttackShotColumns = 2, AttackShotCell = 128;
     static readonly Dictionary<string, Sprite[]> attackShots = new Dictionary<string, Sprite[]>();
@@ -465,10 +460,9 @@ public static class BossArt
     // ---- per-attack SPIN art (the LIT 3D sprite look, BossShotDepth.Look = Lit3D; unused by the flat 2D look) ----
     //
     // Resources/Bosses/<Key>_spinshots.png (optional): SpinShotColumns (8) rotation frames x N rows of 128 px cells, row k-1 being
-    // attack variant k drawn as a lit, turning 3D object (a faceted ice shard catching the light, a tumbling scarab, a spinning
-    // disc). Where a boss has the file and the row, a pattern shot plays its 8 frames (SpinShotFps) instead of the 2-frame
-    // _attackshots row; a missing file or row keeps the 2-frame art, so the game plays before the art lands (the sheets are
-    // installed once the user has approved them). The hitbox never depends on the art.
+    // attack variant k drawn as a lit, turning 3D object. Where a boss has the file and the row, a pattern shot plays its 8
+    // frames (SpinShotFps) instead of the 2-frame _attackshots row; a missing file or row keeps the 2-frame art. The hitbox
+    // never depends on the art.
     public const string SpinShotsSuffix = "_spinshots";
     public const int SpinShotColumns = 8;
     public const float SpinShotFps = 12f;
@@ -511,13 +505,9 @@ public static class BossArt
 
     // ---- the shots' rim ----------------------------------------------------
     //
-    // A boss shot's glow: a light "shadow" that hugs the drawing's own
-    // silhouette and fades out a little way past it, so the art is framed
-    // rather than swamped (it used to wear HostileGlow's round wrapper, far
-    // wider than a thin bolt). Built once per boss from the shot cells'
-    // alpha -- a distance falloff from the silhouette, at half the art's
-    // resolution, all four cells in one small texture so every shot's rim
-    // batches -- and cached; nothing is made per shot or per frame.
+    // A boss shot's glow: a light "shadow" that hugs the drawing's silhouette and fades out a little past it. Built once per
+    // boss from the shot cells' alpha (distance falloff, half the art's resolution, all four cells in one small texture so
+    // every rim batches) and cached; nothing is made per shot or per frame.
     //
     // All of its tuning is here:
     public const int ShotRimCells = 4;            // bolt 0..1, shard 0..1
@@ -527,12 +517,10 @@ public static class BossArt
     public const float ShotRimAlpha = .8f;        // its opacity right at the silhouette
     public const float ShotRimFalloff = 1f;       // linear: a crisp outline, no soft round bloom
     public const float ShotRimCoverage = .25f;    // alpha a texel needs to count as the drawing (soft painted edges count)
-    // BOLD rim, for a bright world (BackdropCatalog.Spec.Bright, as the
-    // hearts' and the elite / enemy shots' bold outlines): a solid light rim
-    // in the usual hostile-pink trace (not paled: AtomClarityTest reads the
-    // boss shots' pink edge as their cue against pickups), then a solid
-    // dark keyline and a short dark under-glow, so a boss shot holds 3:1 over
-    // pale cloud and mid-dark jungle alike. Shares of the cell, like the reach.
+    // BOLD rim, for a bright world (BackdropCatalog.Spec.Bright): a solid light rim in the usual hostile-pink trace (not
+    // paled: AtomClarityTest reads the boss shots' pink edge as their cue against pickups), then a solid dark keyline and
+    // a short dark under-glow, so a boss shot holds 3:1 over pale cloud and mid-dark jungle alike. Shares of the cell,
+    // like the reach.
     public const float ShotRimBoldLight = .045f, ShotRimBoldSolid = .085f, ShotRimBoldReach = .1f;
     public static readonly Color32 ShotRimBoldKey = new Color32(10, 8, 26, 255);
     // Bold rims for the current world? (Tests may force it: ShotRimBold.)

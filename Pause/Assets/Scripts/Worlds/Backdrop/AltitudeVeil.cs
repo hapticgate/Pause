@@ -1,15 +1,13 @@
 using UnityEngine;
 
 // The speed lines of the ALTITUDE CHANGE (AltitudeChange; docs/altitude-change.md): the world's planetfall speed lines down the
-// sides through every move, faint while the ship is held down low. The cloud of the dive and the climb is AltitudeClouds (the
-// world's soft painted banks with crisp streaks, 1.3.0); this veil's painted planetfall decks (PlanetfallDef.deck / deckDark) only brush a low boss
-// world's denied climb, growing as it rises into them (VeilZoomThrough) and swelling to VeilStallPeak x .45 at its middle.
+// sides through every move, faint while the ship is held down low. The dive's and climb's cloud is AltitudeClouds; this veil's
+// painted planetfall decks (PlanetfallDef.deck / deckDark) only brush a low boss world's denied climb, growing as it rises into
+// them (VeilZoomThrough) and swelling to VeilStallPeak x .45 at its middle.
 //
 // Drawn above every backdrop layer and the docks, under the weather and everything that plays (Order): it never hides a shot,
-// an enemy or a pickup.
-//
-// Loaded when the warning comes up (async in play: the textures come in over the two seconds of warning), released when the
-// pass is over. Stepped with the backdrop's scaled dt: a PAUSE holds it as a still frame.
+// enemy or pickup. Loaded when the warning comes up (async in play), released when the pass is over. Stepped with the
+// backdrop's scaled dt: a PAUSE holds it as a still frame.
 public sealed class AltitudeVeil
 {
     public const int Order = -20;   // > every backdrop layer (BackdropCatalog.BaseOrder -500 + 10 / layer) and DockPlanet (-100); < weather (-8)

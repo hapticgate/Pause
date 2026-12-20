@@ -2,23 +2,15 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Restyles the in-game read-out.
-//
-// It was three lines of flat grey label text on a plain panel -- readable, but
-// it looked like a debug overlay rather than part of the game. This gives each
-// stat a colour and an icon-ish prefix, adds outlines so they hold up over a
-// bright starfield, and keeps the pause counter plain ("PAUSES  5").
+// Restyles the in-game read-out: each stat gets a colour and an icon-ish prefix, outlines so they hold up over a bright
+// starfield, and the pause counter stays plain ("PAUSES  5").
 //
 // Purely presentational: it never changes what the numbers say.
 public class HudStyler : MonoBehaviour
 {
-    // Akira palette (docs/art-style.md, art-samples/ui_hud.png): CYAN speed,
-    // Kaneda red pauses (the pause colour, like the PAUSE logo) that strobe
-    // bone when nearly out.
-    //
-    // There is no star dust row: the run's dust is shown when it ends (the
-    // Flight Complete card), so the read-out is SCORE / SPEED / PAUSES in
-    // gameS1 (the PAUSES row drawn as ScoreHud's icon strip: hearts, pauses, drones, ULT) and SPEED / PAUSES in the
+    // Akira palette (docs/art-style.md, art-samples/ui_hud.png): CYAN speed, Kaneda red pauses that strobe bone when
+    // nearly out. No star dust row (the run's dust shows on the Flight Complete card): the read-out is SCORE / SPEED /
+    // PAUSES in gameS1 (PAUSES drawn as ScoreHud's icon strip: hearts, pauses, drones, ULT) and SPEED / PAUSES in the
     // tutorial.
     static readonly Color Speed = AkiraPalette.Cyan;
     static readonly Color Pause = TagPalette.BrandHi;
@@ -29,10 +21,8 @@ public class HudStyler : MonoBehaviour
     // (Per-world frames: HudSkin.)
     static readonly Color TextInk = AkiraPalette.WithAlpha(AkiraPalette.Ink, .95f);
 
-    // The world frames' growth along the edges and corners is drawn OUTSIDE
-    // the panel's layout rect (canvas units; HudSkin.BoardOut, per world), so
-    // it never reaches the text rows and the layout, the read-out's size and
-    // everything placed around it stay exactly as they were.
+    // The world frames' growth along the edges and corners is drawn OUTSIDE the panel's layout rect (canvas units;
+    // HudSkin.BoardOut, per world), so it never reaches the text rows or changes the layout.
     static int basePadLeft = -1;
     public const string SkinFrameName = "SkinFrame";
 
@@ -219,17 +209,11 @@ public class HudStyler : MonoBehaviour
     // ---------------------------------------------------------------------
     // Placement
     //
-    // Both scenes author the read-out centre-anchored with a fixed offset
-    // (gameS1: (-137, 583) on an 800-wide, match-width canvas). The canvas
-    // grows taller with the screen's aspect while that offset stays fixed, so
-    // the panel was only near the top on the ~9:16 screen it was laid out on:
-    // on a 19.5:9 phone it hung ~130pt down and ~60pt in from the left,
-    // floating mid-screen, and it ignored the notch/safe area entirely. It is
-    // now pinned to the left end of the top band (TopBand: inside the left
-    // rail's inner edge and the safe area, under any display cutout),
-    // top-aligned with the quick actions at the band's right end, and
-    // re-placed whenever the band moves (rotation, foldables, window resize,
-    // a world's rails being painted).
+    // Both scenes author the read-out centre-anchored with a fixed offset (gameS1: (-137, 583) on an 800-wide, match-width
+    // canvas), which only sits near the top on ~9:16 screens. It is pinned to the left end of the top band (TopBand: inside
+    // the left rail's inner edge and the safe area, under any display cutout), top-aligned with the quick actions at the
+    // band's right end, and re-placed whenever the band moves (rotation, foldables, window resize, a world's rails being
+    // painted).
     // ---------------------------------------------------------------------
 
     // The direct child of the root canvas that contains `t`.
@@ -461,10 +445,8 @@ public class HudStyler : MonoBehaviour
 
     void Update()
     {
-        // Each stat is independently guarded rather than one shared early
-        // return -- a single missing element (the pause counter's name
-        // mismatch in the tutorial) used to silently skip every stat here,
-        // not just the one that could not be found.
+        // Each stat is independently guarded rather than one shared early return, so a single missing element (the pause
+        // counter's name mismatch in the tutorial) skips only that stat.
         PlaceHud(false);
         if (hudRoot != null && skinWorld != HudSkin.CurrentWorld)
         {

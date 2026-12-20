@@ -1,36 +1,32 @@
 using UnityEngine;
 
-// Tide's LIVING PROPS (r1, user-approved 2026-11-28): small animated paintings standing on the sea -- a lighthouse, a platform, a
-// stilt village, a freighter moored to its buoys, a wreck, an atoll, a buoy line, a floating farm, a dock with its boats -- and the
-// whales and manta rays that live in the water. The atlas (Backdrop3/props: <kind>_<variant>_<frame>, 4 variants a kind, 8 frames,
-// the whales and mantas 16; centre pivot; props.json carries each kind's frame time) is cut at the drawn px of the .49 altitude on a
-// 1080 px screen (Art/Worlds/Tide/backdrop_r1~/build_atlas.py). Modelled on DesertProps.cs.
-// 2026-11-30: the whales DIVE (TidePropsTuning.WhaleAt): surfaced (props cells 02..13), six dive frames, a fading foam ring, a hidden
-// swim, three rise frames -- the dive / wake / rise cells in their own small sheet, Backdrop3/whales_dive (backdrop_r1~/build_whale_dive.py).
-// 2026-12-01: the whales were hidden (BackdropCatalog.WhalesEnabled, playtest #615) until the PixelLab redo was approved; now they are back,
-// playing the 40-frame sea life v2 strip (BackdropCatalog.SeaLifeV2, TidePropsTuning.SeaLife*) instead of the dive cycle below.
+// Tide's LIVING PROPS: small animated paintings standing on the sea (lighthouse, platform, stilt village, moored
+// freighter, wreck, atoll, buoy line, floating farm, dock) and the whales and manta rays that live in the water. The
+// atlas (Backdrop3/props: <kind>_<variant>_<frame>, 4 variants a kind, 8 frames, whales and mantas 16; centre pivot;
+// props.json carries each kind's frame time) is cut at the drawn px of the .49 altitude on a 1080 px screen
+// (Art/Worlds/Tide/backdrop_r1~/build_atlas.py). Modelled on DesertProps.cs. The whales play the 40-frame sea life v2
+// strip (BackdropCatalog.SeaLifeV2, TidePropsTuning.SeaLife*); the dive cycle (TidePropsTuning.WhaleAt,
+// Backdrop3/whales_dive, backdrop_r1~/build_whale_dive.py) is below.
 //
-//   PINNED     every prop rides the mid tile (the "ground" layer, its rate; GroundPlanner), never mirrored, never bobbing: nothing flies
-//              free -- the freighter is moored, the boats docked, the wreck wrecked -- and the marine life only surfaces in place.
-//   CONTEXT    Tide's ground is mostly open WATER (GroundClass.Water, a few Open shoals, painted decks / city blocks = Built, painted
-//              features = Canopy). Deep-water kinds (the freighter, the buoys) stand on water; the shoal-loving kinds (lighthouse,
-//              platform, village, farm, dock, wreck, atoll) on water or shoal, preferring the shoals where there are any; the whales
-//              and mantas ONLY in water (every sample of their footprint). NONE of a prop's footprint is ever a painted deck, block or
-//              feature (Built / Canopy). The farm and the dock like to stand by the village (Kind.near, a preference, not a rule).
-//   KEEP-OUT   every prop claims a box of half-size Keep (= .42 x its drawn px + KeepMarginPx, on a 1080 px screen) in the planner, so
-//              no piece, cluster, pipe run or launch site of TideDirector is placed in it; no ocean crest is put there (and a crest
-//              claims its own footprint, so no prop is dealt onto a live one); no smoke pall is raised whose straight drift would meet
-//              one, and none is rising when a prop is dealt (PallPathClear); no piece's smoke / steam column (a box above the
-//              piece, PlumeBoxTouchesProp) rises through one. A prop is NEVER razed.
-//   VARIANTS   each copy's variant is a hash of its spawn count and kind, never the previous copy's of that kind; each copy starts at
-//              its own animation phase, at its kind's frame time.
-//   BAKED      a layout whose ground set carries Backdrop3/v<n>/overlays.json (TideBaked.cs, placement r3: today all four) has its
-//              static props painted into the ground tile: none is dealt here, only the whales and mantas (at their own rate, in open
-//              water, never in a baked prop's keep-out disc); the props' animated pixels are TideBaked's overlays.
-//   WILD       a wild set (TideTuning.IsWild: v1 The Hollin Bank, v4 its night) deals only the whales and mantas too, baked or not:
-//              nothing human is dealt on it (MarineOnly).
-//   LIGHT      the lamps are baked into the frames; the props are drawn at PropTint (under the shots' full-strength cores), and darker
-//              and cooler on the night side (NightTint), so they are never brighter than the ground.
+//   PINNED     every prop rides the mid tile (the "ground" layer; GroundPlanner), never mirrored or bobbing: nothing
+//              flies free, and the marine life only surfaces in place.
+//   CONTEXT    Tide's ground is mostly open WATER (GroundClass.Water, a few Open shoals, decks / city blocks = Built,
+//              painted features = Canopy). Deep-water kinds (freighter, buoys) stand on water; shoal-loving kinds
+//              (lighthouse, platform, village, farm, dock, wreck, atoll) on water or shoal, preferring shoals; whales
+//              and mantas ONLY in water. No footprint is ever a painted deck, block or feature (Built / Canopy). The
+//              farm and dock like to stand by the village (Kind.near, a preference).
+//   KEEP-OUT   every prop claims a box of half-size Keep (= .42 x its drawn px + KeepMarginPx) in the planner, so no
+//              piece, cluster, pipe run, launch site or ocean crest is placed in it, no smoke pall whose drift would
+//              meet one is raised (PallPathClear), and no smoke / steam column rises through one
+//              (PlumeBoxTouchesProp). A prop is NEVER razed.
+//   VARIANTS   a copy's variant is a hash of its spawn count and kind, never the previous copy's; each copy starts at
+//              its own animation phase.
+//   BAKED      a layout whose ground set carries Backdrop3/v<n>/overlays.json (TideBaked.cs) has its static props
+//              painted into the ground tile: only the whales and mantas are dealt (own rate, open water, never in a
+//              baked prop's keep-out disc).
+//   WILD       a wild set (TideTuning.IsWild: v1, v4) deals only the whales and mantas too (MarineOnly).
+//   LIGHT      lamps are baked into the frames; props are drawn at PropTint, darker and cooler on the night side
+//              (NightTint), so they are never brighter than the ground.
 // Animated from each piece's own age (scaled dt): a paused game is a still frame. Nothing is allocated per frame.
 public static class TidePropsTuning
 {
@@ -107,16 +103,15 @@ public static class TidePropsTuning
         return night ? new Color(PropTint.r * NightTint.r, PropTint.g * NightTint.g, PropTint.b * NightTint.b, 1f) : PropTint;
     }
 
-    // ---- the whales' dive (user 2026-11-30: "have them actually dive in"; tide_whale_dive_6f_v1) ----------------------------------
-    // A whale pair is no longer a 16-frame fade loop: it lives a cycle on its own age (scaled dt: a paused game holds its frame) --
-    //   SURFACED  the props strip's cells 02..13 (the blow and the rolling backs), SurfacePasses times at the kind's 140 ms
-    //   DIVE      whales_dive/whales_dive_<v>_00..05: the head tips under, the back arches and rolls down, the flukes rise, the flukes
-    //             slip under into a foam ring, DiveMs a frame
+    // ---- the whales' dive (tide_whale_dive_6f_v1) ----------------------------------
+    // A whale pair cycles on its own age (scaled dt) --
+    //   SURFACED  props strip cells 02..13 (blow and rolling backs), SurfacePasses times at the kind's 140 ms
+    //   DIVE      whales_dive/whales_dive_<v>_00..05, DiveMs a frame, ending with the flukes slipping into a foam ring
     //   WAKE      whales_wake_<v>_00, the ring fading, WakeFrames x DiveMs
-    //   HIDDEN    the swim under: nothing drawn, a per-copy HiddenMin..HiddenMax s (WhaleHidden, a hash: the props' dice untouched)
-    //   RISE      whales_rise_<v>_00..02: the ghost under the surface, the head breaking it, the back coming up; then SURFACED again
-    // The keep-out is claimed for the copy's whole life (the hidden swim included), as before. Without the dive sheet (not installed)
-    // the old 16-frame loop plays.
+    //   HIDDEN    nothing drawn, a per-copy HiddenMin..HiddenMax s (WhaleHidden, a hash: the props' dice untouched)
+    //   RISE      whales_rise_<v>_00..02, then SURFACED again
+    // The keep-out is claimed for the copy's whole life (hidden swim included). Without the dive sheet the 16-frame
+    // loop plays.
     public const string DiveAtlas = "whales_dive";
     public const int SurfaceFrom = 2, SurfaceFrames = 12, SurfacePasses = 2, DiveFrames = 6, WakeFrames = 2, RiseFrames = 3;
     public const int DiveMs = 130;
@@ -209,8 +204,8 @@ public partial class TideDirector
     public BackdropPool Bigs => bigs;
     public int PropsSpawned { get; private set; }
     public float ViewHalfWidth => HalfW;
-    // v1's repainted ground (2026-11-28) writes its shoals as B in mask.txt: there they are no painted deck (and so do the r1 grounds
-    // every baked layout stands on, TideBaked)
+    // v1's ground writes its shoals as B in mask.txt: there they are no painted deck (and so do the grounds every baked layout
+    // stands on, TideBaked)
     public bool ShoalBuilt => set.Variant == 1 || baked;
     // a layout that deals only the marine life: a baked one (its static props are painted in) or a WILD one (TideTuning.IsWild: nothing
     // human is dealt on it)

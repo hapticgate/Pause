@@ -1,15 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// GameObject.Find, remembered. Find walks every object in every loaded scene by name; a per-spawn caller (a rail
-// mine's lane, the power-up trail's target) paid that on every spawn. Active answers the same as Find does:
-// the remembered object is returned only while it is still alive AND active in the hierarchy (Find never returns
-// an inactive one), otherwise the name is looked up again and the new answer remembered. Nothing is remembered
-// for a miss (an object created later is found at once) and nothing out of play (edit-mode suites build and
-// destroy scene objects by hand: they always get a real Find).
+// GameObject.Find, remembered. Find walks every object in every loaded scene by name, which a per-spawn caller paid on every
+// spawn. Active answers the same as Find: the remembered object is returned only while it is alive AND active in the hierarchy,
+// otherwise the name is looked up again. Nothing is remembered for a miss, and nothing out of play (edit-mode suites build and
+// destroy scene objects by hand and always get a real Find).
 //
-// A destroyed object compares equal to null (Unity's overloaded ==), so a world change or scene load that replaced
-// the object re-resolves by itself; ForgetAll() is for tests and costs nothing at runtime.
+// A destroyed object compares equal to null, so a world change or scene load re-resolves by itself; ForgetAll() is for tests.
 public static class SceneLookup
 {
     static readonly Dictionary<string, GameObject> cache = new Dictionary<string, GameObject>();

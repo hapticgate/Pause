@@ -1,49 +1,28 @@
 using UnityEngine;
 
-// Hull colours (ShipSkins) make the ship tougher as well as better armed:
-// the one tuning block for the hearts the skins add. ShipLives.Max reads it.
+// Hull colours (ShipSkins) make the ship tougher as well as better armed: the one tuning block for the hearts the
+// skins add. ShipLives.Max reads it.
 //
-// Per ship: the hearts follow the same tier the weapon does
-// (ShipWeaponUpgrades.Level = how many of THAT ship's non-stock colours the
-// player owns, whichever is equipped), so buying a colour for a ship raises
-// that ship's weapon and, every other colour, its hearts:
+// Hearts follow the same tier the weapon does (ShipWeaponUpgrades.Level = how many of THAT ship's non-stock colours
+// are owned, whichever is equipped):
 //
 //   colours owned (of 4)    0   1   2   3   4
 //   extra hearts            0  +1  +1  +2  +2      (ByColoursOwned)
 //
-// The first colour gives a heart at once (the starter's old "3 once it wears
-// a colour" rule, now every ship's), the third the second one.
+// The complete set: once EVERY colour of EVERY ship is owned (60 skins), every ship flies with AllSkinsBonus more
+// hearts. The dock announces it on the purchase that completes the set (SpaceDock.BuySkin -> CodexToast).
 //
-// The complete set: once EVERY colour of EVERY ship is owned (the 60 bought
-// skins -- which needs every ship bought too), every ship flies with
-// AllSkinsBonus more hearts on top. The dock announces it once, on the
-// purchase that completes the set (SpaceDock.BuySkin -> CodexToast).
-//
-// Never past the ship's cap (ShipLives.Cap, by dock position: 3 on the first
-// two ships, 4 on the next two, 10 on every other, 12 on Paragon):
-//
-//   ship (dock position)        stock  1-2 colours  3-4 colours  + all skins
-//   1 Neon Comet, 2 Volt Viper    1        2            3             3 (cap 3)
-//   3 Lightning                   1        2            3             4 (cap 4)
-//   4 Ligher                      2        3            4             4 (cap 4)
-//   5-6 (rest of row 2)           2        3            4             6
-//   row 3                         3        4            5             7
-//   row 4                         4        5            6             8
-//   row 5                         5        6            7             9
-//   Paragon (by skin tier 0..4)   10, 10, 11, 11, 12 (PremiumShips, cap 12)
-//
-// Every number the player reads (GainIfBought, HeartsLine, BuyLine, the
-// codex) is worked out AFTER the cap, so a colour a capped ship can't use
+// Never past the ship's cap (ShipLives.Cap, by dock position: 3 on the first two ships, 4 on the next two, 10 on every
+// other, 12 on Paragon; Paragon goes 10, 10, 11, 11, 12 by skin tier, PremiumShips). Every number the player reads
+// (GainIfBought, HeartsLine, BuyLine, the codex) is worked out AFTER the cap, so a colour a capped ship can't use
 // shows no "+1 HEART".
 //
-// Nothing is saved for it: the bonus is worked out from the owned-skin keys
-// every time, so old saves, cloud restores and restored purchases all get it
-// for free. Developer mode owns every skin, so it flies the full bonus. The
-// tutorial flies the bare hull (ShipLives.Base) so its lessons don't change.
+// Nothing is saved: the bonus is worked out from the owned-skin keys every time, so old saves, cloud restores and
+// restored purchases get it for free. Developer mode owns every skin, so it flies the full bonus. The tutorial flies
+// the bare hull (ShipLives.Base).
 //
-// To change the curve: edit ByColoursOwned (one entry per colour count,
-// 0..ShipSkins.PerShip-1, never decreasing) and AllSkinsBonus. ShipLives.Most
-// (the heart orbit's capacity) follows on its own.
+// To change the curve: edit ByColoursOwned (one entry per colour count, 0..ShipSkins.PerShip-1, never decreasing) and
+// AllSkinsBonus. ShipLives.Most (the heart orbit's capacity) follows on its own.
 public static class SkinHearts
 {
     // ---- tuning ----

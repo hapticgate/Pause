@@ -1,25 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Space's elite launch sites. Space has no ground, so its elites don't sit
-// on a pad: they come OUT of the scenery that already drifts through the
-// backdrop -- a planet's surface, a big asteroid's hollow, a launch dock (LandingSite.emerge: hidden while docked, one small light blinking
-// at the dock in the launch tell, then the ship flying out (no flash),
-// growing from the body's depth into the play layer; EliteShip).
+// Space's elite launch sites. Space has no ground, so its elites come OUT of scenery already drifting through the
+// backdrop: a planet's surface, a big asteroid's hollow, a launch dock (LandingSite.emerge: hidden while docked, one
+// small light blinking in the launch tell, then the ship flies out growing from the body's depth into the play
+// layer; EliteShip).
 //
-// Sites are only offered on bodies still in the upper part of the view (a
-// launch has time to be seen), inside the view sideways, and big enough to
-// plausibly hold an elite: the planets drawn at least PlanetMinSize wide,
-// and the planetoids (rocks) drawn at least AsteroidMinSize wide -- the big
-// asteroids, not the pre-shrunk pebbles. (The drifting stations that offered
-// their hangar hubs are retired, 2026-11-28: an elite whose def still names
-// "station" launches from its other kinds.) Space's four launch docks (gantry,
-// carrier, gate, derelict: SpaceDocks.cs) are offered by the same rules at
-// their own pad. Each site says what it is (LandingKind) so an elite launches from the
-// kind its def names (EliteDef.launchFrom).
+// Sites are only offered on bodies still in the upper part of the view, inside it sideways, and big enough: planets
+// drawn at least PlanetMinSize wide, planetoids at least AsteroidMinSize wide (not the pre-shrunk pebbles). No
+// stations offer hangars (an elite whose def still names "station" launches from its other kinds). The four launch
+// docks (SpaceDocks.cs) follow the same rules at their own pad. Each site says what it is (LandingKind) so an elite
+// launches from the kind its def names (EliteDef.launchFrom).
 //
-// Kept in its own file (a partial of SpaceDirector) so the backdrop's own
-// code stays untouched by the elite wiring.
+// A partial of SpaceDirector so the backdrop's own code stays untouched by the elite wiring.
 public partial class SpaceDirector
 {
     // Pad offsets as fractions of the drawing's bounds from its centre (x

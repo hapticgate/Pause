@@ -1,15 +1,13 @@
 using UnityEngine;
 
-// THE "+N" OF CAUGHT STAR DUST (RunLevel.Active; user, 2026-12-14: "when picking up fractional stardusts show + numbers so
-// it can feel like something's being picked up"). Every piece caught -- the 0.25 / 0.5 / 0.75 fractions and the 1 / 3 / 5
-// alike -- adds its face value to ONE running total over the ship ("+0.25", "+0.75", "+1.75" ... ticking up and punching
-// with each catch), in the dust's own amber, instead of a number per piece: a pour vacuumed up in a sweep reads as one
-// rising figure, not a cloud of clutter. After QuietSeconds with nothing caught the figure rises and fades
-// (FadeSeconds, stepped), and the next catch starts a new total.
+// THE "+N" OF CAUGHT STAR DUST (RunLevel.Active). Every piece caught -- the 0.25 / 0.5 / 0.75 fractions and the
+// 1 / 3 / 5 alike -- adds its face value to ONE running total over the ship, in the dust's own amber, ticking up and
+// punching with each catch, so a pour vacuumed up in a sweep reads as one rising figure. After QuietSeconds with
+// nothing caught the figure rises and fades (FadeSeconds, stepped), and the next catch starts a new total.
 //
-// Counted in quarters (exact, like RunLevel). The figure drops trailing zeros: +0.25, +0.5, +1.25, +3. It is the pieces'
-// face value -- what the level bar counts -- not the wallet's share and not score points (the per-piece "+N" score popup
-// of a 1 / 3 / 5 is off while this runs: the points still count, only their number over the piece is not drawn).
+// Counted in quarters (exact, like RunLevel); trailing zeros dropped (+0.25, +1.25, +3). It is the pieces' face
+// value -- what the level bar counts -- not the wallet's share and not score points (the per-piece "+N" score popup
+// of a 1 / 3 / 5 is off while this runs).
 //
 // ScoreHud draws it (ScoreHud.DustTally.cs); this is the pure part: the event, the merging and the text.
 public static class DustTally

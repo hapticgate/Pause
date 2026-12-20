@@ -4,16 +4,13 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Atoms next to the hostile shots, over each world's backdrop, at a 1080 px
-// wide phone's own pixel density (CameraFit.GameplayHalfWidth: 7.44 u across
-// 1080 px). One PNG per world:
+// Atoms next to the hostile shots, over each world's backdrop, at a 1080 px wide phone's own pixel density
+// (CameraFit.GameplayHalfWidth: 7.44 u across 1080 px). One PNG per world:
 //
-//   row 1  the pickups: blue shield, red pause, capacitor, green heal, bright
-//          star dust, star dust
-//   row 2  the world's roster enemy shot in every kind (bolt, shard, slag,
-//          shell, glob in the air, a landed pool)
+//   row 1  the pickups (blue shield, red pause, capacitor, green heal, bright star dust, star dust)
+//   row 2  the world's roster enemy shot in every kind
 //   row 3  the world's elites' shots
-//   row 4  the world's boss shots (bolt, shard)
+//   row 4  the world's boss shots
 //   below  a mixed field: atoms and shots scattered together, as in a run
 //
 // plus <world>-zoom.png (rows 1-4 x2, nearest) for reading the drawings.

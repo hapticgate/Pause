@@ -3,7 +3,7 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Verdant's LIVE BEASTS (VerdantBeasts.cs, missing props r1 2026-11-28, user: "approve just animate them to move around"):
+// Verdant's LIVE BEASTS (VerdantBeasts.cs, missing props r1):
 //   * ART: v1 / v2 / v4 have a herd (v3 none): beasts.png is 8 frames x the cell wide and a row a walker, no pink texel, every walker a speed and stride;
 //   * HERD (the rule alone, seeded, 10 minutes of 1/30 s steps): every animal stays in its glade (inside the walk polygon, outside the pond / hut
 //     discs, its feet inside the beasts keep-out disc: the glade is its own; v1's is the Old Ones' terraces), walks (and its frame follows the distance: all 8 seen),

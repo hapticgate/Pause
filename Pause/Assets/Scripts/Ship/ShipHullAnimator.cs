@@ -1,21 +1,14 @@
 using UnityEngine;
 
-// Plays a flying hull's flipbook (ShipHullArt): the idle loop, a bank pose
-// while the ship is being steered left or right, and a one-shot hit flash
-// when it takes damage. Plain C#, owned by lifeControler, which already sets
-// the hull sprite every frame for the damage state.
+// Plays a flying hull's flipbook (ShipHullArt): the idle loop, a bank pose while the ship is steered left or right, and
+// a one-shot hit flash on damage. Plain C#, owned by lifeControler, which sets the hull sprite for the damage state.
 //
-//   idle   ShipHullArt's tick table on SCALED time. When the world is frozen
-//          (timeScale 0, the game's pause) the hull freezes with it -- the
-//          ship holds its pose like everything else on screen.
-//   bank   from the hull's own movement: movePlayer moves the transform
-//          directly, so a frame's x step is the steering. A step too big to
-//          be a drag is a teleport and doesn't lean. The pose is held a few
-//          ticks so a drag reads as one lean, not a flicker. Spinning craft
-//          (Ninja, UFO) rotate, so they never bank.
-//   hit    when the damage level goes up: a 3-tick flat BONE/RED impact
-//          frame (docs/art-style.md "Impact frames"), on unscaled time so a
-//          hit that also slows the world still flashes crisply.
+//   idle   ShipHullArt's tick table on SCALED time: when the world is frozen (timeScale 0) the hull holds its pose.
+//   bank   from the hull's own movement: movePlayer moves the transform directly, so a frame's x step is the steering.
+//          A step too big to be a drag is a teleport and doesn't lean. The pose is held a few ticks so a drag reads as
+//          one lean, not a flicker. Spinning craft (Ninja, UFO) never bank.
+//   hit    when the damage level goes up: a 3-tick flat BONE/RED impact frame (docs/art-style.md "Impact frames"), on
+//          unscaled time so a hit that also slows the world still flashes crisply.
 public class ShipHullAnimator
 {
     public const float FlashSeconds = 3f / ShipHullArt.TicksPerSecond;

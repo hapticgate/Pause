@@ -3,30 +3,27 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Tide's BAKED PROPS (TideBaked.cs, placement r3, user-approved 2026-11-28), every layout whose ground set carries Backdrop3/v<n>/overlays.json
-// (today v1 - v4; v2 - v4 on provisional grounds: a re-bake re-runs Art/Worlds/Tide/placement_r3~/pack_overlays.py and this test reads
-// everything from the data). The props are painted into each ground tile; only their animated pixels are live overlays.
-//   * ART: the tile (its size is the json's tileW x tileH, the period; no pink), its class grid covering it in square cells, the overlay
-//     atlas (no pink, every overlay's 8 frames) and its site data agree with the placement lead's install manifest (placement_r3~/
-//     install_tide_v<n>.json: one overlay per `draw: true` entry, its site texel, its frame's top-left, its frame time = its kind's
-//     (TidePropsTuning, = props.json frameMs; a natural overlay of a WILD set -- TideTuning.IsWild: v1, v4 -- whose kind is no props
-//     kind, the json's own = the manifest's), its animated pixels per frame); the keep-out discs are keepout_tide_v<n>.json's;
-//   * PLACEMENT (no render): the director makes exactly one overlay per manifest entry, 8 frames each, deals no static prop (only the
-//     marine life) over 60 s, and draws each overlay's frame with its top-left at the manifest's frame_topleft_screen_px (+- 1 px) from
-//     the top-left of the mid tile copy it lies on (measured from the drawn tile copy and the drawn sprite, not from the data);
-//   * KEEP-OUT: over seeded runs no piece, pipe, fire, launch site (its whole footprint), ocean crest or smoke pall touches a disc; and
-//     (the extra Tide check) over 60 s of each layout no live whale or manta SPRITE (its drawn bounds) is inside any disc. (Kelp was
-//     dropped by the user: there is no kelp creature; TidePropsTest checks the table has none.) FORCED OVERLAP: at every disc's centre
-//     the planner holds no room, TouchesProp sees a prop, a planted rig, crest and whale are refused; the control rig clear of the
-//     discs is placed;
-//   * CAPTURE (rendered, the scroll frozen, only the mid tile and the overlays drawn, a dedicated camera whose pixel grid is the
-//     overlay's strip grid): over 8 frames at the overlay's frame time every overlay changes inside its lit box and NOTHING changes
-//     outside the lit boxes (the ground does not shimmer); every opaque strip pixel of all 8 frames is drawn exactly as the strip holds
-//     it (+- 2/255: unscaled, UNGRADED, lamps stay bright; the peak too), the overlays change only the pixels under their own cells (a capture
-//     with them switched off is the same picture round them) and the mid tile draws under BackdropGrade at its lift while the overlays
-//     do not; a paused game (timeScale 0) renders the same frame
-//     twice. The per-pixel strip match replaces the handoff's SSIM against ov_contact_tide_v<n>.png (that sheet is the same frames over
-//     the ungraded tile): it is the stricter check of the same thing.
+// Tide's BAKED PROPS (TideBaked.cs, placement r3), every layout whose ground set carries Backdrop3/v<n>/overlays.json (a
+// re-bake re-runs Art/Worlds/Tide/placement_r3~/pack_overlays.py; this test reads everything from the data). The props are
+// painted into each ground tile; only their animated pixels are live overlays.
+//   * ART: the tile (json tileW x tileH, the period; no pink), its class grid, the overlay atlas (no pink, 8 frames each)
+//     and its site data agree with the install manifest (placement_r3~/install_tide_v<n>.json: one overlay per `draw: true`
+//     entry, its site texel, frame top-left, frame time = its kind's (TidePropsTuning, = props.json frameMs; for a natural
+//     overlay of a WILD set -- TideTuning.IsWild: v1, v4 -- with no props kind, the manifest's), animated pixels per frame);
+//     the keep-out discs are keepout_tide_v<n>.json's;
+//   * PLACEMENT (no render): exactly one overlay per manifest entry, 8 frames each, no static prop (only marine life) over
+//     60 s, and each overlay's frame drawn with its top-left at the manifest's frame_topleft_screen_px (+- 1 px) from the
+//     mid tile copy it lies on (measured from the drawn copy and sprite, not the data);
+//   * KEEP-OUT: over seeded runs no piece, pipe, fire, launch site (whole footprint), ocean crest or smoke pall touches a
+//     disc; over 60 s of each layout no live whale or manta SPRITE (drawn bounds) is inside any disc (no kelp creature:
+//     TidePropsTest checks). FORCED OVERLAP: at every disc's centre the planner holds no room, TouchesProp sees a prop, a
+//     planted rig, crest and whale are refused; the control rig clear of the discs is placed;
+//   * CAPTURE (rendered, scroll frozen, only the mid tile and overlays drawn, a camera whose pixel grid is the overlay's
+//     strip grid): over 8 frames at the frame time every overlay changes inside its lit box and NOTHING changes outside
+//     (the ground does not shimmer); every opaque strip pixel is drawn as the strip holds it (+- 2/255: unscaled,
+//     UNGRADED, lamps stay bright), the overlays change only the pixels under their own cells, and the mid tile draws
+//     under BackdropGrade at its lift while the overlays do not; a paused game (timeScale 0) renders the same frame twice.
+//     This replaces the handoff's SSIM against ov_contact_tide_v<n>.png (the same frames over the ungraded tile), stricter.
 public static class TideBakedTest
 {
     static int fails;
@@ -624,9 +621,9 @@ public static class TideBakedTest
 
             // the ground round it: the mid tile exactly as it draws with no overlay at all. A capture with the overlays switched off may
             // differ from the last frame only under a drawn overlay cell (the overlays never touch the ground round them); the tile's
-            // own grade is checked on its material below. (A CPU re-grade of mid.png was tried first: its 16 px patch means sat 4-21/255
-            // off. Tide's foam and shore edges run to value 1.0 under a strong darkening curve (lift .55 - .7), and a half-texel bilinear
-            // offset alone moves such a patch mean by up to 19-22/255 offline, so that reference measured sampling, not the grade.)
+            // own grade is checked on its material below. (A CPU re-grade of mid.png is no usable reference: Tide's foam and shore
+            // edges run to value 1.0 under a strong darkening curve (lift .55 - .7), so a half-texel bilinear offset alone moves a
+            // patch mean by up to 19-22/255: it would measure sampling, not the grade.)
             var last = caps[caps.Count - 1];
             var cells = new List<RectInt>();
             foreach (var op in d.Overlays.items)

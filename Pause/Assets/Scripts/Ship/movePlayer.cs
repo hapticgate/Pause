@@ -27,15 +27,11 @@ public class movePlayer : MonoBehaviour
 
     private float nextTeleportAt;
 
-    // The launch glide. The first press of this ship's life (and any press
-    // after a lift while READY is still up) glides the ship to the finger
-    // instead of blinking it there: an exponential ease-out toward the live
-    // finger, speed capped so a far finger is still a fast glide, then it
-    // hands over to the normal 1:1 follow. It starts on the press itself, not
-    // at GO: the ship follows the finger through READY and GO alike (it used
-    // to sit frozen until GO, so a finger already moving lost the ship).
-    // Lifting the finger cancels it (that is the pause); after GO a new press
-    // is an ordinary pause-teleport, mid-glide too.
+    // The launch glide. The first press of this ship's life (and any press after a lift while READY is still up) glides
+    // the ship to the finger instead of blinking it there: an exponential ease-out toward the live finger, speed capped so a
+    // far finger is still a fast glide, then it hands over to the normal 1:1 follow. It starts on the press itself, not at
+    // GO: the ship follows the finger through READY and GO alike. Lifting the finger cancels it (that is the pause); after GO
+    // a new press is an ordinary pause-teleport, mid-glide too.
     public const float GlideRate = 14f;        // 1/s: ~95% of the gap in 0.2 s
     public const float GlideMaxSpeed = 60f;    // world units / s
     public const float GlideSettleDistance = 0.05f;
@@ -61,10 +57,8 @@ public class movePlayer : MonoBehaviour
     private float returnElapsed;
     private Vector3 returnOffset;
 
-    // The launch countdown: one second of "READY" from the first touch, then
-    // "GO!!!!". Purely a banner: the ship steers through READY and GO alike.
-    // GO only lingers as a fade-out; it never holds control back. (It used to be a 2s count plus a
-    // 2s GO banner, so the start felt about three seconds long.)
+    // The launch countdown: one second of "READY" from the first touch, then "GO!!!!". Purely a banner: the ship steers
+    // through READY and GO alike. GO only lingers as a fade-out; it never holds control back.
     public const float CountdownSeconds = 1f;
     public const float GoSeconds = 0.5f;
     public const string ReadyLabel = "READY";
@@ -167,31 +161,24 @@ public class movePlayer : MonoBehaviour
 
         if (TouchInput.IsPressed)
         {
-            // A press on Replay or Menu belongs to the UI. Without this
-            // guard, that same press was consumed as a teleport target before
-            // the UI click completed, making the pause actions appear broken.
+            // A press on Replay or Menu belongs to the UI (else it is consumed as a teleport target before the UI click
+            // completes, making the pause actions appear broken).
             if (PauseQuickActions.IsScreenPointOnAction(TouchInput.Position)) return;
             // ... and so does the tap that dismisses a first-time hint chip (FirstTimeHints).
             if (FirstTimeHints.PressOnChip) return;
             // ... and a press on a drone pick's cards (DronePicks).
             if (DronePicks.PressOnCard) return;
 
-            // show start timer, give player 1 second to prep. This used to
-            // subtract Time.timeSinceLevelLoad (the whole time since load)
-            // every frame, so the countdown was gone in a few frames, and the
-            // font grew by 3 every frame without limit. Unscaled: the world is
-            // still frozen at timeScale 0 on the frame the finger lands.
+            // show start timer, give player 1 second to prep. Unscaled: the world is still frozen at timeScale 0 on the
+            // frame the finger lands.
             bool live = StepLaunch(ref startTimerCounter, Dt());
             startTimer.fontSize = CountdownFontSize(startTimerBaseFontSize, startTimerCounter);
 
             if (playoneshot)
             {
-                // READY no longer holds the ship. It used to sit frozen until
-                // GO, so a finger already down and moving (held through the
-                // run's entry, or just landed) lost the ship for the whole
-                // countdown. Now every press before GO glides to the live
-                // finger and then follows it 1:1; a lift is still the pause,
-                // and a press before GO never blinks.
+                // Every press before GO glides to the live finger and then follows it 1:1, so a finger already down and
+                // moving (held through the run's entry, or just landed) keeps the ship; a lift is still the pause, and a press
+                // before GO never blinks.
                 if (!launchHeld)
                 {
                     gliding = true;
@@ -396,9 +383,8 @@ public class movePlayer : MonoBehaviour
         return Mathf.RoundToInt(Mathf.Lerp(baseSize, baseSize * CountdownMaxGrowth, t));
     }
 
-    // A teleport is free while the player still holds pauses -- spending one is
-    // already the cost. Once they are out, blinking across the screen was
-    // unlimited and free, so it is rate limited instead.
+    // A teleport is free while the player still holds pauses -- spending one is already the cost. Once they are out it is
+    // rate limited, so blinking across the screen isn't unlimited and free.
     bool CanTeleport()
     {
         return score.pauseCounter > 0 || Time.unscaledTime >= nextTeleportAt;
@@ -428,10 +414,8 @@ public class movePlayer : MonoBehaviour
             boostText.transform.position = textPos + new Vector3(0, -60, 0);
     }
 
-    // The old movement only capped the top edge. A low touch could therefore
-    // place the ship below the visible board. Keep the full hull in play --
-    // in the view this device shows (ShipReach: shares of the view, clear of
-    // the home indicator; it used to be the constant -4.15 .. 4.5).
+    // A low touch could place the ship below the visible board, so keep the full hull in play, in the view this device
+    // shows (ShipReach: shares of the view, clear of the home indicator).
     public static float ClampPlayerY(float y)
     {
         return ShipReach.ClampY(y);

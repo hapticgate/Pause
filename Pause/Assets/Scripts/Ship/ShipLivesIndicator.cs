@@ -1,35 +1,23 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The ship's lives as small hearts orbiting it, on every hull: one heart per
-// life the ship flies with (ShipLives -- the hull's dock row, 1 .. 5, plus up
-// to +2 from its colours and +2 for owning every skin: SkinHearts; never past
-// the ship's cap, ShipLives.Cap: 3 / 4 on the first dock positions, 10 on any
-// other standard ship, 12 on Paragon; the orbit has room for
+// The ship's lives as small hearts orbiting it, on every hull: one heart per life the ship flies with (ShipLives: the
+// hull's dock row plus colours and the all-skins bonus, SkinHearts; never past ShipLives.Cap; the orbit has room for
 // ShipLives.MostHearts, 12). A crowd flies a wider orbit (HeartOrbit.CrowdGrow).
 //
-// The orbit, the shield-dart and the crumble are HeartOrbit's (shared with
-// the elite ships' hearts, EliteHearts). This is the player's side of it:
-// each ship has its own flavour (ShipHeartStyles); the orbit is measured off
-// the hull's sprite; it speeds through the bottom (where the player's thumb
-// is -- a hull-length under the ship) and past the companion gun's resting
-// spot (UltimateGun.LocalRestEnvelope), so a heart crosses those but never
-// lingers there; at a screen edge the orbit flattens against it rather than
-// leave the screen.
+// The orbit, the shield-dart and the crumble are HeartOrbit's (shared with the elite ships' hearts, EliteHearts). This
+// is the player's side of it: each ship has its own flavour (ShipHeartStyles); the orbit is measured off the hull's
+// sprite; it speeds through the bottom (where the player's thumb is -- a hull-length under the ship) and past the
+// companion gun's resting spot (UltimateGun.LocalRestEnvelope), so a heart never lingers there; at a screen edge the
+// orbit flattens against it rather than leave the screen.
 //
-// When the ship is hit (collisionDetection calls Impact with where the hit
-// came from), the best-placed heart darts to the impact point between the
-// hull and the hit, flashes as a shield burst and crumbles into pixel
-// shards. A heal pops a heart back into orbit. All of it runs on scaled
-// time, so it holds still while the world is frozen -- except through the
-// death crash, whose clock (DeathCrash.FrameDt) plays the last heart's
-// shield over the frozen world.
+// When the ship is hit (collisionDetection calls Impact with where the hit came from), the best-placed heart darts to
+// the impact point, flashes as a shield burst and crumbles into pixel shards; a heal pops a heart back into orbit. All
+// on scaled time, so it holds still while the world is frozen -- except through the death crash, whose clock
+// (DeathCrash.FrameDt) plays the last heart's shield over the frozen world.
 //
-// For effects round the hull that keep clear of the hearts wherever they
-// are on their orbits (ShipDamageFx's spray hides droplets over them):
-// HeartBounds, HeartPositions / HeartPosition / ShownCount.
-//
-// Placed in world space each frame, after the ship elements have moved.
+// For effects that keep clear of the hearts (ShipDamageFx's spray hides droplets over them): HeartBounds,
+// HeartPositions / HeartPosition / ShownCount. Placed in world space each frame, after the ship elements have moved.
 [DefaultExecutionOrder(50)]
 public class ShipLivesIndicator : HeartOrbit
 {

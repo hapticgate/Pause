@@ -1,22 +1,16 @@
 using System.Collections.Generic;
 
-// How well the pilot is doing right now, as a "flow" value in [-1, +1]
-// (docs/adaptive-difficulty.md). Pure C# (no UnityEngine): deterministic and
-// unit-testable. The caller feeds it events (OnKill, OnHit, OnStar) and a
-// Tick per running frame; it never reads the clock or random numbers.
+// How well the pilot is doing right now, as a "flow" value in [-1, +1] (docs/adaptive-difficulty.md). Pure C#:
+// deterministic and unit-testable. The caller feeds it events (OnKill, OnHit, OnStar) and a Tick per running frame;
+// it never reads the clock or random numbers.
 //
 // The raw score is built from a rolling window of recent game time:
-//   good  = chain level (0.45) + kills per second (0.25) + damage-free time (0.30,
-//           only counted once something was killed in the window, so flying
-//           peacefully past a calm stretch earns nothing)
-//   bad   = each heart lost in the window (0.5 each, so two hits = -1) and
-//           being down to the last heart (0.3)
+//   good  = chain level (0.45) + kills per second (0.25) + damage-free time (0.30, only counted once something was
+//           killed in the window)
+//   bad   = each heart lost in the window (0.5 each) and being down to the last heart (0.3)
 //   raw   = good - bad, clamped to [-1, 1]
-// The shown value chases raw through a low-pass (Tau) AND a slew limit
-// (MaxRise / MaxFall per second), so spawn rates never lurch.
-//
-// While Frozen (authored beats: boss, elite, planetfall...) the clock, the
-// window and the value all stand still, so a fight is the same for everyone.
+// The shown value chases raw through a low-pass (Tau) AND a slew limit (MaxRise / MaxFall per second), so spawn
+// rates never lurch. While Frozen (authored beats: boss, elite, planetfall...) clock, window and value stand still.
 public sealed class PerformanceMeter
 {
     // ---- tunables ----

@@ -229,7 +229,7 @@ public static class EnemyRosterTest
                             // the drawings differ in texture and palette, only the silhouette is alike. Allowed up to 90 % for that one pair family.
                             // KNOWN, tracked (Desert, relaxed here, not in the art): the approved Dune Boulder is a round grooved ball too: 91 % against
                             // Verdant's spore rock and 80 % against its knot; only texture and palette differ. Allowed up to 93 % for that one drawing.
-                            // KNOWN, tracked (Paragon redraw, the user's picks): these approved rocks are compact lumps that differ by material and palette
+                            // KNOWN, tracked (Paragon redraw): these approved rocks are compact lumps that differ by material and palette
                             // (Desert husk and spire, Ember cinder, Storm ore, Verdant spore and vine), and the Ember and Desert tier-4 fighters share
                             // a broad wing-hull. Allowed up to 86 % for exactly these pairs; every other pair keeps 80 %.
                             bool knownPair = System.Array.IndexOf(KnownLookalikes, da.key + "|" + db.key) >= 0 || System.Array.IndexOf(KnownLookalikes, db.key + "|" + da.key) >= 0;
@@ -791,15 +791,14 @@ public static class EnemyRosterTest
         var spawner = UnityEngine.Object.FindFirstObjectByType<enmiesOnBoard>();
         Check("gameS1 has the spawner", spawner != null);
         if (spawner == null) return;
-        // The astroid1-5 prefab arrays were retired with the aestroid_* art;
-        // every rock and heavy comes from the roster.
+        // The astroid1-5 prefab arrays are retired; every rock and heavy comes from the roster.
         string scene = File.ReadAllText("Assets/Scenes/gameS1.unity");
         Check("gameS1 no longer serializes the retired astroid1-5 arrays",
               !Regex.IsMatch(scene, @"^  astroid[1-5]:", RegexOptions.Multiline));
         Check("enmiesOnBoard no longer has the astroid1-5 fields",
               typeof(enmiesOnBoard).GetField("astroid1") == null && typeof(enmiesOnBoard).GetField("rails") == null);
-        // The alien1.prefab fallback was retired with its invader art: every
-        // alien comes from the roster, in every world (the field itself: UnusedAssetGuardTest).
+        // The alien1.prefab fallback is retired: every alien comes from the roster, in every world (the field itself:
+        // UnusedAssetGuardTest).
         Check("gameS1 no longer serializes the alien1 fallback",
               !Regex.IsMatch(scene, @"^  alien1:", RegexOptions.Multiline));
         Check("the deleted prefab guid is gone from gameS1",
@@ -939,12 +938,10 @@ public static class EnemyRosterTest
     // The art can't slide back to blobby simple shapes: every enemy's key
     // pose (frame 0, read from the shipped strip) is built from many tones
     // and many colour boundaries (panel lines, rivets, plates, sockets,
-    // teeth...). The heavies, drawn twice as big, carry more. Floors sit
-    // well under the 2026-10 art (fewest: 374 tones, 4362 boundaries).
-    // The 2026-11 Paragon-standard redraw (src~/paragon_standard) is real pixel
-    // art on a fixed 32-colour palette per enemy, so tones stopped measuring
-    // detail: the tone floor only rules out flat fills now, and the colour
-    // boundaries (the redraw has 5500+ on a fighter) carry the detail check.
+    // teeth...). The heavies, drawn twice as big, carry more. The art is real
+    // pixel art on a fixed 32-colour palette per enemy, so tones stopped measuring
+    // detail: the tone floor only rules out flat fills, and the colour
+    // boundaries carry the detail check.
     public const int MinTones = 24, MinBoundaries = 3000, MinBoundariesBig = 6000;
 
     static void DetailFloor()
@@ -980,9 +977,8 @@ public static class EnemyRosterTest
     // ---- 7b: cell integrity -----------------------------------------------------
 
     // EnemyArt (and EliteArt) cut a strip into square cells. A strip whose
-    // poses were not composed on that grid shows slices of the neighbouring
-    // pose inside a frame and loses the tips of the wide ones (the 2026-10
-    // rugged strips: sliced straight off their free-layout concept sheets).
+    // pose inside a frame and loses the tips of the wide ones (rugged strips sliced straight off free-layout
+    // concept sheets).
     // Two cheap tells, per cell:
     //   - solid art on the cell's left / right outline column: it runs into
     //     the next frame (and bleeds under bilinear filtering);

@@ -17,12 +17,9 @@ public static class DustOffer
     public const string DeclinesKey = "dustOfferDeclines";
 
     // ---- THE NEXT-UPGRADE PRICE SEAM ----
-    // The star dust price of ship `id`'s next upgrade, or null when it has none (or is not upgradable with dust).
-    // Today: its next unbought colour (UpgradeOfferStore.NextSkin: the colour is also the next weapon step and heart).
-    // Ship LIMIT BREAK (more hearts / drone steps after the final colour) replaces the initializer below with its API,
-    // ShipLimitBreak.TryNextUpgradePrice(int shipId, out int price) (false: unowned or nothing left to buy):
-    //     public static Func<int, int?> NextUpgradePrice = id => ShipLimitBreak.TryNextUpgradePrice(id, out int p) ? p : (int?)null;
-    // Wired (1.3.0): the next colour while one is left, then the cheaper next LIMIT BREAK step (ShipLimitBreak).
+    // The star dust price of ship `id`'s next upgrade, or null when it has none (or is not upgradable with dust): its next
+    // unbought colour (UpgradeOfferStore.NextSkin: the colour is also the next weapon step and heart) while one is left, then
+    // the cheaper next LIMIT BREAK step (ShipLimitBreak.TryNextUpgradePrice).
     public static Func<int, int?> NextUpgradePrice = id =>
     {
         int? colour = DefaultNextUpgradePrice(id);

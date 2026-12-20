@@ -3,22 +3,21 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Tide's elite hull LIGHTS and damaged BURN LOOPS, and the four new launch SITES (Space, Frost and Ember did the same job: SpaceDockTest,
-// FrostDockTest, TideDockTest):
+// Tide's elite hull LIGHTS and damaged BURN LOOPS, and the four new launch SITES (as SpaceDockTest, FrostDockTest):
 //
-//   lights   each Tide elite's <key>_lights strip (an additive overlay, installed beside the hull strip) loads, is cell-aligned with the hull
-//            strip, is drawn by EliteShip over the hull wearing the SAME cell every frame, and keeps going while damaged
-//   damaged  each elite's <key>_damaged companion strip (six more cells: every engine's flames drawn weak and ragged on the damaged hull) and its
-//            <key>_lights_damaged continue the hull / lights strips as cells 10..15 (EliteCells.damagedLoop); once hurt the ship plays them
+//   lights   each Tide elite's <key>_lights strip (an additive overlay beside the hull strip) loads, is cell-aligned with
+//            the hull strip, is drawn by EliteShip over the hull wearing the SAME cell every frame, and keeps going damaged
+//   damaged  each elite's <key>_damaged strip (six more cells: engine flames weak and ragged) and <key>_lights_damaged
+//            continue the hull / lights strips as cells 10..15 (EliteCells.damagedLoop); once hurt the ship plays them
 //            (EliteShip.DamagedLoops: no procedural plume over them), and every engine's patch changes from cell to cell
-//   sites    the floating carrier pad, lighthouse silo, submarine pen and wreck hull bay (TideTuning.SiteNames 5..8, docks atlas) each have their
-//            6-cell launch strip, a pad point on the drawing, a LandingKind of their own, and play idle / opening / open / hold / closing through
-//            the launch (the ship's shared launch light is the tell: never a blink cell, flash, flare, halo or ring); Codex's launch_v2 strips (closed,
-//            lamp, opening x2, open, closing; mist in the opening bay) are baked whole (build_launch_atlas.py)
-//   smoke    while a strip is in its open cells an existing ambient loop (steam_vent / smoke_b) plays over the bay, above the site and below the
-//            elite, fading in over the opening and out through the closing; gone once it has closed
-//   homes    each Tide elite launches from one of its own kinds (the new ones first) when one is free, any free site when none is
-//   budget   the docks atlas is small (WorldBackdropTest measures every Tide PNG against the Tide texture budget, docks included)
+//   sites    the floating carrier pad, lighthouse silo, submarine pen and wreck hull bay (TideTuning.SiteNames 5..8, docks
+//            atlas) each have their 6-cell launch strip (build_launch_atlas.py), a pad point on the drawing, a LandingKind
+//            of their own, and play idle / opening / open / hold / closing through the launch (the ship's shared launch
+//            light is the tell: never a blink cell, flash, flare, halo or ring)
+//   smoke    while a strip is in its open cells an existing ambient loop (steam_vent / smoke_b) plays over the bay, above
+//            the site and below the elite, fading in over the opening and out through the closing; gone once closed
+//   homes    each Tide elite launches from one of its own kinds (the new ones first) when one is free, any free site else
+//   budget   the docks atlas is small (WorldBackdropTest measures every Tide PNG against the Tide texture budget)
 //
 //   scripts/unity-batch.sh -executeMethod AllTests.RunSuites -suites TideDockTest
 public static class TideDockTest

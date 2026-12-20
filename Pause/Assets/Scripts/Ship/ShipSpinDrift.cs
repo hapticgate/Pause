@@ -1,19 +1,13 @@
 using UnityEngine;
 
-// Ninja and UFO turn continuously while advancing, so a nozzle plume would
-// rotate round the hull and read as a broken flame. They get a spin drift
-// instead (ShipExhaustStyle's SpinBlades / SpinVortex), in two layers:
+// Ninja and UFO turn continuously while advancing, so a nozzle plume would rotate round the hull and read as a broken
+// flame. They get a spin drift instead (ShipExhaustStyle's SpinBlades / SpinVortex), in two layers:
+//   Ring  centred on and parented to the hull, so it turns with the hull spin (blade-arc afterimages, light pulses).
+//   Wake  behind the ship, world-aligned (shuriken cut streaks, tractor-beam shimmer and vortex swirl).
 //
-//   Ring  centred on the hull and parented to it, so it turns in sync with
-//         the hull spin: Ninja's blade-arc afterimages ride its four blade
-//         tips, UFO's ring of light pulses orbits its rim.
-//   Wake  hangs behind the ship, world-aligned: Ninja's curling shuriken cut
-//         streaks, UFO's tractor-beam shimmer and vortex swirl.
-//
-// Both are flipbooks on scaled time (frozen at timeScale 0, like the hull and
-// the plumes), with boost drawings while the boost holder is lit (blue atom)
-// or `boost` is set (the dock launch). No allocation per frame. Both wear
-// the ship's skin (ExhaustRemap), re-applied when a skin changes.
+// Both are flipbooks on scaled time (frozen at timeScale 0), with boost drawings while the boost holder is lit (blue
+// atom) or `boost` is set (the dock launch). No allocation per frame. Both wear the ship's skin (ExhaustRemap),
+// re-applied when a skin changes.
 public class ShipSpinDrift : MonoBehaviour
 {
     public float degreesPerSecond = 300f;

@@ -9,11 +9,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using Debug = UnityEngine.Debug;
 
-// The blue-atom pickup used to freeze the game for a frame: the first pickup
-// per ship / skin built the contour shield on the spot -- a RenderTexture
-// readback of the whole hull sheet (a GPU stall) and a brute-force disk
-// dilation (~250 ms in the editor) -- and every first pickup of a kind loaded
-// its burst art from Resources. Now:
+// The blue-atom pickup must not freeze the game for a frame (it once built the contour shield on the first pickup per
+// ship / skin -- a RenderTexture readback of the whole hull sheet (a GPU stall) and a brute-force disk dilation (~250 ms
+// in the editor) -- and loaded its burst art from Resources on the first pickup of a kind). So:
 //   - every roster hull's silhouette is baked at edit time and matches the
 //     art; every skin shares its ship's silhouette
 //   - the contour is built once per ship (not per skin / damage state /

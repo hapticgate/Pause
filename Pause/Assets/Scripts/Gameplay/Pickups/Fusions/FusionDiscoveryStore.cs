@@ -1,16 +1,11 @@
 using UnityEngine;
 
-// What the pilot has found of the ATOMIC FUSIONS (the codex's COMBOS page):
-// per fusion, whether it has ever fired, how many times, the best chain and
-// the day it was first seen. One PlayerPrefs string (PrefsKey):
-//
+// What the pilot has found of the ATOMIC FUSIONS (the codex's COMBOS page): per fusion, whether it has ever fired,
+// how many times, the best chain and the day it was first seen. One PlayerPrefs string (PrefsKey):
 //   "bloom:12:3:20261026,vacuum:4:2:20261025"   key:count:bestChain:yyyymmdd
-//
-// Parse / Serialize are pure (the tests round-trip them); unknown keys in a
-// save are kept as they are, so an older build never drops a newer combo.
-// Written only when something changes (a fusion fires: a rare event), never
-// per frame. `Unseen` marks discoveries the COMBOS tab hasn't shown yet (its
-// NEW dot); opening the tab clears it.
+// Parse / Serialize are pure; unknown keys in a save are kept, so an older build never drops a newer combo. Written
+// only when something changes, never per frame. `Unseen` marks discoveries the COMBOS tab hasn't shown yet (its NEW
+// dot); opening the tab clears it.
 public static class FusionDiscoveryStore
 {
     public const string PrefsKey = "fusionLog";

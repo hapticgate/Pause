@@ -1,8 +1,7 @@
 using UnityEngine;
 
-// The boss warning's sound: three tiny procedural clips in the same idiom
-// as UltimateShotSound (built once at load, one cached AudioSource, no audio
-// files). An authored sting / riser would replace Build*() one for one.
+// The boss warning's sound: three tiny procedural clips in the same idiom as UltimateShotSound (built once at load,
+// one cached AudioSource, no audio files).
 //
 //   Announce  a two-note rising klaxon
 //   Second    a low heartbeat thump, T-10 .. T-4, a little louder each second

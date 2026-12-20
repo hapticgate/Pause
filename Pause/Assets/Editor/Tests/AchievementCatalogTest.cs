@@ -48,8 +48,8 @@ public static class AchievementCatalogTest
         Check("in game only: exactly Target Practice, the three low-pass ones, Slingshot and the 24 dust level-up ones; the stores have the other 69",
               AchievementCatalog.InGameOnly.SetEquals(new[] { "meta_target_practice", "low_treetop_flyer", "low_dust_skimmer", "low_into_the_maw", "skip_slingshot" }.Concat(LevelUpAchievements.Ids)) && store.Length == AchievementCatalog.StoreCount && store.Length == 69
               && !AchievementCatalog.InStores(AchievementCatalog.Find("meta_target_practice")) && !AchievementCatalog.InStores(AchievementCatalog.Find("low_into_the_maw")) && all.Count(AchievementCatalog.InStores) == 69 && !AchievementCatalog.InStores(AchievementCatalog.Find("skip_slingshot")));
-        // Reward curve (1.3.0): 10 .. 50 star dust over store points (AchievementCatalog.RewardFor), never less than the old
-        // 5 / 25 + 5 (Bronze / Silver at least 10, Gold / Platinum at least 30).
+        // Reward curve: 10 .. 50 star dust over store points (AchievementCatalog.RewardFor); Bronze / Silver at least 10,
+        // Gold / Platinum at least 30.
         Check("every reward is a multiple of 5 within 10..50", all.All(d => d.Reward % 5 == 0 && d.Reward >= 10 && d.Reward <= 50));
         Check("each pays more than its old 5 / 25 (at least +5)", all.All(d => d.Reward >= (d.tier >= AchievementTier.Gold ? 25 : 5) + 5));
         Check("the curve over points (Bronze/Silver): 5->10 10->20 15->25 20->30 25->35 35->45 40->50",
@@ -107,7 +107,7 @@ public static class AchievementCatalogTest
 
     static void AllLive()
     {
-        // the dust level-ups flag is ON by default (1.5.0): all 98 are live for players. The sandbox pins the old rules
+        // the dust level-ups flag is ON by default: all 98 are live for players. The sandbox pins the old rules
         // (RunLevel.ForceOffForTests), which hides the 24 level-up ones; both are checked here explicitly.
         RunLevel.ForceOffForTests = false;
         bool defaultAll = RunLevel.On && AchievementCatalog.ActiveCount == 98 && CodexAchievementsView.BuildSections().Sum(s => s.defs.Count) == 98;

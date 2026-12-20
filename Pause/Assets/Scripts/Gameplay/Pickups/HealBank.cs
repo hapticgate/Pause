@@ -1,14 +1,13 @@
 using UnityEngine;
 
-// The banked green atom: a green atom caught at FULL hearts is not wasted, the healing drone banks it
-// (up to Max). When the ship next loses a heart, the drone sprays and uses one: the heart comes back
-// RestoreDelay seconds after the hit. A hit that would have been the last heart is absorbed outright
-// (the heart is never lost; the atom is spent). Below full hearts a green atom heals at once as ever,
-// and the tutorial never banks (its heal step is unchanged). A run's state: reset at every run start
-// (collisionDetection.Start) and whenever gameplay is left (GameStateReset).
+// The banked green atom: a green atom caught at FULL hearts is not wasted, the healing drone banks it (up to Max).
+// When the ship next loses a heart, the drone sprays and uses one: the heart comes back RestoreDelay seconds after
+// the hit. A hit that would have been the last heart is absorbed outright (the atom is spent). Below full hearts a
+// green atom heals at once, and the tutorial never banks. Reset at every run start (collisionDetection.Start) and
+// whenever gameplay is left (GameStateReset).
 //
-// Pure state, no GameObjects: collisionDetection decides with OnCatch / OnHit, the ship's ShipDamageFx
-// ticks Tick and restores the heart, HealBankIcon draws Count at the ship's tail.
+// Pure state, no GameObjects: collisionDetection decides with OnCatch / OnHit, ShipDamageFx ticks Tick and restores
+// the heart, HealBankIcon draws Count at the ship's tail.
 public static class HealBank
 {
     public const int Max = 3;

@@ -301,8 +301,7 @@ public class BackdropSet
     // THE GROUND SPACE of the decorative landforms (CoverBoulder): a holder on the ground plane, made on first need. A landform
     // parented here is placed exactly as a pinned piece is (x, its ground coordinate gy - the mid tile's travel, in Root's local
     // units), so whatever moves or scales the ground -- the camera it follows and every shake of it, the altitude change, the
-    // scroll -- moves and scales the landform by the same transform. (It used to be a world-space object re-creating that
-    // transform by hand: a hit's or a boss impact's camera shake moved the ground and not the landform.)
+    // scroll -- moves and scales the landform by the same transform.
     public Transform LandformHolder
     {
         get

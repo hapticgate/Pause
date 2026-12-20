@@ -1,45 +1,33 @@
 using UnityEngine;
 
-// Storm's LIVING PROPS (user, 2026-11-28: "storm stuff approved with latest version go storm"; then "some of these items, if
-// it makes sense, they can be closer and larger in atmosphere level where they can look larger"). Small animated drawings in
-// real-world liveries (pl/storm/r3/build_props2.py; lights are baked into the 8 frames: red aviation beacons blink, red / green
-// navigation lights, white strobes, amber windows flicker, cyan intakes pulse), at two depths:
+// Storm's LIVING PROPS: small animated drawings in real-world liveries (pl/storm/r3/build_props2.py; lights baked into
+// the 8 frames), at two depths:
 //
-//   GROUND (the "ground" layer, PINNED to the mid tile like the landmarks: same rate, placed by the same GroundPlanner, so they
-//          never overlap a landmark or a dock) -- refinery (a lit cloud-top platform), relay mast, a wrecked airship sinking
-//          into a dark lane, a vortex (eyewall lightning, turning slowly), a lightning cell (a cloud tower lit from inside:
-//          additive light over the deck, it may overlap other pieces) and a crashed GUNSHIP (the user-approved gunship as a dead
-//          derelict: rotors dark, one torn off, rimed with hail, tangled in tethers, half sunk in the deck). Rare accents:
-//          GroundPool at most, one every GroundGapMin..GroundGapMax of scrolled ground.
-//   ALOFT  (its own "aloft" layer, closer to the camera, BackdropCatalog: above the vapour strip, under all the weather) --
-//          tethered aerostats, a freighter convoy MOORED to buoys (cables baked into the art), sky jellies, manta rays. (The
-//          moored gas SKIMMER moved to the ground on 2026-11-28 so it rides the moorings with the buoys and the tug.)
-//          Drawn AloftSizeK x their ground size, scrolling AloftRateK x the ground's rate, hazed (a baked blur and a cool tint,
-//          AloftTint), never pinned. VERY rare: one at most in view (AloftPool = 1) and often none.
-//   USER RULE (2026-11-28): "I don't want things flying around if the player cannot shoot them down; it has to be trapped or
-//          something somewhere." No vehicle moves on its own: the moored / tethered ones only bob and sway on their lines
-//          (Bob*, Sway*), the wrecks are stuck; only the creatures (jellies, manta rays) drift, slowly.
-//   BAKED  (placement r1, StormBaked.cs, 2026-11-28 user-approved): a layout with its six designed sites painted into its ground (its
-//          v<n>/overlays.json exists; all four do) deals no refinery, mast, wreck, gunship, tug, rods, buoys or skimmer: the tile holds
-//          them, only their animated pixels are live overlays. The vortex and the lightning cell are still dealt, at their old rate (an
-//          accent slot that rolls a painted kind stays empty), and never on a painted site (the planner's KeepOut).
-//   2026-11-28 approved additions (all 4 liveries each): ground -- a storm TUG moored by cable to its buoy (W|C), a lightning-ROD
-//          platform (O; tip lamps blink, an arc jumps once a second), a BUOY chain (W|C; lamps chase down it); aloft -- a school
-//          of manta RAYS (creatures: they flap and drift like the jellies).
+//   GROUND (the "ground" layer, PINNED to the mid tile like the landmarks: same rate, same GroundPlanner, so never over a
+//          landmark or dock) -- refinery, relay mast, sinking wreck, vortex, lightning cell (additive, may overlap
+//          other pieces), crashed GUNSHIP, storm TUG and gas SKIMMER on buoy moorings, lightning-ROD platform, BUOY chain.
+//          Rare accents: GroundPool at most, one every GroundGapMin..GroundGapMax of scrolled ground.
+//   ALOFT  (its own "aloft" layer, above the vapour strip, under all the weather) -- tethered aerostats, a moored
+//          freighter convoy, sky jellies, manta rays. Drawn AloftSizeK x their ground size, scrolling AloftRateK x the
+//          ground's rate, hazed (AloftTint), never pinned. VERY rare: one at most in view (AloftPool = 1).
+//   RULE   nothing flies around that the player cannot shoot down: moored / tethered ones only bob and sway on their
+//          lines (Bob*, Sway*), wrecks are stuck; only the creatures drift, slowly.
+//   BAKED  (StormBaked.cs): a layout with its designed sites painted into its ground (its v<n>/overlays.json exists; all
+//          four do) deals no refinery, mast, wreck, gunship, tug, rods, buoys or skimmer; only their animated pixels
+//          are live overlays. The vortex and the lightning cell are still dealt, never on a painted site (KeepOut).
 //
 // COLOUR VARIANT PER COPY: each kind ships 3 - 7 liveries (<kind>_<variant>_<frame>, Backdrop3/props + aloft,
-// backdrop_r3~/props/build_props_atlas.py). A copy's livery is a hash of its spawn count and kind, never the one the previous
-// copy of that kind wore; its animation starts at its own phase. Animated from each piece's own age (scaled dt): a paused game
-// is a still frame. Nothing is allocated per frame; the props draw from their own random stream (the landmarks' and the
-// weather's dice never shift).
+// backdrop_r3~/props/build_props_atlas.py); a copy's livery is a hash of its spawn count and kind, never the one the
+// previous copy wore; its animation starts at its own phase. Animated from each piece's own age (scaled dt): a paused
+// game is a still frame. No per-frame allocation; props draw from their own random stream.
 public static class StormPropsTuning
 {
     public const string Atlas = "props", AloftAtlas = "aloft", AloftLayer = "aloft";
     public const int Frames = 8;
     // screen px (on a 1080 px wide phone, the approved composites) -> world units: a ~6.75 u wide view
     public const float PxPerUnit = 160f;
-    // the px below were approved at the .41 altitude; everything on (and over) the ground follows the ground's zoom since
-    // (2026-11-28: .49, every world 20% closer), so sizes, caps, gaps and reaches are x ZoomK
+    // the px below were approved at the .41 altitude; everything on (and over) the ground follows the ground's zoom,
+    // so sizes, caps, gaps and reaches are x ZoomK
     public const float ApprovedZoom = .41f;
     public const float ZoomK = StormTuning.GroundZoom / ApprovedZoom;
     // a ground prop's drawn-size cap: BackdropCatalog.MaxLandmarkSize at .41 (the vortex), x ZoomK
@@ -57,16 +45,15 @@ public static class StormPropsTuning
     public static readonly float[] GroundNeed = { .6f, .5f, .6f, .75f, .45f, .6f, .6f, .55f, .6f, .6f };
     public static readonly float[] GroundCore = { .34f, .3f, .36f, .42f, .3f, .36f, .34f, .32f, .3f, .32f };
     public static PieceRule GroundRule(int kind) { return new PieceRule(GroundOn[kind], GroundNeed[kind], GroundCore[kind]); }
-    // PLACEMENT (user rule 2026-11-28: props stand where they make sense and nothing moving passes through or touches one):
-    //   * every ground prop holds its ground -- the cell too now -- with a KEEP-OUT box KeepK x its footprint (the crashed gunship
-    //     the widest: nothing comes near it), so no landmark, launch site or other prop is ever placed on or against it;
-    //   * the moorings stay together: a tug or a skimmer is only ever placed beside a buoy chain and a buoy chain beside a tug or a
-    //     skimmer (Companion; all or nothing); a lightning-rod platform only beside a refinery deck, on the flat lit tops (O);
-    //   * moving things keep clear of every pinned piece (StormDirector.ClearOfPinned): fork bolts and arcs, a strike's bolt
-    //     (except on its own mast), the tumbling debris along its whole path, and the aloft pieces, whose path over the ground is a
-    //     straight slide down (no sideways drift; creatures drift down with the wind): spawned only where the stretch it will still
-    //     slide over (AloftSlide) holds no pinned piece, and while one is up that stretch is a LANE no new ground piece is placed in
-    //     (GroundPlanner.LaneX / LaneLo / LaneHi). The vapour (flow) strip runs UNDER the pinned layer.
+    // PLACEMENT (props stand where they make sense and nothing moving passes through one):
+    //   * every ground prop holds a KEEP-OUT box KeepK x its footprint (the gunship the widest), so no landmark, launch
+    //     site or other prop is placed on or against it;
+    //   * moorings stay together: a tug or skimmer only beside a buoy chain and vice versa (Companion; all or nothing);
+    //     a lightning-rod platform only beside a refinery deck, on the flat lit tops (O);
+    //   * moving things keep clear of every pinned piece (StormDirector.ClearOfPinned): fork bolts, a strike's bolt
+    //     (except on its own mast), tumbling debris, and the aloft pieces (a straight slide down), spawned only where the
+    //     stretch they still slide over (AloftSlide) holds no pinned piece; while one is up that stretch is a LANE no
+    //     new ground piece is placed in (GroundPlanner.LaneX / LaneLo / LaneHi). The vapour strip runs UNDER the pinned layer.
     public static bool Claims(int kind) { return true; }
     public static readonly float[] KeepK = { 1.15f, 1.15f, 1.15f, 1.2f, 1.1f, 1.45f, 1.15f, 1.1f, 1.1f, 1.15f };
     public const float BodyShare = .4f;                              // a moving piece's drawn half-extent, x its cell size
@@ -272,7 +259,7 @@ public partial class StormDirector
         return HasGroundArt(kind) && (!baked || StormBaked.Live(kind)) && (kind != StormPropsTuning.Vortex || !VortexInView());
     }
 
-    // A baked layout keeps the live kinds' old rate: the accent slot rolls over every ground kind as before, and a painted kind's roll
+    // A baked layout keeps the live kinds' rate: the accent slot rolls over every ground kind, and a painted kind's roll
     // leaves it empty (true). Always false on a layout that deals its ground props.
     bool RollsBaked()
     {

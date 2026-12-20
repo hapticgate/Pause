@@ -51,7 +51,7 @@ public static class DesertDockTest
     };
 
     // DesertTuning site index, its atlas tag, its LandingKind, its launchFrom word, and a layout whose story puts that site on its ground
-    // (every Desert layout is a story loop since the wild redo, 2026-11-30: its sites stand where its story puts them, never dealt --
+    // (every Desert layout is a story loop: its sites stand where its story puts them, never dealt --
     // v1 the Erg Edge has the bunker and the mirror silo, v2 Ammar's gorge the crawler hangar and the canyon dock)
     static readonly (int site, string tag, LandingKind kind, string word, int layout)[] Sites =
     {

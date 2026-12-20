@@ -1,39 +1,30 @@
 using UnityEngine;
 
-// EliteShip, continued from EliteShip.cs: THE ESCAPE (user, 2026-12-01: "when the elites run away they need to boost away
-// instead of wiggle away ... turn on thrusters and zoom towards the camera and away or zoom really fast past the player or go
-// closer to the ground and do a loop").
+// EliteShip, continued from EliteShip.cs: THE ESCAPE. Elites that run away boost off instead of wiggling away.
 //
 // An elite whose engagement clock runs out (or that a boss's arrival sends off) leaves in two beats:
 //
-//   SPOOL-UP  EscapeSpoolSeconds (.25 s). Thrusters on: an engine flare at each of its own nozzles (EliteDef.nozzles), the
-//             plumes and glows growing, the hull squashing back (shorter along the nose, wider) and leaning into the way it
-//             is about to go, and the jet spool (EliteExitSfx: the blue atom's boost_jet take, pitched by the elite's size).
-//             It is still hittable and still crashes, exactly as before; it no longer attacks (it stopped at the exit warning).
-//   BOOST     one of four flown exits (EliteExit), each a path with eased acceleration (never linear) that is off the screen
-//             by its ExitSeconds (.85 - 1.35 s), with a stretch along the nose at ignition and the Dove's gust as a whoosh:
-//               ToCamera     it pulls up past the lens: scales up fast (to ToCameraScale), banks toward the nearer side and
-//                            sweeps off it, drawn over the play layer, motion streaks and afterimages, the last of them a dark
-//                            blur sweep. It stays under the zone top (FightZone) the whole way: never over the HUD band.
-//               BlowBy       a very fast pass down the pilot's side -- at least BlowByClear from its hull -- and out of that
-//                            side at the pilot's height, with streaks and a Doppler whoosh (the pitch falls through the
-//                            pass). Never under the safe area's bottom, never over the HUD band.
-//               DiveLoop     drops toward the ground (smaller: DiveScale; on a ground world its shadow comes in under it and
-//                            darkens with AltitudeShipFx's depth cues), one tight loop (the hull turning through it), then
-//                            rockets off the top. The loop is laid inside the lane and under the zone top.
+//   SPOOL-UP  EscapeSpoolSeconds (.25 s). Thrusters on: an engine flare at each nozzle (EliteDef.nozzles), growing plumes, the hull
+//             squashing back and leaning into its exit, and the jet spool (EliteExitSfx: the blue atom's boost_jet take, pitched
+//             by size). Still hittable and still crashes; it no longer attacks.
+//   BOOST     one of four flown exits (EliteExit), eased paths that are off the screen by ExitSeconds (.85 - 1.35 s):
+//               ToCamera     pulls up past the lens (ToCameraScale), banks toward the nearer side and sweeps off it over the play
+//                            layer; stays under the zone top (FightZone), never over the HUD band.
+//               BlowBy       a very fast pass down the pilot's side (at least BlowByClear from its hull) and out of that side at the
+//                            pilot's height, with a Doppler whoosh. Never under the safe area's bottom or over the HUD band.
+//               DiveLoop     drops toward the ground (DiveScale; its shadow comes in with AltitudeShipFx's depth cues), one tight
+//                            loop inside the lane and under the zone top, then rockets off the top.
 //               Afterburner  a hard accelerate straight off the top edge with a long afterburner trail.
-//             From the boost on it is out of reach: no collider, no hazard tag, not a target, no crash, no contact (so it can
-//             never hit the pilot, a prop or anything on the board), and TakeHit refuses it.
+//             From the boost on it is out of reach: no collider, no hazard tag, not a target, no crash, no contact; TakeHit refuses it.
 // ESCAPED, its penalty and its timing (the engagement clock, the exit warning) are unchanged: Escape runs once, when it is off.
 //
 // WHICH EXIT. By personality (ExitStyle) with a weighted coin (ExitWeights): HEAVY hulls (EliteDef.Heavy, Tide's heavy brains,
-// armoured) pull up to the camera or light the afterburner -- they never loop or blow by; AGILE ones (turns to face and quick,
-// or very quick) mostly blow by or dive and loop; the STEADY rest mostly pull up to the camera. A blow-by needs the pilot below
-// it with room beside them; a danger card on screen (WorldBanner.CardUp) leaves only ToCamera (it keeps to its own height:
-// never up or down through the card). ForcedExit pins it (tests, previews).
+// armoured) pull up to the camera or light the afterburner; AGILE ones mostly blow by or dive and loop; the STEADY rest mostly pull
+// up to the camera. A blow-by needs the pilot below it with room beside them; a danger card on screen (WorldBanner.CardUp) leaves
+// only ToCamera. ForcedExit pins it (tests, previews).
 //
-// Every number moves on the world's clock (Step's dt): a PAUSE holds the exit where it is. The effects come from the elites'
-// fixed pool (EliteFx) and nothing here allocates a frame (the shadow renderer is made once, when a dive starts).
+// Every number moves on the world's clock (Step's dt): a PAUSE holds the exit. Effects come from the elites' fixed pool (EliteFx);
+// nothing here allocates a frame (the shadow renderer is made once, when a dive starts).
 public enum EliteExit { None, ToCamera, BlowBy, DiveLoop, Afterburner }
 public enum EliteExitStyle { Steady, Agile, Heavy }
 

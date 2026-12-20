@@ -1,24 +1,18 @@
 using System;
 using UnityEngine;
 
-// THE SIGNATURE SPECIALS of the musical boss fight (docs/boss-music-director.md). While the boss song plays the boss
-// fights with BossMusicDirector's gap-guaranteed waves -- and every few bars it performs one of its SPECIAL attacks: the
-// non-Pattern slots of its rotation (BossPatternTables' Legacy slots: the Archon's pod lasers, the Leviathan's glare
-// beams, the Bloom Queen's vine lash and trunk toss, the Drake's jaw flamethrower and eruption columns, the Kraken's
-// beak jet and surf wave, the Tempest Engine's eye beam, the Dune-Eater's lens beam), fired by the executors BossActor
-// already has (Tell -> Beams / Hazards), beat-synced:
+// THE SIGNATURE SPECIALS of the musical boss fight (docs/boss-music-director.md). While the boss song plays, every few bars
+// the boss performs one of its SPECIAL attacks: the non-Pattern slots of its rotation (BossPatternTables' Legacy slots), fired
+// by the executors BossActor already has (Tell -> Beams / Hazards), beat-synced:
 //
-//   * a special LANDS ON A BAR LINE: its tell starts tellSeconds before the bar line -- shortened by however late the
-//     frame saw that moment (an audio-clock step, a long frame), so the hazard ignites / the laser burns on the
-//     downbeat itself -- and its later volleys come a whole number of beats apart (volleyGap snapped to the beat);
-//   * the waves STOP HoldBeats before it lands (no wave is in flight longer than that, so none reaches the ship's row
-//     while the special is live) and resume on the next rhythm sixteenth once it is over (BossMusicDirector.HoldFromBeat);
-//   * one every Bars[world] bars, counted from the director's start, in rotation over the specials the fight's
-//     progress has unlocked (minPhase: BossCatalog.UnlockedAttacks). A boss whose specials are all still locked (the
-//     Archon's lasers come in the last third) fires its first on the first bar line after the unlock;
-//   * a tell start the game slept through (a pause, slow motion: the song runs on) is never launched late: the special
-//     moves to the next bar line that leaves room for its whole tell. A special already in its tell plays out in game
-//     time like everything else on the screen (its hazards froze with the ship), so it may land late after a pause.
+//   * a special LANDS ON A BAR LINE: its tell starts tellSeconds before it (shortened by however late the frame saw that
+//     moment), and later volleys come a whole number of beats apart (volleyGap snapped to the beat);
+//   * the waves STOP HoldBeats before it lands and resume on the next rhythm sixteenth once it is over
+//     (BossMusicDirector.HoldFromBeat);
+//   * one every Bars[world] bars from the director's start, rotating over the specials the fight's progress has unlocked
+//     (minPhase: BossCatalog.UnlockedAttacks); a boss with all specials locked fires its first on the bar line after unlock;
+//   * a tell start the game slept through (pause, slow motion) is never launched late: the special moves to the next bar
+//     line that fits its whole tell. A special already in its tell plays out in game time, so it may land late after a pause.
 //
 // Plain C# (no engine objects): this decides WHEN and WHICH, BossActor fires it. Nothing is allocated after construction.
 public sealed class BossSpecials

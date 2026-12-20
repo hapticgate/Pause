@@ -162,7 +162,7 @@ public static class ShotAtoms
         return droneLevels[DL(drone, (int)atom)];
     }
 
-    // The atom's level overall: Rapid's shared level, or the highest any drone has (the old single-gun reading).
+    // The atom's level overall: Rapid's shared level, or the highest any drone has.
     public static int Level(ShotAtom atom)
     {
         if (IsShared(atom)) return rapidLevel;

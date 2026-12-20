@@ -2,18 +2,13 @@ using UnityEngine;
 
 // One planet's look and feel.
 //
-// A world is a re-theme of gameS1 rather than a separate scene: the two side
-// walls swap their textures and WorldBackdrop swaps in the world's animated
-// parallax background; everything else keeps running. That keeps all the
-// existing wiring intact and means adding a planet is an art drop, not scene
-// surgery.
+// A world is a re-theme of gameS1, not a separate scene: the two side walls swap their textures and WorldBackdrop swaps
+// in the world's animated parallax background; everything else keeps running, so adding a planet is an art drop.
 //
-// Wall textures live at Resources/Worlds/<resourceFolder>/:
-//   rail_<theme>_wide_v1   reinforced industrial tile, mirrored on the right
-// (WorldPainter.RailTextureName names one for every world; the scene's own
-// Art/Walls textures are what a world without one would keep.)
-// Backgrounds live at Backgrounds/Resources/Worlds/<displayName>/Backdrop/ (see
-// BackdropCatalog), generated from Assets/Art/Worlds/<displayName>/src~/.
+// Wall textures live at Resources/Worlds/<resourceFolder>/: rail_<theme>_wide_v1 (reinforced industrial tile, mirrored
+// on the right; WorldPainter.RailTextureName names one for every world; a world without one keeps the scene's own
+// Art/Walls textures). Backgrounds live at Backgrounds/Resources/Worlds/<displayName>/Backdrop/ (see BackdropCatalog),
+// generated from Assets/Art/Worlds/<displayName>/src~/.
 [System.Serializable]
 public class WorldTheme
 {

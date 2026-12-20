@@ -42,21 +42,15 @@ public class spawnShips : MonoBehaviour
         bool clone = instance.name.EndsWith("(Clone)");
         instance.name = ShipId.ObjectName(id) + (clone ? "(Clone)" : "");
 
-        // The ship4/5/7 prefabs still carry an enabled 2016 Animator whose
-        // only clip animates the hull's sprite (Paranoid, Ligher and
-        // Lightning art). Animators write after Update, so it overwrote the
-        // roster art lifeControler sets every frame: picking Crimson Halo,
-        // Ion Lancer or Gold Warden flew a different ship. The hull's art
-        // comes from the roster now; the animator has nothing left to do.
+        // The ship4/5/7 prefabs still carry an enabled Animator whose only clip animates the hull's sprite (Paranoid, Ligher
+        // and Lightning art). Animators write after Update, so it would overwrite the roster art lifeControler sets every frame.
+        // The hull's art comes from the roster, so the animator has nothing left to do.
         var animator = instance.GetComponent<Animator>();
         if (animator != null) animator.enabled = false;
 
-        // The same four prefabs (ship4-7: Crimson Halo, Ion Lancer, Jade
-        // Phantom, Gold Warden) never had a lifeControler -- their 2016
-        // animator was their only "art" -- so those ships flew with the rest
-        // sprite set below for the whole run: no damaged / critical drawing
-        // (in any skin), no idle loop, bank or hit flash, no damage FX. Every
-        // gameplay ship (it has a collisionDetection) gets the hull driver.
+        // The ship4-7 prefabs (Crimson Halo, Ion Lancer, Jade Phantom, Gold Warden) have no lifeControler, so without one
+        // those ships would fly with the rest sprite set below for the whole run: no damaged / critical drawing (in any skin), no
+        // idle loop, bank or hit flash, no damage FX. Every gameplay ship (it has a collisionDetection) gets the hull driver.
         if (instance.GetComponent<collisionDetection>() != null && instance.GetComponent<lifeControler>() == null)
             instance.AddComponent<lifeControler>();
 
@@ -68,10 +62,9 @@ public class spawnShips : MonoBehaviour
             // x ShipScale.Main in the main game scene only (ShipScale).
             float scale = shopingShips.NormalizedHullScale(sprite) * ShipScale.ForScene(instance.scene);
             instance.transform.localScale = new Vector3(scale, scale, 1f);
-            // The tight hull polygon and the shield zone, baked per ship
-            // (ShipHitbox); they replace the prefab's box. Only a hull with no
-            // bake keeps the old box at 78% of the sprite. A hull with no
-            // collider at all (title-screen traffic) stays without one.
+            // The tight hull polygon and the shield zone, baked per ship (ShipHitbox); they replace the prefab's box. Only a
+            // hull with no bake keeps the prefab's box at 78% of the sprite. A hull with no collider at all (title-screen traffic)
+            // stays without one.
             var collider = instance.GetComponent<BoxCollider2D>();
             bool gameplay = collider != null || ShipHitbox.Of(instance) != null;
             if (gameplay && ShipHitbox.Install(instance, id) == null)

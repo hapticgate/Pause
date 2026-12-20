@@ -1,95 +1,60 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The shield's parting shot. When the blue-atom shield lets go (its 5.8 s timer
-// runs out and the plates shatter -- ShipShield.Hide, the only way a shield
-// ends: lifting the finger only pauses the game, it never drops the shield),
-// a small shockwave shoves the board away from the ship:
+// The shield's parting shot. When the blue-atom shield lets go (its timer runs out and the plates shatter --
+// ShipShield.Hide, the only way a shield ends), a small shockwave shoves the board away from the ship:
 //
-//   radial   every hazard within Radius of the ship is pushed straight away
-//            from it, hardest next to the hull, fading to nothing at the ring
-//   column   every hazard in front of the ship in the ship's own column (a
-//            strip the hull's width plus ColumnMargin, up to the top of the
-//            view) is pushed up-screen by ColumnPush, however far away it is
+//   radial   every hazard within Radius of the ship is pushed straight away from it, hardest next to the hull, fading
+//            to nothing at the ring
+//   column   every hazard in front of the ship in its own column (hull width plus ColumnMargin, up to the top of the
+//            view) is pushed up-screen by ColumnPush, however far away
 //
-// The wave itself does no damage. The BODIES it shoves can crash into other
-// enemies for a moment (ShoveCrash: crash damage by size class, kills are the
-// pilot's, capped per release) and a body flung hard into a side rail can
-// CRASH there (ShoveCrash.RailCrash): decided at the release from the speed it
-// would meet the rail with (see RailImpact), a roll weighted by that speed and
-// the body's size class, at most ShoveCrash.RailMaxKillsPerWave a release. A
-// survivor grinds along the rail. Elites take the heart the rail always takes
-// (EliteShip.Collide); bosses are not moved at all.
+// The wave itself does no damage. The BODIES it shoves can crash into other enemies for a moment (ShoveCrash: crash
+// damage by size class, kills are the pilot's, capped per release) and a body flung hard into a side rail can CRASH
+// there (ShoveCrash.RailCrash): decided at the release from its rail speed (RailImpact), weighted by that speed and
+// size class, at most ShoveCrash.RailMaxKillsPerWave a release. A survivor grinds along the rail. Elites take the heart
+// the rail always takes (EliteShip.Collide); bosses are not moved at all.
 //
-// HOW A PUSH COMPOSES. Every board mover is relative -- the scrollers
-// Translate from where the body is, EnemyBrain adds the frame's change of its
-// offset, ChaserEnemy steers from where it stands -- so a shove is simply a
-// displacement fed into transform.position over PushSeconds (ease-out) by
-// EnemyShove; the mover and the brain carry on from the new place. Per kind:
+// HOW A PUSH COMPOSES. Every board mover is relative (scrollers Translate from where the body is, EnemyBrain adds the
+// frame's change of its offset, ChaserEnemy steers from where it stands), so a shove is simply a displacement fed into
+// transform.position over PushSeconds (ease-out) by EnemyShove; movers carry on from the new place. Per kind:
 //
-//   hazards with a brain (rocks)  displaced; the brain's base moves with it,
-//                                 and that base is kept inside the lane so the
-//                                 pattern still fits between the rails
-//   pilots (EnemyBrain.IsPilot)   hold a station in the world: the push takes
-//                                 one off its line (held on the push's curve
-//                                 while it lasts), then the pilot flies itself
-//                                 back to its station (EnemyBrain's external
-//                                 displacement rule, ShoveReturnSpeed). Its
-//                                 station (Base) is never moved, and its
-//                                 script and any windup carry on. One still
-//                                 waiting above the view, or gone, is not moved
-//   rocks / aliens still weaving  moveEnimes sets x from its weave every
-//                                 frame, so only the up/down part shows
+//   hazards with a brain (rocks)  displaced; the brain's base moves with it, kept inside the lane
+//   pilots (EnemyBrain.IsPilot)   pushed off their station, then fly back (EnemyBrain's external displacement rule,
+//                                 ShoveReturnSpeed). Base is never moved, script and windup carry on; one still above
+//                                 the view, or gone, is not moved
+//   rocks / aliens still weaving  moveEnimes sets x from its weave every frame, so only the up/down part shows
 //   chasers                       knocked back, then steer in again
-//   rail mines                    slid along their rail (RailMineMount.Shove),
-//                                 away from the ship, never off it and never
-//                                 further than MineMaxSlide from their clamp
-//   elites                        in play: a velocity kick (their own steering
-//                                 eases them back); parked or lifting off: not
-//                                 moved
-//   elites take EliteResist (25%) of the kick. TryRelease (the shield's entry)
-//   refuses a shield held under MinHeldSeconds, a second release within
-//   Cooldown, and any release in the tutorial or a world entry.
+//   rail mines                    slid along their rail (RailMineMount.Shove), away from the ship, never off it and
+//                                 never further than MineMaxSlide from their clamp
+//   elites                        in play: a velocity kick taking EliteResist of it; parked or lifting off: not moved
 //   bosses                        not moved
-//   projectiles                   every shot in flight, the enemies', the
-//                                 mines', the elites', the bosses' AND the
-//                                 player's own (friendly fire stays as it is),
-//                                 gets the same radial / column displacement as
-//                                 a body (mass 1), eased over PushSeconds by
-//                                 ProjectileShove. Each shot moves itself
-//                                 (IHostileShot.ShotShove / AttackProjectile.
-//                                 Shove): a scripted course (a flutter's
-//                                 weave, a lob, a sling, a glide) shifts its
-//                                 anchors too, so nothing snaps back, and a
-//                                 shot that rails would stop stays inside them.
-//                                 Landed pools are not projectiles: left alone.
-//                                 Counted in LastShotsPushed, not in the
-//                                 bodies Release returns
+//   projectiles                   every shot in flight (enemies', mines', elites', bosses', AND the player's own) gets
+//                                 the same displacement as a body (mass 1), eased by ProjectileShove. Each shot moves
+//                                 itself (IHostileShot.ShotShove / AttackProjectile.Shove), shifting scripted-course
+//                                 anchors too so nothing snaps back, and staying inside the rails. Landed pools are
+//                                 left alone. Counted in LastShotsPushed, not in the bodies Release returns
 //
-// Targets are capped where they would leave the lane or land on another body
-// (bodies that did not overlap before are not made to), and everything runs on
-// the world's clock: a frozen world (finger up with pauses left, a dead
-// pilot, timeScale 0) moves nothing, and a push caught by a pause plays out
-// on resume.
-//
-// Nothing is allocated or created at release: the ring and the column streak
-// are built with the shield (Prewarm), the push list is a fixed array, and
-// the hazards come from ClearTarget's live registry.
+// TryRelease (the shield's entry) refuses a shield held under MinHeldSeconds, a second release within Cooldown, and any
+// release in the tutorial or a world entry. Targets are capped where they would leave the lane or land on another body,
+// and everything runs on the world's clock: a frozen world moves nothing, and a push caught by a pause plays out on
+// resume. Nothing is allocated at release: the ring and streak are built with the shield (Prewarm), the push list is a
+// fixed array, and hazards come from ClearTarget's live registry.
 public static class ShieldShockwave
 {
     // ------------------------------------------------------------- tunables
-    public static float Radius = 3.2f;          // world units from the ship's centre (to a body's edge) (was 2.6)
-    public static float RadialPush = 8f;         // displacement right next to the hull (was 3.4, 1.0 before; the lane is only ~4.7 u wide, so this sends a body into a rail)
-    public static float RadialFalloff = .7f;    // 1 = linear to zero at the ring; lower = fuller push out to the ring (was 1)
+    public static float Radius = 3.2f;          // world units from the ship's centre (to a body's edge)
+    public static float RadialPush = 8f;         // displacement right next to the hull (the lane is only ~4.7 u wide, so this sends a body into a rail)
+    public static float RadialFalloff = .7f;    // 1 = linear to zero at the ring; lower = fuller push out to the ring
     public static float WallBias = 2.2f;        // multiplies the sideways share of a radial throw (direction only, the push's length is unchanged): the wave slams bodies into the side rails, not just up/down the lane
-    public static float ShotRadialPush = 3.4f;  // displacement of a projectile right next to the hull (shots keep the old throw; bodies take RadialPush)
+    public static float ShotRadialPush = 3.4f;  // displacement of a projectile right next to the hull (bodies take RadialPush)
     public static float ColumnMargin = .12f;    // added each side of the hull's width
     public static float ColumnPush = 1.25f;     // up-screen displacement for the whole column
     public static float PushSeconds = .28f;     // how long a shove takes (ease-out)
     public static float MineMaxSlide = .6f;     // a mine never slides further than this from its clamp
-    public static float EliteKick = 16f;         // u/s added to an elite's velocity next to the hull (before EliteResist; was 9, 3.2 before that)
-    public static float EliteColumnKick = 4f;   // u/s up-screen for an elite in the column (before EliteResist; was 2.4)
-    public static float EliteResist = .45f;     // elites take this share of the kick (was .25); their own steering eases them back. Into a rail they lose one heart (EliteShip.Collide), never die of the wave
+    public static float EliteKick = 16f;         // u/s added to an elite's velocity next to the hull (before EliteResist)
+    public static float EliteColumnKick = 4f;   // u/s up-screen for an elite in the column (before EliteResist)
+    public static float EliteResist = .45f;     // elites take this share of the kick; their own steering eases them back. Into a rail they lose one heart (EliteShip.Collide), never die of the wave
     public const float ShockwaveDamage = 0f;    // push only. Raise to make the wave hurt (no damage path is wired yet)
 
     // Fairness. TryRelease (what the shield calls) fires only for a shield
@@ -596,19 +561,11 @@ public static class ProjectileShove
 
 // The shockwave's look, and the clock that drives the shoves.
 //
-// The look is drawn procedurally into two small point-filtered textures that
-// are built once with the shield and rewritten in place on every running frame
-// of the effect (preallocated Color32 buffers, SetPixels32: nothing allocates):
-//
-//   ring    a canvas covering the push radius. Three thin strands (a leading
-//           one and two behind it) are plotted one pixel at a time around the
-//           circle; their radius wobbles with precomputed periodic noise that
-//           drifts around the ring (small waves and eddies), they break into
-//           gaps, a few pixels are lighter, and short wisps peel off outward.
-//           The disc inside is never touched: alpha 0.
-//   streak  a canvas up the ship's column: one faint broken turbulent line on
-//           each edge of the pushed strip, nothing between them.
-//
+// The look is drawn procedurally into two small point-filtered textures built once with the shield and rewritten in
+// place on every running frame (preallocated Color32 buffers, SetPixels32: nothing allocates):
+//   ring    a canvas covering the push radius: three thin strands plotted pixel by pixel around the circle, wobbling
+//           with precomputed periodic noise, breaking into gaps, shedding short wisps outward. The disc inside is clear.
+//   streak  a canvas up the ship's column: one faint broken turbulent line on each edge of the pushed strip.
 // Both use the game's time (Tick(dt) from LateUpdate; frozen while paused).
 [DefaultExecutionOrder(-30)]   // LateUpdate before EnemyBrain (-20) reads where its body is
 public class ShieldShockwaveFx : MonoBehaviour

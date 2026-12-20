@@ -1,24 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The colours a ship shows off in the codex detail view (its colour "tell"):
-// each skin's six idle drawings, cut from the codex's own small strip
-// textures (ShipHullArt.DecodeIdleStrip), never from ShipHullArt's shared
-// skin sheets -- so the dock, a scene load or the home-screen traffic freeing
-// those can't take the codex's frames away, and the codex freeing its own
-// can't take theirs.
+// The colours a ship shows off in the codex detail view (its colour "tell"): each skin's six idle drawings, cut from the
+// codex's own small strip textures (ShipHullArt.DecodeIdleStrip), never from ShipHullArt's shared skin sheets, so neither
+// side can free the other's frames.
 //
-// Decoding a skin is a PNG decode plus a GPU compress, far too much for the
-// frame that taps the ship, so nothing decodes up front: the ship shows its
-// stock idle at once (that sheet is already loaded for the card), and the
-// detail view's animator calls Warm a few times a second, each call decoding
-// at most ONE skin. The colours are all in well before the first colour
-// round is due (CodexAnimations.ShipColourGap).
+// Decoding a skin (PNG decode + GPU compress) is too much for the frame that taps the ship, so nothing decodes up front: the
+// ship shows its stock idle at once and the detail view's animator calls Warm a few times a second, each call decoding at most
+// ONE skin (all in before the first colour round: CodexAnimations.ShipColourGap).
 //
-// Memory stays bounded: the strips of the last MaxShips ships viewed are kept
-// (going back and tapping the same ship again decodes nothing), older ones
-// are freed as a new ship warms, and everything is freed when the codex
-// closes (CodexPanel -> ReleaseAll).
+// Memory is bounded: the strips of the last MaxShips ships viewed are kept, older ones are freed as a new ship warms, and
+// everything is freed when the codex closes (CodexPanel -> ReleaseAll).
 public static class CodexShipColours
 {
     public const int MaxShips = 3;

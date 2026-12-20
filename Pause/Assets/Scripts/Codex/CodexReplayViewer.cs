@@ -2,19 +2,13 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The codex's LAST STAND viewer: the saved kill cam of the latest high-score
-// death (KillCamArchive), full screen, played the way the live kill cam
-// plays it (KillCamClip.RateAt: slowing to very slow motion into the fatal
-// hit, then on through the death; the normal framing, no zoom), looping --
-// approach, collision, death, a short hold -- with a dip through black.
+// The codex's LAST STAND viewer: the saved kill cam of the latest high-score death (KillCamArchive), full screen, played like
+// the live kill cam (KillCamClip.RateAt: slowing into the fatal hit, then through the death; normal framing), looping with a
+// dip through black.
 //
-// Built like CodexBackdropViewer: the clip is drawn by a KillCamStage far off
-// to the side of the menu scene (OffsetX), by the viewer's own orthographic
-// camera into a screen-sized RenderTexture shown on its overlay canvas; the
-// codex underneath is untouched. Text over the picture (no boxes, no lines):
-// the score and how it ended, a soft shade behind it, BACK. BACK / Escape /
-// Android back close it and free everything (clip textures, stage, camera,
-// RenderTexture, canvas).
+// Built like CodexBackdropViewer: the clip is drawn by a KillCamStage far off to the side of the menu scene (OffsetX), by the
+// viewer's own orthographic camera into a screen-sized RenderTexture on its overlay canvas. Text over the picture (score, how
+// it ended, a soft shade, BACK). BACK / Escape / Android back close it and free everything.
 public sealed class CodexReplayViewer : MonoBehaviour
 {
     public const float OffsetX = -6000f;

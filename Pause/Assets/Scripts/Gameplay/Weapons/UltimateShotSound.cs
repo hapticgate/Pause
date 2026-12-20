@@ -1,10 +1,7 @@
 using UnityEngine;
 
-// Procedural arcade stings keep every roster weapon distinct without fifteen
-// scene-wired AudioSources. Pitch, wave shape and sweep derive from ship slot.
-//
-// Clips are built once per ship and cached (they used to be rebuilt on every
-// shot), and the AudioSource is cached too.
+// Procedural arcade stings keep every roster weapon distinct without fifteen scene-wired AudioSources. Pitch, wave shape
+// and sweep derive from ship slot. Clips are built once per ship and cached, and the AudioSource is cached too.
 public static class UltimateShotSound
 {
     static readonly AudioClip[] shots = new AudioClip[32];

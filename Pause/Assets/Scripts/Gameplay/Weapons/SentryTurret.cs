@@ -1,13 +1,11 @@
 using UnityEngine;
 
-// The Gold Warden's deployed sentry as two drawings: a static BASE and a gun HEAD that turns all the way round
-// (no arc limit) to face its mark. Art: Resources/Weapons/Powers2/GoldWarden_turret_base.png / _head.png, 256 px
-// cells, one world unit across at scale 1 (the same pixel density as the attack strips). The head is drawn pointing
-// straight up with its pivot on the cell centre; its muzzle tip is 24 px from the top of the cell, so
-// 104 / 256 of a unit from the pivot. The head always sorts one above the base, so the barrel never draws under it.
-// Plain object (no per-frame allocation): ShipAttackRunner owns one per sentry and steps it with gameplay time.
-// Enemies can shoot it down (ShipAttackRunner.SentryContacts): Hurt() is the hit's brief warm flash and jolt away
-// from the blow; the fold-away is reused, quicker, as its death.
+// The Gold Warden's deployed sentry as two drawings: a static BASE and a gun HEAD that turns all the way round to face
+// its mark. Art: Resources/Weapons/Powers2/GoldWarden_turret_base.png / _head.png, 256 px cells, one world unit across
+// at scale 1. The head is drawn pointing straight up, pivot on the cell centre; its muzzle tip is 104 / 256 of a unit
+// from the pivot. The head always sorts one above the base. Plain object (no per-frame allocation): ShipAttackRunner
+// owns one per sentry and steps it with gameplay time. Enemies can shoot it down (ShipAttackRunner.SentryContacts):
+// Hurt() is the brief warm flash and jolt away from the blow; the fold-away is reused, quicker, as its death.
 public sealed class SentryTurret
 {
     public const float MuzzlePixels = 104f, CellPixels = 256f;

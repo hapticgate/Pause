@@ -1,67 +1,48 @@
 using UnityEngine;
 
-// What an elite does when it attacks: the tell (EliteArt.Tell drawing for
-// TellSeconds, locking its aim) then the action (EliteArt.Action drawing
-// while the attack plays). Each elite names one in its def (`attack`) with
-// its own numbers (dashSpeed, shotCount, shotSpeed, shotSpread, shotSize,
-// shotInterval, actionSeconds, blinkDistance, shotKind), and every shot
-// leaves one of its measured muzzles (EliteDef.muzzles) -- never the
-// ship's centre.
+// What an elite does when it attacks: the tell (EliteArt.Tell drawing for TellSeconds, locking its aim) then the action
+// (EliteArt.Action drawing while the attack plays). Each elite names one in its def (`attack`) with its own numbers (dashSpeed,
+// shotCount, shotSpeed, shotSpread, shotSize, shotInterval, actionSeconds, blinkDistance, shotKind); every shot leaves one of its
+// measured muzzles (EliteDef.muzzles), never the ship's centre.
 //
-//   lance_dash    Sunstoke: aims, then rams straight down the locked line
-//                 at dashSpeed; as it brakes, a fan of heat needles leaves
-//                 the lance tip
-//   broadside     Coalrunner: holds its lane and strafes -- bolts out of
-//                 both side cannons, volley after volley
-//   claw_dive     Brass Vulture: locks the pilot's spot, dives through it
-//                 claw first, flinging scrap shards at the bottom
-//   slag_drop     Kilnback: dumps molten slag blobs from its thrusters
-//                 that sink down the lane it blocks
-//   blink_shards  Ash Wraith: blinks sideways out of its spot, then fans
-//                 shards at the pilot from its beak
-//   siege_cannon  Cauterizer: a long charge with a sight line down its
-//                 lane, then one piercing shell straight down it
-//   resin_mortar  Resin Warden: plants itself, then lobs resin globs in
-//                 high arcs onto a row of marked spots across the lane
-//                 ahead of the pilot; each lands as a sticky pool that
-//                 rides the board for a few seconds
-//   ward_curtain  Eventide Bastion: a curtain of slow bolts out of both
-//                 wing pods onto a row of spots across the pilot's height,
-//                 centred on it -- with one spot beside it left out, the
-//                 gap to slip into
-//   crescent_volley Orbit Reaver: races round its orbit while the claws
-//                 take turns firing shards at the spot it locked, crossing
-//                 there from a new angle each time
-//   rift_rail     Rift Lancer: a blinking sight line at the pilot that
-//                 locks, then a rail of fast bolts straight down it and a
-//                 recoil; then it dashes to its other flank
-//   floe_cast     Floe Harrower: a staggered row of drifting ice slabs
-//                 across the board with one gap, then a lance down the gap
-//   frost_bloom   Cryo Siren: a slow cryo orb that bursts into a ring of
-//                 shards; every third attack a telegraphed beam sweep
+//   lance_dash    Sunstoke: aims, rams down the locked line at dashSpeed; braking, a fan of heat needles leaves the lance tip
+//   broadside     Coalrunner: holds its lane and strafes, volley after volley from both side cannons
+//   claw_dive     Brass Vulture: locks the pilot's spot, dives through it claw first, flinging scrap shards at the bottom
+//   slag_drop     Kilnback: dumps molten slag blobs from its thrusters that sink down the lane it blocks
+//   blink_shards  Ash Wraith: blinks sideways out of its spot, then fans shards at the pilot from its beak
+//   siege_cannon  Cauterizer: a long charge with a sight line down its lane, then one piercing shell down it
+//   resin_mortar  Resin Warden: lobs resin globs in high arcs onto a row of marked spots ahead of the pilot; each lands as a
+//                 sticky pool that rides the board for a few seconds
+//   ward_curtain  Eventide Bastion: a curtain of slow bolts from both wing pods onto a row of spots across the pilot's
+//                 height, one spot beside the pilot left out as the gap
+//   crescent_volley Orbit Reaver: races round its orbit while the claws take turns firing shards at the spot it locked
+//   rift_rail     Rift Lancer: a blinking sight line that locks, a rail of fast bolts down it and a recoil; then it dashes to
+//                 its other flank
+//   floe_cast     Floe Harrower: a staggered row of drifting ice slabs with one gap, then a lance down the gap
+//   frost_bloom   Cryo Siren: a slow cryo orb that bursts into a ring of shards; every third attack a telegraphed beam sweep
 //   drone_deploy  Glacier Tender: tethered ice drones; shielded while two live
 //   armour_shatter ice plates that soak hits and spray shards (the base of icicle_barrage)
-//   ice_run       Rimebreaker: a pass-through run -- an ice-crack lane drawn down the board, then it ploughs the whole way through
-//                 (rocks break, no heart lost) and out the bottom
+//   ice_run       Rimebreaker: an ice-crack lane drawn down the board, then it ploughs through (rocks break, no heart lost)
+//                 and out the bottom
 //   floe_barge    Floe Harrower: floe_cast, and between casts a single slab that skids diagonally and bounces off one rail
-//   tender_rig    Glacier Tender: drone_deploy, its drones drop frost mines on the pilot's lane, and a cold fog cone when its shield is down
+//   tender_rig    Glacier Tender: drone_deploy, its drones drop frost mines on the pilot's lane, and a cold fog cone when its
+//                 shield is down
 //   icicle_barrage Whiteout Sentinel: plates, and once stripped a barrage of icicles down marked lanes with one safe lane
-//   lance_pass / coal_strafe / scrap_dive / ember_veil / kiln_dump / fire_mortar: Ember's own six -- Sunstoke, Coalrunner, Brass Vulture, Ash
-//                 Wraith, Kilnback, Cauterizer (EmberElites.cs). The base attacks above stay for Storm and Desert, which reuse them.
-// (Frost's five: FrostElites.cs)
-//   foam_wake / mine_chain / drag_net / thunder_sweep / pearl_spiral: Tide's own five -- Riptide, Bathyscaphe, Trawler, Thunderfin, Pearl Warden (TideElites.cs)
-//   worm_churn / quicksand_row / glass_fan / lens_beams / boulder_roll / dust_wall: Desert's own six -- Dune Stalker, Caravan Hauler, Lens Matriarch, Glass Cannon, Scorpion Skiff, Mirror Bastion (DesertElites.cs)
-//   static_field / flare_drop / rod_strikes / cable_rake / hail_wall: Storm's own five -- Anvil Cloud, Refinery Tender, Rod Dancer, Skyhook Harrier, Static Bastion (StormElites.cs)
-//   surf_dash / depth_charge / net_cast / thunder_strike / pearl_curtain: Tide's Riptide, Bathyscaphe, Trawler, Thunderfin, Pearl Warden (TideElites.cs)
-//   log_roll / vine_lash / spore_burst / leaf_dive: Verdant's Timber Hauler, Thornlash, Sporebloom, Leafblade (VerdantElites.cs); the cores of
-//   leaf_swoop (Leafblade: swooping passes, a crescent across a drawn row), canopy_mortar (Resin Warden: a pool wall with one gap),
-//   spore_drift (Sporebloom: + a spore cloud lane), thorn_sweep (Thornlash: anchor whip) and raft_roll (Timber Hauler: + a log raft)
-//   rift_snipe / swoop_volley / ward_barrage / tow_sling: the Space four's own attacks (SpaceElites.cs): Rift Lancer, Orbit Reaver,
-//                 Eventide Bastion, Singularity Hauler. (ward_curtain, crescent_volley, rift_rail and gravity_sling stay for
-//                 the other worlds that share them, and as the Space attacks' building blocks.)
-//   gravity_sling Singularity Hauler: flings shots sideways out of both tow
-//                 claws that its core's gravity whips round, in curves
-//                 that close on a ringed well ahead of the pilot
+//   gravity_sling Singularity Hauler: flings shots sideways out of both tow claws; the core's gravity whips them round in
+//                 curves that close on a ringed well ahead of the pilot
+//
+// World-own attacks (details in each world's file):
+//   lance_pass / coal_strafe / scrap_dive / ember_veil / kiln_dump / fire_mortar: Ember's six (EmberElites.cs); the base attacks
+//                 above stay for Storm and Desert, which reuse them. (Frost's five: FrostElites.cs)
+//   foam_wake / mine_chain / drag_net / thunder_sweep / pearl_spiral: Tide's own five (TideElites.cs)
+//   worm_churn / quicksand_row / glass_fan / lens_beams / boulder_roll / dust_wall: Desert's own six (DesertElites.cs)
+//   static_field / flare_drop / rod_strikes / cable_rake / hail_wall: Storm's own five (StormElites.cs)
+//   surf_dash / depth_charge / net_cast / thunder_strike / pearl_curtain: Tide's Riptide, Bathyscaphe, Trawler, Thunderfin,
+//                 Pearl Warden (TideElites.cs)
+//   log_roll / vine_lash / spore_burst / leaf_dive: Verdant's Timber Hauler, Thornlash, Sporebloom, Leafblade (VerdantElites.cs);
+//                 the cores of leaf_swoop, canopy_mortar, spore_drift, thorn_sweep and raft_roll
+//   rift_snipe / swoop_volley / ward_barrage / tow_sling: the Space four's own (SpaceElites.cs). ward_curtain, crescent_volley,
+//                 rift_rail and gravity_sling stay for the other worlds that share them, and as their building blocks.
 public abstract class EliteAttack
 {
     protected EliteShip ship;
@@ -538,14 +519,10 @@ public class SiegeCannonAttack : EliteAttack
     public override void End() { ship.ShowSight(Vector2.zero, 0f, 0f, false); }
 }
 
-// Resin Warden: a bio-industrial mortar. The tell plants it (the resin
-// chambers charge, the hull squats); the action lobs shotCount resin
-// globs, one after another out of alternate pods, in high arcs onto a row
-// of spots lobSpacing apart across the lane lobAhead in front of the pilot
-// (centred on where it sees the pilot, kept inside the rails), sweeping
-// from its own side across. Each spot is marked by a blinking ring while
-// its glob is in the air; harmless in flight, a glob lands as a sticky
-// resin pool that rides the board for poolSeconds -- a wall with gaps.
+// Resin Warden: a bio-industrial mortar. The tell plants it; the action lobs shotCount resin globs, one after another out of alternate
+// pods, in high arcs onto a row of spots lobSpacing apart across the lane lobAhead in front of the pilot (centred on where it sees
+// the pilot, inside the rails). Each spot is ringed while its glob is in the air; harmless in flight, a glob lands as a sticky resin
+// pool that rides the board for poolSeconds.
 public class ResinMortarAttack : EliteAttack
 {
     float next;
@@ -785,15 +762,10 @@ public class RiftRailAttack : EliteAttack
     }
 }
 
-// Singularity Hauler: a gravity sling. The tell holds it while the core
-// charges; the action marks a well -- lobAhead in front of where it sees
-// the pilot (led by the scroll over lobSeconds), inside the rails, riding
-// the board -- and flings shotCount shots, alternating tow claws,
-// shotInterval apart, out sideways; the core's pull whips each round a
-// curve (EliteShot.Sling) that passes through the ringed well after
-// lobSeconds, then flies on along it -- pincers closing on the ring from
-// both sides and crossing there. Keep out of the ring (and off the line
-// past it). Then the tug swaps sides.
+// Singularity Hauler: a gravity sling. The tell holds it while the core charges; the action marks a well (lobAhead in front of where
+// it sees the pilot, led by the scroll over lobSeconds, inside the rails, riding the board) and flings shotCount shots, alternating
+// tow claws, shotInterval apart; the core's pull whips each round on a curve (EliteShot.Sling) through the ringed well after
+// lobSeconds. Keep out of the ring (and off the line past it). Then the tug swaps sides.
 public class GravitySlingAttack : EliteAttack
 {
     public const float Bulge = 1.1f;    // how far out past its claw a shot swings

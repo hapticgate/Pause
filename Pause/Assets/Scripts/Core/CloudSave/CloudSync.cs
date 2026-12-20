@@ -4,39 +4,24 @@ using UnityEngine;
 
 // Keeps the player's progress in their platform account's cloud save.
 //
-// Launch: silent sign-in. Failure or cancel -> one log line, nothing else;
-// the game keeps playing on local PlayerPrefs exactly as before. The player
-// signs in from the Options Account row (AccountLink.SignIn ->
-// SignInInteractive), which runs the same flow.
+// Launch: silent sign-in. Failure or cancel -> one log line; the game keeps playing on local PlayerPrefs. The player signs in
+// from the leaderboard screen (AccountLink.SignIn -> SignInInteractive), which runs the same flow.
 //
-// SIGN OUT in Pause (AccountLink.Disconnect): the account is not used until
-// the player signs in again -- no silent sign-in at launch (State.Disconnected),
-// no cloud reads or uploads. Local progress and the account bookkeeping below
-// stay as they are.
+// SIGN OUT (AccountLink.Disconnect): the account is not used until the player signs in again (no silent sign-in, State.Disconnected,
+// no cloud reads or uploads). Local progress and the account bookkeeping below stay as they are.
 //
-// Signed in: the account's cloud save is read and reconciled with local
-// progress (Reconcile below), the result is written to PlayerPrefs and
-// uploaded. From then on local changes are detected by polling (cheap: the
-// progress is ~30 prefs) and uploaded, debounced: at most every
-// UploadIntervalMs in general, sooner on a scene change (end of a run, leaving
-// the shop) and immediately when the app is backgrounded.
+// Signed in: the cloud save is read and reconciled with local progress (Reconcile), written to PlayerPrefs and uploaded. After
+// that local changes are detected by polling (~30 prefs) and uploaded, debounced: at most every UploadIntervalMs, sooner on a
+// scene change and immediately when the app is backgrounded.
 //
-// Local PlayerPrefs stay the source of truth: nothing local is touched until
-// a cloud save was actually read, and nothing is uploaded before that either,
-// so a failed read can never overwrite a better cloud save. A cloud save from
-// a newer schema version is left alone (no uploads that session).
+// Local PlayerPrefs stay the source of truth: nothing local is touched or uploaded before a cloud save was actually read, so a
+// failed read can never overwrite a better cloud save. A cloud save from a newer schema version is left alone.
 //
-// Accounts. The id of the last account whose save was merged here is kept in
-// cloudSave_lastAccountId.
-//   - first sign-in on this device, or the same account again: local and
-//     cloud are merged with ProgressMerge (so progress made before ever
-//     signing in is kept and attached to the account).
-//   - a DIFFERENT account than last time: that account's progress wins.
-//     The device's current progress is parked in a local backup under the
-//     previous account's id, and the new account gets its cloud save (merged
-//     with its own parked backup, if this device has one). An account with no
-//     cloud save and no backup starts fresh -- it never inherits someone
-//     else's ships or star dust. Switching back restores the parked progress.
+// Accounts. The id of the last account whose save was merged here is kept in cloudSave_lastAccountId.
+//   - first sign-in on this device, or the same account again: local and cloud are merged with ProgressMerge.
+//   - a DIFFERENT account: that account's progress wins. The device's progress is parked in a local backup under the previous
+//     account's id, and the new account gets its cloud save (merged with its own parked backup, if any). An account with
+//     neither starts fresh, never inheriting someone else's ships or star dust. Switching back restores the parked progress.
 public sealed class CloudSync
 {
     public const string LastAccountKey = "cloudSave_lastAccountId";

@@ -1,8 +1,8 @@
 using System.IO;
 using UnityEngine;
 
-// THE STAGED WEATHER / HAZARD / SUN ART IS REAL RESOLUTION (docs/world-weather-hazards.md section 12; the user: "everything
-// very high rez"). The art lives staged in Art/Weather~/<World>/ (not imported until the user vets it), so the files are read
+// THE STAGED WEATHER / HAZARD / SUN ART IS REAL RESOLUTION (docs/world-weather-hazards.md section 12). The art lives staged in
+// Art/Weather~/<World>/ (not imported until the user vets it), so the files are read
 // straight from disk. Per sheet: the exact size, every cell filled, and the PIXEL-DUPLICATION test of BackdropResolutionTest
 // (a cell is a k x k block upscale when >= 97% of its opaque texels equal the first texel of their k x k block, k = 2, 3, 4, at
 // the aligned phase or its diagonal neighbours): none may be. When the art is wired (Resources/Weather), the import settings
@@ -154,10 +154,7 @@ public static class WeatherArtTest
         return worst;
     }
 
-    // FROST'S WEATHER IS SOFT AND NO FRAME CUTS INTO ANOTHER (2026-11, the user: "all the clouds and weathers are too ugly and pixile and its
-    // frames are cutting into each other ... make sure we fix this in frost"; build_soft_weather.py). The old wx_hazard cut a pick that was
-    // not drawn on its grid (each 512 cell held parts of two drawings), the old weather carried the pick's detached strays and was x4 nearest
-    // neighbour blocks, the old wx_ambient's particles were flat-cut at the sheet's edges. Now, read from disk:
+    // FROST'S WEATHER IS SOFT AND NO FRAME CUTS INTO ANOTHER (build_soft_weather.py). Read from disk:
     //   * every sprite rect sits inside its own cell with a transparent gutter around it (wrap-tiling front strips: the side gutters hold
     //     the strip's own continuation, never another cell), and a non-tiling drawing never touches its rect's border;
     //   * the sheets are smooth (many alpha levels), not stepped pixel art;

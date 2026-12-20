@@ -1,11 +1,9 @@
 using System;
 using UnityEngine;
 
-// When a FORCED ad (the interstitial between runs) may show. Pure: every input is a
-// parameter, nothing reads PlayerPrefs, time or the scene, so every rule is tested.
+// When a FORCED ad (the interstitial between runs) may show. Pure: every input is a parameter, so every rule is tested.
 //
-// A forced ad never shows when ANY of these holds (checked in this order; the first
-// that holds is the Reason):
+// A forced ad never shows when ANY of these holds (checked in this order; the first that holds is the Reason):
 //   - the player owns Remove Ads (AdFree.IsActive)
 //   - under AdFreePlaySeconds (15 minutes) of play
 //   - a booster is active (BoosterActiveCheck)
@@ -13,12 +11,11 @@ using UnityEngine;
 //   - the player watched the rewarded ad at this death
 //   - it is the tutorial or a practice run
 //
-// Paragon does NOT remove ads (user decision 2026-11-08): only the Remove Ads purchase does. Run length is no gate
-// either: every run end counts toward RunsPerInterstitial (see CountsRunEnd).
+// Paragon does NOT remove ads: only the Remove Ads purchase does. Run length is no gate either: every run end counts
+// toward RunsPerInterstitial (see CountsRunEnd).
 //
-// The OPTIONAL "double dust" offer is a separate question (DoubleDustFor). Remove Ads owners never see an ad for it
-// (user, 2026-12-08): every AdFreeFreeDoubleEvery-th eligible death offers them a FREE 2x they collect with no ad, and
-// the deaths in between offer nothing.
+// The OPTIONAL "double dust" offer is separate (DoubleDustFor). Remove Ads owners never see an ad for it: every
+// AdFreeFreeDoubleEvery-th eligible death offers them a FREE 2x with no ad, and the deaths in between offer nothing.
 public static class AdPolicy
 {
     public const float AdFreePlaySeconds = 900f;

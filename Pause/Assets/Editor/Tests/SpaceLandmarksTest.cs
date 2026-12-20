@@ -3,7 +3,7 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Space's landmarks, the Old Courier Lane (SpaceLandmarks.cs; concept space_landmarks_concept_v1, approved 2026-11-30):
+// Space's landmarks, the Old Courier Lane (SpaceLandmarks.cs; concept space_landmarks_concept_v1):
 //   * STORY: one landmark per stretch -- the Ice Tender on the Space level, the Seed Ark (Frost -> Verdant), Hearthwell Prospect
 //     (Verdant -> Ember), the Long Relay (Ember -> Tide), the Wanderer (Tide -> Storm), the Dust Road buoys (Storm -> Desert), none on
 //     Desert's loop leg; every part and mover has its cell (and lamp cell, same size and pivot) in courier.json;

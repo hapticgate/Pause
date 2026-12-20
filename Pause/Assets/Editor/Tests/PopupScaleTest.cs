@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // The in-game popup size rule (ScoreHud.PopupScaleFor / ScaledPopupSize): popups are authored for a 16:9-or-taller
-// view, so the user's phone and every phone keep their size, and a squarer view (a 4:3 iPad, a tablet) shrinks them
+// view, so every phone keeps its size, and a squarer view (a 4:3 iPad, a tablet) shrinks them
 // with its height-to-width ratio so a popup keeps its share of the view's height. Pure functions of the screen.
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod PopupScaleTest.Run

@@ -1,31 +1,20 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The boss intro: a one-tick flat flash and the WARNING slab that snaps in
-// and strobes (a screen overlay), then the boss's NAME -- nothing else -- on
-// its plate, slamming in from the right.
+// The boss intro: a one-tick flat flash and the WARNING slab that snaps in and strobes (a screen overlay), then the boss's
+// NAME -- nothing else -- on its plate, slamming in from the right.
 //
-// COLOUR (TagPalette; user, 2026-12-01: "for bosses ... something more danger
-// feeling, and it flashing"): the WARNING slab's painted pink is DANGER red on
-// every world (DangerWarning), and the name plate is a red / blood DANGER plate
-// with bone lettering; both strobe red / blood at TagPalette.StrobeHz while
-// they hold (the slab and plate only, never the screen; on the intro's clock,
-// which a PAUSE holds). The crack and the sparks keep the boss's own colour. It holds, readable, then cracks
-// and crumbles: the plate splits, and letter by letter the name drops away
-// with a kick, a spin and a puff of sparks in the boss's colour, tumbling
-// down past the ship and off the bottom of the screen.
+// COLOUR (TagPalette): the slab's painted pink is DANGER red on every world (DangerWarning), and the name plate is a red /
+// blood DANGER plate with bone lettering; both strobe at TagPalette.StrobeHz while they hold (the slab and plate only, on
+// the intro's clock, which a PAUSE holds). The crack and sparks keep the boss's own colour. The plate holds, then cracks and
+// crumbles: letter by letter the name drops away with a kick, a spin and sparks, tumbling past the ship off the screen.
 //
-// The name is runtime text, one Text per letter, on a world-space canvas
-// (so it really falls past the ship and is measured against the camera's
-// edges); the plate, crack and sparks are code-drawn cel polygons
-// (BossNameShapes), so no baked card art -- and no spec line -- is involved.
-// Nothing has a collider, a raycaster or a raycast target: it may still be
-// falling as the fight starts and is purely visual. Everything is built once
-// in Play (a fixed pool, no per-frame allocation; pieces are shown and hidden
-// by culling, never rebuilt), stepped on unscaled time (the world is in the
-// entrance's slow motion, or frozen, through the intro) and moves on held ticks or plain ballistics, never
-// eased fades. The overlay stays up through the fight for the ultimate's hit
-// flashes and is closed by the encounter.
+// The name is runtime text, one Text per letter, on a world-space canvas (so it falls past the ship and is measured
+// against the camera's edges); the plate, crack and sparks are code-drawn cel polygons (BossNameShapes). Nothing has a
+// collider, raycaster or raycast target: it may still be falling as the fight starts and is purely visual. Built once in
+// Play (a fixed pool, no per-frame allocation; pieces shown and hidden by culling), stepped on unscaled time and moving on
+// held ticks or plain ballistics, never eased fades. The overlay stays up through the fight for the ultimate's hit flashes
+// and is closed by the encounter.
 public class BossIntroUI : MonoBehaviour
 {
     static readonly Color Bone = new Color(.957f, .918f, .831f);
@@ -86,11 +75,9 @@ public class BossIntroUI : MonoBehaviour
     public const float WarningOvershoot = 40f;
     public const float WarningMargin = 20f;
 
-    // Where the slab goes on a screen. It used to slide in from x -1000 and out to x +1000 and stay parked there for the
-    // whole fight (the overlay stays up for the ultimate's hit flashes): off screen on a phone, but on a wide window (an
-    // 800-unit-wide canvas is ~1900 units wide at 16:10) its left half sat over the right rail, strobing, the whole fight.
-    // Now it rests inside the visible lane (TopBand.LaneRect: the safe area between the drawn rails), scaled down to fit
-    // it with its overshoot, slides from / to just past the canvas's own edges, and is hidden off its slide.
+    // Where the slab goes on a screen. It rests inside the visible lane (TopBand.LaneRect: the safe area between the drawn
+    // rails), scaled down to fit it with its overshoot, slides from / to just past the canvas's own edges, and is hidden
+    // off its slide (so on a wide window it never sits over a rail, strobing, through the fight).
     public struct WarningFit
     {
         public float Scale;         // px per canvas unit (the canvas's)
@@ -226,9 +213,8 @@ public class BossIntroUI : MonoBehaviour
 
     // ---- the name plate ------------------------------------------------
 
-    // Sizes the plate to the screen the way the old overlay card was (95% of
-    // the visible width, a little above the middle), sets the name on it as
-    // text, and builds every piece the crumble will ever need.
+    // Sizes the plate to the screen (95% of the visible width, a little above the middle), sets the name on it as text,
+    // and builds every piece the crumble will ever need.
     void BuildName()
     {
         tint = boss != null ? boss.flash : Bone;

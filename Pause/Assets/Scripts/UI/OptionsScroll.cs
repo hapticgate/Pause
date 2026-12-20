@@ -4,14 +4,14 @@ using UnityEngine.UI;
 
 // The Options column (leaderboardS3) as a scroll list when the screen is too short to stack it.
 //
-// The rows are scene-authored / runtime-built centre-anchored buttons and sliders 100 units apart, from LEADERBOARD
-// SETTINGS down to Tutorial, with BACK's empty foot under them. The rows keep their authored spacing; the column as a
-// whole moves (see below). On a canvas too short for it -- a Z Flip cover screen at 2.6 px/dp is only ~800 units tall -- the rows sit in a viewport between
-// the top safe edge and BACK and scroll, so no row is ever cut off or out of reach.
+// The rows are centre-anchored buttons and sliders 100 units apart, from LEADERBOARD SETTINGS down to Tutorial, with
+// BACK's empty foot under them; they keep their authored spacing and the column as a whole moves. On a canvas too
+// short for it (a Z Flip cover screen is only ~800 units tall) the rows sit in a viewport between the top safe edge
+// and BACK and scroll.
 //
-// The column is measured from the rows that actually show (developer mode adds a block of rows) and centred
-// vertically in the free band between the BACK band / camera cutout and the safe bottom, on any aspect; when it is
-// taller than that band its gaps close first (MinGapScale), and only then does it scroll.
+// The column is measured from the rows that actually show (developer mode adds rows) and centred vertically in the
+// free band between the BACK band / camera cutout and the safe bottom; when taller than that band its gaps close first
+// (MinGapScale), and only then does it scroll.
 public class OptionsScroll : MonoBehaviour
 {
     public const string ViewportName = "OptionsViewport", ContentName = "OptionsContent";
@@ -99,10 +99,10 @@ public class OptionsScroll : MonoBehaviour
 
     // Picks up rows (also ones built later: developer rows, PRIVACY OPTIONS) and lays the column out.
     // safeTop: the highest y (canvas units, centre origin) a row may reach; lift: how far BACK was raised from where it
-    // was authored; safeBottom: the lowest y a row may reach (NaN: the old floor, BACK's foot).
+    // was authored; safeBottom: the lowest y a row may reach (NaN: BACK's foot).
     //
-    // The column is measured from the rows actually shown (developer mode on or off) and centred between safeTop and
-    // the floor. A column taller than that space first closes its gaps (down to MinGapScale), then scrolls.
+    // The column is centred between safeTop and the floor; a column taller than that space first closes its gaps (down to
+    // MinGapScale), then scrolls.
     public void Layout(RectTransform back, float backAuthoredY, float safeTop, float lift, float safeBottom = float.NaN)
     {
         parent = transform as RectTransform;

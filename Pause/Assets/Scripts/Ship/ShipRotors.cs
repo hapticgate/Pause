@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Spinning overlay rotors on a ship (Turtle's four helicopter blades). A ship opts in by having
-// Resources/ShipArt/<Key>/<Key>_rotors.json; the loader finds it by art key, so adding rotors to
-// another ship touches no shared file:
+// Resources/ShipArt/<Key>/<Key>_rotors.json; the loader finds it by art key, so adding rotors touches no shared file:
 //
 //   { "rotors": [ { "x": 51.5, "y": 43.5, "scale": 1.0, "speed_deg_per_s": 540, "direction": 1 }, ... ] }
 //
@@ -12,14 +11,11 @@ using UnityEngine;
 //   scale            1.0 = one rotor-sheet pixel per hull-cell pixel (Turtle's rotor has radius 48 px)
 //   speed_deg_per_s  angular speed; direction +1 counter-clockwise, -1 clockwise
 //
-// Art: <Key>_rotor.png, a 2-cell sheet of square cells: left the blades (pivot = hub), right a static
-// faint motion-blur disc. Both are drawn as children of the hull's transform (so they follow its
-// position, scale and rotation), just above the hull and below the shield.
+// Art: <Key>_rotor.png, a 2-cell sheet of square cells: left the blades (pivot = hub), right a static faint motion-blur
+// disc. Both are children of the hull's transform, just above the hull and below the shield.
 //
-// Timing: scaled time by default (freezes with the pause, like the hull's flipbook); the dock passes
-// unscaled so its parked ships keep spinning whatever timeScale is.
-// Hull state is mirrored each LateUpdate: hidden while the hull is disabled (DeathCrash) and tinted
-// with the hull's colour (invulnerability blink, dock dimming / silhouette ink).
+// Timing: scaled time by default (freezes with the pause); the dock passes unscaled so its parked ships keep spinning.
+// Hull state is mirrored each LateUpdate: hidden while the hull is disabled (DeathCrash), tinted with the hull's colour.
 public class ShipRotors : MonoBehaviour
 {
     [Serializable] public class RotorData { public float x, y, scale = 1f, speed_deg_per_s = 540f, direction = 1f; }

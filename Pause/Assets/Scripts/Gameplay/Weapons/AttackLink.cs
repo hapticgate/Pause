@@ -1,14 +1,12 @@
 using UnityEngine;
 
-// A thin straight line between two world points, for player FX that must visibly connect to what they affect
-// (the Warden's aim lines, the UFO's tractor core). One SpriteRenderer on its own root (never a child of an
-// enemy, so it can never read as an outline), a crisp 4 px white cell stretched and rotated: no glow, no bloom.
-// Plain object, owned and Hide()/Destroy()ed by whoever made it; nothing is allocated per frame.
+// A thin straight line between two world points, for player FX that must visibly connect to what they affect (the
+// Warden's aim lines, the UFO's tractor core). One SpriteRenderer on its own root (never a child of an enemy, so it
+// never reads as an outline): a crisp 4 px white cell, stretched and rotated. Plain object, owned and
+// Hide()/Destroy()ed by its maker; nothing allocated per frame.
 //
-// A link made with `art` (a Resources texture of two stacked tiles, e.g. the UFO's Vfx/Lines/UFO_tractor_core: 5 x 24
-// texels) draws that art tiled along its length instead, at the same thickness, scrolling a texel per frame at 24 fps
-// toward its start (the pull toward the ship), in white so the art keeps its own colours. Visual only: From, To,
-// Thickness and Alpha are the same; a missing texture falls back to the plain cell.
+// With `art` (a two-tile Resources texture, e.g. Vfx/Lines/UFO_tractor_core) the art is tiled along the length instead,
+// scrolling a texel per frame at 24 fps toward its start. Visual only; a missing texture falls back to the plain cell.
 public sealed class AttackLink
 {
     const int Cell = 4;

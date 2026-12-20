@@ -4,36 +4,23 @@ using UnityEngine;
 // Per-world set pieces. Colours here are multiplied into already-dim art and
 // kept well below gameplay brightness; see WorldBackdropTest's contrast guard.
 
-// Space has no ground to give it depth, so the set pieces carry it: every
-// body (planet, station, planetoid, moon) lives in one of four depth tiers,
-// and the tier decides how big it is, how lit it is and what it sorts behind.
+// Space has no ground to give it depth, so the set pieces carry it: every body (planet, station, planetoid, moon) lives in
+// one of four depth tiers, and the tier decides how big it is, how lit it is and what it sorts behind.
 //
-// How fast a body parallaxes depends on how far away it is, which is NOT how
-// big it is drawn: a planet is enormous, so one that looks large is still
-// immensely farther off than a station or rock drawn the same size. Bodies
-// therefore come in two depth classes, each with its own run of catalog
-// layers: planets (with their moons) on the planet_*
-// layers, which barely move and sort behind everything else, and lone
-// structures (planetoids) on the much faster deep..near layers in
-// front of them. Within a class a nearer tier is bigger and a little faster.
-// (Planets used to share the structures' layers, so the biggest planet was
-// also the fastest thing in the sky and left the view in a few seconds.)
+// Parallax depends on how far away a body is, NOT how big it is drawn (a large planet is still immensely farther off than a
+// station drawn the same size). Bodies come in two depth classes, each with its own run of catalog layers: planets (with their
+// moons) on the barely-moving planet_* layers, which sort behind everything else, and lone structures (planetoids) on the much
+// faster deep..near layers in front of them. Within a class a nearer tier is bigger and a little faster.
 //
-// Most bodies are far away; a near planet is a rare event. Bodies are
-// composed, not sprinkled: each class has its own spawn queue, alternating
-// sides, with clear sky between arrivals and no body ever overtaking another
-// of its class in its lane. A structure may drift across in front of a
-// planet -- that relative motion is what makes the planet read as distant.
+// Most bodies are far away; a near planet is a rare event. Bodies are composed, not sprinkled: each class has its own spawn
+// queue, alternating sides, with clear sky between arrivals and no body ever overtaking another of its class in its lane. A
+// structure may drift across in front of a planet -- that relative motion makes the planet read as distant.
 //
-// Spherical worlds keep their chosen high-resolution sprite while the
-// surface shader turns them. Atlas cells are variants (twelve different
-// giants...), not flipbook frames: a body picks one when it
-// spawns and keeps it.
+// Spherical worlds keep their chosen high-resolution sprite while the surface shader turns them. Atlas cells are variants, not
+// flipbook frames: a body picks one when it spawns and keeps it.
 //
-// (The drifting stations -- long stations, ring habitats, Codex's ring station station_ring_v2, lone, edge peekers and planet
-// companions, with their steam and sparks (SpaceStationPuffs) -- retired 2026-11-28 for Space's story sites (SpaceSites): the
-// Salvage Line, Nebula Harvest, Picket and Observatory carry Space's built structures now, placed by story. The planet
-// companion slot they had is left empty; the moon with a base on it (`moon`) keeps its lamps, SpaceStationLights.)
+// (Space's built structures are the story sites (SpaceSites). The planet companion slot is left empty; the moon with a base
+// on it (`moon`) keeps its lamps, SpaceStationLights.)
 public partial class SpaceDirector : BackdropDirector
 {
     public struct Tier
@@ -88,7 +75,7 @@ public partial class SpaceDirector : BackdropDirector
         new Color(0.66f, 0.90f, 1.00f), // teal
         new Color(0.92f, 0.76f, 1.00f), // violet
     };
-    // The six world planets (Codex: giant_00 Storm, 01 Tide, 02 Ember, 03 Verdant, 04 Frost, 05 Desert; the manifests were renumbered contiguous when the old giants were dropped, as Frames("giant") needs) keep
+    // The six world planets (Codex: giant_00 Storm, 01 Tide, 02 Ember, 03 Verdant, 04 Frost, 05 Desert; contiguous, as Frames("giant") needs) keep
     // their own colours: the indigo / violet tints above would push Frost lilac and Desert pink. Same length
     // as PlanetTints, so the seeded stream is unchanged; blue stays near 1 so brightness depends on the tier.
     static readonly Color[] WorldPlanetTints =
@@ -105,10 +92,9 @@ public partial class SpaceDirector : BackdropDirector
         return s != null && System.Array.IndexOf(WorldPlanetCells, s.name) >= 0;
     }
     // EVEN spawning, no favourites: a planet is drawn uniformly from ONE pool holding every planet cell once
-    // (the six world planets, which are the only giants left in anim.json, and, in the far field only, the 2
-    // outposts), so each cell has the same chance per spawn: 1/6 near, 1/8 far. The purple planets (neon, halo,
-    // reference) and the old giants are retired: Build() loads none of them and the sheets no longer list the
-    // old giants. The run-start planet draws a cell uniformly from the giants (OpeningWeights), so it is even too. Rocks and
+    // (the six world planets, which are the only giants in anim.json, and, in the far field only, the 2
+    // outposts), so each cell has the same chance per spawn: 1/6 near, 1/8 far. Build() loads no other planets.
+    // The run-start planet draws a cell uniformly from the giants (OpeningWeights), so it is even too. Rocks and
     // rock moons are already uniform over their own cells. Nothing repeats back to back.
     public static Sprite[] EvenPlanetPool(Sprite[] giants, Sprite[] reference, Sprite[] neon, Sprite[] halo, Sprite[] outposts)
     {
@@ -123,10 +109,9 @@ public partial class SpaceDirector : BackdropDirector
         if (pick != last || pool.Length < 2) return pick;
         return pool[(System.Array.IndexOf(pool, pick) + 1) % pool.Length];
     }
-    // The director's own stream is seeded (SpaceDirector() : base(1988)) so the sky is reproducible, but that made
-    // every replay draw the same planet cells in the same order (the opening's cell included: SpaceOpening only
-    // rolled kind, size, side and tint). In play the planet CELL comes from a per-run stream instead, uniformly
-    // from the same even pool; the seeded draw above is still taken, so every other draw is unchanged. Edit mode
+    // The director's own stream is seeded (SpaceDirector() : base(1988)) so the sky is reproducible, which would make every
+    // replay draw the same planet cells in the same order. In play the planet CELL comes from a per-run stream instead,
+    // uniformly from the same even pool; the seeded draw above is still taken, so every other draw is unchanged. Edit mode
     // (tests, previews) keeps the seeded cell.
     System.Random runCells;
     Sprite RunPlanetCell(Sprite[] art, Sprite seeded)
@@ -187,7 +172,7 @@ public partial class SpaceDirector : BackdropDirector
         planetPool = EvenPlanetPool(giant, referencePlanet, neonPlanets, haloPlanets, null);
         planetPoolFar = HasOutposts ? EvenPlanetPool(giant, referencePlanet, neonPlanets, haloPlanets, outpostArt) : planetPool;
     }
-    // (the docks' tint: SpaceDocks; it was the stations')
+    // (the docks' tint: SpaceDocks)
     static readonly Color StationTint = new Color(0.82f, 0.82f, 0.90f);
     static readonly Color RockTint = new Color(0.85f, 0.85f, 0.95f);
 
@@ -348,7 +333,7 @@ public partial class SpaceDirector : BackdropDirector
         // Open on a hero planet already in view. It is deliberately large,
         // off-centre and partially cropped, establishing the world's scale
         // before the normal body queues take over.
-        // (PlanHero is always drawn, planet or not, so the director's own stream stays where it was.)
+        // (PlanHero is always drawn, planet or not, so the director's own stream is unaffected.)
         Plan heroPlan = PlanHero();
         if (!Quiet) OpenSky(heroPlan);
         nextPlanet = NextPlanet();
@@ -649,8 +634,7 @@ public partial class SpaceDirector : BackdropDirector
         EnsurePlanetPools();
         Sprite[] art = n.kind == Planet
             ? (opening && openingArt != null ? openingArt : !opening && n.tier <= OutpostMaxTier ? planetPoolFar : planetPool)
-            // Codex's asteroids drift on their own now (SpaceAsteroidDrift); the
-            // coin that used to pick them is still tossed (and ignored) so the
+            // Asteroids drift on their own (SpaceAsteroidDrift); the coin that picks them is still tossed (and ignored) so the
             // director's seeded stream -- the planet sequence -- is unchanged.
             : (asteroids[0] != null && n.size >= MiniBelow && Chance(0.55) ? RockArt(n.size) : RockArt(n.size));
         if (art.Length == 0) { p.Show(false); return true; }

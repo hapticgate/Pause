@@ -6,7 +6,7 @@ using UnityEngine.UI;
 //
 // IN A RUN (gameS1) it is a low, see-through strip at the BOTTOM of the screen, just above the safe area's bottom
 // (the home indicator / gesture bar) and any banner ad, centred and narrower than the safe area on any phone: the top
-// of the screen is the HUD and the threats coming in, and a card dropping in there was too much. The finger usually sits
+// of the screen is the HUD and the threats coming in. The finger usually sits
 // at the bottom, so the strip is short, wide and translucent: it reads past a thumb and the play area shows through it.
 // Outside a run (the dock's ALL SKINS: +2 HEARTS, a menu-side achievement) it keeps the top slot under the HUD band.
 //
@@ -21,7 +21,7 @@ public class CodexToast : MonoBehaviour
 {
     public const float Width = 480f, Height = 56f;
     public const float TopMargin = 236f;   // outside a run: clears the HUD stat panel (top-left)
-    public const float InDuration = .2f, HoldDuration = 2f, OutDuration = .3f;   // 2.5 s (was 2.8)
+    public const float InDuration = .2f, HoldDuration = 2f, OutDuration = .3f;   // 2.5 s
 
     // The run's bottom strip, in canvas units.
     public const string RunScene = "gameS1";

@@ -3,12 +3,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Renders every boss attack, frame by frame, for review: the boss drifting
-// at the top, its tell gathering at the part about to fire, the shots
-// leaving that part, ricochets sparking off the rails, lasers growing out
-// of their part and sweeping. One PNG per frame (15 fps of world time) plus
-// a CSV of what was happening on each, for bossatk_sheets.py to turn into a
-// contact sheet and a GIF per boss.
+// Renders every boss attack frame by frame for review (boss drifting at the top, its tell at the part about to fire, shots,
+// ricochets off the rails, lasers growing and sweeping). One PNG per frame (15 fps of world time) plus a CSV of what was
+// happening on each, for bossatk_sheets.py to turn into a contact sheet and a GIF per boss.
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod BossAttackPreview.Run
 //   (writes to $BOSSATK_PREVIEW_DIR, else Builds/BossAttackPreview; filters: -only <boss key> -attack <index>;

@@ -73,9 +73,9 @@ public static class ResponsiveLayoutTest
     {
         if (d.id == "r-cover-948x1048-dense" && (screen == "home" || screen == "home-signin" || screen == "dock-popup-owned" || screen == "dock-popup-limit-cue"))
             return true;
-        // A maxed ship's card is LimitRowExtra (16) units taller for its finger-sized LIMIT row (1.3.0). On the two shapes
+        // A maxed ship's card is LimitRowExtra (16) units taller for its finger-sized LIMIT row. On the two shapes
         // where the owned card already fills the height to BACK's band at exactly 48 dp (4:5, a portrait Mac window), the
-        // taller card is drawn ~4% smaller: its targets, the LIMIT chips included, measure 47-48 dp (was: chips 34 dp).
+        // taller card is drawn ~4% smaller: its targets, the LIMIT chips included, measure 47-48 dp.
         return screen == "dock-popup-limit-cue" && (d.id == "r-1080x1350" || d.id == "r-mac-900x1400");
     }
 

@@ -1,9 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The many-frame animation of the bigs and the rail mines (user, 2026-11-28: "i want some of the elites and larger
-// enemies to have more frames like move their arms their engines have flames that move and such like the rail mines
-// and such too").
+// The many-frame animation of the bigs and the rail mines.
 //
 // The approved still is never redrawn: Art/Enemies/src~/anim/ cuts it into parts (arms, jaws, wings, fans, cores),
 // poses them per frame on the boss part-rig and draws live pixel flames / charge FX in the world's own cue colour
@@ -35,7 +33,7 @@ public static class EnemyAnim
     public static readonly int[] FireTicks = { 1, 1, 2, 2 };
     public static readonly int[] RecoilTicks = { 2, 2, 3, 3 };
 
-    // The enemies that have a sheet (the user approved each, 2026-11-28).
+    // The enemies that have a sheet.
     public static readonly string[] Keys =
     {
         "space_big", "frost_big", "verdant_big", "ember_big", "tide_big", "storm_big", "desert_big",

@@ -1,27 +1,24 @@
 using UnityEngine;
 
-// Tide's BAKED PROPS (placement r3, user-approved 2026-11-28: "starting to look good"), every layout whose ground set carries the
-// baked data (Backdrop3/v<n>/overlays.json: today v1 - v4; v2 - v4 sit on PROVISIONAL grounds, so a re-bake is a file swap and a re-run
-// of Art/Worlds/Tide/placement_r3~/pack_overlays.py, no code change). The static props -- villages with their piers and docks, farms,
-// moored freighters and buoy chains, lighthouses, platforms, turbine fields, wrecks, atolls, cliffs and stacks -- are PAINTED INTO the
-// layout's ground tile (Backdrop3/v<n>/mid.png), so none is dealt (TideProps deals only the marine life on these layouts).
-// What stays live is only the ANIMATED pixels of each prop's 8 approved frames -- lamps and windows, smoke, flares, the buoys' lights,
-// the turbines' blades: Backdrop3/v<n>/overlays.png + .json, every frame cropped to its own pixels and packed (a BackdropAtlas:
-// ov<i>_00..07, each pivoted on its site point), the json's `overlays` naming each site's tile texel. They are drawn
-//   * PINNED to the ground: the frame's top-left at tile texel (x, y) x S - (px, py) screen px from the tile's top-left (S = 1080 x
-//     TileZoom / the tile's width), the mid tile's scroll, no parallax, no bob, repeated every tile period (the tile's own height,
-//     from the json) and in the tile's columns;
-//   * UNSCALED (one strip px = one screen px of the 1080 px view) and UNGRADED (no BackdropGrade, no variant lift, no night tint:
-//     lamps stay bright), alpha over the graded ground, just above it (the mid layer's order + 1: under the flow strip, the crests,
-//     the pieces, the sites, the weather and gameplay -- where the prop's painted body lies);
-//   * each at its KIND's frame time (TidePropsTuning: props.json frameMs, as the props were), from its own random phase, advanced by
-//     the scaled dt (a paused game is a still frame).
-// The WILD sets (TideTuning.IsWild: v1 The Hollin Bank, v4 its night, 2026-11-30) carry the same data: their one painted human trace
-// (the buoy) and the natural life of the ground (breakers, the current seam, gannets, seals on the sandbank, the buoy's flash, the night
-// plankton glow) are overlays like any other; a kind the props table does not know keeps the json's own frame time (FrameMs).
-// Keep-outs: the json's `keepouts`, discs {x, y, r} in tile texels. The planner refuses any footprint touching one (GroundPlanner.KeepOut)
-// and TouchesProp sees them, so no piece, cluster, pipe run, launch site, ocean crest, smoke pall or live whale / manta is ever placed on
-// (or drifts over) a painted prop.
+// Tide's BAKED PROPS: every layout whose ground set carries the baked data (Backdrop3/v<n>/overlays.json; a re-bake is a
+// file swap and a re-run of Art/Worlds/Tide/placement_r3~/pack_overlays.py). The static props (villages, farms,
+// freighters, lighthouses, platforms, turbines, wrecks, atolls...) are PAINTED INTO the layout's ground tile
+// (Backdrop3/v<n>/mid.png), so none is dealt (TideProps deals only the marine life on these layouts).
+// What stays live is only the ANIMATED pixels of each prop's 8 frames (lamps, smoke, flares, buoy lights, turbine
+// blades): Backdrop3/v<n>/overlays.png + .json, each frame cropped and packed (a BackdropAtlas: ov<i>_00..07, pivoted
+// on its site point), the json's `overlays` naming each site's tile texel. They are drawn
+//   * PINNED to the ground: the frame's top-left at tile texel (x, y) x S - (px, py) screen px from the tile's top-left
+//     (S = 1080 x TileZoom / the tile's width), the mid tile's scroll, no parallax or bob, repeated every tile period
+//     (the json's tile height) and in the tile's columns;
+//   * UNSCALED (one strip px = one screen px) and UNGRADED (lamps stay bright), alpha over the graded ground, just above
+//     it (the mid layer's order + 1: under the flow strip, crests, pieces, sites, weather and gameplay);
+//   * each at its KIND's frame time (TidePropsTuning: props.json frameMs), from its own random phase, on the scaled dt.
+// The WILD sets (TideTuning.IsWild: v1, v4) carry the same data: their painted buoy and the ground's natural life
+// (breakers, current seam, gannets, seals, the buoy's flash, night plankton glow) are overlays like any other; a kind
+// the props table does not know keeps the json's own frame time (FrameMs).
+// Keep-outs: the json's `keepouts`, discs {x, y, r} in tile texels. The planner refuses any footprint touching one
+// (GroundPlanner.KeepOut) and TouchesProp sees them, so no piece, cluster, pipe run, launch site, ocean crest, smoke
+// pall or live whale / manta is placed on (or drifts over) a painted prop.
 public static class TideBaked
 {
     public const string Atlas = "overlays";       // v<n>/overlays.png + .json (the sprites, the sites, the keep-outs)

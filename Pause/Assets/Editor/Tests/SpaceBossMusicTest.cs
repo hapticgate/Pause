@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// SPACE BOSS MUSIC (Resources/WorldMusic/Boss_Space, the user's "Neon Armageddon"):
+// SPACE BOSS MUSIC (Resources/WorldMusic/Boss_Space, "Neon Armageddon"):
 //   the Space boss resolves to its own clip (~137.2 s), which takes over the
 //   MovingMusic source when the encounter starts; defeat, escape and the
 //   player's death each hand the world's track back; other worlds' bosses do

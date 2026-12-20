@@ -1,38 +1,27 @@
 using UnityEngine;
 
 // Desert's six elites as mini-boss fights (Codex's flight strips, Art/Enemies/Elite/Desert), each with its own brain and attack, in the
-// dunes' own material (churned sand, quicksand, glass shards, focused sun-lens beams, dust walls, rolling boulders). The rules they share
-// with the Space, Frost, Verdant, Ember, Tide and Storm elites: none of them follows the pilot -- they keep their distance and throw
-// HAZARDS; every attack is telegraphed from the first frame of its tell by the shared thin, faint, gently blinking drawing (EliteMarks
-// rings, EliteTelegraph lanes -- Desert's pale bone-gold cue colours, never pink, never green) and what it will cover is fixed at the
-// tell (the pilot is never hit by what it was not shown). Lens beams are streams of thin bolts down drawn lines: nothing flashes the screen.
-// Desert was the last world on the BASE brains and attacks (interceptor / lance_dash ... bastion / ward_curtain); they stay registered.
+// dunes' own material. Shared rules (as the other worlds' elites): none follows the pilot, they keep their distance and throw
+// HAZARDS; every attack is telegraphed from the first frame of its tell by the shared thin, faint, blinking drawing (EliteMarks
+// rings, EliteTelegraph lanes; pale bone-gold cue colours, never pink, never green), and what it will cover is fixed at the tell.
 //
-//   Dune Stalker      3  burrower  / worm_churn    (wormburrow)  hurtHide  a LOW rippling band: it circles a stadium track mid-board (a
-//                                                              rippling low run, a rise up the rail, the top run back, a dive down the
-//                                                              other rail); the tell rings a trail of four sand bursts (twin trails
-//                                                              from phase 2) aimed along the pilot's row, cast at the start of the low run
-//   Caravan Hauler    5  caravan   / quicksand_row (caravanbay)  armored  plods along the top in legs with a rest at each end; the
-//                                                              tell rings a ROW of quicksand pools with one slot left open beside the
-//                                                              pilot (a second row from phase 2, gap mirrored; a leg shake at the end)
-//   Lens Matriarch    3  glint     / glass_fan     (glasspad)    hurtHide  a zig-zag circuit across the top (a lane, a turn at the rail
-//                                                              one lane lower, back); it halts mid-run and the tell draws a fan of
-//                                                              glass-shard rays with the pilot's own line left out
-//   Glass Cannon      3  lenspost  / lens_beams    (buriedsilo)  perches on one of three columns along the top in the script's order
-//                                                              (left, centre, right, centre); the tell draws thin beam lines either
-//                                                              side of the pilot's, then a stream of bolts runs down each, outside in
-//   Scorpion Skiff    3  flanker   / boulder_roll  (ruindock)    hurtHide  holds a flank, then scuttles across to the other after
-//                                                              every throw (a script beat); the tell draws the path of a boulder (a
-//                                                              skid slab) to the far rail and down; two boulders from phase 2
-//   Mirror Bastion    5  bulwark   / dust_wall     (ruindock)    armored  slides UP AND DOWN one side rail (three slots); the tell draws
-//                                                              the gap of a WALL of dust sweeping from the opposite rail in waves; the
-//                                                              rails swap each phase; the last phase adds the mirror wall
+//   Dune Stalker    3  burrower / worm_churn    (wormburrow)  hurtHide  circles a stadium track mid-board; tell rings four sand
+//                                                              bursts (twin trails from phase 2) along the pilot's row
+//   Caravan Hauler  5  caravan  / quicksand_row (caravanbay)  armored   plods along the top, resting at each end; tell rings a ROW of
+//                                                              quicksand pools, one slot open beside the pilot (second row from phase 2)
+//   Lens Matriarch  3  glint    / glass_fan     (glasspad)    hurtHide  zig-zags across the top, halts mid-run; tell draws a fan of
+//                                                              glass-shard rays leaving the pilot's own line out
+//   Glass Cannon    3  lenspost / lens_beams    (buriedsilo)  perches on one of three top columns in script order; tell draws thin
+//                                                              beam lines either side of the pilot's, then bolts run down each, outside in
+//   Scorpion Skiff  3  flanker  / boulder_roll  (ruindock)    hurtHide  holds a flank, scuttles to the other after every throw; tell
+//                                                              draws a boulder's path to the far rail (two from phase 2)
+//   Mirror Bastion  5  bulwark  / dust_wall     (ruindock)    armored   slides up and down one side rail (three slots); tell draws the
+//                                                              gap of a dust WALL sweeping from the opposite rail; rails swap each phase
 //
-// Nobody leaves the view except for the one scripted last-heart exit (Stalker left, Matriarch top, Skiff right): the Stalker and the
-// Matriarch fly closed circuits that turn round at the rails (DesertTrack), nobody warps. Every choice (perch, flank, slot, pace) is a
-// script move token (EliteBrain.OnScriptMove) or a Script.Cycle counter: no coin flips. The attacks are varied by the script's variants
-// (hazardCount = rays / beams / rows / waves / bursts, shotSpread, shotInterval, skidSpeed ...). Everything an attack leaves on the board
-// rides it. See docs/enemy-behaviours.md ("Desert elites") and docs/elites/elite-scripts.md for the design.
+// Nobody leaves the view except for the scripted last-heart exit (Stalker left, Matriarch top, Skiff right); Stalker and Matriarch
+// fly closed circuits that turn round at the rails (DesertTrack). Every choice (perch, flank, slot, pace) is a script move token
+// (EliteBrain.OnScriptMove) or a Script.Cycle counter: no coin flips. Everything an attack leaves on the board rides it. See
+// docs/enemy-behaviours.md ("Desert elites") and docs/elites/elite-scripts.md.
 
 // ---- shared bits ---------------------------------------------------------------------------------------------------
 
@@ -302,10 +291,9 @@ public class BurrowerBrain : DesertTrackBrain
 }
 
 // Dune Stalker: a worm churn. The ship keeps flying through the wind-up: from the first frame of the tell Bursts thin rings mark a
-// TRAIL of sand bursts leading from just under where it will be toward where it sees the pilot (followed for the first aimCommit of the
-// tell, then locked and blinking faster); the trail is at least Bursts * Pitch long. The action lobs a grit burst onto each ring,
-// shotInterval apart nearest first, so the churn travels toward the pilot like a worm surfacing; each lands as a pool that rides the
-// board for poolSeconds. Read the trail and step off it.
+// TRAIL of sand bursts leading from just under where it will be toward where it sees the pilot (followed for the first aimCommit
+// of the tell, then locked and blinking faster); the trail is at least Bursts * Pitch long. The action lobs a grit burst onto
+// each ring, shotInterval apart nearest first; each lands as a pool that rides the board for poolSeconds. Step off the trail.
 public class WormChurnAttack : DesertSpotAttack
 {
     public const int Bursts = 4;
@@ -407,11 +395,10 @@ public class CaravanBrain : EliteBrain
     public override float? FaceDeg(Vector2 seen) => -90f;
 }
 
-// Caravan Hauler: a quicksand row. The tell holds it nose down: thin rings mark a ROW of five slots across the board (Slots), centred
-// a lobAhead above the pilot's height, with ONE slot left open: the one beside the pilot's, toward the middle of the board (so the pilot
-// has to move one slot). The action lobs a sand canister out of the hold onto each ringed slot, shotInterval apart; each lands as a
-// pool of quicksand that rides the board for poolSeconds. With hazardCount 2 (the script's later phases) a second row follows a hand above,
-// its open slot mirrored. Go through the gap.
+// Caravan Hauler: a quicksand row. The tell holds it nose down: thin rings mark a ROW of Slots slots across the board, centred a
+// lobAhead above the pilot's height, with ONE slot left open: the one beside the pilot's, toward the middle of the board. The
+// action lobs a sand canister onto each ringed slot, shotInterval apart; each lands as a pool of quicksand that rides the board
+// for poolSeconds. With hazardCount 2 a second row follows a hand above, its open slot mirrored. Go through the gap.
 public class QuicksandRowAttack : DesertSpotAttack
 {
     public const int Slots = 5;
@@ -886,10 +873,10 @@ public class BulwarkBrain : EliteBrain
 }
 
 // Mirror Bastion: a dust wall. The tell holds it nose down: the edges of the GAP of each wave are drawn as thin lines across the
-// board, from the first frame. A wave is a wall of dust that sweeps SIDEWAYS across the board (shotSpeed) from the rail far from the
-// pilot to the other: a grain every Spacing up the board except inside the gap, the waves WaveGap apart (each staggered half a grain). The
-// first gap sits HandOff above or below the pilot's height (toward the middle of the board's height, so the pilot has to move); each
-// later wave slides its gap a hand (WaveSlide) the same way. hazardCount waves (two or three).
+// board. A wave is a wall of dust that sweeps SIDEWAYS (shotSpeed) from the rail far from the pilot to the other: a grain every
+// Spacing up the board except inside the gap, the waves WaveGap apart (each staggered half a grain). The first gap sits HandOff
+// above or below the pilot's height (toward the middle of the board); each later wave slides its gap a hand (WaveSlide) the same
+// way. hazardCount waves (two or three).
 public class DustWallAttack : EliteAttack
 {
     public const float GapHalf = .75f, HandOff = 1.4f, WaveSlide = .6f, Half = .035f, WaveGap = 1.0f, Lip = .12f;

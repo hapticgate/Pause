@@ -3,20 +3,13 @@ using UnityEngine;
 
 // Boss projectiles, lasers and rail sparks, pooled and bounded.
 //
-// Damage goes through the game's existing rules, untouched: each projectile
-// and each live laser carries a child "hitbox" tagged "Enimey" with a
-// trigger collider, so collisionDetection treats a hit exactly like any
-// enemy -- a life lost (or death on the last), or absorbed and destroyed
-// under the blue atom's shield. The same tag makes the hitboxes hazards for
-// the ultimate and the pause-teleport (which erases them; a shot pays
-// ScoreRules.BossShot through its "BossShotHit" name, a beam nothing).
-// Whatever destroys a hitbox only destroys that child: the pooled visual
-// notices on its next step and recycles, and the next launch builds a fresh
-// hitbox. Nothing else is allocated per frame; the encounter steps every
-// live object from one loop.
-//
-// Movement uses the world's time (dt = real dt * timeScale), so a frozen
-// world (finger up, the intro, death) freezes every shot, laser and spark.
+// Damage goes through the game's existing rules: each projectile and live laser carries a child "hitbox" tagged "Enimey"
+// with a trigger collider, so collisionDetection treats a hit like any enemy -- a life lost (or death on the last), or
+// absorbed under the blue atom's shield. The same tag makes hitboxes hazards for the ultimate and the pause-teleport (which
+// erases them; a shot pays ScoreRules.BossShot through its "BossShotHit" name, a beam nothing). Whatever destroys a hitbox
+// only destroys that child: the pooled visual recycles on its next step. Nothing else is allocated per frame; the
+// encounter steps every live object from one loop. Movement uses world time (dt = real dt * timeScale), so a frozen world
+// freezes every shot, laser and spark.
 public static class BossHitbox
 {
     public const string Tag = "Enimey";
@@ -197,7 +190,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
         Launch(def, shotStyle, at, v, railMode, bounces, gravityPull, maxFall, true);
     }
 
-    // A legacy volley shot picked to ricochet (BossActor.Shoot): BossBounce's rules.
+    // A volley shot picked to ricochet (BossActor.Shoot): BossBounce's rules.
     public void LaunchRicochet(BossDef def, BossShotStyle shotStyle, Vector3 at, Vector2 v)
     {
         patterned = false;
@@ -271,11 +264,9 @@ public class BossProjectile : MonoBehaviour, IHostileShot
             if (col != null) col.radius = radius / size;
         }
         sr.color = Color.white;
-        // The glow: a light rim hugging the drawing's silhouette (BossArt.
-        // ShotRim, in the art's own units, so scale 1). The art is drawn at
-        // the size it always was (the root's scale), the hitbox unchanged.
-        // If the rim could not be built the shot has none: boss shots never
-        // wear HostileGlow's round halo.
+        // The glow: a light rim hugging the drawing's silhouette (BossArt.ShotRim, in the art's own units, so scale 1). The
+        // art is drawn at the root's scale, the hitbox unchanged. If the rim could not be built the shot has none: boss shots
+        // never wear HostileGlow's round halo.
         rim0 = BossArt.ShotRim(boss, FirstCell);
         rim1 = BossArt.ShotRim(boss, FirstCell + 1);
         // a painted attack variant carries its own dark keyline: no rim round it (art 0 and the unpainted slots keep the shared pair and its rim)
@@ -364,7 +355,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
 
     // One homing step: the turn (degrees) toward a target `delta` degrees off, at most `maxTurn`. The Bloom Queen's seeds steer SOFTLY
     // (VerdantShotTuning): the turn eases out over the last EaseDeg degrees and stops once the seed is within HomeStopDist of the ship,
-    // so a seed that has caught up flies on straight instead of whipping round the ship (the old wiggle).
+    // so a seed that has caught up flies on straight instead of whipping round the ship.
     public static float HomeTurn(float delta, float maxTurn, float dist, bool soft)
     {
         float turn = Mathf.Clamp(delta, -maxTurn, maxTurn);
@@ -584,15 +575,10 @@ public static class BossRicochetCue
     }
 }
 
-// A laser out of a body part. While its attack's tell runs, a thin
-// blinking sight line grows out of the part and scans the arc the beam will
-// sweep; then the beam itself grows out of the part (BossConfig.BeamGrowSpeed
-// -- it never pops in at full length) behind a muzzle flash, sweeps by
-// sweepDeg over its hold, thins out and is gone. Its root follows the part
-// on the boss every frame (drift, bob, the current drawing). It ends where
-// it meets a side rail -- sparking there -- or past the bottom of the view.
-// The hitbox only exists while the beam is live, so the sight line never
-// hurts.
+// A laser out of a body part. While its attack's tell runs, a thin blinking sight line grows out of the part and scans the
+// arc the beam will sweep; then the beam grows out of the part (BossConfig.BeamGrowSpeed: never pops in at full length)
+// behind a muzzle flash, sweeps by sweepDeg over its hold, thins out and is gone. Its root follows the part every frame.
+// It ends at a side rail (sparking) or past the bottom of the view. The hitbox only exists while the beam is live.
 public class BossBeam : MonoBehaviour
 {
     BeamKeyline.Layer sightKey;
@@ -1169,7 +1155,7 @@ public sealed class BossProjectilePool
         return p;
     }
 
-    // A legacy volley shot picked to ricochet (BossBounce): null when the pool is spent.
+    // A volley shot picked to ricochet (BossBounce): null when the pool is spent.
     public BossProjectile FireRicochet(BossDef boss, BossShotStyle style, Vector3 at, Vector2 velocity)
     {
         var p = GetShot();

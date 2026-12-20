@@ -1,39 +1,31 @@
 using UnityEngine;
 
 // Storm's five elites as mini-boss fights (Codex's flight strips, Art/Enemies/Elite/Storm), each with its own brain and attack, in the
-// gas giant's own material (static fields, flares, lightning rods, tether cables, hail). The rules they share with the Space, Frost,
-// Ember and Tide elites: none of them follows the pilot -- they keep their distance and throw HAZARDS; every attack is telegraphed from
-// the first frame of its tell by the shared thin, faint, gently blinking drawing (EliteMarks rings, EliteTelegraph lanes, the strike
-// glyphs -- Storm's cue colours, never pink) and what it will cover is fixed at the tell (the pilot is never hit by what it was not
-// shown). Lightning is the existing AttackStrike (a narrow column, StrikeSpec.Standard), the columns of one cast struck at least
-// MinStrikeGap apart so the weather's own limit (StormTuning: below 3 pulses a second) holds for a fight as it does for the sky.
-// Desert still uses the BASE brains and attacks (interceptor / lance_dash ... siege / siege_cannon): nothing below changes them.
+// gas giant's own material. Shared rules (with the Space, Frost, Ember and Tide elites): none follows the pilot, each throws HAZARDS,
+// and every attack is telegraphed from the first frame of its tell by the shared thin, faint, blinking drawing (EliteMarks rings,
+// EliteTelegraph lanes, strike glyphs; Storm's cue colours, never pink) with what it covers fixed at the tell. Lightning is the existing
+// AttackStrike (StrikeSpec.Standard), the columns of one cast at least MinStrikeGap apart so the weather's own limit (StormTuning:
+// below 3 pulses a second) holds for a fight too.
 //
-// Every fight is an authored script (the def's "script" block, EliteScript.cs, docs/elites/elite-scripts.md): the script's steps hand the
-// brain MOVE TOKENS (OnScriptMove) and name an attack VARIANT; the brains and attacks below do what the token and the variant say, with
-// no coin flips (stations, sides, tiers, dips come from tokens or the script's counters). All five stay inside the view: only Rod Dancer
-// and Skyhook Harrier ever leave it, on their one scripted exit at the last heart.
+// Every fight is an authored script (the def's "script" block, EliteScript.cs, docs/elites/elite-scripts.md): its steps hand the brain
+// MOVE TOKENS (OnScriptMove) and name an attack VARIANT; no coin flips. All five stay inside the view: only Rod Dancer and Skyhook
+// Harrier ever leave it, on their one scripted last-heart exit.
 //
-//   Anvil Cloud       3  thunderhead / static_field (hangar)   a stationary caster: it HOLDS one of three stations (left, centre,
-//                                                              right) and hops to the next on a token; the tell rings a diamond of
-//                                                              static fields ahead of the pilot (leaning toward its own station), each
-//                                                              lobbed onto its ring and lying as a pool; a fifth at the centre from
-//                                                              phase 2, a wider diamond and longer pools at the last heart
-//   Refinery Tender   5  airship      / flare_drop   (rigbay)   armored  a slow airship flying racetrack legs across the top, a wide
-//                                                              U-turn at each rail onto another TIER (a tier lower, or back up),
-//                                                              laying a staircase of fused flares down its heading (ringed); each
-//                                                              bursts into an X of bolts
-//   Rod Dancer       3  dancer       / rod_strikes  (towerbay) hurtHide  weaves a figure of eight across the top (direction by token);
-//                                                              glyphs under every rod column at once, then the columns strike OUTSIDE
-//                                                              IN (phase 1), INSIDE OUT (phase 2) or from BOTH ENDS in (last heart)
-//   Skyhook Harrier   3  hooker       / cable_rake   (padring)  hurtHide  swoops in V shapes from a top corner down under the middle and
-//                                                              up to the opposite corner, a hook over the top at each rail; the tell
-//                                                              draws the cables it will drop under the dip, then rakes them down one
-//                                                              after another
+//   Anvil Cloud       3  thunderhead / static_field (hangar)   stationary caster: holds one of three stations (hops on a token); tell
+//                                                              rings a diamond of static fields ahead of the pilot, lobbed as pools;
+//                                                              a fifth from phase 2, wider with longer pools at the last heart
+//   Refinery Tender   5  airship      / flare_drop   (rigbay)   armored  slow airship on racetrack legs across the top, a wide U-turn
+//                                                              at each rail onto another TIER, laying a staircase of ringed flares
+//                                                              that burst into an X of bolts
+//   Rod Dancer        3  dancer       / rod_strikes  (towerbay) hurtHide  weaves a figure of eight across the top; glyphs under every
+//                                                              rod column, then the columns strike OUTSIDE IN (phase 1), INSIDE OUT
+//                                                              (phase 2) or from BOTH ENDS in (last heart)
+//   Skyhook Harrier   3  hooker       / cable_rake   (padring)  hurtHide  swoops in V shapes from a top corner under the middle to the
+//                                                              opposite corner, a hook over the top at each rail; the tell draws the
+//                                                              cables it will drop under the dip, then rakes them down in turn
 //   Static Bastion    5  citadel      / hail_wall    (hatch)    armored  crawls to a rail end (or the centre) on a token and plants;
-//                                                              the tell draws the gap (thin edges) of a WALL of hail falling in
-//                                                              staggered waves, the gap sliding a hand with each wave and, at the last
-//                                                              heart, closing in; it is NOT where the pilot stands
+//                                                              the tell draws the gap of a WALL of hail falling in staggered waves,
+//                                                              the gap sliding a hand per wave and closing in at the last heart
 //
 // Nothing roams: Tender and Harrier turn round at the rails inside the view (StormRailBrain). Everything an attack leaves on the board
 // rides it. See docs/enemy-behaviours.md.

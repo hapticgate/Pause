@@ -1,18 +1,15 @@
 using UnityEngine;
 
-// THE POUR (RunLevel.Active): star dust ERUPTS OUT OF THE SPOT THE BODY DIED ON, like a loot fountain (user, 2026-12-14:
-// "the star that comes out doesnt come out of the death of the enimiy pouring out in a gamified fassion"; "needs to pour
-// out in a gamified fashion").
+// THE POUR (RunLevel.Active): star dust ERUPTS OUT OF THE SPOT THE BODY DIED ON, like a loot fountain.
 //
-//   EVERY PIECE STARTS EXACTLY ON THE DEATH POINT. It waits there, unseen, for its turn (a quick ticking stream: a few
-//   pieces a frame; an elite pours in two waves and a boss in three, a beat apart), then sprays up and out, arcs down
-//   under light gravity onto its place in a loose ring round the spot, bounces once softly with a glint, and settles;
-//   from then on it is an ordinary pickup drifting with the board. 3s and 5s fly higher and slower and land last: the
-//   prize. A short ghost trails each piece while it is in the air.
+//   EVERY PIECE STARTS EXACTLY ON THE DEATH POINT. It waits there, unseen, for its turn (a ticking stream; an elite
+//   pours in two waves and a boss in three), then sprays up and out, arcs down under light gravity onto its place in
+//   a loose ring round the spot, bounces once, and settles; from then on it is an ordinary pickup drifting with the
+//   board. 3s and 5s fly higher and slower and land last. A short ghost trails each piece in the air.
 //
-// The motion is a closed formula of the time since the pour began (Offset / Scale / Airborne): no physics body, nothing
-// allocated, the same on every device, and the tests and the still captures read the very same numbers. A piece is moved
-// by the DIFFERENCE of its offset from frame to frame, so the board's scroll and the magnet's pull keep acting on it.
+// The motion is a closed formula of the time since the pour began (Offset / Scale / Airborne): no physics body, no
+// allocation, the same on every device, and the tests and still captures read the same numbers. A piece is moved by
+// the DIFFERENCE of its offset from frame to frame, so the board's scroll and the magnet's pull keep acting on it.
 public static class DustPour
 {
     public enum Body { Hazard, Enemy, Elite, Boss }
@@ -98,23 +95,19 @@ public static class DustPour
     }
 }
 
-// THE LINGER (user, 2026-12-14: "star dust that gets poured out is passing the player too quick for them to catch it and
-// collect, let it linger longer before it goes away"). Before, a piece rode the board's scroll at full world speed from
-// the moment its body died (moveItemEnmInStrightLine: 30 x speed u/s, 7.5-10.5 u/s at cruise) and was gone off the bottom
-// a second or so later. Now:
-//
-//   DRAG     from the moment it pours, a piece's share of the board's scroll eases from 1 down to DriftShare (a strong
-//            drag, time constant DragSeconds): it hovers near where it landed and drifts slowly down with the world.
+// THE LINGER: poured star dust stays catchable instead of riding the board's scroll at full world speed
+// (moveItemEnmInStrightLine):
+//   DRAG     from the pour, a piece's share of the board's scroll eases from 1 down to DriftShare (time constant
+//            DragSeconds): it hovers near where it landed and drifts slowly down with the world.
 //   LIFE     LingerSeconds after it lands it is gone (back to its pool) -- unless the screen's bottom took it first.
-//   BLINK    its last BlinkSeconds it blinks (stepped, quicker at the very end), still catchable: a warning, not a fade.
+//   BLINK    its last BlinkSeconds it blinks (stepped), still catchable: a warning, not a fade.
 //   MAGNET   a piece the magnet holds (its mover switched off) is pulled at the magnet's own speed and does not age.
-//
 // Pure numbers here (tests, the sim); DustPourPiece applies them.
 public static class DustLinger
 {
-    public const float DriftShare = .2f;      // x the board's scroll, once the drag has set in (was 1: full speed)
+    public const float DriftShare = .2f;      // x the board's scroll, once the drag has set in
     public const float DragSeconds = .3f;     // the drag's time constant: 1 -> DriftShare
-    public const float LingerSeconds = 4.5f;  // s on the board after it lands (was: until the scroll took it off, ~1 s)
+    public const float LingerSeconds = 4.5f;  // s on the board after it lands
     public const float BlinkSeconds = 1.5f;   // the last part of it: blinking
     public const float BlinkHz = 6f, BlinkFastHz = 12f, BlinkFastSeconds = .5f;   // on/off cycles a second; quicker at the end
 

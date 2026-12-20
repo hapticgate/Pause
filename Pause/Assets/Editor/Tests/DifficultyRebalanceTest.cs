@@ -86,8 +86,7 @@ public static class DifficultyRebalanceTest
         var leftRail = (Transform)spawnRail.Invoke(comp, new object[] { false });
         Check("SpawnRail(true) lands on the positive-x side", rightRail.position.x > 0f);
         Check("SpawnRail(false) lands on the negative-x side", leftRail.position.x < 0f);
-        // (the mines ride the DRAWN rail now, not the old 2.35 lane edge: RailsVettingTest
-        // holds the clamp against the rail art in every world)
+        // (the mines ride the DRAWN rail: RailsVettingTest holds the clamp against the rail art in every world)
         float halfW = Camera.main != null ? Camera.main.orthographicSize * Camera.main.aspect : 3.72f;
         Check("right rail is inside what the camera shows and where enmiesOnBoard.WorldRailX says (" + rightRail.position.x.ToString("F3") + ")",
               rightRail.position.x < halfW && Mathf.Approximately(rightRail.position.x, enmiesOnBoard.WorldRailX(false)));
@@ -227,9 +226,7 @@ public static class DifficultyRebalanceTest
 
     static void WorldSpeedCapsLoweredAndRampScaleWired()
     {
-        // 2026-10, second pass: the per-world caps (0.58 -> 0.46 -> 0.38 for
-        // Space, 0.78 -> 0.62 -> 0.44 for Ember) are gone; every world shares
-        // SpeedRamp.Cap (HUD 35) and later worlds get there sooner.
+        // The per-world caps are gone; every world shares SpeedRamp.Cap (HUD 35) and later worlds get there sooner.
         Check("the one cap (HUD 35) is under every old per-world cap (Space's 0.38 the lowest)",
               SpeedRamp.Cap <= 0.35f + 1e-6f);
         Check("worlds stay ordered least to most hurried: later worlds ramp to the cap faster",
@@ -283,8 +280,7 @@ public static class DifficultyRebalanceTest
         var chaseTimerField = Priv(typeof(ChaserEnemy), "chaseTimer");
         Check("starts in the chase state, not already wandering", !(bool)wanderingField.GetValue(chaser));
 
-        // Time.deltaTime is 0 outside Play mode (confirmed elsewhere this
-        // session), so the chase-vs-wander transition can't be driven
+        // Time.deltaTime is 0 outside Play mode, so the chase-vs-wander transition can't be driven
         // through repeated Update() calls -- force the timer past zero
         // directly and confirm Update() reacts to that, exactly as it would
         // after enough real frames elapsed. (It steers in LateUpdate, after
@@ -299,14 +295,10 @@ public static class DifficultyRebalanceTest
         buttonClicks.playerDied = false;
     }
 
-    // Reported 2026-09-07: on Space specifically, enemy spawns felt way too
-    // sparse as the run sped up -- Space has the lowest enemyRampScale (the
-    // baseline every other world ramps faster than) and never actually
-    // reaches its own speed cap within a level, so speed climbed the
-    // whole time while density barely moved. Follow-up spec: density should
-    // step up every 10s of active flight -- reaching 2x by the one-minute
-    // mark, continuing to climb toward the end, and hitting a flat 3x for
-    // the last 30 seconds of any level, independent of world.
+    // Density, not speed, must keep rising on Space too: it has the lowest enemyRampScale (the baseline every other world
+    // ramps faster than) and never reaches its own speed cap within a level. Spec: density steps up every 10s of active
+    // flight -- reaching 2x by the one-minute mark, continuing to climb toward the end, and hitting a flat 3x for the last
+    // 30 seconds of any level, independent of world.
     static void EnemyDensityRampsEveryTenSeconds()
     {
         EditorSceneLoader.Open("gameS1", OpenSceneMode.Single);

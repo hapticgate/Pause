@@ -5,8 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Feature: "when the ship is coming off pause and slowly winding up to
-// current speed, we need an indicator to show that's happening".
+// Feature: an indicator that the ship is coming off pause and slowly winding up to current speed.
 //
 // ResumeFx is the indicator for ResumeSlowMo's window: a faint MAGENTA edge
 // accent, side speed streaks that stretch as speed returns and hull

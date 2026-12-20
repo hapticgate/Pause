@@ -1,14 +1,11 @@
 using UnityEngine;
 
-// The primed instant atoms (AtomFusionState's slots holding a heal, pause,
-// capacitor or Mending): each is a small dot in its atom's colour circling
-// the ship, like a heart of HeartOrbit but much plainer -- thin, low glow,
-// restrained -- until it fuses or its FusionTuning.MoteSeconds run out (it
-// fades over its last second). A timed atom (shield, magnet, Hard Shell)
+// The primed instant atoms (AtomFusionState's slots holding a heal, pause, capacitor or Mending): each is a small
+// dot in its atom's colour circling the ship, like HeartOrbit but much plainer, until it fuses or its
+// FusionTuning.MoteSeconds run out (it fades over its last second). A timed atom (shield, magnet, Hard Shell)
 // needs no mote: its own effect on screen is the window.
 //
-// Built once with the ship (two renderers, one per slot), on the world's
-// clock (AtomFusions.Clock: a pause holds them still), nothing allocated per frame.
+// Built once with the ship (two renderers, one per slot), on the world's clock (AtomFusions.Clock), no per-frame allocation.
 public sealed class FusionMotes : MonoBehaviour
 {
     SpriteRenderer[] dots;

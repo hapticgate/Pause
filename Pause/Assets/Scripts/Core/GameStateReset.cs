@@ -3,12 +3,9 @@ using UnityEngine.SceneManagement;
 
 // Clears transient gameplay state whenever a non-gameplay scene loads.
 //
-// buttonClicks.playerDied is a static and Time.timeScale is global, and neither
-// was reset on the way out of a run. moveBackGround parks timeScale at 0 on
-// death, so leaving to the menu carried a frozen clock and a stale "dead" flag
-// into the next scene -- which is why the menu could come up unresponsive.
-//
-// Anything that depends on those is now guaranteed a clean slate.
+// buttonClicks.playerDied is a static and Time.timeScale is global. moveBackGround
+// parks timeScale at 0 on death, so without a reset the menu would inherit a
+// frozen clock and a stale "dead" flag and come up unresponsive.
 public static class GameStateReset
 {
     static readonly string[] GameplayScenes = { "gameS1" };
@@ -49,13 +46,11 @@ public static class GameStateReset
         startMenu.youAreInTutorial = false;
 
         // collisionDetection.lifeCounter/atomCheck/invTimer/cloakTimer are statics too,
-        // and the shop's own ship1-ship3 (authored directly in shopS6 with
-        // the same gameplay components as the real player ship) read
-        // lifeCounter through lifeControler exactly like the ship you were
-        // just flying does. Without this, a hull that took damage in a run
-        // stayed damaged -- scorched sprite, ShipDamageFx's fire and sparks,
-        // all of it -- in the dock, which is supposed to only ever show
-        // healed, ready-to-fly ships.
+        // and the shop's own ship1-ship3 (authored in shopS6 with the same
+        // gameplay components as the player ship) read lifeCounter through
+        // lifeControler. Without this, a damaged hull (scorched sprite,
+        // ShipDamageFx's fire and sparks) would show in the dock, which only
+        // ever shows healed, ready-to-fly ships.
         collisionDetection.lifeCounter = 0;
         HealBank.Reset();   // the banked green atoms are a run's
         collisionDetection.atomCheck = false;

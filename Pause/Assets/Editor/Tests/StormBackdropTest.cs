@@ -6,16 +6,15 @@ using UnityEngine;
 // The Storm backdrop (StormDirector, StormLightning): a thunderstorm, never Tide's ocean.
 //   * its own spec (own folder, four variant sets, v3 the night side), layers rising far -> near, the ground pieces
 //     PINNED to the mid tile, every layer behind gameplay;
-//   * LIGHTNING IS GENTLE (photosensitivity): over many seeded 10-minute runs no two light pulses start closer
-//     than MinPulseGap, never more than 2 in any second (a flash and its faint re-strike), none in the opening
-//     seconds, a long-run mean well under one a second; every glow stays under its alpha cap, a glow's alpha
-//     changes by only a few percent per 60 fps frame, and it is soft (no frame jump), a bloom over the clouds is
-//     fainter still; bolts are thin art that live under half a second and never re-flicker;
+//   * LIGHTNING IS GENTLE (photosensitivity): over many seeded 10-minute runs no two pulses start closer than
+//     MinPulseGap, never more than 2 in any second, none in the opening seconds, a long-run mean well under one a second;
+//     every glow stays under its alpha cap and changes by only a few percent per 60 fps frame; bolts are thin art that
+//     live under half a second and never re-flicker;
 //   * STRIKES land on a lightning-rod mast: the bolt's lower end sits on the rod tip while it lives;
-//   * the ART is a storm: the tiles carry (almost) no green / teal / mint, and far less than Tide's sea; the lightning
+//   * the ART is a storm: the tiles carry (almost) no green / teal / mint, far less than Tide's sea; the lightning
 //     atlas's glow cells fade to nothing at their border; the rod tip / strike end are where the code expects;
-//   * the cloud ceiling thick at the start (continuing the planetfall's deck) and gone by ~14 s, a light scattering
-//     after; rain sheets fall; gusts; debris tumbles; launch sites work for the world's elites; no per-frame allocation.
+//   * the cloud ceiling thick at the start and gone by ~14 s, a light scattering after; rain sheets fall; gusts; debris
+//     tumbles; launch sites work for the world's elites; no per-frame allocation.
 // (The tiles' seams / brightness caps / texture budget are WorldBackdropTest's.)
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod StormBackdropTest.Run
@@ -129,7 +128,7 @@ public static class StormBackdropTest
               System.IO.File.Exists(Art + "v3/mid.png") && System.IO.File.Exists(Art + "v4/mid.png") &&
               StormTuning.ClusterWeights.Length == 5 && StormTuning.VariantBrightness.Length == 5 && StormTuning.Night.Length == 5);
         Check("the art is dark: Storm is drawn below the bright-world lift, so shots keep the thin outline", !spec.Bright);
-        // ALTITUDE (2026-11-28, the user-approved r3 ground, then every world 20% closer): the 896 px tiles drawn at TileZoom (.98)
+        // ALTITUDE: the 896 px tiles drawn at TileZoom (.98)
         // hold two ground columns, so the ground reads at GroundZoom (.49); the pieces, the rates and the cover boulders follow .49, never .98
         Check("Storm's ground is seen from Frost's height: tiles drawn at " + spec.groundZoom + " of the view (two ground columns a tile), pieces keyed to " + spec.PieceZoom +
               ", the ground's rate .024 x " + StormTuning.GroundZoom + ", the landmarks " + StormTuning.LandmarkMin.ToString("F2") + " .. " + StormTuning.LandmarkMax.ToString("F2") + " u",
@@ -297,7 +296,7 @@ public static class StormBackdropTest
                     // the strike cell's lower end (bottom centre, y 226 of 256) vs the mast's rod tip (y 40 of 256)
                     float end = b.root.localPosition.y - (StormTuning.StrikeEndY - 128f) / 256f * b.size;
                     float tip = b.parent.root.localPosition.y + (128f - StormTuning.RodTipY) / 256f * b.parent.size;
-                    // (2026-11-28 the mast is the RODS prop: its tallest rod stands off the cell's centre, mirrored with the piece)
+                    // (the mast is the RODS prop: its tallest rod stands off the cell's centre, mirrored with the piece)
                     float tipX = b.parent.root.localPosition.x + (StormTuning.RodTipX - 128f) / 256f * b.parent.size * (b.parent.body.localScale.x < 0f ? -1f : 1f);
                     if (b.parent.kind != StormPropsTuning.Rods) bad++;
                     float off = Mathf.Max(Mathf.Abs(end - tip), Mathf.Abs(b.root.localPosition.x - tipX));
@@ -419,9 +418,9 @@ public static class StormBackdropTest
         return m;
     }
 
-    // 2026-10: Storm ground sets are realistic cool steel / teal-grey with violet-white lightning (no amber rims since the realistic restyle). No ocean green, no
+    // Storm ground sets are realistic cool steel / teal-grey with violet-white lightning (no amber rims). No ocean green, no
     // pink (Space only), no red (the player's); violet stays a minority (the capacitor pickup is violet).
-    // Tile red cap 0.6% (same as the atlas check): the v4 gust-front crest rims measure ~0.49%; the user approved the art on 2026-10-20.
+    // Tile red cap 0.6% (same as the atlas check): the v4 gust-front crest rims measure ~0.49%.
     public const float MaxTileRedShare = .006f;
     public const float MaxTealShare = .01f, MaxVioletShare = .30f, MaxRedShare = .003f, MaxPinkShare = .003f, MinMidSaturation = .22f;
 
@@ -459,11 +458,10 @@ public static class StormBackdropTest
     }
 
     // ---- real resolution (no fake upscales) ----------------------------------------------------
-    // Desert's first tiles were a 256x512 painting doubled to 512x1024: every texel a 2x2 block, so the world looked soft and
-    // zoomed. A nearest-neighbour upscale makes (nearly) every adjacent texel pair identical; real pixel art of the
-    // sharp worlds (Tide/Ember/Verdant/Frost) sits at ~5-30% for tiles. Storm measures 5-11% on tiles, 1% on the
-    // atlases and 22% on the lightning sheet. The flow sheets are 1-px steep rain streaks, so their VERTICAL pairs are
-    // legitimately identical (~80%); only their horizontal pairs are held to the ceiling.
+    // A nearest-neighbour upscale (a 256x512 painting doubled to 512x1024) makes (nearly) every adjacent texel pair
+    // identical; real pixel art of the sharp worlds (Tide/Ember/Verdant/Frost) sits at ~5-30% for tiles. Storm measures
+    // 5-11% on tiles, 1% on the atlases and 22% on the lightning sheet. The flow sheets are 1-px steep rain streaks, so
+    // their VERTICAL pairs are legitimately identical (~80%); only their horizontal pairs are held to the ceiling.
     const float MaxDupPairs = .35f;
 
     static void Resolution()
@@ -491,10 +489,10 @@ public static class StormBackdropTest
                 }
             float dh = hN > 0 ? (float)hSame / hN : 0f, dv = vN > 0 ? (float)vSame / vN : 0f;
             bool flow = f.EndsWith("flow.png");
-            // r3 (2026-11-28): the mid is the stitched 896 x 4096 ground (two ground columns), the vapour strip a soft 512 x 2048 painting
+            // the mid is the stitched 896 x 4096 ground (two ground columns), the vapour strip a soft 512 x 2048 painting
             // drawn at the tile's width; sky / far (hidden under the opaque mid) stay 1024 x 2048
             bool size = f.EndsWith("mid.png") ? (w == 896 && h == 4096) : f.EndsWith("flow.png") ? (w == 512 && h == 2048) :
-                        f.StartsWith("v") ? (w == 1024 && h == 2048) : f.EndsWith("landmarks.png") ? (w == 768 && h == 256) : (w == 1024 && h == 1024);   // (landmarks: the 3 kept drawings since 2026-11-28)
+                        f.StartsWith("v") ? (w == 1024 && h == 2048) : f.EndsWith("landmarks.png") ? (w == 768 && h == 256) : (w == 1024 && h == 1024);   // (landmarks: the 3 kept drawings)
             Check("Storm " + f + " is native " + w + "x" + h + " with real detail: identical texel pairs " + (dh * 100f).ToString("F0") + "% across, " +
                   (dv * 100f).ToString("F0") + "% down (<= " + MaxDupPairs * 100f + "%" + (flow ? ", down exempt: rain streaks" : "") + ")",
                   size && dh <= MaxDupPairs && (flow || dv <= MaxDupPairs));
@@ -599,7 +597,7 @@ public static class StormBackdropTest
 
     // ---- clouds and weather ----------------------------------------------------------------------------
 
-    // MaxLaneSeconds 2.5 -> 3.0 (2026-10 Storm restyle): the rebuilt ground masks change which landmarks the seeded director places, which reshuffles the seeded cloud schedule; the worst parked-over-the-lane run measured 2.6 s (mean cover 0.039 vs the 0.15 cap), so the cap moves 0.5 s.
+    // MaxLaneSeconds is 3.0: the ground masks decide which landmarks the seeded director places, which reshuffles the seeded cloud schedule; the worst parked-over-the-lane run measured 2.6 s (mean cover 0.039 vs the 0.15 cap).
     public const float MaxCloudCover = .15f, MaxLaneSeconds = 3.0f;
 
     static void Clouds()

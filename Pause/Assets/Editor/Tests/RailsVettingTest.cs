@@ -349,14 +349,11 @@ public static class RailsVettingTest
 
     // ---- 3b: a mine is never taken by its lane --------------------------------
     //
-    // "Sometimes rail mines disappear when you get close to them." The spawner
-    // mounts every mine on the NEAREST live lane on its side (one lane per
-    // side while it lives), which is usually one spawned seconds earlier and
-    // already far down the board; the lane removed itself at y -12 and a mine
-    // whose lane is gone destroys itself (RailMineMount: no detached mines).
-    // So a mine mounted 10 u above an old lane vanished, without a blast, as
-    // it came down past y -2 -- right where the ship flies. The lane now lives
-    // while any mine rides it (the mines leave by the Destroyer under the view).
+    // Rail mines must not disappear when you get close to them. The spawner mounts every mine on the NEAREST live lane on
+    // its side (one lane per side while it lives), usually one spawned seconds earlier and already far down the board, and
+    // a mine whose lane is gone destroys itself (RailMineMount: no detached mines). So the lane lives while any mine rides
+    // it (the mines leave by the Destroyer under the view); otherwise a mine mounted 10 u above an old lane would vanish,
+    // without a blast, as it came down past y -2 -- right where the ship flies.
     static void MinesOutliveTheirLane()
     {
         Stage(0, Shapes[1]);

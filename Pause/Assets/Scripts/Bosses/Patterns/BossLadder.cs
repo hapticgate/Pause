@@ -1,18 +1,18 @@
 using UnityEngine;
 
-// These measurements describe the legacy timer rotation, not BossMusicDirector.
-// THE DIFFICULTY LADDER (docs/boss-attack-overhaul.md): boss 1 (Void Archon) easiest ... boss 7 (Dune-Eater) hardest,
-// in the order the game visits the worlds. Defined by numbers that are MEASURED on the real tables
-// (BossPatternTables played through PatternSim), so a tuning change that breaks the ladder fails BossLadderTest.
+// These measurements describe the timer rotation, not BossMusicDirector.
+// THE DIFFICULTY LADDER (docs/boss-attack-overhaul.md): boss 1 (Void Archon) easiest ... boss 7 (Dune-Eater) hardest, in the
+// order the worlds are visited. Defined by numbers MEASURED on the real tables (BossPatternTables played through
+// PatternSim), so a tuning change that breaks the ladder fails BossLadderTest.
 //
 //   bullets / second     shots fired per second over a full phase-3 rotation (tells and cooldowns included), enrage on
 //   max simultaneous     the most shots alive at once in that rotation (must fit BossConfig.ProjectilePoolMax)
 //   speed range          slowest .. fastest shot
-//   attacks              slots in the rotation (the boss's pattern count)
+//   attacks              slots in the rotation
 //   max overlap          the most streams running at once inside one attack
 //   min tell             the shortest telegraph in the rotation
-//   safe gap             the narrowest forced gap (a curtain's / ring's / lattice's opening) in ship-hitbox widths,
-//                        a TARGET every stream is checked against (GapTarget) -- it shrinks up the ladder
+//   safe gap             the narrowest forced gap in ship-hitbox widths, a TARGET every stream is checked against
+//                        (GapTarget); it shrinks up the ladder
 //   enrage               the last third multiplies every stream's firing rate by this
 public sealed class LadderRow
 {
@@ -40,8 +40,6 @@ public static class BossLadder
     // the fastest shot of the rotation (the aimed accent that makes the boss feel quicker up the ladder)
     public static readonly float[] SpeedFloor = { 4.4f, 4.8f, 5.1f, 5.4f, 5.7f, 6.0f, 6.4f };
     // the headline: shots per second over the phase-3 rotation, the ladder's floor and its pool
-    // (Tempest 7.4 -> 7.1: its lattice rows used to be counted out to x = +/-4.1, behind the walls and off the screen;
-    // they now form inside the rails under the boss -- the same grid in play, fewer bullets nobody could see)
     public static readonly float[] BulletsFloor = { 3.2f, 4.2f, 4.4f, 6.2f, 6.7f, 7.1f, 10.8f };
 
     // how much of each slot's cooldown is kept (pace: the later bosses leave less room between attacks)
@@ -50,7 +48,6 @@ public static class BossLadder
     public static float CooldownFor(int world) => Cooldown[Mathf.Clamp(world, 0, Cooldown.Length - 1)];
     // The overall density of the boss's streams (every stream's firing rate x this, all phases): the one fine-tuning knob
     // the greedy-bot ladder is calibrated with (BossLadderBotTest), so the tables themselves stay readable.
-    // (Ember .62 -> .64 with the v3 redraw, then .66 / .67 (Nov 28, BossPatternTables.Ember, calibrated on the bot): shots/s ~6.7, still under the Kraken's 6.9)
     public static float[] Density = { .75f, .62f, .64f, .67f, .60f, .50f, .66f };
     public static float DensityFor(int world) => Density[Mathf.Clamp(world, 0, Density.Length - 1)];
 
@@ -105,10 +102,10 @@ public static class BossLadder
     // Plays the boss's whole phase-3 rotation twice through the sim and reads the second round.
     //
     // authoredParts: measure the table as authored, every stream firing from its first emitter. BossHell.TableFor resolves
-    // each stream's emitter names into `parts` ON THE SHARED TABLE the first time a boss's rotation is built in the process
-    // (a fight, or any test that builds one), and a stream with two pods then fires from both; so without this flag the
-    // numbers depend on what ran before (Void Archon read 3.4 shots/s in a clean process and 5.4 after a rotation was built).
-    // The ladder gate asks for the authored numbers; the pool sizing keeps the live ones.
+    // each stream's emitter names into `parts` ON THE SHARED TABLE the first time a boss's rotation is built in the process,
+    // and a stream with two pods then fires from both; so without this flag the numbers depend on what ran before (Void
+    // Archon read 3.4 shots/s in a clean process and 5.4 after a rotation was built). The ladder gate asks for the authored
+    // numbers; the pool sizing keeps the live ones.
     public static LadderRow Measure(int world, float rate = -1f, bool authoredParts = false)
     {
         var slots = BossPatternTables.For(world);

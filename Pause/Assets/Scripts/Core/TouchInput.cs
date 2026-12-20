@@ -2,12 +2,9 @@ using UnityEngine;
 
 // Single source of truth for "is the player holding the screen".
 //
-// The whole game -- movement, scrolling, scoring, spawning, music -- was gated
-// on Input.touchCount, which is always 0 on desktop. That made the game
-// unplayable and untestable outside a phone, including in the editor.
-//
-// These fall back to the mouse when there is no touchscreen, so the same build
-// works on iOS, Android, desktop and in Play mode.
+// The whole game (movement, scrolling, scoring, spawning, music) is gated on "holding". Input.touchCount is always 0 on
+// desktop, so these fall back to the mouse when there is no touchscreen: the same build works on iOS, Android,
+// desktop and in Play mode.
 public static class TouchInput
 {
 #if UNITY_EDITOR
@@ -47,19 +44,13 @@ public static class TouchInput
     }
 
     // ---- a hold carried over a scene load ------------------------------------------------------------------------
-    //
-    // Unity clears its input state when a scene loads: a mouse button that is still down reads as up from then on,
-    // until it is physically released and pressed again (no new "down" event ever arrives for a button that never
-    // moved). The cold open hands a flight in progress to gameS1 (ColdOpenHandOff), so a pilot who was holding
-    // found the run paused and had to lift and touch again.
-    //
-    // CarryHold, called on the frame the hand-off asks for the run, remembers that the pointer is down. From then
-    // on IsPressed stays true through the load, whatever the device reads, until the hold really ends:
-    //   - the button's or finger's release is seen (GetMouseButtonUp, a touch's Ended / Canceled phase, or the
-    //     release event IMGUI still receives after the reset: TouchHoldCarry), or the app loses focus;
-    //   - or the device, having read "up" (the reset), reads "down" again: it is reporting once more, and from there
-    //     it is the only truth.
-    // Nothing else changes: with no carry (every normal run) IsPressed is the device, exactly as before.
+//
+// Unity resets input state on a scene load: a mouse button still down reads as up until it is released and pressed
+// again. The cold open hands a flight in progress to gameS1 (ColdOpenHandOff), so a holding pilot would find the run
+// paused. CarryHold, called on the hand-off frame, remembers the pointer is down; IsPressed then stays true until the
+// hold really ends: a release is seen (GetMouseButtonUp, a touch's Ended / Canceled phase, or the IMGUI release event
+// TouchHoldCarry), the app loses focus, or the device reads "down" again after the reset (it is then the only truth).
+// With no carry (every normal run) IsPressed is the device, exactly.
     static HeldCarry carry;
 
     public static bool CarryActive { get { return carry.Active; } }

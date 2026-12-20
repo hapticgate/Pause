@@ -349,7 +349,7 @@ public static class HeartsPlacementTest
     static void StayOnScreenOnEveryScreen()
     {
         // movePlayer clamps the ship to x +-2.4 and to ShipReach's floor and
-        // ceiling in each screen's view (they were the constant y -4.15..4.5).
+        // ceiling in each screen's view.
         var spots = new Vector3[9];
         var screens = new List<(string, Rect)> { ("gameplay", Gameplay) };
         foreach (var (name, w, h) in TallScreenTest.Screens)

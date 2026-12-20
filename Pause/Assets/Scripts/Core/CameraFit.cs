@@ -3,25 +3,16 @@ using UnityEngine.SceneManagement;
 
 // Keeps the play field on screen on very tall/narrow phones.
 //
-// Every scene's camera is orthographic size 5, sized for roughly a 16:9 phone
-// (half-width ~2.81 world units at that aspect). The player's own movement
-// bounds are +/-2.4 and the walls sit at +/-2.5 to +/-3.9. Modern phones run
-// tall enough that half-width shrinks below the player's own reach -- on a
-// 1080x2520 phone (Galaxy Z Flip, aspect ~0.4286) half-width at size 5 is only
-// ~2.14, so the ship can drift off the visible edge of the screen and
-// everything on screen reads as oversized/cropped, which is the "zoomed in,
-// doesn't fit" the game visibly does on tall devices.
+// Every scene's camera is orthographic size 5, sized for roughly a 16:9 phone (half-width ~2.81 world units). The player's
+// movement bounds are +/-2.4 and the walls sit at +/-2.5 to +/-3.9, but on a tall phone (1080x2520, aspect ~0.4286) the
+// half-width at size 5 is only ~2.14, so the ship can drift off the visible edge.
 //
-// Fix: grow the orthographic size (never shrink it) so the visible half-width
-// never drops below a floor that covers the player's reach and the walls'
-// inner edge, whatever the device aspect. Extra height on very tall screens is
-// a straight gameplay upside for a vertical scroller -- more warning before an
-// obstacle arrives -- so only width is protected.
+// Fix: grow the orthographic size (never shrink it) so the visible half-width never drops below a floor covering the player's
+// reach and the walls' inner edge. Extra height is a gameplay upside for a vertical scroller, so only width is protected.
 public class CameraFit : MonoBehaviour
 {
-    // Approved rail reference: the full reinforced sides frame the lane.
-    // Their outer silhouette sits near +/-3.7; the old 2.85 view cropped
-    // almost all of that art away on phones.
+    // Rail reference: the full reinforced sides frame the lane; their outer
+    // silhouette sits near +/-3.7.
     public const float GameplayHalfWidth = 3.72f;
     // 2.85 is the menus' floor (their art is laid out for it); the two
     // gameplay scenes are switched to GameplayHalfWidth by the bootstrap
@@ -50,9 +41,8 @@ public class CameraFit : MonoBehaviour
     void Update()
     {
         // Screen.width/height change on rotation, window resize, or -- on a
-        // foldable like the device this was written for -- folding and
-        // unfolding mid-session, so this is checked continuously rather than
-        // once. The check itself is two int compares; recomputing only runs
+        // foldable -- folding and unfolding mid-session, so this is checked
+        // continuously rather than once. The check itself is two int compares; recomputing only runs
         // on an actual change.
         if (ScreenInfo.Width != lastScreenW || ScreenInfo.Height != lastScreenH)
             Apply();
@@ -74,14 +64,9 @@ public class CameraFit : MonoBehaviour
         CoverBackdrops(cam);
     }
 
-    // The scenes' full-screen background quads ("menuBackground" on the home
-    // screen, "starsBackground" everywhere else) were sized for a phone: on
-    // anything wider than about 9:16 (a foldable's inner screen, a tablet, an
-    // iPad) the view is wider than the quad and the camera's flat background
-    // colour showed as a band down each side. Grow such a quad -- uniformly,
-    // so its art is never stretched, and never shrink it -- until it covers
-    // the whole view with a little overscan. Phones are left exactly as
-    // authored (the quad already covers them).
+    // The scenes' full-screen background quads ("menuBackground" on home, "starsBackground" elsewhere) were sized for a phone:
+    // wider than about 9:16 (a foldable, tablet, iPad) the camera's flat background colour would show as side bands. Grow such a
+    // quad uniformly (art never stretched, never shrunk) until it covers the view with a little overscan. Phones are left as authored.
     public static readonly string[] BackdropNames = { "menuBackground", "starsBackground", "starsBackground0" };
     public const float BackdropOverscan = 1.02f;
 

@@ -3,7 +3,7 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Space's story sites (SpaceSites.cs; user-approved 2026-11-28, pl/stories/space_v1..v4.md, mock space_props_v<n> r1):
+// Space's story sites (SpaceSites.cs; pl/stories/space_v1..v4.md, mock space_props_v<n> r1):
 //   * TABLE: one site per sky, the mock's parts (v1 7, v2 3, v3 6, v4 3) in the mock's arrangement, a tethered part hangs from an
 //     earlier one, every part's cell and lamp cell in the sites atlas manifest with its drawn aspect;
 //   * ART: hard alpha (no halo, no outline), no pink (WorldCue.IsPink: the props carry none; Space's sky keeps its own), lamps

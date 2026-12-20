@@ -183,7 +183,7 @@ public static class VerdantAttackArtTest
               imp != null && imp.filterMode == FilterMode.Point && !imp.mipmapEnabled && imp.textureCompression == TextureImporterCompression.Uncompressed && !imp.isReadable && imp.maxTextureSize >= 1254);
         var tex = RailMineArt.LitAtlas;
         Check("lit mine: 1254 x 298, served from Resources/" + RailMineArt.VerdantLitAtlasPath, tex != null && tex.width == RailMineArt.AtlasSize && tex.height == RailMineArt.VerdantLitAtlasHeight);
-        // NO PINK on the arming green mine (user, 2026-10-12: "the green mine turns pink when it's shooting"): the lit drawing is Verdant green-white
+        // NO PINK on the arming green mine: the lit drawing is Verdant green-white
         var raw = new Texture2D(2, 2, TextureFormat.RGBA32, false);
         raw.LoadImage(File.ReadAllBytes(LitFile));
         int opq = 0, pinkPx = 0, greenPx = 0;
@@ -385,7 +385,7 @@ public static class VerdantAttackArtTest
             n++;
             Color.RGBToHSV(c, out float h, out float sat, out float v);
             float deg = h * 360f;
-            if (sat < .35f && v > .8f) p++;   // the cue accent: jade-white / white-hot (NO PINK outside Space, user 2026-10-11)
+            if (sat < .35f && v > .8f) p++;   // the cue accent: jade-white / white-hot (NO PINK outside Space)
             else if (deg >= 70f && deg <= 170f && sat > .2f) g++;
         }
         opaque = n; pinkPx = p;
@@ -406,8 +406,8 @@ public static class VerdantAttackArtTest
                 var px = Rgba(t, (i % cols) * cw, (i / cols) * ch, cw, ch);
                 Shares(px, out float pink, out float green, out int pinkPx, out int opaque);
                 if (opaque == 0) continue;
-                // the lash (repainted, Oct 16: a clean painted vine, NO white / pale outline or accent): every cell, the dotted tell arc included, is green
-                // with at most a trace of pale pixels (specular glints), and never the pale rim the old art wore
+                // the lash (a clean painted vine, NO white / pale outline or accent): every cell, the dotted tell arc included, is green
+                // with at most a trace of pale pixels (specular glints), and never a pale rim
                 if (name.EndsWith("lash"))
                 {
                     workCells++;

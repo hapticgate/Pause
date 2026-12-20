@@ -1,17 +1,14 @@
 using UnityEngine;
 
-// Signature upgrade effects: a visible new trick a ship's attack gains at a set weapon level, ON TOP of
-// its numeric track (ShipWeaponUpgrades; the steps, numbers and the four-step structure are unchanged).
-// Group 1 of the signatures: Neon Comet, Volt Viper, Crimson Halo, Ion Lancer.
+// Signature upgrade effects: a visible new trick a ship's attack gains at a set weapon level, ON TOP of its numeric
+// track (ShipWeaponUpgrades). Group 1: Neon Comet, Volt Viper, Crimson Halo, Ion Lancer.
 //
-// The level is ShipLoadout.weaponLevel (set by ShipWeaponUpgrades.Apply), so the effect follows the
-// loadout the runner fires with. Every effect is a state check on that, OFF below its unlock level.
-// The step that unlocks an effect says so in its dock / codex label (the *Note strings below, appended
-// by ShipWeaponUpgrades.Cd / Note).
+// The level is ShipLoadout.weaponLevel (set by ShipWeaponUpgrades.Apply); every effect is a state check on it, OFF below
+// its unlock level. The unlocking step names the effect in its dock / codex label (the *Note strings below).
 //
-// Fairness: every hit still goes through ShipAttackHits with the same weights; none of these adds a boss
-// or elite hit (a pierce stops at a boss / elite, a stun never touches boss damage, the second beam
-// shares the first beam's per-pass hit list). Bosses are never stunned.
+// Fairness: every hit still goes through ShipAttackHits with the same weights; none adds a boss or elite hit (a pierce
+// stops at a boss / elite, a stun never touches boss damage, the second beam shares the first beam's per-pass hit
+// list). Bosses are never stunned.
 public static class ShipSignatures
 {
     public const int NeonComet = 1, VoltViper = 2, CrimsonHalo = 4, IonLancer = 5;

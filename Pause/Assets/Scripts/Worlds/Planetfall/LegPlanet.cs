@@ -1,24 +1,22 @@
 using UnityEngine;
 
-// The planet the ship flies to after a lift-off (user-approved 2026-11-30, space_leg_flight_timeline_v3): from the cloud break
-// (LiftoffTimeline.FlyFrom) the next world's planet peeks in at the TOP edge and the ship closes on it at a constant speed, so it
-// grows as 1 / distance -- slow at first, swelling at the end -- and comes down to its station (Planetfall.StationRadius at
-// Planetfall.StationHeight, its home x) at LiftoffTimeline.ArriveAt, the gateway. There the planetfall's approach takes over in the
-// very same pose (Planetfall.Spawn with a station x: already on station, the same turn), with its reticle and its
-// pressure -- landing is the pilot's choice, never automatic. On the last world's way round there is no planetfall: the planet
-// (Frost's, the Space level's own destination) holds on station behind the portal and lets go once the loop has begun.
+// The planet the ship flies to after a lift-off: from the cloud break (LiftoffTimeline.FlyFrom) the next world's planet
+// peeks in at the TOP edge and the ship closes on it at a constant speed, so it grows as 1 / distance and comes down to
+// its station (Planetfall.StationRadius at Planetfall.StationHeight, its home x) at LiftoffTimeline.ArriveAt, the
+// gateway. There the planetfall's approach takes over in the same pose (Planetfall.Spawn with a station x), with its
+// reticle and pressure: landing is the pilot's choice. On the last world's way round there is no planetfall: the planet
+// (Frost's) holds on station behind the portal and lets go once the loop has begun.
 //
-// It is the world's one planet (PlanetFlipbooks' sheet) and turns the one way every world planet turns (PlanetSpin: a continuous
-// rotation, never frames swapping), on the same clock the planetfall then carries on.
+// It is the world's one planet (PlanetFlipbooks' sheet) and turns the way every world planet turns (PlanetSpin), on the
+// same clock the planetfall then carries on.
 //
-// CRISP AT EVERY SIZE. The rotation sheets (Worlds/Dock/<world>_rot_bare, 1024 px frames) are point-filtered pixel art with no
-// mipmaps: right from about half size up (the station, the descent's swell), but at first sight the disc is ~1/20 of its source,
-// where point sampling sparkles and crawls as it turns. So the far end draws the FAR sheet (<world>_rot_far: the same frames
-// area-averaged to 256 px, mipmapped, trilinear) and cross-fades to the full sheet between FarBelow -/+ FarBlend of radius;
-// both are turned by PlanetSpin on the same clock, so they always show the same pose.
+// CRISP AT EVERY SIZE. The rotation sheets (Worlds/Dock/<world>_rot_bare, 1024 px frames) are point-filtered with no
+// mipmaps, which sparkles when the disc is ~1/20 of its source. So the far end draws the FAR sheet (<world>_rot_far:
+// the same frames area-averaged to 256 px, mipmapped, trilinear) and cross-fades to the full sheet between
+// FarBelow -/+ FarBlend of radius; both turn on the same clock, so they show the same pose.
 //
-// Clock: Liftoff poses it every running frame from its own clock (Pose); holding on station it steps itself on running frames
-// only (WorldManager.Flying). Everything is built once; a frame allocates nothing.
+// Clock: Liftoff poses it every running frame (Pose); holding on station it steps itself on running frames only
+// (WorldManager.Flying). Built once; a frame allocates nothing.
 public class LegPlanet : MonoBehaviour
 {
     // ---- tunables ----

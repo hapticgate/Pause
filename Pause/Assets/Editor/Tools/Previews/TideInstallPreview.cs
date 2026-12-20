@@ -6,12 +6,9 @@ using UnityEngine;
 // Evidence renders for the Tide install (add-world phases 5, 12): gameS1 painted as Tide at a phone's size
 // (1170x2532), the camera the game uses, 1x.
 //
-//   rails-before.png / rails-after.png    Tide's backdrop between the stand-in Ember rails (and Ember's mine) and
-//                                         between Tide's own, with a mine on each rail and the ship
-//   mines-<variant>.png                   the Limpet Mine's four states (dormant, waking, charging, burst) stacked on
-//                                         both rails
-//   roster-v<N>.png                       Tide's 11 enemies (rocks, fighters 1-4, big, chaser, alien) at 1x over
-//                                         backdrop variant N at 10 s
+//   rails-before.png / rails-after.png    Tide's backdrop between the stand-in Ember rails and between Tide's own
+//   mines-<variant>.png                   the Limpet Mine's four states (dormant, waking, charging, burst) on both rails
+//   roster-v<N>.png                       Tide's 11 enemies at 1x over backdrop variant N at 10 s
 //
 //   TIDE_INSTALL_OUT=<dir> [TIDE_INSTALL_ONLY=rails,mines,roster] Unity -batchmode -quit -projectPath Pause
 //       -executeMethod TideInstallPreview.Run

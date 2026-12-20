@@ -1,25 +1,19 @@
 using UnityEngine;
 
-// HOW THE ALTITUDE CHANGE FEELS (docs/altitude-change.md): the music and the rumble of the dive and of the climb. The ship's
-// barrel roll and its ground shadow are AltitudeShipFx; this file is what is heard and felt in the hand.
+// HOW THE ALTITUDE CHANGE FEELS (docs/altitude-change.md): the music and the rumble of the dive and the climb. The ship's roll
+// and shadow are AltitudeShipFx; this file is what is heard and felt in the hand.
 //
-//   MUSIC    a filter sweep over the level song on each move: a low-pass closes to SweepLowCutoff over SweepBeats beats and
-//            opens again over as many, starting ON the next beat of the song (LevelBeat: the level track's own beat grid, the
-//            boss rhythm work's clock over Resources/LevelBeatMaps.json). Without a clock (a track with no grid, the boss track
-//            already in) it runs on a plain FallbackBeatSeconds beat. It shares the music source's one AudioLowPassFilter with
-//            the kill cam's muffle (KillCamMusic) and stands down while that runs.
-//   HAPTICS  one pattern per move, shaped like the move (user, 2026-11-30: "lets vibrate on acend and decent"):
-//            THE DIVE   the grab (a firm double), a rumble building through the shaking, a firm triple on the punch through
-//                       the cloud, and one last thud as the ship bottoms out (DivePattern, over DiveSeconds)
-//            THE CLIMB  a lift: a firm double kick as the thrusters light, then medium and light pulses spreading out as the
-//                       ship rises (ClimbPattern) -- every climb: the ordinary one, a forced one and "ALTITUDE RESTORED"
-//            THE TRY    on a low boss world the denied pull-up starts with the same ignition kick, cut off before the lock
-//                       (StallCut): from the lock on the vibration is AltitudeDenied's alone, and no tap of a move ever lands
-//                       while that pattern runs. A new move replaces the one running.
-//            Through Haptics.Play: OPTIONS > VIBRATION (DeathHaptics.Enabled) turns it off with the rest.
+//   MUSIC    a low-pass filter sweep over the level song on each move: closes to SweepLowCutoff over SweepBeats beats and opens
+//            again over as many, starting ON the next beat (LevelBeat: the level track's beat grid, Resources/LevelBeatMaps.json).
+//            Without a clock it runs on a plain FallbackBeatSeconds beat. It shares the music source's one AudioLowPassFilter
+//            with the kill cam's muffle (KillCamMusic) and stands down while that runs.
+//   HAPTICS  one pattern per move, through Haptics.Play (OPTIONS > VIBRATION turns it off). A new move replaces the one running.
+//            THE DIVE   a firm double grab, a building rumble, a firm triple on the punch, a last thud (DivePattern, DiveSeconds)
+//            THE CLIMB  a firm double kick as the thrusters light, then lighter pulses as the ship rises (ClimbPattern)
+//            THE TRY    on a low boss world the denied pull-up starts with the same kick, cut off before the lock (StallCut);
+//                       from the lock on the vibration is AltitudeDenied's alone
 //
-// The patterns run on the backdrop's scaled dt: a PAUSE mid-dive holds them and nothing is replayed after. The sweep
-// follows the song, which plays on under a PAUSE.
+// The patterns run on the backdrop's scaled dt: a PAUSE mid-dive holds them. The sweep follows the song, which plays on.
 public static class AltitudeFeel
 {
     public const float OpenCutoff = 22000f;

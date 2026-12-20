@@ -2,29 +2,22 @@ using System.Collections.Generic;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Elite evasion (EliteEvasion, EliteShip.Navigate; docs/enemy-behaviours.md,
-// "Elite evasion"): elites read what the board is about to do to them and
-// fly round it.
+// Elite evasion (EliteEvasion, EliteShip.Navigate; docs/enemy-behaviours.md, "Elite evasion"): elites read what the
+// board is about to do to them and fly round it.
 //
-//   - an elite sidesteps a shot on a collision course (and is hit with the
-//     evasion switched off: the test bites)
-//   - it does not lift off into an occupied column: it waits, slides its
-//     join point or hovers, and joins unhurt
-//   - the lift-off glide (pure): on a chaotic board the rising elite never
-//     jerks (no step beyond the clear-air arc's own, at most one change of
-//     aim, eased) and still reaches its join point; in clear air it flies
-//     the old arc frame for frame
-//   - it never leaves the rails or the view while evading, and never dies on
-//     a rail it steered into
+//   - an elite sidesteps a shot on a collision course (and is hit with evasion switched off: the test bites)
+//   - it does not lift off into an occupied column: it waits, slides its join point or hovers, and joins unhurt
+//   - the lift-off glide (pure): on a chaotic board the rising elite never jerks (no step beyond the clear-air arc's
+//     own, at most one change of aim, eased) and still reaches its join point; in clear air it flies the old arc frame
+//     for frame
+//   - it never leaves the rails or the view while evading, and never dies on a rail it steered into
 //   - two elites do not collide while evading
 //   - a wind-up that holds its ground jinks or is abandoned, not flown through
-//   - it holds fire while a friendly elite is in its line; a roster enemy
-//     does not lunge through an elite
-//   - nothing advances while paused
-//   - zero allocations with many shots alive
+//   - it holds fire while a friendly elite is in its line; a roster enemy does not lunge through an elite
+//   - nothing advances while paused; zero allocations with many shots alive
 //   - the player can still kill it, and it does not dodge the player's shots
-//   - the survival probe: board deaths soon after joining are rare, and the
-//     hunted elites still die to the pilot (slow; skipped by RunFast)
+//   - the survival probe: board deaths soon after joining are rare, and the hunted elites still die to the pilot (slow;
+//     skipped by RunFast)
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod EliteEvasionTest.Run
 public static class EliteEvasionTest
@@ -771,13 +764,10 @@ public static class EliteEvasionTest
             var hunted = EliteSurvivalProbe.Solo(new[] { 20 }, 2, true).Total();
             Debug.Log(string.Format("[EVA] survival, {0} solo elites at HUD 20 / 30, passive pilot: board deaths within {1} s of joining {2:P0} -> {3:P0}; within {4} s {5:P0} -> {6:P0}",
                                     after.flown, EliteSurvivalProbe.EarlySeconds, before.EarlyRate, after.EarlyRate, EliteSurvivalProbe.WatchSeconds, before.DeathRate, after.DeathRate));
-            // (calibration: the evasion is what keeps elites alive, so the board must be far deadlier
-            // without it. Absolute bars (> 50 % / > 20 %) no longer fit: since the elite fight thins
-            // the spawners to EliteFight.ThinScale (.35) while an elite is out, the board fields about
-            // a third of the bodies. On master 9b0e9a59a5 the probe reads 37 % / 4 % before
-            // (15 s / 5 s) and 6 % / 1 % after. So the claim is relative: at least 3x the losses over
-            // the watch with a floor so a zero-death "after" cannot pass on its own, and more early
-            // deaths than with the evasion on)
+            // (calibration: the evasion is what keeps elites alive, so the board must be far deadlier without it. The bar is
+            // relative, not absolute (> 50 % / > 20 %): while an elite is out the elite fight thins the spawners to
+            // EliteFight.ThinScale (.35), so the board fields about a third of the bodies. At least 3x the losses over the
+            // watch, with a floor so a zero-death "after" cannot pass on its own, and more early deaths than with the evasion on)
             Check("without the evasion the board kills far more elites within the watch (" + before.DeathRate.ToString("P0") + " vs " + after.DeathRate.ToString("P0") +
                   ", at least 3x and over 20 %), and more soon after joining (" + before.EarlyRate.ToString("P0") + " vs " + after.EarlyRate.ToString("P0") + ")",
                   before.DeathRate >= after.DeathRate * 3f && before.DeathRate > .2f && before.EarlyRate > after.EarlyRate);

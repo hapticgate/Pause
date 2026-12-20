@@ -1,22 +1,19 @@
 using UnityEngine;
 
-// Frost's LIVING PROPS (user, 2026-11-28: colour and life from overlay things pinned to the ground, "like abandoned science
-// centers, whales popping their head up"; the ground tiles are never recoloured, nothing pink): six small animated
-// drawings standing on the ground like the landmarks -- PINNED to the mid tile (same rate, same scroll, placed by the
-// same GroundPlanner, so they never overlap a landmark or a dock), drawn at the landmarks' scale (FrostTuning.PieceScale)
-// and graded like them (the "props" layer, Graded(1)).
+// Frost's LIVING PROPS (colour and life from overlay things pinned to the ground; the ground tiles are never recoloured,
+// nothing pink): small animated drawings standing on the ground like the landmarks -- PINNED to the mid tile (same rate and
+// scroll, placed by the same GroundPlanner, so they never overlap a landmark or dock), drawn at the landmarks' scale
+// (FrostTuning.PieceScale) and graded like them (the "props" layer, Graded(1)).
 //
-//   whale, orca        (open water) one-shots: a faint shadow under the surface (frame 0) for a random WaitMin..WaitMax s,
-//                      then they surface, blow and dive (frames 1..7) and go back to the shadow
-//                      (2026-12-01: these cells are the fallback; whale, orca and narwhal play the PixelLab sea life v2 strips,
-//                      BackdropCatalog.SeaLifeV2, FrostPropsTuning.SeaLife*)
+//   whale, orca        (open water) one-shots: a faint shadow under the surface (frame 0) for a random WaitMin..WaitMax s, then
+//                      they surface, blow and dive (frames 1..7) (whale, orca and narwhal play the PixelLab sea life v2 strips,
+//                      BackdropCatalog.SeaLifeV2, FrostPropsTuning.SeaLife*; these cells are the fallback)
 //   icebreaker         (open water) its churning wake and funnel puff loop; lit bridge windows, a masthead strobe
-//   station, lab,      (a flat top, mask O, with a clear rim, like every landmark) loop: the drawing's own blinking beacon,
-//   plane               flickering window, pulsing panels -- backed by lights (Lights below) so they read at phone size
+//   station, lab,      (a flat top, mask O, with a clear rim) loop: the drawing's own blinking beacon, flickering window,
+//   plane              pulsing panels -- backed by lights (Lights below) so they read at phone size
 //
-// ROUND 2 (props_more, user-approved 2026-11-28): nine more kinds, most in four colour / pose variants (each copy picks
-// one by hash, never the previous copy's of that kind), all PINNED to the ground -- nothing flies free (the user: "it has to
-// be trapped or something somewhere"):
+// MORE KINDS: nine more, most in four colour / pose variants (each copy picks one by hash, never the previous copy's), all
+// PINNED to the ground:
 //   snowcat, radar, sonde  a station's outfit: only beside a station or lab prop already on the ground (Host, HostReach)
 //   fishcamp               shanties on sea ice by a hole: a flat top with open water / a lead just beside it
 //   flares                 a landing strip with flickering flare pots: a flat top
@@ -24,34 +21,28 @@ using UnityEngine;
 //   bears, seals           on an ice edge: mostly water, with ice in the ring round them
 //   narwhal                a pod surfacing in open water (one-shot, like the orcas)
 //   heli                   crashed on a snow field well away from water (mostly ice inside FarRim)
-//   starship               (user-approved 2026-11-28, replacing the belly-landed airlift: "the starship crashed in is good as
-//                          long as they are massive in the backdrop as a prop") a MOUNTAIN-SIZED wreck ploughed into the ice:
-//                          256 px cells (Cell), drawn ~480 px wide on a 1080 px phone (~45% of the view at .49; MaxSize lifts
-//                          it past BackdropCatalog.MaxLandmarkSize), on ice / snow with up to a third of its crater over a broken
-//                          edge (a lead beside it is preferred), PLACED AHEAD of the ground being dealt (above the landmarks'
-//                          spawn band) so the landmarks, docks and smaller props are dealt round its keep-out afterwards;
-//                          its CRASH SCAR (the user: "blend the crash setting into the backdrop for it to make sense") is
-//                          a ground-level decal under it (Backdrop3/scar, frost_redraw/props/build_scar.py, procedural): the
-//                          furrow it gouged trailing ~2 hull-lengths behind it, ploughed snow banked at the sides, radial
-//                          cracks, debris, soot by the engines, and -- with water beside it -- broken plates and dark water;
-//                          the furrow is part of its keep-out (ScarBoxes, claimed on the planner too)
-// KEEP-OUT (the user, 2026-11-28: nothing that moves may pass through or touch a prop): a prop claims its whole drawing plus
-// KeepOut of its width all round, so no landmark, dock or other prop (whales / orcas / narwhals surfacing) is placed in that
-// margin; no prop stands under a landmark's rising smoke / steam column (PlumeBox) and no landmark is placed whose column
-// would rise through a prop; a prop also keeps SiteKeepOut of a launch site's width clear round a dock (the elite lifts off
-// from it). The floe strip (flow) is pinned to the mid tile: nothing drifts.
-// RARE: an accent, not clutter. At most Pool (2) stand on the ground at once (in view or just above it), one every
-// GapMin..GapMax of scrolled ground (x GroundZoom: the same ground between two at any altitude; the view is ~16.5 u tall),
-// so one or two are in view and often none. Nothing that
-// floats comes to the glacier (v4: its dark mask class is the crevasses).
+//   starship               a MOUNTAIN-SIZED wreck ploughed into the ice: 256 px cells (Cell), drawn ~480 px wide on a 1080 px
+//                          phone (MaxSize lifts it past BackdropCatalog.MaxLandmarkSize), on ice / snow with up to a third of
+//                          its crater over a broken edge, PLACED AHEAD of the ground being dealt so the landmarks, docks and
+//                          smaller props are dealt round its keep-out; its CRASH SCAR is a ground-level decal under it
+//                          (Backdrop3/scar, frost_redraw/props/build_scar.py, procedural): furrow, banked snow, cracks, debris,
+//                          soot, and -- with water beside it -- broken plates; the furrow is part of its keep-out (ScarBoxes,
+//                          claimed on the planner too)
+// KEEP-OUT (nothing that moves may pass through or touch a prop): a prop claims its whole drawing plus KeepOut of its width all
+// round, so no landmark, dock or other prop (incl. surfacing whales / orcas / narwhals) is placed in that margin; no prop stands
+// under a landmark's rising smoke / steam column (PlumeBox) and no landmark is placed whose column would rise through a prop; a
+// prop also keeps SiteKeepOut of a launch site's width clear round a dock. The floe strip (flow) is pinned to the mid tile.
+// RARE: an accent, not clutter. At most Pool (2) stand on the ground at once, one every GapMin..GapMax of scrolled ground
+// (x GroundZoom; the view is ~16.5 u tall), so often none in view. Nothing that floats comes to the glacier (v4: its dark mask
+// class is the crevasses).
 // Art: Backdrop3/props (128 px cells -- the starship's 256 --, <name>_00..07 or <name>_<v>_00..07 for a variant, 2048 x 3840;
 // frost_redraw/props/build_props_atlas.py from the approved strips).
 // Animated from each piece's own age (scaled dt): a paused game is a still frame. Nothing is allocated per frame.
-// DESIGNED SITES (r1, 2026-11-28, FrostSites.cs): a layout with Backdrop3/v<n>/sites/layout.json (v2, v3) draws its static props as
-// decals painted into the ground with their animated overlays; on it only the whales, orcas and narwhals are dealt here, never in a
-// site's box or disc. The scatter below is the path of a layout without sites (tests run it with FrostSites.Off).
-// WILD grounds (FrostTuning.IsWild, 2026-11-30: v1 The Long Lead, v4 The Varr Ice Stream) have no sites and get no static prop either:
-// only the creatures (CreaturesOnly) -- none on the glacier, which has no water.
+// DESIGNED SITES (FrostSites.cs): a layout with Backdrop3/v<n>/sites/layout.json (v2, v3) draws its static props as decals
+// painted into the ground with their animated overlays; only whales, orcas and narwhals are dealt here, never in a site's box
+// or disc. The scatter below is the path of a layout without sites (tests run it with FrostSites.Off).
+// WILD grounds (FrostTuning.IsWild: v1 The Long Lead, v4 The Varr Ice Stream) have no sites and no static prop either: only the
+// creatures (CreaturesOnly) -- none on the glacier, which has no water.
 public static class FrostPropsTuning
 {
     public const string Atlas = "props";
@@ -154,8 +145,8 @@ public static class FrostPropsTuning
     // The whale, orcas and narwhals play one ~40-frame strip each (<SeaLifeStrip>_00..NN, SeaLifeMs a frame: the deep shadow fading
     // in, the rise, the surface break, the blow, the roll -- the orcas' dorsal fins and a breach, the narwhals' tusks first -- the
     // dive and the foam rings thinning out; the first and last frames all but empty), then wait WaitMin..WaitMax s with NOTHING
-    // drawn (the old cells waited on a faint shadow). Every frame pivots on its canvas centre; the canvas is drawn SeaLifeDrawK x
-    // the copy's Size, which keeps the union of every frame inside the old cell (ClaimHalf still covers it with its margin).
+    // drawn. Every frame pivots on its canvas centre; the canvas is drawn SeaLifeDrawK x
+    // the copy's Size, which keeps the union of every frame inside the cell (ClaimHalf still covers it with its margin).
     public const string SeaLifeAtlas = "sealife";
     public const int SeaLifeMs = 120, SeaLifeCanvas = 136;
     public static string SeaLifeStrip(int kind) { return kind == Whale ? "whale2" : kind == Orca ? "orca2" : kind == Narwhal ? "narwhal2" : null; }
@@ -217,8 +208,8 @@ public static class FrostPropsTuning
     }
 
     public static bool Fits(int kind, int variant) { return kind >= 0 && kind < Names.Length && !(Wet(kind) && FrostTuning.IsGlacier(variant)); }
-    // A STORY layout without designed sites (2026-11-30: v3 "Jernberg", Art/Worlds/Frost/backdrop_story_v3~): nothing is scattered on it -- the
-    // user: props "placed in a sensable story driven way not just all thrown down". Its life is painted and drawn live at the story's own spots
+    // A STORY layout without designed sites (v3 "Jernberg", Art/Worlds/Frost/backdrop_story_v3~): nothing is scattered on it -- props
+    // are placed in a story-driven way. Its life is painted and drawn live at the story's own spots
     // (FrostAlive: the caretaker's smoke, the caribou on the tailings, the ducks on the warm lead, the ravens on the headframe). The suites'
     // scatter (FrostSites.Off) still deals there, as on every layout.
     public static readonly bool[] StoryOnly = { false, false, false, true, false };   // index = variant (0 none)

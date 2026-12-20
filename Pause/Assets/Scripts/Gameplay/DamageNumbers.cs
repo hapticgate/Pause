@@ -2,9 +2,9 @@ using UnityEngine;
 
 // DAMAGE NUMBERS (flag enemy_hp_bars). NO floating numbers for ordinary chip hits (they would cover the screen). Small pixel-weight numbers
 // show only for: CRITICAL hits (gold), EVOLUTION hits, and the kill on an ELITE or a BOSS. The settings switch "DAMAGE NUMBERS" (default ON;
-// DamageNumbers.Enabled; its Options row follows in its own change with the Options layout work) hides them all. They ride the score board's pooled popups (ScoreHud.ShowWord: a fixed pool, no allocation per frame;
+// DamageNumbers.Enabled) hides them all. They ride the score board's pooled popups (ScoreHud.ShowWord: a fixed pool, no allocation per frame;
 // the text is built once per number, only on these rare events).
-// Crits and evolutions are the drone-v3 weapon systems: they call Crit / Evolution when they land (nothing fires them before they exist).
+// The crit and evolution weapon systems call Crit / Evolution when they land.
 public static class DamageNumbers
 {
     public const string EnabledKey = "damageNumbers";

@@ -1,46 +1,28 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Hearts that orbit a hull and shield it: the shared engine behind the
-// player's lives (ShipLivesIndicator), the elite ships' two hearts
-// (EliteHearts) and the bosses' ten (BossHearts: one tilted, evenly spaced,
-// precessing ring round the body).
+// Hearts that orbit a hull and shield it: the shared engine behind the player's lives (ShipLivesIndicator), the elite
+// ships' two hearts (EliteHearts) and the bosses' ten (BossHearts: one tilted, evenly spaced, precessing ring).
 //
-// The hearts circle the hull slowly and continuously on tilted orbits drawn
-// as 3D: a heart swinging round the back draws behind the hull (under it,
-// smaller and dimmer), and comes round the front over it, a little larger.
-// Each owner picks a flavour (ShipHeartStyles: crossing atom orbits, a
-// halo, a comet's train, counter-rotating gyro rings, a swarm, the
-// spinners' shield ring); every heart has its own plane, phase and way
-// round, the planes slowly precess and nod, and now and then a heart throws
-// a loop-de-loop or turns back. Hearts that drift too close ease apart, a
-// one-orbit style keeps its hearts evenly spaced (or in a train).
+// The hearts circle the hull on tilted orbits drawn as 3D: round the back a heart draws behind the hull (under it,
+// smaller and dimmer), round the front over it, a little larger. Each owner picks a flavour (ShipHeartStyles); every
+// heart has its own plane, phase and direction, the planes precess and nod, and now and then a heart loops or turns
+// back. Hearts that drift too close ease apart; a one-orbit style keeps them evenly spaced (or in a train).
 //
-// The orbit is measured off the hull (HullBounds). The player's version
-// also speeds through the bottom (where the thumb is) and past the
-// companion gun's resting spot, and keeps its hearts on screen; those are
-// the virtual hooks below, which a subclass switches on or off.
+// The orbit is measured off the hull (HullBounds). The player's version also speeds through the bottom (where the
+// thumb is), past the companion gun's resting spot, and keeps its hearts on screen; those are the virtual hooks below.
 //
-// The hearts are shields: when the hull is hit (the owner reports where
-// the hit came from), the best-placed heart darts to the impact point
-// between the hull and the hit, flashes as a shield burst and crumbles into
-// pixel shards. The hearts left re-space their orbits smoothly; a heal pops
-// a heart back into orbit. All of it is pooled (built once with the
-// hearts) and runs on scaled time, so it holds still while the world is
-// frozen.
+// The hearts are shields: when the hull is hit (the owner reports where from), the best-placed heart darts to the
+// impact point, flashes as a shield burst and crumbles into pixel shards; the rest re-space smoothly, and a heal pops a
+// heart back into orbit. All pooled (built once) and on scaled time, so it holds still while the world is frozen.
 //
-// A heart is never lost to the art: on a big hull the tilted orbit can swing a
-// heart round the back right over the drawn hull, where "behind" would hide it.
-// An owner that says so (HidesBehindHull) has such a heart drawn above the
-// hull instead, dimmed (GhostAlpha), and back at full strength when it clears
-// the art again -- 3D still reads, and the count always does. (The player's
-// ship, whose hearts orbit just outside its small hull, never uses it.)
+// On a big hull the tilted orbit can swing a heart round the back right over the drawn hull. An owner that says so
+// (HidesBehindHull) has such a heart drawn above the hull instead, dimmed (GhostAlpha), at full strength once it clears
+// the art. (The player's ship, whose hearts orbit just outside its small hull, never uses it.)
 //
-// Subclass hooks: RemainingHearts (how many are left), TakeImpact (the hit
-// point the next lost heart shields against), HullBounds, HeartSprite,
-// HeartTint, ClampRect, AvoidThumb, FindGun, ResolveStyle; and the orbit's
-// shape and feel: SortOrders, OrbitRadiiFor, CrowdGrowth, WarpOrbit,
-// KeepGain / KeepMax.
+// Subclass hooks: RemainingHearts, TakeImpact (the hit point the next lost heart shields against), HullBounds,
+// HeartSprite, HeartTint, ClampRect, AvoidThumb, FindGun, ResolveStyle; and the orbit's shape and feel: SortOrders,
+// OrbitRadiiFor, CrowdGrowth, WarpOrbit, KeepGain / KeepMax.
 [DefaultExecutionOrder(50)]
 public abstract class HeartOrbit : MonoBehaviour
 {
@@ -348,11 +330,9 @@ public abstract class HeartOrbit : MonoBehaviour
     // is frozen) instead of gameplay time.
     protected virtual bool PopOnRealTime { get { return false; } }
 
-    // The hull's size the hearts are sized against (a heart is heartSize
-    // across in the world at that size; it then follows the hull's scale as
-    // a child). The hull's scale as it is now, unless the owner animates it:
-    // hearts built while the hull is mid-animation must not bake that moment
-    // in (ShipLivesIndicator: the portal arrival's tiny ship).
+    // The hull's size the hearts are sized against (a heart is heartSize across in the world at that size; it then follows
+    // the hull's scale as a child). Hearts built while the hull is mid-animation must not bake that moment in
+    // (ShipLivesIndicator: the portal arrival's tiny ship).
     protected virtual float HullScale()
     {
         return Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
@@ -1258,11 +1238,8 @@ public abstract class HeartOrbit : MonoBehaviour
         float popDt = PopOnRealTime ? Mathf.Max(0f, unscaledDt) : dt;
         for (int i = 0; i < popLeft.Length; i++) if (popLeft[i] > 0f) popLeft[i] = Mathf.Max(0f, popLeft[i] - popDt);
         remeasureIn -= unscaledDt;
-        // Also whenever the hull's size changes under the orbit (the portal
-        // arrival grows the ship out of the vortex over its first seconds, and
-        // the hearts may be built before or after it starts): an orbit measured
-        // at the old size would hang round the hull until the next periodic
-        // re-measure, a second later, and then pop into place.
+        // Also whenever the hull's size changes under the orbit (the portal arrival grows the ship out of the vortex): an
+        // orbit measured at the old size would hang round the hull until the next periodic re-measure, then pop into place.
         if (!measured || remeasureIn <= 0f || HullScaleChanged()) Measure();
 
         Vector3 p = transform.position;

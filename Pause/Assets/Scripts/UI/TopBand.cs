@@ -1,19 +1,14 @@
 using UnityEngine;
 
-// Where the gameplay HUD's top band goes: the score read-out on the left,
-// the home / replay quick actions on the right (and the boss chip with them).
+// Where the gameplay HUD's top band goes: the score read-out on the left, the home / replay quick actions on the right
+// (and the boss chip with them).
 //
-// The band is anchored to the flight lane, not the screen: its left and right
-// ends sit just inside the side rails' inner edges (BossRails.InnerEdge, the
-// edge gameplay itself uses), so nothing in it is drawn over rail art, and
-// never outside the safe area's own side margins (waterfall edges, a
-// landscape notch). Its top sits just under the safe area's top, and drops
-// below any display cutout (notch, Dynamic Island, punch-hole) that reaches
-// into its span with less than CutoutClearance to spare; a cutout out over a
-// rail (a corner punch-hole) is beside the band and leaves it alone.
+// The band is anchored to the flight lane, not the screen: its ends sit just inside the side rails' inner edges
+// (BossRails.InnerEdge), never outside the safe area's side margins. Its top sits under the safe area's top and drops below
+// any display cutout that reaches into its span with less than CutoutClearance to spare; a cutout over a rail (a corner
+// punch-hole) leaves it alone.
 //
-// Pure arithmetic over screen pixels (origin bottom-left) so it can be tested
-// for any screen, safe area and cutout set.
+// Pure arithmetic over screen pixels (origin bottom-left) so it can be tested for any screen, safe area and cutout set.
 public static class TopBand
 {
     // All in quick-action canvas units (PauseQuickActions.CanvasScaleFor).

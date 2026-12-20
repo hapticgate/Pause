@@ -7,18 +7,15 @@ using UnityEngine;
 // The orbit slingshot / planet skip (PlanetSkip, OrbitSling, WorldManager.SlingAdvance; docs/planet-skip.md).
 //
 //   1  the roster: where every world's sling lands, which worlds go round the end of the chain
-//   2  PORTAL DANGER 10 survived -> the next roster world after the gateway's is loaded (and not before)
-//   3  the skipped world is not beaten: no world bonus, no boss, no arrival, no achievement, no Codex entry,
-//      not a start world; the world left is paid as on any way out; reaching it later unlocks it
+//   2  PORTAL DANGER 10 survived loads the next roster world after the gateway's (and not before)
+//   3  the skipped world is not beaten (no bonus, boss, arrival, achievement, Codex entry, not a start world); the world
+//      left is paid as on any way out; reaching it later unlocks it
 //   4  the first skip ever: star dust + the Slingshot achievement, exactly once (and not outside a real run)
-//   5  ... also across a cloud merge (the flag ORs, the dust is topped up once, never twice); the masks merge
+//   5  ... also across a cloud merge (the flag ORs, the dust is topped up once); the masks merge
 //   6  the last worlds and loops: Storm -> past Desert -> Space, Desert -> past Space -> Frost, loop counting
 //   7  the transition: holds, shields and suspends while it swings, the gateway can't be entered, the hand-off
-//   8  the end: flung out into SPACE (the sky stays / becomes Space's, never the planet's surface), the next world's
-//      planet comes on station as a gateway (PORTAL DANGER from the start, no forced landing); flying into it is the
-//      usual planetfall, whose clouds alone switch the sky to the planet's; a sling into Space arrives through the
-//      portal arrival. Chains: DANGER 10 survived again in that orbit slings past that planet too (the bookkeeping,
-//      the loops, the end-of-chain wrap and the once-only first-skip reward all hold)
+//   8  the end: flung out into SPACE (the sky stays Space's), the next world's planet comes on station as a gateway;
+//      flying into it is the usual planetfall. Chains: DANGER 10 survived again slings past that planet too
 //   9  (PAUSE_SLING_SHEET=<png path>) one still sheet of the sling's moments, through the orbit and the planetfall
 public static class PlanetSkipTest
 {

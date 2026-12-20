@@ -75,7 +75,7 @@ public static class ShipTierTest
             Check(d.key + ": drawn " + drawn.ToString("0.00") + " u >= the " + (d.Heavy ? "armoured" : "elite") + " floor " + floor.ToString("0.00") + " u (" + (drawn / Hull).ToString("0.0") + " x the flown hull)",
                   drawn >= floor * .97f);
             Check(d.key + ": below the boss tier (" + drawn.ToString("0.00") + " < 2.4 u)", drawn < 2.4f);
-            // Space / Frost elites were shrunk 2026-10-18 (too big): clearly bigger than the player's ship, never huge
+            // Space / Frost elites: clearly bigger than the player's ship, never huge
             if (d.world == "space" || d.world == "frost")
                 Check(d.key + ": drawn " + drawn.ToString("0.00") + " u is within the shrunk band (1.5 x the flown hull .. 1.7 u): bigger than the player, not huge", drawn >= Hull * 1.5f * .985f && drawn <= 1.7f);
             // the hit radius is about half of what is drawn: not a sprite-only scale, not a giant hitbox

@@ -3,11 +3,10 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// The Ember level as the phone camera sees it (gameS1, 1080x2400) with the r1 ground (EmberTuning.GroundZoom .49) and the living
-// props and mountains (EmberProps.cs), for review:
+// The Ember level as the phone camera sees it (gameS1, 1080x2400) with the r1 ground (EmberTuning.GroundZoom .49) and the
+// living props and mountains (EmberProps.cs), for review:
 //
-//   ember-vN.png         each ground set (v1..v4) mid-level, past the ash ceiling: the stitched ground, the props and mountains the
-//                         director dealt, the eruptions / sites about, with the player ship
+//   ember-v<N>.png       each ground set (v1..v4) mid-level, past the ash ceiling, with the player ship
 //   ember_v1_frames/     36 frames at 15 fps of v1 as it plays (CI turns each *_frames folder into <name>.gif)
 //
 //   SHOWCASE_DIR=<dir> Unity -batchmode -quit -projectPath Pause -executeMethod EmberLevelShowcase.Run

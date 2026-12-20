@@ -3,34 +3,25 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// THE STORY LOOPS (2026-11-29; user: each variant "a real place with a real story", not "copy paste of random mishmash"): Tide v3 "The Drowned
-// Harbour City", Verdant v3 "The Swallowed City", Frost v2 "Port Halvard, the ice-bound coast" and (2026-11-30) Verdant v2 "Hullhaven, the Landing
-// Delta" (the swamp delta: one river round an island town at a colony ship's wreck, big backswamps) and Verdant v1 "The Highland Edge" (the
-// autumn highlands: a tall cliff the whole loop, its waterfalls only where water meets it) are each ONE painted 896 x 4096 ground loop laid
-// out from a written story (Art/Worlds/<World>/backdrop_story_v<n>~/story.md + its approved layout sketch). Everything the story names -- quays,
-// ships, towers, bridges, the town -- is painted INTO the ground, so nothing dealt on top of it (a landmark, a launch site, a wildfire, a whale)
-// and nothing that moves may stand on or pass over it.
-// 2026-11-30: Tide v2 "The Greyling Field" (an abandoned offshore rig field) joins them; its dealt pieces and marine life keep to the Outer Water
-// and the Sound's south reach (TideLive runs it too).
-//   * STORY + ART: the story and the layout are in the repo; the tile is 896 x 4096, joins itself top to bottom, has no hostile-pink texel;
-//   * AFFINITY: the class grid covers the tile (64 x 292) and leaves each world its own free ground (open water / dry jungle / flat snow and ice);
-//   * ALTITUDE: every set stays keyed to GroundZoom .49; Frost's loops (v1, v2, v4) are drawn two columns wide (Spec.TileZoom), a texel the
-//     same size on screen as v3's 448 px tiles';
-//   * KEEP-OUT (seeded runs, every dealt thing): Tide -- pieces, pipes, fires, launch sites, crests, palls and the marine life stay on open water,
-//     outside every baked disc; Verdant -- wildfires and launch sites stay on land outside every disc; Frost -- landmarks and launch pads stand on
-//     the story's flat plots, the whales / orcas / narwhals in open water, and none of them (nor a designed site's decal) touches a painted cell;
-//     Ember v1 "Caldera Fields: Hearthwell" (2026-11-30) -- eruptions, ash palls and launch sites stand only on the story's three open ash flats
-//     (Ash Flats, Bench Flats, Fissure Field), outside every keep-out disc, and no eruption on the Ash Flats (the story's nofire discs).
-//     Ember v2 "Forge City: Anvil" (2026-11-30) -- eruptions, ash palls and launch sites stand only on the story's four open grounds, outside
-//     every keep-out disc, and eruptions only on the Breakout Flats (the story's nofire discs over the Dead Sidings, the Parade and Forge Square).
-//     (Ember has no worms, whales or vortices: its movers are the eruptions' palls, held off the discs here.)
-//     Desert v2 "The Gorge of Ammar" (2026-11-30) -- the worms swim only the sand (the wash, the Sand Reach) and never meet a prop or a site,
-//     the live props are only the story's kinds on the story's plots, the launch sites on the gorge floor, none on anything painted.
-//     (2026-11-30) Frost v3 "Jernberg, the mine at the head of the Ore Line" is the second Frost loop: its landmarks and launch pads on its own
-//     plots, and nothing scattered on it (no prop, no decal: FrostPropsTuning.StoryOnly; its life is its alive overlays).
-//   * WILD (2026-11-30, FrostTuning.IsWild): Frost v1 "The Long Lead" (open pack ice and a lead) and v4 "The Varr Ice Stream" (a glacier night) are
-//     wilderness loops: no landmark, no static prop and no designed site is ever dealt -- only the launch pads (gameplay) and, in v1's lead, the
-//     whales / orcas / narwhals; on the glacier (no water) not even those.
+// THE STORY LOOPS: each variant named below is ONE painted 896 x 4096 ground loop laid out from a written story
+// (Art/Worlds/<World>/backdrop_story_v<n>~/story.md + its approved layout sketch). Everything the story names is painted
+// INTO the ground, so nothing dealt on top of it (a landmark, a launch site, a wildfire, a whale) and nothing that moves
+// may stand on or pass over it. Variants: Tide v2, v3; Verdant v1, v2, v3; Frost v2, v3; Ember v1, v2; Desert v2.
+//   * STORY + ART: story and layout are in the repo; the tile is 896 x 4096, joins itself top to bottom, no hostile-pink texel;
+//   * AFFINITY: the class grid covers the tile (64 x 292) and leaves each world its own free ground (open water / dry
+//     jungle / flat snow and ice);
+//   * ALTITUDE: every set stays keyed to GroundZoom .49; Frost's loops (v1, v2, v4) are drawn two columns wide
+//     (Spec.TileZoom), a texel the same size on screen as v3's 448 px tiles';
+//   * KEEP-OUT (seeded runs, every dealt thing): Tide -- pieces, pipes, fires, launch sites, crests, palls and marine life
+//     stay on open water outside every baked disc (v2's keep to the Outer Water and the Sound's south reach; TideLive runs
+//     it too); Verdant -- wildfires and launch sites on land outside every disc; Frost -- landmarks and launch pads on the
+//     story's flat plots, whales / orcas / narwhals in open water, none touching a painted cell; Ember -- eruptions, ash
+//     palls and launch sites only on the story's open grounds outside every keep-out disc, eruptions never on the nofire
+//     discs; Desert v2 -- worms swim only the sand and never meet a prop or a site, live props are the story's kinds on
+//     its plots, launch sites on the gorge floor, none on anything painted; Frost v3 -- nothing scattered (no prop, no
+//     decal: FrostPropsTuning.StoryOnly).
+//   * WILD (FrostTuning.IsWild): Frost v1 and v4 are wilderness loops: no landmark, static prop or designed site is ever
+//     dealt -- only the launch pads and, in v1's lead, the whales / orcas / narwhals; on the glacier not even those.
 public static class BackdropStoryLoopTest
 {
     static int fails;
@@ -58,7 +49,7 @@ public static class BackdropStoryLoopTest
         new Loop { world = "Frost", v = 3, name = "Jernberg", story = "Assets/Art/Worlds/Frost/backdrop_story_v3~/" },
         new Loop { world = "Frost", v = 1, name = "The Long Lead", story = "Assets/Art/Worlds/Frost/backdrop_story_v1~/" },
         new Loop { world = "Frost", v = 4, name = "The Varr Ice Stream", story = "Assets/Art/Worlds/Frost/backdrop_story_v4~/" },
-        // the wild redo (2026-11-30): the Erg Edge by day and at night (one painting, one story folder) and the Dry Lake
+        // the Erg Edge by day and at night (one painting, one story folder) and the Dry Lake
         new Loop { world = "Desert", v = 1, name = "Day Dunes: the Erg Edge", story = "Assets/Art/Worlds/Desert/backdrop_story_v1~/" },
         new Loop { world = "Desert", v = 3, name = "Salt Flat: the Dry Lake", story = "Assets/Art/Worlds/Desert/backdrop_story_v3~/" },
         new Loop { world = "Desert", v = 4, name = "Night Dunes: the Erg Edge at night", story = "Assets/Art/Worlds/Desert/backdrop_story_v1~/" },
@@ -434,7 +425,7 @@ public static class BackdropStoryLoopTest
               ashFires + " inside) " + bad, runs == 8 && fires > 0 && sites > 0 && nofire > 0 && offFlat == 0 && inside == 0 && ashFires == 0);
     }
 
-    // Desert v2's placed props (alive.json "props", 2026-11-30: the user's "make sure to place these in sensible locations"): each one's WHOLE
+    // Desert v2's placed props (alive.json "props"): each one's WHOLE
     // opaque footprint (its atlas cell's alpha > 60 box, at the story's drawn size) on open floor -- every mask cell under it free (no wall, no
     // talus, no ruin: C), its centre on its own context (DesertPropsTuning.OnContext's ctx flag) -- and every two footprints FootGap texels
     // apart, their keep-outs not overlapping.
@@ -515,12 +506,10 @@ public static class BackdropStoryLoopTest
     }
     [System.Serializable] class Sheet { public Cell[] sprites; public int sheetW, sheetH; [System.Serializable] public class Cell { public string n; public float x, y, w, h; } }
 
-    // No three of a layout's placed set pieces (its props and its launch sites) stand in a near-straight line within one view (user,
-    // 2026-12-01: "in canyon and runs all 4 props are next to each other in a line doesnt make sense" -- Desert v2's first placing
-    // stacked all five props down one column of the west bench): every triangle of three whose longest side is under SpreadSpan texels
-    // (well inside one screen) is SpreadHeight texels high or more, measured across the loop's wrap. And v2's people each stand in
-    // their story's zone (user, 2026-12-01: "get rid of the balloons, the mines can be on the right side, the houses can be on the
-    // cliff and the black door where it is is fine"): the nomads' camp and caravan by the Weeping Wall's spring, the company's mine
+    // No three of a layout's placed set pieces (its props and its launch sites) stand in a near-straight line within one view
+    // (Desert v2's placing once stacked all five props down one column of the west bench): every triangle of three whose longest
+    // side is under SpreadSpan texels (well inside one screen) is SpreadHeight texels high or more, measured across the loop's wrap.
+    // And v2's people each stand in their story's zone: the nomads' camp and caravan by the Weeping Wall's spring, the company's mine
     // (the dig) on the east floor at the east cliff's foot just north of the crawler hangar's door, its housing (the station) up on
     // the east rim, and no balloons (story.md).
     public const float SpreadSpan = 700f, SpreadHeight = 40f;

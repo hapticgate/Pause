@@ -1,18 +1,16 @@
 using UnityEngine;
 
-// The shared frame every menu screen can lay itself out in: a pure function of the safe area, so tests can feed
-// any shape. Generalised from CodexPanel.ComputeLayout's approach (a centred content column, side rails, a
-// footer) but with the content width a FRACTION of the safe width per aspect class instead of one fixed cap, so a
-// 2560x1080 window and a 1280x720 one both use their space in proportion.
+// The shared frame every menu screen can lay itself out in: a pure function of the safe area, so tests can feed any
+// shape. Generalised from CodexPanel.ComputeLayout (a centred content column, side rails, a footer) but with the
+// content width a FRACTION of the safe width per aspect class instead of one fixed cap.
 //
 //   Tall    width / height < .8        a phone in portrait: content is the whole safe area
 //   Square  .8 .. 1.25                 a foldable's inner screen, the Z Flip cover, a 4:3 tablet
 //   Wide    1.25 .. 1.9                a laptop / desktop window, a phone in landscape
 //   Ultra   > 1.9                      an ultrawide window
 //
-// `scale` is the UI-unit hint for Wide / Ultra (safe height over ReferenceHeight, so type and controls track the
-// window's height); it is 1 for Tall and Square, which keep their existing point-based sizing.
-// ScreenLayout.IsWide (the .8 breakpoint the Codex and Dock already use) is unchanged.
+// `scale` is the UI-unit hint for Wide / Ultra (safe height over ReferenceHeight); it is 1 for Tall and Square, which
+// keep their point-based sizing. ScreenLayout.IsWide (the .8 breakpoint the Codex and Dock use) is unchanged.
 public static class ScreenFrame
 {
     public enum Aspect { Tall, Square, Wide, Ultra }

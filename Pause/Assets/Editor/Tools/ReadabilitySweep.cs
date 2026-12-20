@@ -7,41 +7,24 @@ using UnityEngine;
 
 // READABILITY SWEEP: does everything hostile read over every backdrop?
 //
-// For each world and each of its backdrop variants (Frost / Verdant / Ember / Tide / Desert: every
-// installed v1..v4; Space: the one set), at 2 s (the cloud
-// ceiling), 10 s and 40 s of the
-// backdrop's own clock (as drawn: its grade, set pieces, clouds), it renders
-// at gameplay scale (a 21:9 phone view, CameraFit):
-//   * every roster enemy of that world, as built (EnemyFactory: its strip's
-//     idle cell), and
-//   * every hostile shot that world fires: its roster shooters' shots, its
-//     elites' shots, every elite shot kind (gunship: bolt .. orb), its
-//     boss's bolt and shard -- each in its own outline / rim,
-// in two layouts (each item in two different screen places), and measures
-// each item against the backdrop right behind it, outline-aware: its
-// footprint is every pixel it covers at least half (art AND outline:
-// rendered alone over black and over white), its LOCAL BACKDROP the
-// backdrop's pixels under that footprint's edge and 3 px round it. Then
-//   stand-out   footprint pixels whose luminance is 3:1 (WCAG) clear of
-//               the local backdrop's mean -- HostileProjectileTest's rule;
-//   edge ring   the contrast of the footprint's outermost 2 px (for an
-//               outlined shot: its keyline) against the local backdrop,
-//               and the share of those edge pixels 3:1 clear of the
-//               backdrop under each.
+// For each world and backdrop variant, at 2 s (the cloud ceiling), 10 s and 40 s of the backdrop's clock, it renders at
+// gameplay scale (a 21:9 phone view, CameraFit) every roster enemy (EnemyFactory idle cell) and every hostile shot of that
+// world, in two layouts. Each item is measured against the backdrop right behind it, outline-aware: its footprint is every
+// pixel it covers at least half (rendered alone over black and over white), its LOCAL BACKDROP the pixels under the
+// footprint's edge and 3 px round it. Then
+//   stand-out   footprint pixels whose luminance is 3:1 (WCAG) clear of the local backdrop's mean -- HostileProjectileTest's rule;
+//   edge ring   the contrast of the footprint's outermost 2 px against the local backdrop, and the share of those
+//               pixels 3:1 clear of the backdrop under each.
 // FLAGS: LOW = fewer than the test's 16 px (scaled to this view) stand out;
-// WEAK = under 10% of the footprint stands out AND its edge ring is under
-// 3:1 (it reads only by a few bright details). Pixel-art enemies carry a
-// dark outline of their own, so over dark ground their edge ring is low by
-// design: the stand-out share is the number to watch for them.
+// WEAK = under 10% of the footprint stands out AND its edge ring is under 3:1. Pixel-art enemies carry a dark outline,
+// so over dark ground their edge ring is low by design: watch the stand-out share for them.
 //
-// Writes readability.csv (one row per item per placement), worst.csv (each
-// item's worst case), every frame (flagged items boxed red) and a contact
-// sheet per world (rows: variants, columns: 2 s / 10 s / 40 s x enemies / shots).
+// Writes readability.csv (per item per placement), worst.csv (each item's worst case), every frame (flagged items boxed
+// red) and a contact sheet per world.
 //
 //   scripts/unity-batch.sh -executeMethod ReadabilitySweep.Run
 //   (writes to $READABILITY_DIR, else Builds/Readability; READABILITY_STANDARD=1
-//   forces the standard shot outline / rim everywhere: the look before the
-//   bright worlds' bold one, for a before / after)
+//   forces the standard shot outline / rim everywhere)
 public static class ReadabilitySweep
 {
     const int Width = 540, Height = 1260;     // a 21:9 phone at half resolution

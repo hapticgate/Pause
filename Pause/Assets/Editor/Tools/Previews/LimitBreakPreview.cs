@@ -2,12 +2,11 @@ using System;
 using UnityEditor;
 using UnityEngine;
 
-// LIMIT BREAK review stills (ShipLimitBreak): the Space Dock card of a limit-broken Lightning with the LIMIT row and a heart step
-// previewed (its berth mid-pulse), the same ship in flight mid-pulse with an OVERCHARGE upgrade card, and the purchase SMASH
-// (LimitBreakSmash) on its first break, a few frames after the hit-stop: shockwave rings, sparks, the LIMIT row's shards, the
-// hearts badge slamming in, the camera mid-rattle, the PixelLab electric burst + confetti over the ship (two moments). The
-// in-run PixelLab storm swirl three ways: idle (breathing), at a thunder flash's peak, and in its flicker dip. Seven PNGs on a
-// 480x854 phone (limitbreak-<n>.png: 0 dock, 1-3 flight idle / flash / dip, 4-5 smash early / late); scripts compose a sheet.
+// LIMIT BREAK review stills (ShipLimitBreak): the Space Dock card of a limit-broken Lightning (LIMIT row, heart step
+// previewed, berth mid-pulse), the same ship in flight mid-pulse with an OVERCHARGE upgrade card, the purchase SMASH
+// (LimitBreakSmash) on its first break a few frames after the hit-stop (two moments), and the in-run PixelLab storm swirl
+// idle, at a thunder flash's peak, and in its flicker dip. Seven PNGs on a 480x854 phone (limitbreak-<n>.png: 0 dock,
+// 1-3 flight idle / flash / dip, 4-5 smash early / late); scripts compose a sheet.
 //
 //   scripts/unity-batch.sh -executeMethod LimitBreakPreview.Export      (out: /private/tmp/pause-limitbreak-review)
 public static class LimitBreakPreview

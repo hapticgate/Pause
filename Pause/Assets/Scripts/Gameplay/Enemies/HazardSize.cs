@@ -1,40 +1,23 @@
 using UnityEngine;
 
-// SIZE VARIETY for the hazard rocks (docs/enemy-behaviours.md, "Hazard
-// sizes"): every rock the spawner fields gets its own size, so a field of
-// rocks reads as small, medium and large bodies floating around instead of
-// clones.
+// SIZE VARIETY for the hazard rocks (docs/enemy-behaviours.md, "Hazard sizes"): every rock the spawner fields gets
+// its own size, so a field reads as small, medium and large bodies instead of clones.
 //
-// DATA. Each rock's behaviour record carries three tier sizes
-// (EnemyBehaviour.Sizes: small / typical / large, as multiples of the
-// roster's nominal size). A spawn draws ONE number from the sizes' own
-// stream (seeded off UnityEngine.Random without consuming it, so a seed gives
-// the same sizes every time and the spawner's own draws are untouched):
-// it picks the tier by SmallShare / LargeShare (the rest are typical) and,
-// inside the tier, a size within +/-Jitter of its centre. The tiers are
-// chosen per rock so a rock's mean AREA is today's (sum of share x size^2
-// within 3% of 1, HazardSizeTest): the board holds as much rock as it was
-// tuned with, in more varied pieces.
+// DATA. Each rock's behaviour record carries three tier sizes (EnemyBehaviour.Sizes: small / typical / large, as
+// multiples of the roster's nominal size). A spawn draws ONE number from the sizes' own stream (seeded off
+// UnityEngine.Random without consuming it, so a seed gives the same sizes and the spawner's draws are untouched):
+// the tier by SmallShare / LargeShare, then a size within +/-Jitter of its centre. Tiers keep a rock's mean AREA at
+// 1 (sum of share x size^2 within 3%, HazardSizeTest), so the board holds as much rock as it was tuned with.
 //
-// REAL, NOT COSMETIC. The size is a uniform transform scale on top of the
-// roster's nominal size (FrameWorldSize and the roster sizes are untouched),
-// so the sprite, the trigger collider and the split fragments follow it, and
-// it is recorded on EnemyIdentity.Scale for everything that reasons about a
-// body without looking at its transform: the footprint and placement
-// envelope (SpawnSpace.BodyHalf, SpawnLane.HalfExtents / Fits / MaxX), the
-// brain's lane clamp, the hit radius every system reads (ClearTarget.Radius:
-// elite evasion, mine blasts, crashes, the domino, weapons), the shockwave's
-// shove, the explosion size and the kill value.
+// REAL, NOT COSMETIC. The size is a uniform transform scale on top of the nominal size, so the sprite, the trigger
+// collider and the split fragments follow it, and it is recorded on EnemyIdentity.Scale for everything that
+// reasons about a body without its transform: footprint and placement (SpawnSpace.BodyHalf, SpawnLane.HalfExtents /
+// Fits / MaxX), the brain's lane clamp, ClearTarget.Radius, the shockwave's shove, explosion size and kill value.
 //
-// WEIGHT. Motion is derived from the size, not tabled: a big rock moves
-// through a smaller band (Reach: drift / sway / bob / orbit amplitude and the
-// upright tilt) at a slower pace (Pace: drift and glide speeds, sway, bob and
-// orbit cycles, the tumble), a small one the other way, both clamped. A
-// shove moves a small rock further than a large one (ShoveScale).
+// WEIGHT. Motion is derived from the size: a big rock moves through a smaller band (Reach) at a slower pace
+// (Pace), a small one the other way, both clamped. A shove moves a small rock further (ShoveScale).
 //
-// Rail mines and pilots (fighters, heavies, aliens, chasers) are never
-// scaled: Varies() is rocks only, and EnemyFactory ignores a scale for
-// anything else.
+// Rail mines and pilots are never scaled: Varies() is rocks only, and EnemyFactory ignores a scale for anything else.
 public static class HazardSize
 {
     // ---- tunables ----
@@ -96,8 +79,8 @@ public static class HazardSize
 
     // ---- the size stream ----
     // Sizes come from their own xorshift stream, never UnityEngine.Random:
-    // the spawner's stream is consumed exactly as it was before sizes, so
-    // every other seeded thing (placement, picks, probes) is unchanged.
+    // the spawner's stream is unaffected by sizes, so every other seeded thing (placement, picks, probes)
+    // is unchanged.
     // Seed() derives the stream from UnityEngine.Random's current state
     // without drawing from it -- the spawner calls it in Start -- so a given
     // Random.InitState still gives the same sizes.

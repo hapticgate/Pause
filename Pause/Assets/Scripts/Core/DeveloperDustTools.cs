@@ -1,28 +1,21 @@
 using UnityEngine;
 
-// Developer-only test helpers on the Options screen's developer rows: +1000 STARDUST and
-// WIPE DUST + COLLECTION (a fresh-player state to test from). Every entry point is a no-op
-// unless developer mode is on (DeveloperUnlocks.Enabled, which is itself false in a release
-// build), so a player build can never reach them.
+// Developer-only test helpers on the Options screen's developer rows: +1000 STARDUST and WIPE DUST + COLLECTION (a
+// fresh-player state). Every entry point is a no-op unless developer mode is on (DeveloperUnlocks.Enabled, false in a release
+// build).
 //
 // The wipe resets what dust or play earned and keeps what real money or the account owns:
+//   WIPED   star dust; every owned ship except Paragon (back to the starter); owned / equipped skins and limit-break steps;
+//           world progress (highest / current world, START WORLD pick, planet-skip marks and first-skip reward); Codex
+//           discoveries, NEW dots, collected-reward marks, killed / hurt tallies, combo discoveries and the last-stand
+//           replay; boosters and their switches; the dust-offer streak; achievement unlocks, claims, counters and flags.
+//   KEPT    Remove Ads (AdFree) and Paragon; best score, leaderboard bookkeeping and shared-board settings; play time; the
+//           tutorial flag; audio, vibration, perch, offer-toggle and other settings; developer mode and its world pick;
+//           sign-in and account link; the Codex back-pay marker.
 //
-//   WIPED   star dust (to 0); every owned ship except Paragon (back to the starter, selected);
-//           every owned / equipped hull skin (the ship upgrades) and every limit-break step; world progress (highest and
-//           current world, the START WORLD pick, the planet-skip marks and first-skip reward); Codex discoveries, NEW dots, collected-reward
-//           marks, killed / hurt tallies, atomic combo discoveries and the last-stand replay;
-//           boosters (bought / used counters and their on-off switches); the dust-offer
-//           streak; achievement unlocks, claims, counters and boss / elite flags.
-//   KEPT    Remove Ads (AdFree) and Paragon (real-money entitlements); best score,
-//           leaderboard bookkeeping and the shared-board settings; play time; the tutorial flag;
-//           audio, vibration, perch, offer-toggle and other settings; developer mode and its
-//           world pick; sign-in and account link; the Codex back-pay marker (so it cannot pay again).
-//
-// Cloud saves: the wipe is local. Once the session's cloud save is Ready, the changed progress
-// uploads like any change (so it overwrites the account's save and is not merged back). A
-// session that never reached Ready (offline, signed out, read-only) leaves the account's old
-// save in the cloud, and the next successful sync merges it (max / union) back in: sign out in
-// Options first for a fresh state that stays.
+// Cloud saves: the wipe is local. Once the session's cloud save is Ready, the changed progress uploads and overwrites the
+// account's save. A session that never reached Ready leaves the old save in the cloud, and the next sync merges it back in:
+// sign out in Options first for a fresh state that stays.
 public static class DeveloperDustTools
 {
     public const float Bonus = 1000f;

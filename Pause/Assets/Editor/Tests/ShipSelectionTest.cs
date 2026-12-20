@@ -6,20 +6,14 @@ using UnityEngine;
 
 // "The ship locked in in the space dock is the ship that flies."
 //
-// For every roster ship this drives the real dock (shopS6): tap its berth,
-// press the popup's LOCK IN (no take-off), then LIFT-OFF, then opens gameS1 and runs the real
-// spawner, and checks the ship that appears is that ship -- by its art, not
-// just its index: the hull's texture is the roster ship's own art, the same
-// art its dock berth showed, and stays that way once the 2016 prefab's own
-// components (lifeControler, the hull Animator) have had their turn. The
-// hand-off between the scenes is PlayerPrefs alone ("spawnShip"), so each
-// LOCK IN's saved value is replayed into gameS1.
+// For every roster ship this drives the real dock (shopS6): tap its berth, press the popup's LOCK IN (no take-off), then
+// LIFT-OFF, then opens gameS1 and runs the real spawner, and checks the ship that appears is that ship by its art, not
+// just its index (the hull's texture is the roster ship's own art, also after the 2016 prefab's components have had their
+// turn). The hand-off between the scenes is PlayerPrefs alone ("spawnShip"), so each LOCK IN's saved value is replayed.
 //
-// Also: developer mode, partial ownership and the not-owned fallback, the
-// tutorial, BACK then PLAY from the start menu, the per-ship tables, and LOCK IN
-// itself: no take-off, kept across a dock re-open, LIFT-OFF flying the locked-in
-// ship whatever was browsed since, buying locking in, a skin preview never
-// locking in.
+// Also: developer mode, partial ownership and the not-owned fallback, the tutorial, BACK then PLAY from the start menu,
+// the per-ship tables, and LOCK IN itself (no take-off, kept across a dock re-open, LIFT-OFF flies the locked-in ship
+// whatever was browsed since, buying locks in, a skin preview never does).
 public static class ShipSelectionTest
 {
     static int fails;
@@ -198,7 +192,7 @@ public static class ShipSelectionTest
         Check(who + ": the exhaust resolves the same id", ShipExhaust.IndexFor(ship) == id);
         if (art != null)
         {
-            // x ShipScale: the main game (gameS1) flies the hull 1.35x (was the bare normalised size)
+            // x ShipScale: the main game (gameS1) flies the hull 1.35x
             float expected = shopingShips.NormalizedHullScale(shopingShips.SpriteFor(id)) * ShipScale.ForScene(ship.scene);
             Check(who + " is sized from its own hull", Mathf.Abs(ship.transform.localScale.x - expected) < .001f);
         }

@@ -1,20 +1,17 @@
 using UnityEngine;
 
-// SIGNATURE UPGRADE EFFECTS of the UFO, Dove, Turtle and Paragon: a visible extra that unlocks with the
-// weapon level, on top of the numeric tracks of ShipWeaponUpgrades (which are unchanged). The level is
-// ShipLoadout.weaponLevel (non-stock skins owned, 0..4).
+// SIGNATURE UPGRADE EFFECTS of the UFO, Dove, Turtle and Paragon: a visible extra that unlocks with the weapon level, on
+// top of the numeric tracks of ShipWeaponUpgrades. The level is ShipLoadout.weaponLevel (non-stock skins owned, 0..4).
 //
-// Every effect has a MILD version (MildLevel, 2: the cooldown step's colour) and a FULL version (FullLevel,
-// 4). Below MildLevel nothing changes. The tables below are indexed by weapon level 0..4, so a row reads
-// "what this ship does at each level"; the ShipWeaponUpgrades dock labels (the *Label constants) name the
-// effect on the step that unlocks it.
+// Every effect has a MILD version (MildLevel, 2) and a FULL version (FullLevel, 4); below MildLevel nothing changes.
+// The tables below are indexed by weapon level 0..4; the ShipWeaponUpgrades *Label constants name the unlocking step.
 //
-// Fairness: every hit still goes through ShipAttackHits and bosses / elites never take an extra hit from a
-// signature (UFO's blast skips them; the Dove's returns, twins included, share one
-// per-gust boss cap, ShipAttackRunner.ReturnBossHeartsPerGust; the Turtle's bounces stay inside the boss's own hit window; Paragon's two warheads split the nuke's boss damage between them).
+// Fairness: every hit still goes through ShipAttackHits and no signature gives bosses / elites an extra hit (UFO's
+// blast skips them; the Dove's returns share one per-gust boss cap, ShipAttackRunner.ReturnBossHeartsPerGust; the
+// Turtle's bounces stay inside the boss's own hit window; Paragon's two warheads split the nuke's boss damage).
 //
-// THE ONE DELIBERATE EXCEPTION to "a firing is worth about one hit on a boss": Paragon's NUKE (the paid ship's
-// main attack) takes NukeBossDamage (3) boss health, delivered as ONE hit (see NukeBossDamage).
+// THE ONE DELIBERATE EXCEPTION to "a firing is worth about one hit on a boss": Paragon's NUKE (the paid ship's main
+// attack) takes NukeBossDamage (3) boss health, delivered as ONE hit.
 public static class ShipSignaturesG3
 {
     public const int MildLevel = 2, FullLevel = 4;
@@ -64,13 +61,12 @@ public static class ShipSignaturesG3
     public static int NukeWarheads(int level) { return nukeWarheads[At(level)]; }
     public static float NukeWarheadWeight(int level) { return 1f / NukeWarheads(level); }
 
-    // BOSS HEALTH one nuke takes (user, 2026-11-02: "nuke should do 3 boss health dmg for the paid ship"). The
-    // exception to the one-hit-per-firing rule in ShipWeaponUpgrades; bosses only (ordinary enemies die, elites
-    // lose one heart, field rocks keep NukeWarheadWeight) and the mini-warheads are not the nuke (1 / count).
-    // It is a single weight-3 hit, never three hits in a row: the boss's 0.25 s hit window would swallow two of
-    // them. BossEncounter.TakePlayerHit pays all three health in one go and opens the window once. At the top
-    // level the two warheads split it (1.5 each), so the whole nuke is still exactly 3.
-    // 2026-11-27: every ultimate's boss damage is scaled by ShipAttackHits.UltimateBossDamageScale (0.75), so a whole nuke now takes 2.25.
+    // BOSS HEALTH one nuke takes. The exception to the one-hit-per-firing rule in ShipWeaponUpgrades; bosses only
+    // (ordinary enemies die, elites lose one heart, field rocks keep NukeWarheadWeight) and the mini-warheads are not the
+    // nuke (1 / count). It is a single weight-3 hit, never three hits in a row: the boss's 0.25 s hit window would swallow
+    // two of them. BossEncounter.TakePlayerHit pays all three health in one go and opens the window once. At the top
+    // level the two warheads split it (1.5 each). Every ultimate's boss damage is scaled by
+    // ShipAttackHits.UltimateBossDamageScale (0.75), so a whole nuke takes 2.25.
     public const float NukeBossDamage = 3f;
     public static float NukeBossWeight(int level) { return NukeBossDamage / NukeWarheads(level); }
 }

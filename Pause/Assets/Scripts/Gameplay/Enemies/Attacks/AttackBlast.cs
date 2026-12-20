@@ -1,30 +1,21 @@
 using UnityEngine;
 
-// THE BLAST: an expanding ring of bars with a guaranteed crack (plan phase 1c;
-// docs/world-attacks-design.md: Frost's "cold blast" for the Glacier Golem and the Frost boss).
+// THE BLAST: an expanding ring of bars with a guaranteed crack (docs/world-attacks-design.md: Frost's "cold blast" for the Glacier
+// Golem and the Frost boss).
 //
-//   Tell   (>= .7 s) a pulsing glyph ring at the muzzle, the crack's two edges marked, and the dotted
-//          outline of the first ring plus the crack's wedge out to full reach (AttackPreview, FR2).
-//          The crack is aimed ONCE, at the pilot, when the tell starts ("aim locked at the tell").
-//   Live   the ring grows from StartRadius to Reach at Speed (<= 2.8 u/s, FR3). The bars are
-//          tangent quads on the circle, spread evenly over everything but the crack
-//          (BarAt): the free gap between the two bars beside it is never narrower than GapDeg,
-//          so the corridor at the pilot's range is >= 1.4 u (2 r sin(GapDeg / 2), r >= 1.8 u).
-//   After  the last bars flicker out.
+//   Tell   (>= .7 s) a pulsing glyph ring at the muzzle, the crack's two edges, the first ring's dotted outline and the crack's wedge
+//          to full reach (AttackPreview, FR2). The crack is aimed ONCE, at the pilot, when the tell starts.
+//   Live   the ring grows from StartRadius to Reach at Speed (<= 2.8 u/s, FR3): tangent-quad bars spread evenly over everything but
+//          the crack (BarAt); the gap between the two bars beside it is never narrower than GapDeg, so the corridor at the pilot's
+//          range is >= 1.4 u (2 r sin(GapDeg / 2), r >= 1.8 u).
 //
-// The hit shape, the preview outline and the drawn bars are all BarAt, so they cannot disagree.
-// The bars are drawn thicker than they hit (the doc's 2x rule): the hit half-thickness is
-// BarHalf (.09), the drawn bar .28.
+// Hit shape, preview outline and drawn bars are all BarAt, so they cannot disagree. Bars are drawn thicker than they hit (the doc's
+// 2x rule): hit half-thickness BarHalf (.09), drawn bar .28.
 //
-// USE (a roster enemy, an elite, a boss; nothing here knows who fires it):
-//
-//   var spec = BlastSpec.Standard(world);                    // tune: bars, reach, speed, gapDeg...
-//   AttackBlast.Arm(spec, muzzleWorldPos, targetWorldPos, tellSeconds, shooterGameObject);
-//       // -> the AttackBlast in its tell (null when the pool is busy: a busy screen skips one);
-//       //    it ignites itself when the tell is over, or call .Ignite() at your Release.
-//   blast.Follow(shooterTransform, localOffset)             // the ring's origin rides the shooter until it ignites
-//
-// EnemyBrain does exactly this for EnemyAttack.Blast (EnemyBehaviour.Blast(...)).
+// USE (a roster enemy, an elite, a boss): AttackBlast.Arm(BlastSpec.Standard(world), muzzleWorldPos, targetWorldPos, tellSeconds,
+// shooterGameObject) returns the AttackBlast in its tell (null when the pool is busy); it ignites itself when the tell is over, or call
+// .Ignite(). blast.Follow(shooterTransform, localOffset) rides the ring's origin on the shooter until it ignites. EnemyBrain does
+// exactly this for EnemyAttack.Blast (EnemyBehaviour.Blast(...)).
 [System.Serializable]
 public struct BlastSpec
 {

@@ -1,39 +1,20 @@
 using System;
 using UnityEngine;
 
-// How far the board has rolled, as ONE number that the rail art and the rail
-// mines both read, so they roll together and roll cleanly.
+// How far the board has rolled, as ONE number that the rail art and the rail mines both read, so they roll together and cleanly.
 //
-// WHY. The rails are point-filtered pixel art shown smaller than they were
-// drawn: with the 3.72 u half-width camera one screen pixel covers about 2.0
-// (Space, Ember) to 2.6 (Frost, Verdant) texels. Scrolled by an arbitrary
-// fraction of a pixel each frame, point sampling picks a different texel of
-// those two or three every frame: thin lines and lamp edges crawl and
-// sparkle. The same is true of a mine's sprite. And the rail art and a mine
-// used to integrate the scroll separately (a material offset here, a
-// transform there), so nothing guaranteed they stayed registered.
+// WHY. Rails are point-filtered pixel art shown ~2-2.6 texels per screen pixel, so a fractional-pixel scroll picks a new texel
+// every frame and thin lines crawl; separate integrators for the rail art and the mines would not stay registered.
 //
-// WHAT.
-//   * Distance      the board's scroll since the scene loaded, in world
-//                   units, a double, advanced once a frame (frame guard) by
-//                   whoever runs first: the walls (moveBackGround) or a rail
-//                   lane (RailLaneScroller). speed x BoardScroll x dt.
-//   * FrameStep     this frame's share of it: what a rail lane moves by, so
-//                   a mine and the rail art move by the SAME number.
-//   * Snapped       Distance rounded to a whole screen pixel (PixelSnap).
-//                   The rail art is drawn at Snapped, and a mine is lifted by
-//                   SnapLift (= Distance - Snapped, under half a pixel) so it
-//                   is drawn at Snapped too: both move in whole pixels, the
-//                   same pixels, every frame. No crawl, no relative jitter.
-//   * RailOffset    the wall material's v offset for that, as a fraction of
-//                   a tile: computed from the total, never accumulated, so
-//                   both walls are in phase by construction and it stays in
-//                   [0, 1) however long the run.
+//   * Distance     the board's scroll since the scene loaded (world units, a double), advanced once a frame (frame guard) by
+//                  whoever runs first: the walls (moveBackGround) or a rail lane (RailLaneScroller). speed x BoardScroll x dt.
+//   * FrameStep    this frame's share of it: what a rail lane moves by, so a mine and the rail art move by the SAME number.
+//   * Snapped      Distance rounded to a whole screen pixel (PixelSnap). The rail art is drawn at Snapped; a mine is lifted by
+//                  SnapLift (= Distance - Snapped, under half a pixel) so it lands on the same pixels.
+//   * RailOffset   the wall material's v offset, a fraction of a tile from the total (never accumulated): both walls stay in phase
+//                  and it stays in [0, 1) however long the run.
 //
-// TUNABLES. RailRate (1 = the rail art rolls at the board's rate, the rate
-// the mines ride; lower = a slower, parallax rail the mines then slide
-// along), PixelSnap, and LegacyTileRate (the pre-vetting behaviour: one
-// texture tile per unit of speed, whatever a tile measures).
+// TUNABLES. RailRate (1 = rail art rolls at the board's rate; lower = slower parallax rail), PixelSnap, LegacyTileRate.
 public static class BoardRoll
 {
     // World units a second per unit of moveBackGround.speed: the board's

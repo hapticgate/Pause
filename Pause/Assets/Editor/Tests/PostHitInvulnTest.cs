@@ -324,11 +324,8 @@ public static class PostHitInvulnTest
         r.Dispose();
     }
 
-    // A hit the Hard Shell absorbs arms the same window a lost heart does.
-    // It used to arm nothing: the shell broke, the tight hull came back, and
-    // the next hazard of the same cluster (the same physics step, or right
-    // behind) cost a heart with no blink in between -- the one hit path
-    // without i-frames.
+    // A hit the Hard Shell absorbs arms the same window a lost heart does (otherwise the next hazard of the same
+    // cluster, in the same physics step or right behind, costs a heart with no blink in between).
     static void HardShellHit()
     {
         var r = new Rig(15, 4);   // Turtle, the Hard Shell ship

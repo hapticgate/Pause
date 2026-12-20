@@ -1,59 +1,38 @@
-// The decision logic of the "upgrade offer" shown after a second death in a
-// row, and of its first-death heart variant (below) (UpgradeOfferStore wires it to the save, UpgradeOfferCard draws it).
-// Plain C#, no Unity types, so UpgradeOfferTest can drive every branch.
+// The decision logic of the "upgrade offer" shown after a second death in a row, and of its first-death heart variant
+// (UpgradeOfferStore wires it to the save, UpgradeOfferCard draws it). Plain C#, no Unity types, so UpgradeOfferTest
+// can drive every branch.
 //
-// WHEN: the player has died in StreakForFirstOffer runs in a row, the Options
-// toggle is on, and the backoff allows another offer (below).
+// WHEN: the player has died in StreakForFirstOffer runs in a row, the Options toggle is on, and the backoff allows it.
 //
-// WHAT: stardust only, never real money, and only for the ship the player is
-// flying: its next upgrade (its next unbought colour, which is also its next
-// weapon step and heart, starting with the discounted first colour
-// ShipSkins.FirstColourPrice; past the last colour, whatever
+// WHAT: stardust only, never real money, and only for the ship being flown: its next upgrade (its next unbought
+// colour, starting with the discounted ShipSkins.FirstColourPrice; past the last colour, whatever
 // DustOffer.NextUpgradePrice names, e.g. a limit-break step).
-//   affordable colour -> BUY / NO THANKS, as always
-//   too dear          -> a SHORT card (ShouldOfferAny: affordable = false): the
-//                        upgrade, its price, the balance and the shortfall, and
-//                        "buy it in the Space Dock". No buy button, no real
-//                        money, nothing sold in a run. Its CONTINUE counts as a
-//                        decline in the backoff below, so it never nags.
-//   a step the card can't buy (no colour: a limit-break step) is only ever
-//                        shown as the SHORT card when too dear; when affordable
-//                        it is left to the dock (the ship offer may follow).
-// If the ship has nothing left, nothing is shown.
-// When the flown ship has no colour left at all, the same due offer becomes
-// a ship offer instead: the next roster ship (ShipOfferRules / ShipOfferCard),
-// sharing this backoff state.
+//   affordable colour -> BUY / NO THANKS
+//   too dear          -> a SHORT card (ShouldOfferAny: affordable = false): upgrade, price, balance, shortfall and
+//                        "buy it in the Space Dock". No buy button, nothing sold in a run. Its CONTINUE counts as a
+//                        decline in the backoff, so it never nags.
+//   a step the card can't buy (limit-break) is only ever shown as the SHORT card when too dear; when affordable it
+//                        is left to the dock (the ship offer may follow).
+// If the ship has nothing left, nothing is shown. When it has no colour left at all, the same due offer becomes a
+// ship offer instead (ShipOfferRules / ShipOfferCard), sharing this backoff state.
 //
-// BACKOFF (all numbers live here): offers are spaced exponentially in
-// consecutive deaths. Offer 1 comes at the 2nd death in a row, and each
-// decline doubles the streak needed for the next one: 4, then 8. After
-// MaxDeclines declined offers it stops until the player buys an offer, which
-// resets the cycle. Breaking the streak (a run that is not a death) resets
-// the streak but keeps the decline count, so a player who keeps saying no
-// needs ever longer streaks.
+// BACKOFF (all numbers live here): offers are spaced exponentially in consecutive deaths. Offer 1 comes at the 2nd
+// death in a row, and each decline doubles the streak needed for the next: 4, then 8. After MaxDeclines declined
+// offers it stops until the player buys, which resets the cycle. Breaking the streak resets the streak but keeps the
+// decline count.
 //
-// FIRST-DEATH HEART (ShouldOfferFirstDeathHeart): the same card, one death
-// early, framed as an extra heart. On the 1st death of a streak (streak == 1)
-// it is offered when ALL of these hold:
-//   the Options toggle is on, and no offer was declined this cycle
-//     (declined == 0: it is only ever the cycle's opening offer);
-//   the run that just ended earned MORE than FirstDeathDustEarned (50) dust
-//     (the death panel's "+" figure: the run's pickups and flight dust plus
-//     its end-of-run score bonus; a rewarded double-dust comes later and does
-//     not count);
-//   the flown ship's next upgrade is a colour that adds a heart
-//     (SkinHearts.GainIfBought > 0, after the ship's cap);
+// FIRST-DEATH HEART (ShouldOfferFirstDeathHeart): the same card, one death early, framed as an extra heart. On the 1st
+// death of a streak (streak == 1) it is offered when ALL of these hold:
+//   the Options toggle is on and no offer was declined this cycle (declined == 0);
+//   the run earned MORE than FirstDeathDustEarned (50) dust (the death panel's "+" figure; a rewarded double-dust
+//     comes later and does not count);
+//   the flown ship's next upgrade is a colour that adds a heart (SkinHearts.GainIfBought > 0, after the cap);
 //   the player can afford it (balance after the run >= price).
-// Otherwise nothing is shown on that death: never the SHORT card, never the
-// ship offer (both wait for the normal schedule, which is not due at 1).
-// It is an offer in this same backoff: BUY resets the cycle as any buy does;
-// NO THANKS (or Back) is a decline, so the normal schedule then waits for 4
-// deaths in a row, then 8, and the first-death heart is not offered again
-// until a buy starts a new cycle. Being death 1 of a streak, it can never
-// fall on the same death as a normal offer (due at 2+), so one death screen
-// never shows two offers. Skipped wherever the normal offer is: developer
-// mode (which covers the marketing autopilot's runs), the tutorial and
-// practice runs (no real dust: the store is never asked).
+// Otherwise nothing is shown on that death (never the SHORT card or the ship offer). BUY resets the cycle as any buy
+// does; NO THANKS (or Back) is a decline, so the normal schedule then waits for 4 deaths in a row, then 8, and the
+// first-death heart is not offered again until a buy starts a new cycle. Being death 1, it never falls on the same
+// death as a normal offer (due at 2+). Skipped wherever the normal offer is: developer mode (incl. the marketing
+// autopilot), the tutorial and practice runs.
 public static class UpgradeOfferRules
 {
     public const int StreakForFirstOffer = 2;

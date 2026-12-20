@@ -6,11 +6,9 @@ using UnityEngine;
 // The Storm level as the phone camera sees it (gameS1, 1080x2400) with the r3 ground (StormTuning.GroundZoom) and the living
 // props (StormProps.cs), for review:
 //
-//   storm-vN.png              each ground set (v1..v4) mid-level, past the cloud ceiling: the ground, the vapour strip, the
-//                             landmarks and whatever props the director dealt, with the player ship
-//   props-vN-<a>-<b>-<c>.png  two ground props placed by their own rules and one ALOFT prop above them, per ground set
-//   props_<tag>_frames/         + 36 frames at 15 fps (lights, the vortex turning, the cell's flash, the moored aloft prop's bob and sway, the crashed gunship's boiling cloud)
-//   storm_v2_frames/          36 frames at 15 fps of v2 as it plays (CI turns each *_frames folder into <name>.gif)
+//   storm-vN.png              each ground set (v1..v4) mid-level, past the cloud ceiling, with the player ship
+//   props-vN-<a>-<b>-<c>.png  two ground props and one ALOFT prop above them, per ground set
+//   props_<tag>_frames/       + 36 frames at 15 fps; storm_v2_frames/ is v2 as it plays (CI turns each *_frames folder into a gif)
 //
 //   SHOWCASE_DIR=<dir> Unity -batchmode -quit -projectPath Pause -executeMethod StormLevelShowcase.Run
 public static class StormLevelShowcase

@@ -1,18 +1,17 @@
 using UnityEngine;
 
-// Verdant's LIVE BEASTS (missing props r1, user-approved 2026-11-28: "approve just animate them to move around"): the herd of a layout's glade
-// (v1 / v2 / v4; v3 has none) is no longer painted into the ground: each animal is a sprite that grazes and walks over the baked tile.
-//   * ART: Backdrop3/v<n>/beasts.png (one row per walker, 8 walk frames side by side, a common cell, screen px at the .49 altitude: drawn unscaled
-//     like the overlays) + beasts.json (the feet pivot, speed and stride of each walker; the glade's walk polygon and avoid discs in tile texels).
-//     Built by Art/Worlds/Verdant/beasts_r1~/pack_beasts.py from the installed mid tile (tone-matched to the glade, a contact shadow under the
-//     feet), so the beasts take the MID tile's grade here (they are ground, not lamps).
-//   * MOVEMENT (Herd, the rule the review GIF showed): graze (stand on frame 0, 2.5 - 7 s) -> walk to a random point 14 - 46 texels away whose
-//     straight path stays inside the glade polygon and outside the avoid discs (pond, huts) and that keeps 24 texels from every other animal and
-//     its target; speed eases in over .8 s and out over the last 6 texels (deer 7, tapirs 5 texels/s); the walk frame follows the distance walked
-//     (one 8-frame cycle per stride: no foot sliding); the facing is set once per walk (mirrored heading left, never mid-walk). Seeded, driven by
-//     the director's scaled dt: a paused game holds the herd still. Allocation-free per frame.
-//   * DRAWING: pinned to the ground like the overlays (repeated every tile height and in the tile's three columns), sorted by depth (the lower
-//     animal in front), under the overlays and the wildfires.
+// Verdant's LIVE BEASTS: the herd of a layout's glade (v1 / v2 / v4; v3 has none) is not painted into the ground: each
+// animal is a sprite that grazes and walks over the baked tile.
+//   * ART: Backdrop3/v<n>/beasts.png (one row per walker, 8 walk frames, screen px at the .49 altitude, drawn unscaled) +
+//     beasts.json (feet pivot, speed and stride per walker; the glade's walk polygon and avoid discs in tile texels), built
+//     by Art/Worlds/Verdant/beasts_r1~/pack_beasts.py from the installed mid tile, so beasts take the MID tile's grade.
+//   * MOVEMENT (Herd): graze (frame 0, 2.5 - 7 s), then walk to a random point 14 - 46 texels away whose straight path
+//     stays inside the glade polygon and outside the avoid discs and keeps 24 texels from every other animal and its
+//     target; speed eases in over .8 s and out over the last 6 texels; the walk frame follows the distance walked (no
+//     foot sliding); facing is set once per walk. Seeded, on the director's scaled dt (a paused game holds the herd
+//     still). Allocation-free per frame.
+//   * DRAWING: pinned to the ground like the overlays (repeated every tile height and in the three columns), sorted by
+//     depth (lower animal in front), under the overlays and the wildfires.
 public static class VerdantBeasts
 {
     public const string File = "beasts";

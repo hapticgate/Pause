@@ -3,9 +3,9 @@ using UnityEngine;
 // PLANET SKIP: the rules and the saved state of the orbit slingshot (OrbitSling; docs/planet-skip.md).
 //
 // While a gateway waits (the portal, or the next planet on station for its planetfall), PORTAL DANGER climbs
-// (PortalPressure). A pilot who SURVIVES PORTAL DANGER 10 (DangerSurvived reaches SlingDanger, the moment the
-// Hot Escape achievement unlocks and DANGER 11 would begin) is caught by the waiting planet's gravity and swung
-// round it, out of its orbit and on to the planet AFTER it on the roster (WorldManager.Worlds order):
+// (PortalPressure). A pilot who SURVIVES PORTAL DANGER 10 (DangerSurvived reaches SlingDanger, the moment the Hot Escape
+// achievement unlocks) is swung round the waiting planet and on to the planet AFTER it on the roster
+// (WorldManager.Worlds order):
 //
 //   leaving    gateway leads to     slung into
 //   Space      Frost                Verdant          (Frost skipped)
@@ -17,23 +17,20 @@ using UnityEngine;
 //   Desert     Space (the loop)     Frost            (Space skipped; round the end of the chain)
 //
 // What a skip is (and is not):
-//   - the world LEFT was beaten as usual (its boss is behind the pilot): its world bonus is paid as on any way out
-//   - the SKIPPED world is not visited: no boss, no world bonus, no "world reached" achievement, no Codex
-//     discovery, it is not a START WORLD choice, and (if it was never reached before) it stays LOCKED: Skipped()
-//   - the ship is flung out into Space, into the ORBIT of the world after the skipped one (Space's sky, never the
-//     planet's surface): that planet waits like any gateway (OrbitPlanetfall, WorldManager.OrbitWorld) with PORTAL
-//     DANGER from the start. Fly into it: it is reached as by any arrival (highestWorld rises, its achievement, its
-//     Codex entry). Survive DANGER 10 again: it is skipped too, on to the world after it -- chains are allowed
-//   - so a skip only changes the ORDER worlds unlock in: the skipped one unlocks the first time it is really
-//     reached (a later run's normal flight or a loop; Reached clears the mark)
-//   - loops (LoopRules.SlingCompletesLoop): passing OVER the world the run began on completes the loop, exactly
-//     as arriving on it would, so skipping the start world never cheats the loop count nor the loop's difficulty
-//   - the end of the chain (a sling from Storm or Desert) goes round to Space and on like the final portal does:
-//     every boss comes back (BossEncounter.ForgetDone)
+//   - the world LEFT was beaten as usual: its world bonus is paid as on any way out
+//   - the SKIPPED world is not visited: no boss, bonus, "world reached" achievement or Codex discovery, it is not a START
+//     WORLD choice, and (if never reached) it stays LOCKED: Skipped()
+//   - the ship is flung into the ORBIT of the world after the skipped one (Space's sky, never the planet's surface): that
+//     planet waits like any gateway (OrbitPlanetfall, WorldManager.OrbitWorld) with PORTAL DANGER from the start. Flying
+//     into it counts as any arrival; surviving DANGER 10 again skips it too (chains are allowed)
+//   - so a skip only changes the ORDER worlds unlock in: the skipped one unlocks when really reached (Reached clears the mark)
+//   - loops (LoopRules.SlingCompletesLoop): passing OVER the run's start world completes the loop as arriving would
+//   - the end of the chain (a sling from Storm or Desert) goes round to Space like the final portal: every boss comes back
+//     (BossEncounter.ForgetDone)
 //
 // The FIRST skip ever (per account): FirstSkipDust star dust and the Slingshot achievement, once. Only real runs
-// (Achievements.Real: not the tutorial, not developer mode). The flag is synced and merged by OR, and a flag known only to the side whose balance lost the
-// merge pays its dust into the merged balance (ProgressMerge.SkipRewardMissing), so it is paid exactly once.
+// (Achievements.Real: not the tutorial, not developer mode). The flag is merged by OR, and a flag known only to the side
+// whose balance lost the merge pays its dust into the merged balance (ProgressMerge.SkipRewardMissing): paid exactly once.
 //
 // Saved (PlayerPrefs, synced in ProgressSnapshot):
 //   SkippedKey   bit mask of the worlds slung past while never reached        merged by OR
@@ -41,9 +38,8 @@ using UnityEngine;
 //   RewardKey    1 once the first-skip reward was paid                        merged by OR
 //   CountKey     lifetime number of skips                                     merged by max
 // A world is skipped (locked) while its Skipped bit is set and its Reached bit is not. Every world at or below
-// highestWorld that is not marked skipped was reached the normal way (a skip only marks a world above
-// highestWorld), which is what the snapshot sends as Reached (ReachedForSync), so a device that reached a world
-// before this feature existed still unlocks it on a device that skipped it.
+// highestWorld that is not marked skipped was reached normally, which is what the snapshot sends as Reached
+// (ReachedForSync).
 public static class PlanetSkip
 {
     // ---- tunables ----

@@ -1,67 +1,47 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The ship's death: on the fatal hit the hull breaks into 3-6 fragments that
-// spin and tumble on smoking, sparking arcs and slam into the side rails, and
-// only once the last piece has hit a rail (and a short settle) does the
-// Flight Complete panel come up.
+// The ship's death: on the fatal hit the hull breaks into 3-6 fragments that spin and tumble on smoking, sparking arcs
+// and slam into the side rails; only once the last piece has hit a rail (and a short settle) does the Flight Complete
+// panel come up.
 //
-// Fragments are cut from the hull's own sprite at the moment of death (the
-// critical, wrecked frame of whatever skin is flown) -- no extra art. The
-// cut is a Voronoi split of the drawing's pixels around seeds scattered
-// inside the hull's baked body polygon (ShipHitbox), with jagged crack
-// lines, so every piece carries a real part of the hull; how many pieces
-// (3-6) comes from that outline (a spiky, stretched hull breaks into more
-// than a compact one) plus a coin flip, and the seeds differ between deaths
-// (Variants). The hull sheets aren't CPU-readable, so the drawing is copied
-// through the GPU once (ReadableCopy); each piece is a small texture of its
-// own pixels, pivoted at its centre of mass so it spins about it. The sets
-// are cached per hull drawing and variant.
+// Fragments are cut from the hull's own sprite at the moment of death (the critical, wrecked frame of whatever skin is
+// flown): a Voronoi split of the drawing's pixels around seeds scattered inside the baked body polygon (ShipHitbox),
+// with jagged crack lines, so every piece carries a real part of the hull. The piece count (3-6) comes from that outline
+// plus a coin flip, and seeds differ between deaths (Variants). The hull sheets aren't CPU-readable, so the drawing is
+// copied through the GPU once (ReadableCopy); each piece is a small texture pivoted at its centre of mass. Sets are
+// cached per hull drawing and variant.
 //
-//   0          the fatal hit: a blast on the hull; gameplay stops as it
-//              always has on death (playerDied: spawns, input, the boss,
-//              the score all stop) but the board drops into a slow motion
-//              (SlowMo on this sequence's clock, DeathCrashDomino), the hull
-//              is hidden and the pieces take its place, flashing, the camera
-//              kicks; the kill cam's tape (KillCamRecorder) marks the hit and
-//              keeps rolling through the death
-//   DeathTail  (KillCamClip) the kill cam (KillCam) takes over: the crash is
-//              held (Held) while the run's last seconds, the collision and
-//              this much of the death replay in slow motion; it hands back to
-//              this exact frame and the crash plays on (a skip before then
-//              goes to the panel without a replay)
-//   HitStop    the pieces fly, staggered (LaunchSpread): a quadratic arc
-//              up and over to a random spot (side per piece, y anywhere on
-//              screen) on the left or right rail, spinning, trailing smoke
-//              and sparks (the DamageFx atlas)
-//   landing    each piece slams into its rail: a blast at the contact point,
-//              sparks and scrap off the wall, a camera shake; it crumples
-//              against the wall, sticks, then fades
-//   + Settle   after the last landing: the ship is gone (Destroy), the panel
-//              shows (PanelReady; buttonClicks / playerIsDead wait for it)
+//   0          the fatal hit: a blast on the hull; gameplay stops (playerDied: spawns, input, the boss, the score) but
+//              the board drops into slow motion (SlowMo on this sequence's clock, DeathCrashDomino), the hull is hidden
+//              and the pieces take its place, flashing, the camera kicks; the kill cam's tape (KillCamRecorder) marks
+//              the hit and keeps rolling through the death
+//   DeathTail  (KillCamClip) the kill cam (KillCam) takes over: the crash is held (Held) while the run's last seconds,
+//              the collision and this much of the death replay in slow motion; it hands back to this exact frame and
+//              the crash plays on (a skip before then goes to the panel without a replay)
+//   HitStop    the pieces fly, staggered (LaunchSpread): a quadratic arc up and over to a random spot on the left or
+//              right rail, spinning, trailing smoke and sparks (the DamageFx atlas)
+//   landing    each piece slams into its rail: a blast at the contact point, sparks and scrap, a camera shake; it
+//              crumples against the wall, sticks, then fades
+//   + Settle   after the last landing: the ship is gone (Destroy), the panel shows (PanelReady; buttonClicks /
+//              playerIsDead wait for it)
 //
-// The thing that killed the ship -- an enemy craft, alien, rock or rail mine
-// (Classify: Physical) -- tumbles into the opposite rail with its own blast.
-// A boss shot or beam (Projectile) just dissipates as before; the boss body
-// (BossBody) stays where it is, frozen with the aborted fight.
+// The thing that killed the ship -- an enemy craft, alien, rock or rail mine (Classify: Physical) -- tumbles into the
+// opposite rail with its own blast. A boss shot or beam (Projectile) just dissipates; the boss body (BossBody) stays
+// where it is, frozen with the aborted fight.
 //
-// The companion drone (UltimateGun) is knocked loose and follows the main
-// hull chunk into the same rail. The last heart's shield / crumble
-// (ShipLivesIndicator) and every blast (TargetExplosion.Delta) run on this
-// sequence's clock while it plays, so they animate over the frozen world.
+// The companion drone (UltimateGun) is knocked loose and follows the main hull chunk into the same rail. The last
+// heart's shield / crumble (ShipLivesIndicator) and every blast (TargetExplosion.Delta) run on this sequence's clock,
+// so they animate over the frozen world.
 //
-// Domino (DeathCrashDomino.cs): a flying piece that touches an enemy, rock,
-// mine or elite on the board destroys it; it bursts into its own pieces,
-// which fly on and -- DeathCombo.DeathChainChance of the time -- may hit
-// more (a chain), and pieces ricochet off what they hit. The chain runs as long as it has to (ExtraCeiling at most) and the
-// panel waits for it; every chain kill scores with a rising multiplier and
-// the total lands once as the run's DEATH COMBO.
+// Domino (DeathCrashDomino.cs): a flying piece that touches an enemy, rock, mine or elite destroys it; it bursts into
+// its own pieces, which fly on and -- DeathCombo.DeathChainChance of the time -- may hit more (a chain), and pieces
+// ricochet off what they hit. The chain runs as long as it has to (ExtraCeiling at most) and the panel waits for it;
+// every chain kill scores with a rising multiplier and the total lands once as the run's DEATH COMBO.
 //
-// Clock: unscaled time, each step clamped to MaxStep, so coming back from
-// the background resumes where it was instead of jumping to the end. A fresh
-// tap after SkipAfter skips straight to the panel. Everything is pooled (the
-// pieces and a fixed particle pool, built once per scene); a frame
-// allocates nothing.
+// Clock: unscaled time, each step clamped to MaxStep, so coming back from the background resumes where it was. A fresh
+// tap after SkipAfter skips straight to the panel. Everything is pooled (pieces and a fixed particle pool, built once
+// per scene); a frame allocates nothing.
 [DefaultExecutionOrder(-60)]   // FrameDt is set before the hearts and the blasts read it
 public partial class DeathCrash : MonoBehaviour
 {

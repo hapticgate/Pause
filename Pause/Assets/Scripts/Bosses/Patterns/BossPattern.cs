@@ -2,13 +2,13 @@ using UnityEngine;
 
 // BOSS BULLET-HELL PATTERNS: the data (this file) and the runner that turns it into shots (BossPatternRunner).
 //
-// A BossPattern is a few STREAMS that start at their own times and may overlap (a spiral under an aimed fan, a mine
-// field with a closing pincer). A stream is one vocabulary item (StreamKind) with its numbers; every number a boss
-// is tuned by lives in the stream, and every stream of every boss lives in BossPatternTables -- one place.
+// A BossPattern is a few STREAMS that start at their own times and may overlap. A stream is one vocabulary item
+// (StreamKind) with its numbers; every number a boss is tuned by lives in the stream, and every stream of every boss
+// lives in BossPatternTables.
 //
-// The pattern core uses no engine objects beyond Vector2 / Mathf: the live game plays it through BossActor (the host
-// fires pooled BossProjectiles), the tests and BossLadder play it through BossPatternSim (a flat flight model with the
-// same rail rules), so the ladder's numbers and the fairness solver are measured on exactly the shots the game fires.
+// The core uses no engine objects beyond Vector2 / Mathf: the game plays it through BossActor (the host fires pooled
+// BossProjectiles), the tests and BossLadder through BossPatternSim (a flat flight model with the same rail rules), so
+// the ladder's numbers and the fairness solver are measured on exactly the shots the game fires.
 public enum StreamKind
 {
     Aimed,     // `count` bolts at the ship from the part(s), `spread` degrees across; one part per volley when alternate
@@ -70,7 +70,7 @@ public struct PShot
     public int art;                      // PatternStream.art: 0 the shared bolt / shard, k > 0 the boss's attack variant k (BossArt.AttackShot)
     public BossRailMode rail;
     public int bounces;
-    public PMotion motion;               // the signature library's parametric motion (PatternMotion); None for every older shot
+    public PMotion motion;               // the signature library's parametric motion (PatternMotion)
     public bool bouncy;                  // a RICOCHET shot (BossBounce): picked to bounce off the rails, wears the ricochet cue
     public float homeDeg, homeSeconds;   // seeds: turn rate and how long it homes
     public float fuse;                   // > 0: it ends (or bursts) after this long
@@ -735,8 +735,6 @@ public sealed partial class BossPatternRunner
                 float ang = s.angle * Mathf.Deg2Rad;
                 var v = new Vector2(dir * Mathf.Sin(ang), -Mathf.Cos(ang)) * s.speed;
                 // the rows form under the boss inside the rails and drift from there (a bullet never starts off screen).
-                // A row used to come in from above spanning the rails plus its drift, i.e. partly behind the walls and
-                // off the screen; the part that was ever in play is the same grid.
                 float y = FormY(s), t = Spray(s);
                 float lo = -host.RailEdge + .15f, hi = host.RailEdge - .15f;
                 float offs = (k % 2 == 0) ? 0f : s.pitch * .5f;

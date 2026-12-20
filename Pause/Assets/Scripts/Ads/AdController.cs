@@ -1,16 +1,13 @@
 using System;
 using UnityEngine;
 
-// The ad flow, with no SDK and no Unity scene dependency (the provider, clock, environment and
-// reward store are injected), so every path is tested: boot (consent, ATT, init), preloading,
-// the forced interstitial before Replay, and the rewarded double-dust. Ticked each frame by AdRunner.
+// The ad flow, with no SDK and no scene dependency (provider, clock, environment, reward store injected), so every path is
+// tested: boot (consent, ATT, init), preloading, the forced interstitial before Replay, the rewarded double-dust.
+// Ticked each frame by AdRunner.
 //
-// Hard rules, all enforced here:
-//   - AdsConfig.Enabled false: the provider is never touched. Nothing initialises, loads or shows.
-//   - A show never blocks the game: if the ad does not open within OpenTimeoutSeconds, or fails, or
-//     throws, the continuation runs (exactly once) and play goes on.
-//   - The environment (audio, time scale) is suspended while an ad is up and put back afterwards.
-//   - Loads happen outside runs (menus and the death screen), plus one right after a show closes.
+// Hard rules: AdsConfig.Enabled false means the provider is never touched. A show never blocks the game: if the ad does
+// not open within OpenTimeoutSeconds, fails or throws, the continuation runs exactly once. The environment (audio, time
+// scale) is suspended while an ad is up and restored after. Loads happen outside runs, plus one right after a show closes.
 public interface IAdEnvironment
 {
     void Suspend();

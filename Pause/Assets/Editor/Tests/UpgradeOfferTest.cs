@@ -126,9 +126,8 @@ public static class UpgradeOfferTest
         Check("the streak is capped", R.OnDeath(big).streak == R.StreakCap);
     }
 
-    // The card itself: Android Back is NO THANKS (a Back layer, like the ship
-    // offer card). It used to have no layer, so Back fell through to the scene
-    // root: home screen, no results panel, no decline recorded.
+    // The card itself: Android Back is NO THANKS (a Back layer, like the ship offer card; without one Back falls
+    // through to the scene root: home screen, no results panel, no decline recorded).
     static void Card()
     {
         DeveloperUnlocks.SetEnabled(false);

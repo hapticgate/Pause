@@ -3,27 +3,26 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The Shop screen: a full-screen panel over the home menu (like the Codex), reached from the SHOP row
-// (ShopHomeEntry) or from the dock's Paragon berth. It scrolls vertically and lays out from the canvas' size, so
-// it reads the same on a tall phone and a tablet. Top to bottom (ShopCatalog.Rows):
+// The Shop screen: a full-screen panel over the home menu (like the Codex), reached from the SHOP row (ShopHomeEntry)
+// or from the dock's Paragon berth. It scrolls vertically and lays out from the canvas' size. Top to bottom
+// (ShopCatalog.Rows):
 //
 //     header: SHOP + the star dust balance
-//     ADS          Remove Ads (one-time, owned/not)
+//     ADS          Remove Ads (one-time)
 //     SHIP         Paragon (one-time; bought here, then it sits in the Space Dock)
-//     STAR DUST    the 1,000 / 3,000 / 10,000 / 60,000 packs (repeatable; the 60,000 pack carries a BEST VALUE tag and is
-//                  left out entirely while its store product has no price: ShopRow.hidden)
-//     BOOSTERS     Dust x2, Hazard Clear and Homing Atoms (bought with star dust, no store). Each row has a held line under its
-//                  name (ON 4:32 left / OFF x3 / NOT OWNED) and, while something is held, a small pixel switch under the
-//                  buy button that turns the booster off (time frozen, nothing fires) and on again (Boosters.SetOn).
+//     STAR DUST    the repeatable packs (the 60,000 pack carries a BEST VALUE tag and is left out while its store
+//                  product has no price: ShopRow.hidden)
+//     BOOSTERS     Dust x2, Hazard Clear and Homing Atoms (star dust, no store). Each row has a held line under its
+//                  name (ON 4:32 left / OFF x3 / NOT OWNED) and, while held, a small pixel switch under the buy
+//                  button that turns the booster off and on again (Boosters.SetOn).
 //     a restore note, BACK
 //
-// Rows are flat bands (no outlines), type and buttons in the codex's cel style. Every state comes from
-// ShopCatalog; a row without a price from Play reads UNAVAILABLE and does nothing. Purchase results, pending and
-// failures keep using the existing toasts (PlayBilling); this panel only redraws: the star dust balance follows
-// SupportPurchase.Rewarded, the rows follow the *Purchase.Changed events and the Buying flags.
+// Rows are flat bands (no outlines), in the codex's cel style. Every state comes from ShopCatalog; a row without a
+// Play price reads UNAVAILABLE and does nothing. Purchase results keep using the existing toasts (PlayBilling); this
+// panel only redraws: the balance follows SupportPurchase.Rewarded, the rows follow the *Purchase.Changed events and
+// the Buying flags.
 //
-// Art: placeholders from existing assets only (the dock's star dust glyph for the packs, Paragon's hull, a plain
-// NO ADS tile): proper product art is a separate decision.
+// Art: placeholders from existing assets only (star dust glyph, Paragon's hull, a plain NO ADS tile).
 public class ShopPanel : MonoBehaviour
 {
     public const int SortingOrder = 500;       // the codex's: one of them is up at a time

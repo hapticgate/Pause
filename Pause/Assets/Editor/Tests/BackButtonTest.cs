@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// One BACK, everywhere (BackButton; user, 2026-12-01: "in every page the back button is in a different spot and also
-// looks different"). Every page with a back control, staged by the screen-fit rig on phones, tall phones, tablets and the
+// One BACK, everywhere (BackButton). Every page with a back control, staged by the screen-fit rig on phones, tall phones, tablets and the
+// 2560x1600 desktop window:
 // 2560x1600 desktop window:
 //   * its back control is a BackButton (no other BACK), drawn in the game's themed button look (ThemedButton: the
 //     cut-corner dp_button plate in the bone accent, bold bone label with an ink stroke), as is a popup's corner X

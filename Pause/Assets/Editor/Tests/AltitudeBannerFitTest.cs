@@ -9,7 +9,7 @@ using UnityEngine;
 // alarm's slam and jitter), stays inside the safe area with WorldBanner.SafeMargin to spare, on an iPhone 15 (its real
 // insets), 1080x1920, 1080x2520, 1080x2640, an iPad (portrait) and a landscape-ish 2400x1080. The type stays at or above
 // the readable floor and grows with the screen; the read-out holding the "x1.5 LOW" plate stays inside the safe area too; and a short
-// classic banner ("FROST") keeps its old size on 1080x1920 (56 units, the 88-unit slab, text + 140 wide, 170 up).
+// classic banner ("FROST") keeps its size on 1080x1920 (56 units, the 88-unit slab, text + 140 wide, 170 up).
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod AltitudeBannerFitTest.Run
 public static class AltitudeBannerFitTest

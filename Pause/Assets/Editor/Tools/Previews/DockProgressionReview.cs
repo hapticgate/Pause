@@ -58,7 +58,7 @@ public static class DockProgressionReview
         var hud = new GameObject(ShotAtomHud.HostName).AddComponent<ShotAtomHud>(); hud.SendMessage("OnEnable"); hud.SendMessage("Update");
         if (upgradeCard)
         {
-            // the catch moment: a TWIN coin into drone 1, its line over it (DroneCatchFx; the old card is retired)
+            // the catch moment: a TWIN coin into drone 1, its line over it (DroneCatchFx)
             score.pauseCounter = 0; TouchInput.PressedOverride = () => true; hud.SendMessage("Update");
             var got = ShotAtoms.Collect(ShotAtom.Twin);
             battery.Refresh(); battery.SendMessage("LateUpdate"); hud.SendMessage("Update");

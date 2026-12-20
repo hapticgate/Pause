@@ -1,19 +1,17 @@
 using UnityEngine;
 
-// DESCENT RUSH (Options > developer section; docs/altitude-change.md), the altitude change's counterpart of BOSS RUSH
-// (BossDev): a developer-mode way to play each world's low pass without flying the level up to it.
+// DESCENT RUSH (Options > developer section; docs/altitude-change.md), the altitude change's counterpart of BOSS RUSH (BossDev):
+// a developer-mode way to play each world's low pass without flying the level up to it.
 //
 //   ON    a few seconds into each world's level (BossConfig.DevRushAfterSeconds) the level jumps to just before the pass's
-//         warning: "DESCENDING", the dive, the low pass (cannons, elites, the shower, x1.5), the wind-down and the climb, then
-//         the boss warning and the boss -- and on Desert and Tide the denied climb, the 15 s warning down low, the low boss
-//         fight and "ALTITUDE RESTORED" after the win. Then the portal and the next world, where it does the same. A world
-//         without a pass (Space) goes straight to its boss, as BOSS RUSH does.
-//   LOOP  the same, but when the pass is over (back at cruise; on a low boss world, after the denied climb) the level is
-//         wound back and the pass plays again, and again: just the descent segment, until the switch is turned off.
+//         warning: the dive, the low pass, the wind-down and the climb, then the boss warning and boss -- on Desert and Tide the
+//         denied climb, the low boss fight and "ALTITUDE RESTORED". Then the portal and the next world. A world without a
+//         pass (Space) goes straight to its boss, as BOSS RUSH does.
+//   LOOP  the same, but when the pass is over the level is wound back and the pass plays again until the switch is turned off.
 //
 // The world to start in is the developer section's own START picker. Like BOSS RUSH it exists only in developer mode
-// (DeveloperUnlocks.Enabled: editor, development and PAUSE_DEV builds, never a release build), and a developer-mode run
-// never saves a best score, posts to a leaderboard or unlocks an achievement (score.cs, Achievements.Real).
+// (DeveloperUnlocks.Enabled: never a release build), and a developer-mode run never saves a best score, posts to a leaderboard
+// or unlocks an achievement (score.cs, Achievements.Real).
 public static class DescentDev
 {
     public const string RushKey = "developerDescentRush";

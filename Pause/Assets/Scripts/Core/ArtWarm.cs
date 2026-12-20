@@ -1,19 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Warms the art a world loads LAZILY on first use in the middle of play: the
-// boss's atlas and shots (BossArt, read at the boss's entrance), its elites'
-// strips (EliteArt, read when an elite spawns) and the cover boulders
-// (CoverBoulderArt, read at the first boulder). Each of those is a synchronous
-// Resources.Load of a multi-megabyte ASTC sheet, i.e. a 20-80 ms hitch on a
-// phone at the worst moment. Instead, as a world begins (the run's 8 s calm
-// start, or under the planetfall clouds), the same paths are asked for with
-// Resources.LoadAsync, a couple at a time; a later Resources.Load of a path
-// already loaded returns the resident texture at once. The loaded objects are
-// HELD here (so an asset sweep cannot drop them before their first use) until
-// the next world begins or the scene goes: one world's worth, the same art the
-// world would load anyway, just earlier. The lazy loaders and their unload
-// paths are unchanged: nothing is sliced or cached on their behalf.
+// Warms the art a world loads LAZILY in the middle of play: the boss's atlas and shots (BossArt), its elites' strips
+// (EliteArt) and the cover boulders (CoverBoulderArt). Each is a synchronous Resources.Load of a multi-megabyte ASTC sheet,
+// a 20-80 ms hitch on a phone. As a world begins (the 8 s calm start, or under the planetfall clouds) the same paths are
+// requested with Resources.LoadAsync, a couple at a time; a later Resources.Load of a loaded path returns the resident
+// texture. The loaded objects are HELD here (so an asset sweep cannot drop them before first use) until the next world begins
+// or the scene goes. The lazy loaders and their unload paths are unchanged.
 //
 // Out of play (edit-mode suites) Pump loads synchronously through SyncLoader.
 public static class ArtWarm

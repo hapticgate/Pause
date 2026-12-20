@@ -4,20 +4,15 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 
-// What hurt and what killed the pilot, by codex entry id (HurtBy resolves the
-// id from whatever touched the hull).
+// What hurt and what killed the pilot, by codex entry id (HurtBy resolves the id from whatever touched the hull).
 //
-//   * Lifetime counters, one per entry: "killed you N times" and "hurt you N
-//     times" (a heart lost without dying). Each is one PlayerPrefs string,
-//     "id:n,id:n" sorted by id, written through the batched PrefsSaver and
-//     synced by the cloud save (ProgressSnapshot.codexKilled / codexHurt,
-//     merged per id by the larger count). An older save has neither key: that
-//     reads as no counts, nothing to migrate.
-//   * This run's tally, for the Flight Complete panel: who took hearts, how
-//     many each, and who landed the fatal hit. Cleared when a run starts.
+//   * Lifetime counters, one per entry: "killed you N times" and "hurt you N times" (a heart lost without dying). Each is one
+//     PlayerPrefs string "id:n,id:n" sorted by id, written through the batched PrefsSaver and synced by the cloud save
+//     (ProgressSnapshot.codexKilled / codexHurt, merged per id by the larger count).
+//   * This run's tally, for the Flight Complete panel: who took hearts, how many each, and who landed the fatal hit. Cleared
+//     when a run starts.
 //
-// Tutorial, practice and developer runs keep the run tally (so the panel
-// still reads) but never touch the saved counters.
+// Tutorial, practice and developer runs keep the run tally but never touch the saved counters.
 public static class DamageLog
 {
     public const string KilledKey = "codexKilledBy", HurtKey = "codexHurtBy";

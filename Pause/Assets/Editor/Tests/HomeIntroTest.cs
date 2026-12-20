@@ -12,10 +12,9 @@ using UnityEngine.UI;
 // state: the logo exactly at its authored / laid-out pose, the buttons in place
 // and clickable, the rolled backdrop back, nothing of the intro left. Also the
 // boot scene and the build's scene order, the sound (the mark's thumps, the
-// user's HapticGate clip exactly once with its hit on the fold, the neon buzz
+// HapticGate clip exactly once with its hit on the fold, the neon buzz
 // and ticks, the home music held through the mark and started once at the
 // surge, taps included) and the haptics.
-// Replaces the old splash suites (SplashLayoutTest, SplashViolentGateTest).
 public static class HomeIntroTest
 {
     static int fails;

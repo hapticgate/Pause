@@ -252,7 +252,7 @@ public partial class EliteShip
 
     // ---- procedural tell / action / hit (strips without those cells) ----
 
-    public const float FlashSeconds = .1f, RecoilKick = .14f, SquashMax = .035f, LeanMax = 3f;   // calm-idle pass: was .07 / 6 (a visible squash-and-stretch wobble)
+    public const float FlashSeconds = .1f, RecoilKick = .14f, SquashMax = .035f, LeanMax = 3f;
     static readonly Color HitTint = new Color(1f, .55f, .95f, 1f);
 
     public bool ChargeGlowOn { get; private set; }

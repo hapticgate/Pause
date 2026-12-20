@@ -4,22 +4,17 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Bug report: "other custom enemies appear in all worlds, not just their own
-// world". The rule (EnemyRoster, EliteCatalog, BossCatalog): each world
-// (WorldManager.Worlds: Space, Frost, Verdant, Ember) fields its OWN cast --
-// roster enemies of its world index, elites whose def names its world key,
-// its own boss -- and nothing is shared between worlds except the shared
-// systems themselves (no enemy, elite or boss belongs to two worlds).
+// The rule (EnemyRoster, EliteCatalog, BossCatalog): each world (WorldManager.Worlds: Space, Frost, Verdant, Ember) fields
+// its OWN cast (roster enemies of its world index, elites whose def names its world key, its own boss) and nothing is
+// shared between worlds except the shared systems themselves.
 //
-// Per world, with a real WorldManager on that world (PlayerPrefs, as a portal
-// leaves it), this samples every entry point that picks what to field:
-//   * the roster slots (EnemyRoster.Pick / One / Fighter for every role, and
-//     the spawner's extras, ChooseExtraDef, in every phase)
-//   * the elite director's own clock (EliteDirector.Tick over a long run on
-//     landing pads), which is what the game calls every running frame
+// Per world, with a real WorldManager on that world (PlayerPrefs, as a portal leaves it), this samples every entry point
+// that picks what to field:
+//   * the roster slots (EnemyRoster.Pick / One / Fighter for every role, and the spawner's extras, ChooseExtraDef, in
+//     every phase)
+//   * the elite director's own clock (EliteDirector.Tick over a long run on landing pads)
 //   * the boss (BossCatalog.ForWorld)
-// and checks that every elite def's world key matches its own key's prefix
-// (a Codex def dropped in with the wrong "world" would leak it elsewhere).
+// and checks that every elite def's world key matches its own key's prefix (a Codex def with the wrong "world" would leak).
 public static class WorldGatingTest
 {
     static int fails;

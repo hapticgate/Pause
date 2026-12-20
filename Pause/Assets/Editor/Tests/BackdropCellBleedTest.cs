@@ -2,21 +2,15 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// GROUND ATLAS CELLS HOLD ONE DRAWING. Every planet world's ground pieces
-// (landmarks, pipes, sites, fires) are cut from 256 px atlas cells; a sliver
-// of the NEIGHBOURING drawing left in a cell's margin draws in game as a
-// fragment hanging in the air beside the piece (Frost's refineries carried a
-// flat strip of a rig's floe skirt over their stacks; Desert's straight pipe
-// the flange of the next one). Art/Worlds/src~/clean_cell_bleed.py removes
-// them; this keeps them out: no cell may hold a small separate alpha
-// component that is a thin sliver along the cell's outer band and does not
-// touch the drawing. Particles, droplets, loose floes and rocks (compact, or
-// away from the edges) are fine.
+// GROUND ATLAS CELLS HOLD ONE DRAWING. Every planet world's ground pieces (landmarks, pipes, sites, fires) are cut from
+// 256 px atlas cells; a sliver of the NEIGHBOURING drawing left in a cell's margin draws in game as a fragment hanging
+// in the air beside the piece. Art/Worlds/src~/clean_cell_bleed.py removes them; this keeps them out: no cell may hold a
+// small separate alpha component that is a thin sliver along the cell's outer band and does not touch the drawing.
+// Particles, droplets, loose floes and rocks (compact, or away from the edges) are fine.
 //
-// And SPANS (bridges, viaducts, causeways, lone pipe bridges) declare ends
-// (PieceRule.WithEnds): every world's span drawing has an ends rule, and its
-// ends lie on the drawing (within its opaque bounds), so the planner checks
-// the ground where the drawing really meets it.
+// And SPANS (bridges, viaducts, causeways, lone pipe bridges) declare ends (PieceRule.WithEnds): every world's span
+// drawing has an ends rule, and its ends lie on the drawing (within its opaque bounds), so the planner checks the
+// ground where the drawing really meets it.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod BackdropCellBleedTest.Run
 public static class BackdropCellBleedTest

@@ -1,16 +1,16 @@
 using UnityEngine;
 
-// The fighting zone: the part of the view under the HUD's top band (the score read-out, the home / replay icons). No hostile --
-// an elite, a roster pilot, a chaser -- perches, hovers, stands off, patrols or aims from above its top: it may fly through on
-// the way in (a descent from off the top) or out (an escape), but anything it HOLDS is clamped here.
+// The fighting zone: the part of the view under the HUD's top band (score read-out, home / replay icons). No hostile
+// -- an elite, a roster pilot, a chaser -- perches, hovers, stands off, patrols or aims from above its top: it may
+// fly through on the way in or out, but anything it HOLDS is clamped here.
 //
-// The edge is read from the live HUD layout, never guessed: PlayField.Live.bandBottom (the lowest edge of the band, in world
-// units, from TopBand / HudStyler), the same edge the player's own reach stops at (ShipReach.TopFor). The zone top for a body
-// is that edge minus the body's drawn half-height and a small Margin, so its whole hull is clear of the band. With no band laid
-// out (the editor, batch mode, a landscape window) the band is NoBandShare of the view's height.
+// The edge is read from the live HUD layout: PlayField.Live.bandBottom (world units, from TopBand / HudStyler), the
+// same edge the player's reach stops at (ShipReach.TopFor). The zone top for a body is that edge minus the body's
+// drawn half-height and a small Margin. With no band laid out (editor, batch mode, a landscape window) the band is
+// NoBandShare of the view's height.
 //
-// Elites route EVERY goal through EliteShip.ClampGoal (-> FightZone.TopFor), roamers' perch / ready / re-entry points through
-// EliteShip.ZoneY; a new brain that picks a point it will hold must do the same.
+// Elites route EVERY goal through EliteShip.ClampGoal (-> FightZone.TopFor), roamers' perch / ready / re-entry
+// points through EliteShip.ZoneY; a new brain that picks a point it will hold must do the same.
 public static class FightZone
 {
     // Clear space between a hull's top and the band's bottom (world u).

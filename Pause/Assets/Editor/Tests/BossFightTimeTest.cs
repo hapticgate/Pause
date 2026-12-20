@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text;
 using UnityEngine;
 
-// "Can each ship kill a boss before it runs away?" (user, 2026-12-02). A WHOLE boss fight per ship, against the REAL
+// "Can each ship kill a boss before it runs away?". A WHOLE boss fight per ship, against the REAL
 // BossEncounter (its hearts, shell, hit rules and 105 s escape clock, BossConfig.EscapeSeconds), stepped frame by frame
 // in edit mode, with a realistic mid-game loadout:
 //   * weapon level MidLevel (two hull colours bought), so the ultimate's shape and charge time are that level's;
@@ -20,7 +20,7 @@ using UnityEngine;
 // Each fight's boss damage is split by source (the ultimate and its free shots, the drones, anything else such as
 // friendly fire) by stepping each system on its own and reading ShipAttackHits.BossDamageDealt.
 //
-// What it found (2026-12-02): the drones are the same for every ship (one aimed drone lands ~3 of its ~21 shots on the
+// What it found : the drones are the same for every ship (one aimed drone lands ~3 of its ~21 shots on the
 // boss; the rest go at the boss's shots), so the ultimate decides the fight, and on this loadout most ships do NOT
 // kill the world-1 boss in time (shared damage alone leaves it ~10 of 13 hearts). The kill is therefore reported, not
 // held. Held (gate): every fight runs, and every ultimate takes at least UltimateFloorHearts off the world-1 boss in
@@ -48,8 +48,8 @@ public static class BossFightTimeTest
     // The ultimate's own share of a 105 s world-1 fight, at least (hearts), at MidLevel: the boss floor (~4 a minute at the top
     // level) leaves every raised ship well over it.
     public const float UltimateFloorHearts = 2.5f;
-    // Light in the fight at MidLevel but above the audited floor, and outside the 2026-12-02 pass: the Gold Warden (its sentries
-    // spend their bolts on the boss's shots; it is never to be nerfed or loosened, and buffing it was not asked) and the Turtle
+    // Light in the fight at MidLevel but above the audited floor: the Gold Warden (its sentries
+    // spend their bolts on the boss's shots; it is never to be nerfed or loosened) and the Turtle
     // (its disc's bounces rarely come back to the boss). They must still land something.
     public static readonly int[] FightGaps = { 7, 15 };
 

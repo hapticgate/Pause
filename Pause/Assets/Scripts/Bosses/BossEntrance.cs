@@ -1,31 +1,20 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A boss's ENTRANCE -- the encounter's Intro phase (BossEncounter), every
-// boss in every world:
+// A boss's ENTRANCE -- the encounter's Intro phase (BossEncounter), every boss in every world:
 //
-//   0.00  the boss song starts (WorldMusic.BeginBoss, prewarmed by the
-//         BOSS INCOMING warning) and the world sinks into slow motion
-//         (EntranceSlowScale, eased in over SlowInSeconds). The pilot is
-//         untouchable from here to the fight (BossEncounter.ShieldsShip).
-//   0.10  the boss rises out of the world's own backdrop (BossEmergence: a
-//         landing site on one of the backdrop's set pieces -- a station's
-//         hangar, a planet's surface, a ground hatch; else a far point in the
-//         sky) and grows into the play field, drawn behind the near
-//         backdrop layers at first, hazed like the far scenery (BossActor).
-//   1.30  it lands (LandAt): the shockwave (BossShockwave) sweeps from it
-//         past every edge of the view and clears the board -- hazards burst
-//         as friendly fire, hostile shots pop, area hazards and rail-mine
-//         lasers go.
+//   0.00  the boss song starts (WorldMusic.BeginBoss, prewarmed by the BOSS INCOMING warning) and the world sinks into
+//         slow motion (EntranceSlowScale, eased in over SlowInSeconds). The pilot is untouchable until the fight
+//         (BossEncounter.ShieldsShip).
+//   0.10  the boss rises out of the world's own backdrop (BossEmergence) and grows into the play field, drawn behind the
+//         near backdrop layers at first, hazed like the far scenery (BossActor).
+//   1.30  it lands (LandAt): the shockwave (BossShockwave) sweeps past every edge of the view and clears the board.
 //   1.40  the slow motion eases back to 1x over SlowOutSeconds ...
 //   2.00  ... and the fight begins at full speed (IntroSeconds).
 //
-// The slow motion is not stored anywhere: moveBackGround asks
-// BossEncounter.EntranceTimeScale every frame while the intro runs, so
-// whatever ends the intro -- the fight, the pilot's death (Abort), a scene
-// load (the encounter goes with the scene) -- ends the slow motion on the
-// same frame. A finger lifted with pauses left freezes the world exactly as
-// in flight (and the entrance's clock, flight and shockwave freeze with it).
+// The slow motion is not stored anywhere: moveBackGround asks BossEncounter.EntranceTimeScale every frame while the intro
+// runs, so whatever ends the intro (the fight, the pilot's death (Abort), a scene load) ends it on the same frame. A
+// finger lifted with pauses left freezes the world, the entrance's clock, flight and shockwave exactly as in flight.
 public static class BossEntrance
 {
     // Time.timeScale `introClock` real seconds into the entrance (while the
@@ -48,17 +37,11 @@ public static class BossEntrance
     }
 }
 
-// Where the boss rises from: a spot on the current world's backdrop.
-//
-// The backdrop directors already report the places its set pieces can
-// launch a ship from (LandingSites: Space's stations, planets and big
-// asteroids, the planet worlds' hangars, hatches and pads) with how big a
-// play-size ship looks down there and the sorting order just above the
-// piece. The boss takes the one in view highest up the screen and nearest
-// the middle -- it flies up and out toward its resting place. A backdrop
-// with no site in view (or none at all: tests, a world without set pieces)
-// gives a far point high in the sky, drawn just above the world's ground /
-// station layer.
+// Where the boss rises from: a spot on the current world's backdrop. The backdrop directors report the places their set
+// pieces can launch a ship from (LandingSites: stations, planets, big asteroids, hangars, hatches, pads) with how big a
+// play-size ship looks there and the sorting order just above the piece. The boss takes the one in view highest up the
+// screen and nearest the middle. With no site in view (or none: tests, a world without set pieces) it gets a far point
+// high in the sky, drawn just above the world's ground / station layer.
 public static class BossEmergence
 {
     public struct Origin
@@ -156,22 +139,15 @@ public static class BossEmergence
     }
 }
 
-// The landing shockwave. Its front runs from the boss past the farthest
-// corner of the view in BossConfig.ShockwaveSeconds of real time (an
-// ease-out: it bursts away and slows), and everything it reaches goes:
-//
-//   hazards (rocks, enemies, mines, rail mines, elites in play)
-//            die as FRIENDLY FIRE (FriendlyFire.ShockwaveHit): the hostile-
-//            fire attribution, the FRIENDLY FIRE word, no pilot credit --
-//            with no kill cap and no spawn-in protection, so nothing is left
+// The landing shockwave. Its front runs from the boss past the farthest corner of the view in
+// BossConfig.ShockwaveSeconds of real time (an ease-out), and everything it reaches goes:
+//   hazards (rocks, enemies, mines, rail mines, elites in play) die as FRIENDLY FIRE (FriendlyFire.ShockwaveHit: the
+//            FRIENDLY FIRE word, no pilot credit) with no kill cap and no spawn-in protection
 //   hostile shots   pop where they are
-// and when it is done (or the fight starts first: Finish) the rest of the
-// board goes too -- anything above the view, elites still parked or rising,
-// area hazards and their previews, rail-mine lasers. The boss is never
-// touched, nor are pickups.
+// and when it is done (or the fight starts first: Finish) the rest of the board goes too: anything above the view, elites
+// still parked or rising, area hazards and previews, rail-mine lasers. The boss and pickups are never touched.
 //
-// Drawn as a chunky pixel ring (one generated texture, point-filtered, in
-// the boss's flash colour) with a fainter echo behind it.
+// Drawn as a chunky pixel ring (one generated point-filtered texture, in the boss's flash colour) with a fainter echo.
 public sealed class BossShockwave
 {
     public const int RingSortingOrder = 45;   // over the boss, its shots and hearts; under the HUD canvases

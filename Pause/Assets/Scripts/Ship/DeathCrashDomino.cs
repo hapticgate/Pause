@@ -3,57 +3,36 @@ using UnityEngine;
 
 // The death crash's domino: what the flying wreckage does to the board.
 //
-// Slow motion. On death the world stops as it always has (playerDied: the
-// spawners, the player's input, the boss, the distance score; timeScale 0),
-// and nothing about that changes -- every system that keys off playerDied
-// keeps doing so. Instead the crash steps the board itself, on its own clock
-// at SlowMo (x0.2): at the fatal hit it takes a snapshot of the movers on
-// screen (the ClearTarget registry: enemies, rocks, mines, chasers, elites,
-// pickups) and each step drives their own movers by hand -- moveEnimes'
-// weave (on the board clock plus this slow-motion clock), the straight
-// scroll, the chaser, AsteroidSpin, the EnemyFlipbook drawing; an elite
-// drifts on its velocity (its AI stays off). The boss stays frozen with its
-// aborted fight.
+// Slow motion. On death the world stops (playerDied: spawners, input, the boss, the distance score; timeScale 0) and
+// every system keyed off playerDied keeps doing so. The crash instead steps the board itself on its own clock at SlowMo
+// (x0.2): at the fatal hit it snapshots the movers on screen (the ClearTarget registry) and each step drives their own
+// movers by hand (moveEnimes' weave, the straight scroll, the chaser, AsteroidSpin, the EnemyFlipbook drawing); an elite
+// drifts on its velocity (its AI stays off). The boss stays frozen with its aborted fight.
 //
-// Domino. A flying piece (hull fragment, drone, the tumbling killer, or a
-// piece of something it already broke) that touches an enemy, rock, mine or
-// elite on screen destroys it -- the ship's own wreckage only
-// DeathCombo.DeathHitChance (40%) of the time, rolled once per enemy (a lost
-// roll glances off and spares it): a blast, and the enemy breaks into 2-4
-// pieces cut from its own drawing (DeathCrash's Voronoi cut, CountFor its
-// size, cached per drawing), which fly their own arcs into the rails. Each
-// chain kill rolls DeathCombo.DeathChainChance (40%): won, its pieces can hit
-// more (a chain, up to MaxGeneration deep); lost, they are harmless debris
-// over the board. (Before, every touch killed and every kill's pieces were
-// live, so a busy board was nearly always wiped.) A piece may ricochet off what it
-// hit (RicochetChance, at most MaxRicochets) and fly on. An elite dies
-// through its own damage API (EliteShip.TakeHit, EliteDamage.Domino): its own
-// death plays and it pays its own elite reward as well as the domino points.
-// The boss body is never destroyed -- a piece sparks off it and bounces;
-// a boss or elite shot (or a resin pool) it touches is cleared, unscored.
+// Domino. A flying piece (hull fragment, drone, the tumbling killer, or a piece of something it already broke) that
+// touches an enemy, rock, mine or elite on screen destroys it -- the ship's own wreckage only DeathCombo.DeathHitChance
+// (40%) of the time, rolled once per enemy (a lost roll glances off and spares it): a blast, and the enemy breaks into
+// 2-4 pieces cut from its own drawing (DeathCrash's Voronoi cut, CountFor its size, cached per drawing), which fly
+// their own arcs into the rails. Each chain kill rolls DeathCombo.DeathChainChance (40%): won, its pieces can hit more
+// (up to MaxGeneration deep); lost, they are harmless debris. A piece may ricochet off what it hit (RicochetChance, at
+// most MaxRicochets). An elite dies through its own damage API (EliteShip.TakeHit, EliteDamage.Domino): its own death
+// plays and it pays its elite reward as well as the domino points. The boss body is never destroyed (a piece sparks off
+// it and bounces); a boss or elite shot (or resin pool) a piece touches is cleared, unscored.
 //
-// MEGA DOMINO (MegaChance of deaths, with at least MegaMinTargets on
-// screen): the death blast throws a shockwave of shrapnel that takes every
-// enemy, rock, mine and elite on screen, nearest first, one after another
-// (MegaInterval apart; compressed only if the whole screen could not
-// otherwise go before the ceiling).
+// MEGA DOMINO (MegaChance of deaths, with at least MegaMinTargets on screen): the death blast throws a shockwave of
+// shrapnel that takes every enemy, rock, mine and elite on screen, nearest first, MegaInterval apart (compressed only
+// if the whole screen could not otherwise go before the ceiling).
 //
-// Timing is dynamic: the sequence ends when nothing still in the air can
-// hit anything and no cascade kill is pending; then DEATH COMBO lands and the
-// panel follows SettleTime later. No new kill or ricochet after LastKillAt,
-// so everything lands by CeilingEnd (ExtraCeiling past the longest ordinary
-// death) at the latest; ForceLand is the safety net. A tap after SkipAfter
-// plays the rest of the chain out at once, unseen (FastForward), so the score
-// is what it would have been.
+// Timing is dynamic: the sequence ends when nothing in the air can hit anything and no cascade kill is pending; then
+// DEATH COMBO lands and the panel follows SettleTime later. No new kill or ricochet after LastKillAt, so everything
+// lands by CeilingEnd (ExtraCeiling past the longest ordinary death); ForceLand is the safety net. A tap after SkipAfter
+// plays the rest of the chain out at once, unseen (FastForward), so the score is what it would have been.
 //
-// Scoring: the n-th chain kill earns its base kill points (ScoreRules) x n,
-// capped at ScoreRules.DominoMaxMultiplier ("DOMINO x3" popups, ScoreHud);
-// the total (+ MegaDominoBonus for a MEGA DOMINO) is added once, when the
-// chain ends, as RunScore's deathCombo ("DEATH COMBO +N", its own death
-// panel row). The run is settled only after that (score.cs waits for
-// PanelReady). Chain kills count for the codex and the kill achievements
-// like any kill; they pay no star dust (elites aside) and don't touch the
-// in-run kill chain. The tutorial scores nothing, as ever.
+// Scoring: the n-th chain kill earns its base kill points (ScoreRules) x n, capped at ScoreRules.DominoMaxMultiplier
+// ("DOMINO x3" popups, ScoreHud); the total (+ MegaDominoBonus for a MEGA DOMINO) is added once, when the chain ends, as
+// RunScore's deathCombo ("DEATH COMBO +N", its own death panel row); the run is settled after that (score.cs waits for
+// PanelReady). Chain kills count for the codex and kill achievements, pay no star dust (elites aside) and don't touch
+// the in-run kill chain. The tutorial scores nothing.
 public partial class DeathCrash
 {
     // ---- slow motion ----
@@ -635,12 +614,11 @@ public partial class DeathCrash
 
     // ---- cut without stalling the frame --------------------------------------------------------------------
     //
-    // A cut needs the drawing's pixels, and the enemy sheets are not CPU-readable: reading them back at once
-    // (ReadableCopy) stalls the frame on the GPU, at the kill -- some sixty times in a first level. In play the
-    // pixels are asked for with AsyncGPUReadback instead: they arrive a frame or three later with no stall and no
-    // managed copy, the cut is made then and handed to `done` (HazardRuntime shatters the kill it was holding).
-    // Which row comes back first differs by graphics API, so the first request is preceded by a 2 x 2 probe
-    // through the very same path (RowsFlipped). Edit mode and devices without async readback keep the old path.
+    // A cut needs the drawing's pixels and the enemy sheets are not CPU-readable; reading them back at once (ReadableCopy)
+    // stalls the GPU at the kill. In play the pixels are requested with AsyncGPUReadback instead: they arrive a frame or
+    // three later, the cut is made then and handed to `done` (HazardRuntime shatters the kill it was holding). Row order
+    // differs by graphics API, so the first request is preceded by a 2 x 2 probe through the same path (RowsFlipped). Edit
+    // mode and devices without async readback use the synchronous path.
     public static bool AsyncCuts => Application.isPlaying && SystemInfo.supportsAsyncGPUReadback && !ForceSyncCuts;
     public static bool ForceSyncCuts;
     public static int AsyncCutsMade { get; private set; }

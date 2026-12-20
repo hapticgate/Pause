@@ -1,35 +1,22 @@
 using System;
 using UnityEngine;
 
-// The player's link between Pause and their store account (Google Play Games
-// on Android, Game Center on iOS). The Options screen no longer has an account
-// row: sign-in lives on the leaderboard screen. One place for: the interactive sign-in, the last sign-in result (and
-// why it failed), and Pause's own "signed out" switch.
+// The player's link between Pause and their store account (Google Play Games on Android, Game Center on iOS). Sign-in lives
+// on the leaderboard screen. One place for the interactive sign-in, the last sign-in result (and why it failed), and Pause's
+// own "signed out" switch.
 //
 // Sign-in
-//   - Launch: one SILENT attempt (CloudSync.Start). Play Games v2 answers
-//     SIGN_IN_REQUIRED for a player who never signed in to this game and
-//     suppresses its own prompt, so the player must be offered a button:
-//     the leaderboard panel's SIGN IN, plus a one-time hint toast on the home
-//     screen (AccountHintToast).
-//   - SignIn(): the INTERACTIVE attempt (PlayGamesPlatform.ManuallyAuthenticate
-//     / Game Center's authenticate sheet). Every "sign in" in the game goes
-//     through here: the leaderboard panel's SIGN IN and the
-//     store screens (SocialBridge.Authenticate).
+//   - Launch: one SILENT attempt (CloudSync.Start). Play Games v2 answers SIGN_IN_REQUIRED for a player who never signed in
+//     and suppresses its own prompt, so the player is offered a button: the leaderboard panel's SIGN IN, plus a one-time hint
+//     toast on the home screen (AccountHintToast).
+//   - SignIn(): the INTERACTIVE attempt (PlayGamesPlatform.ManuallyAuthenticate / Game Center's sheet). Every "sign in" in the
+//     game goes through here (leaderboard panel, store screens via SocialBridge.Authenticate).
 //
-// Signing out
-//   (There is no sign-out button in the UI now; Disconnect below stays for a
-//   future settings screen and the tests.)
-//   Neither store lets an app sign the player out any more: Play Games
-//   Services v2 removed SignOut() (the installed plugin, 2.1.0, has none) and
-//   Game Center never had one (iOS Settings > Game Center). So SIGN OUT is
-//   Pause's own disconnect: DisconnectedKey is stored, and while it is set
-//   Pause does not use the account at all -- no silent sign-in at launch, no
-//   cloud save reads or writes, no achievement or leaderboard reports. Local
-//   progress stays on the device, and the per-account rules in CloudSync
-//   (cloudSave_lastAccountId, parked backups) are untouched, so signing in
-//   again -- with the same or another account -- follows them as before.
-//   Any interactive sign-in clears the switch.
+// Signing out (no UI button; Disconnect stays for a future settings screen and the tests)
+//   Neither store lets an app sign the player out (Play Games v2 removed SignOut(), Game Center never had one), so SIGN OUT is
+//   Pause's own disconnect: DisconnectedKey is stored, and while set Pause does not use the account at all (no silent
+//   sign-in, no cloud save reads or writes, no achievement or leaderboard reports). Local progress and CloudSync's per-account
+//   rules (cloudSave_lastAccountId, parked backups) are untouched. Any interactive sign-in clears the switch.
 public static class AccountLink
 {
     public const string DisconnectedKey = "accountDisconnected";

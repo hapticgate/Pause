@@ -241,7 +241,7 @@ public static class EnemyDeathAudioTest
         EnemyDeathAudio.PlayAuthored("space_mine", .8f);
         float high = EnemyDeathAudio.LastPitch; var c2 = EnemyDeathAudio.LastClip;
         // (the table pitches are 1.25 and 1.5; each cue adds +-PitchJitter, so the played ratio is bounded below by the table ratio
-        // x (1 - j) / (1 + j): the old fixed 1.15 bar failed about one run in ten on an unlucky jitter draw)
+        // x (1 - j) / (1 + j))
         float tableRatio = EnemyDeathAudio.SharedPitchOf("space_mine") / EnemyDeathAudio.SharedPitchOf("frost_fighter_2");
         float j = EnemyDeathAudio.PitchJitter;
         Check("two keys share one clip at different pitches (" + low.ToString("0.00") + " vs " + high.ToString("0.00") + ", table x" + tableRatio.ToString("0.00") + ")",

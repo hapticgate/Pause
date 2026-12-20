@@ -4,26 +4,20 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // The Verdant v3 backdrop (VerdantDirector, GroundPlanner, VerdantAmbientCatalog):
-//   * one of four ground sets per landing, never the same twice running; the
-//     night side (v4) flagged, drawn darker, its lights stronger;
-//   * r1 (2026-11-28) the .49 ALTITUDE: the 896 x 4096 ground drawn at TileZoom .98 (the tile covers the view across), everything on it
-//     keyed to GroundZoom .49 (sizes x PieceScale, gaps x GroundZoom); the round-1 landmarks / pipes / clusters retired; the props art
-//     painted into the ground tiles (VerdantBakedTest holds the overlays and keep-outs);
-//   * PINNED pieces: a fire's or a site's spot on the mid tile never changes
-//     while it is in view (60 s of scroll);
-//   * AFFINITY: over 200 seeded runs per variant no piece stands on ground
-//     its rule forbids (fires in the forest ...), and no two pieces'
-//     footprints overlap;
-//   * EXACT EMITTERS: every binding draws its loop with the loop's anchor
-//     (plume base) within 3 px of the piece's measured point, mirrored or
-//     not, and that point is on the piece's opaque art; plumes lean with the
-//     level wind; loops draw above their piece;
-//   * the cloud ceiling (spore cloud) thick at the start and gone by ~15 s (then
-//     a light scattering of cloud, CloudCoverMeter),
-//     continuing the planetfall's deck; pollen gusts; every layer behind
-//     gameplay; lane readability as rendered;
-//   * the Resin Warden launching from a tower bay / root hangar that opens
-//     for its tell and shuts behind it; and no per-frame allocation.
+//   * one of four ground sets per landing, never the same twice running; the night side (v4) flagged, drawn darker, its
+//     lights stronger;
+//   * the .49 ALTITUDE: the 896 x 4096 ground drawn at TileZoom .98, everything on it keyed to GroundZoom .49 (sizes x
+//     PieceScale, gaps x GroundZoom); the props art painted into the ground tiles (VerdantBakedTest holds the overlays
+//     and keep-outs);
+//   * PINNED pieces: a fire's or a site's spot on the mid tile never changes while in view (60 s of scroll);
+//   * AFFINITY: over 200 seeded runs per variant no piece stands on ground its rule forbids (fires in the forest ...), no
+//     two footprints overlap;
+//   * EXACT EMITTERS: every binding draws its loop with the loop's anchor (plume base) within 3 px of the piece's measured
+//     point, mirrored or not, on the piece's opaque art; plumes lean with the level wind; loops draw above their piece;
+//   * the cloud ceiling (spore cloud) thick at the start and gone by ~15 s (then a light scattering, CloudCoverMeter),
+//     continuing the planetfall's deck; pollen gusts; every layer behind gameplay; lane readability as rendered;
+//   * the Resin Warden launching from a tower bay / root hangar that opens for its tell and shuts behind it; no per-frame
+//     allocation.
 // (The tiles' seams / brightness caps / texture budget are WorldBackdropTest's.)
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod VerdantBackdropTest.Run
@@ -333,7 +327,7 @@ public static class VerdantBackdropTest
                   runs == SeededRuns && pieces > runs && wrong == 0);
             Check("v" + v + ": no two piece footprints overlap (" + overlaps + ")", overlaps == 0);
             // THE FOREST STILL BURNS, measured where it is robust: the wildfire clusters over all the seeded runs (one seeded
-            // 90 s flight only fits about three, so a single run's count tipped with any change to the ground; 2026-11-30).
+            // 90 s flight only fits about three, so a single run's count tipped with any change to the ground).
             // Floors about 10% under the counts at the natural-forms repaint (v1 506, v2 313 (309 before it), v3 9, v4 509).
             if (runs == SeededRuns)
                 Check("v" + v + ": the forest still burns: " + clusters + " wildfire clusters over " + runs + " seeded runs (floor " +
@@ -649,8 +643,7 @@ public static class VerdantBackdropTest
 
     // ---- cloud cover after the ceiling (CloudCover, VerdantTuning.CloudDensity) ----------
 
-    // User, 2026-10-08: "too many clouds covering the backdrop; lower the
-    // amount of clouds after the first 10 seconds". Every variant, three
+    // Clouds thin out after the first 10 seconds. Every variant, three
     // seeds: the share of the view under cloud (CloudCoverMeter: ceiling,
     // wisps, mist at opacity >= .1) at 12 / 20 / 40 / 70 s averages <= 15%,
     // and no cloud parks over the centre lane for more than ~2 s.

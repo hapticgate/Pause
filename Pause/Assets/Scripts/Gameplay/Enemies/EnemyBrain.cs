@@ -1,38 +1,23 @@
 using UnityEngine;
 
-// Runs one roster enemy's EnemyBehaviour (EnemyBehaviours has the table,
-// docs/enemy-behaviours.md the design).
+// Runs one roster enemy's EnemyBehaviour (EnemyBehaviours has the table, docs/enemy-behaviours.md the design).
 //
-// The enemy's mover (moveEnimes, moveItemEnmInStrightLine, RailMineMount)
-// stays the scroll authority; the brain adds a bounded OFFSET in board space
-// on top of it each running frame -- sideways and along the board, or along
-// the rail for a mine -- and runs the attack state machine:
+// The enemy's mover (moveEnimes, moveItemEnmInStrightLine, RailMineMount) stays the scroll authority; the brain adds
+// a bounded OFFSET in board space on top of it each running frame and runs the attack state machine:
+//   Idle -> Windup (the tell: cell 4 held, a charge light) -> Release (cell 5, the shot or the lunge) -> Recover -> Idle
 //
-//   Idle -> Windup (the tell: cell 4 held, a charge light) -> Release (cell
-//   5, the shot or the lunge) -> Recover -> Idle
-//
-// PRESENCE. A hazard (rocks, mines) is run as above: an offset over its
-// scrolling mover. A PILOT (fighters, heavies, aliens; EnemyBehaviour.IsPilot)
-// flies in world space instead -- its mover is switched to `station` and no
-// longer scrolls it -- on an engagement script (StepPilot):
-//
-//   Waiting   above the view, its column reserved (PilotAirspace), until the
-//             hazards already in that column have gone by
-//   Entering  down to its station (Drop / Swoop); an alien Descends instead,
-//             marching down the screen at its own speed
-//   Engaging  the same primitives around its anchor and the same attack
-//             state machine, for at most engageSeconds
+// PRESENCE. A hazard (rocks, mines) is an offset over its scrolling mover. A PILOT (EnemyBehaviour.IsPilot)
+// flies in world space instead -- its mover is switched to `station` -- on an engagement script (StepPilot):
+//   Waiting   above the view, its column reserved (PilotAirspace), until hazards in that column have gone by
+//   Entering  down to its station (Drop / Swoop); an alien Descends instead
+//   Engaging  the same primitives around its anchor and the same attack state machine, for at most engageSeconds
 //   Exiting   Climb / Peel out the top, or a telegraphed Run out the bottom
 //
-// PAUSE. Step(dt) is the only thing that advances it, called from LateUpdate
-// on running frames only (the same rule every mover uses), with the world's
-// scaled dt. A frozen world steps nothing: no timer runs, nothing fires.
-// A stunned enemy (its mover switched off: HazardMovers) stops with it.
+// PAUSE. Step(dt) is the only thing that advances it, called from LateUpdate on running frames only, with the
+// world's scaled dt. A frozen world steps nothing. A stunned enemy (mover off: HazardMovers) stops with it.
 //
-// SPACE. The offset never leaves the behaviour's envelope (bandX, Up, Down)
-// and the lane, and the movers widen their SpawnSpace sweep by that
-// envelope (Widen), so patterns are kept apart by placement alone: no
-// neighbour scans. Nothing here allocates per frame.
+// SPACE. The offset never leaves the behaviour's envelope (bandX, Up, Down) and the lane, and the movers widen
+// their SpawnSpace sweep by it (Widen), so patterns are kept apart by placement alone. Nothing allocates per frame.
 [DefaultExecutionOrder(-20)]   // LateUpdate before RailMineMount settles the mine
 [DisallowMultipleComponent]
 public class EnemyBrain : MonoBehaviour
@@ -54,44 +39,28 @@ public class EnemyBrain : MonoBehaviour
     public const float LungeRecoverSeconds = .55f;
     public const float ShoveReturnSpeed = 3f;     // u/s back to its line after something pushed it (a shockwave)
     public const float SidestepLookSeconds = .5f; // how far up the board (seconds of scroll) it watches for hazards beside its column
-    // A pilot holds in the player's reach (ReachHoldY, HostileReach): its
-    // station, but never above the reach ceiling and never closer above the
-    // ship than the standoff. Only when the ship is so close under it that
-    // no windup would be fair from there does it climb to its firing height
-    // (HoldY) for the attack, and drop back after it.
+    // A pilot holds in the player's reach (ReachHoldY, HostileReach): its station, but never above the reach ceiling
+    // and never closer above the ship than the standoff. Only when the ship is so close under it that no windup
+    // would be fair does it climb to its firing height (HoldY) for the attack, and drop back after it.
     //
-    // HoldY, the firing height: higher than its station while the ship is
-    // close under it, far enough above to keep its full windup clearance
-    // (MinFireDistance + HoldMargin, x view), but never higher than
-    // HoldTopDepth under the top of the view nor into the HUD band -- unless
-    // the band hangs lower than the shallowest authored station
-    // (HoldBandFloorDepth, 13% under the top: the quick actions column on a phone
-    // small in dp), where the pilot may still hold that high, as that
-    // station already does.
+    // HoldY: higher than its station while the ship is close under it, far enough above to keep its full windup
+    // clearance (MinFireDistance + HoldMargin, x view), but never higher than HoldTopDepth under the top of the
+    // view nor into the HUD band -- unless the band hangs lower than the shallowest authored station
+    // (HoldBandFloorDepth), where the pilot may still hold that high.
     public const float HoldMargin = .1f;
     public const float HoldTopDepth = 1.1f;
     public const float HoldBandFloorDepth = 1.3f;
 
-    // THE VIEW. A pilot's script is written for a view 10 u tall (the
-    // authored camera). The game's camera shows more than that and differs by
-    // phone (CameraFit: 13.2 u at 1080x1920, 17.4 u at 1080x2520), so every
-    // distance and speed a pilot flies by -- station depth, entry, exit and
-    // run speeds, dives, the windup clearances, its shots' speed -- is
-    // multiplied by ViewScale: a pilot holds the same place ON SCREEN, takes
-    // the same time to arrive and leave, and its shots take the same time to
-    // reach the ship, whatever the camera shows. Lateral numbers are not
-    // scaled (the lane is as wide as it was).
+    // THE VIEW. A pilot's script is written for a view 10 u tall; the game's camera shows more and differs by phone
+    // (CameraFit), so every distance and speed a pilot flies by is multiplied by ViewScale: it holds the same
+    // place ON SCREEN and its shots take the same time to reach the ship. Lateral numbers are not scaled.
     public const float AuthoredViewHeight = 10f;
     public static float ViewScale => Mathf.Max(.5f, (CameraFit.ViewTop - CameraFit.ViewBottom) / AuthoredViewHeight);
 
-    // Where a pilot whose station is `stationY` holds with the ship at
-    // `shipY` (pure, for tests). The ship's ceiling (ShipReach.TopFor: right under the HUD band)
-    // is as high as the deepest stations (30% under the top), so a ship
-    // parked high would sit on a deep pilot and deny every windup (they need
-    // MinFireDistance x view, 18% of the view): instead the pilot backs up
-    // to keep that clearance, up to its ceiling (HoldTopDepth under the top,
-    // the HUD band's bottom, never lower than HoldBandFloorDepth under the
-    // top), and returns to its station when the ship drops.
+    // Where a pilot whose station is `stationY` holds with the ship at `shipY` (pure, for tests). A ship parked at
+    // its ceiling (ShipReach.TopFor) would sit on a deep pilot and deny every windup (MinFireDistance x view), so
+    // the pilot backs up to keep that clearance, up to its ceiling (HoldTopDepth under the top, the HUD band's
+    // bottom, never lower than HoldBandFloorDepth), and returns to its station when the ship drops.
     public static float HoldY(float stationY, float shipY, float view, float viewTop, float bandBottom)
     {
         float need = FireNeed(shipY, view);
@@ -203,16 +172,10 @@ public class EnemyBrain : MonoBehaviour
     public float StateTime => stateTime;
     public SpriteRenderer ChargeLight => charge;
 
-    // THE anchor: what the brain's pattern is added to. For a hazard it is the
-    // mover's own position (the body minus the brain's offset); for a pilot it
-    // is its station / flight anchor in world space.
-    //
-    // EXTERNAL DISPLACEMENT (a shove: something else writes transform.position).
-    // A hazard's brain only ever ADDS its offset's change each frame, so a
-    // shove moves its Base with it and stays. A pilot notices that it is not
-    // where it last put itself and flies back to its line at ShoveReturnSpeed
-    // -- over time, never a snap -- while its anchor (its station) stays put;
-    // set Base to move the station itself.
+    // THE anchor: what the brain's pattern is added to. For a hazard it is the mover's own position (the body minus
+    // the brain's offset); for a pilot its station / flight anchor in world space. A shove (something else writes
+    // transform.position) moves a hazard's Base with it; a pilot flies back to its line at ShoveReturnSpeed, never
+    // a snap, while its station stays put -- set Base to move the station itself.
     public Vector2 Base
     {
         get { return IsPilot ? anchor : new Vector2(transform.position.x - ox - lx, transform.position.y - oy - ly); }
@@ -763,7 +726,7 @@ public class EnemyBrain : MonoBehaviour
         if (Displaced && (want - from).sqrMagnitude < .05f * .05f) Displaced = false;   // back on its line
         Vector2 wish = Vector2.MoveTowards(from, want, (Displaced ? ShoveReturnSpeed : CatchUpSpeed * view) * dt);
 
-        // the chaser's rule, old form: never step into another body (another pilot, a chaser, an elite, a hazard
+        // the chaser's rule, hard form: never step into another body (another pilot, a chaser, an elite, a hazard
         // that got into its column anyway). The soft form has no such rule: it crashes into what it meets.
         if (!soft && footprint != null && footprint.isActiveAndEnabled)
             wish = SpawnSpace.ResolveSteer(footprint, from, wish, SpawnSpace.ScrollSpeed * dt, DodgeSpeed * dt);

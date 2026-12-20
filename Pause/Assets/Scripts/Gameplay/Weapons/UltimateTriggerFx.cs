@@ -1,22 +1,18 @@
 using UnityEngine;
 
-// The pull-back trigger, seen (user, 2026-12-08: "build an effect that shows when an ultimate was triggered via pull
-// mechanic", for every ship; then: "when a firing happens the armed ammo comes into position and then gets triggered").
-// Played by WingAmmo.Launch the instant a pull spends a banked charge, so the pull, the munition and the ship's own
-// attack read as one cause and effect:
+// The pull-back trigger, seen, for every ship. Played by WingAmmo.Launch the instant a pull spends a banked charge, so
+// the pull, the munition and the ship's own attack read as one cause and effect:
 //
 //   0.00 s  CHAMBER: the munition leaves its wing and slides (ease-out, growing a little) into the firing slot ahead of
 //           the nose, sparks of the weapon's own trail behind it; the first haptic pulse (Light).
-//   0.12 s  LOCK (ShipPowerController.ChamberSeconds, when the ultimate itself fires): two ticks of white silhouette, and
-//           round the ship the weapon's flash star (two ticks white, then its energy colour), a shockwave ring in that
-//           colour opening to RingWorld, SpeedLines hard white streaks bursting outward, a camera kick, the second
-//           haptic pulse (Medium) and the ultimate's name popping at the ship ("COMET DIVE!") in its energy colour.
-//   then    the munition streaks up from the slot (accelerating, LaunchSeconds) on its sparks and bursts in the weapon's
-//           muzzle flash (WeaponArt.Muzzle).
+//   0.12 s  LOCK (ShipPowerController.ChamberSeconds, when the ultimate itself fires): two ticks of white silhouette and
+//           round the ship the weapon's flash star, a shockwave ring opening to RingWorld, SpeedLines streaks bursting
+//           outward, a camera kick, the second haptic pulse (Medium) and the ultimate's name popping at the ship.
+//   then    the munition streaks up from the slot (accelerating, LaunchSeconds) and bursts in the weapon's muzzle flash
+//           (WeaponArt.Muzzle).
 //
-// Everything is the ship's own colour and art, so each ship's trigger looks like that ship. Reduce motion
-// (HitFeedback.Enabled off): no kick and no speed lines; the rest stays so the trigger still reads. Gameplay time:
-// it holds while the world is frozen. All renderers are built once with the ship; nothing allocates per frame.
+// Everything uses the ship's own colour and art. Reduce motion (HitFeedback.Enabled off): no kick and no speed lines.
+// Gameplay time: holds while the world is frozen. All renderers are built once with the ship; no per-frame allocation.
 public class UltimateTriggerFx
 {
     public static float ChamberSeconds => ShipPowerController.ChamberSeconds;
@@ -122,8 +118,7 @@ public class UltimateTriggerFx
         locked = false;
         word = string.IsNullOrEmpty(attackName) ? null : attackName + "!";
         for (int i = 0; i < TrailCount; i++) trailAge[i] = -1f;
-        // the pull, felt: a slight pulse the instant the pilot fires it, then a firmer one at the lock -- a double buzz (user,
-        // 2026-12-08: "I like buzz twice")
+        // the pull, felt: a slight pulse the instant the pilot fires it, then a firmer one at the lock -- a double buzz
         Haptics.Play(Haptics.Pulse.Light);
         Step(0f);
     }

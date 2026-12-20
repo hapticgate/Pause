@@ -456,7 +456,7 @@ public static class AdsTest
     {
         PlayerPrefs.DeleteKey(ReplayAdCounter.Key);
         Check("REPLAY: the constant is 3", AdPolicy.ReplaysPerForcedAd == 3);
-        var quick = Good();   // run length no longer matters anywhere
+        var quick = Good();
         var r = new Rig(); r.BootReady();
         var c = r.controller;
         int started = 0, tookOver = 0;

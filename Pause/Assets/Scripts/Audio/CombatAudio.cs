@@ -2,20 +2,19 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The shared player for authored combat cues: the player ships' ultimates (UltimateAudio) and the bosses' attacks
-// (BossAttackAudio). A cue is up to Takes WAV variants at Resources/<path>_v1 .. _v3; every play picks one at random and
-// never the same one twice in a row (NextTake), with a little pitch jitter on top. A cue whose clips are missing plays
-// nothing and says so (Result.Missing), so its caller can fall back to the old procedural sound.
+// (BossAttackAudio). A cue is up to Takes WAV variants at Resources/<path>_v1 .. _v3; every play picks one at random, never
+// the same one twice in a row (NextTake), with a little pitch jitter. A cue whose clips are missing plays nothing and says
+// so (Result.Missing), so its caller can fall back to the procedural sound.
 //
-// Level: the clips are loudness-matched when they are made (the loudest A-weighted 50 ms window, like the death cues);
-// a take that came out quieter than its siblings carries a trim (Define's trimDb) so all three read the same, and the
-// cue's gain is lowered just enough that no trimmed take needs more than full volume.
+// Level: clips are loudness-matched when made; a take that came out quieter carries a trim (Define's trimDb) so all
+// three read the same, and the cue's gain is lowered just enough that no trimmed take needs more than full volume.
 //
-// The Effects bus: every source here follows AudioListener.volume (SoundSettings), and nothing plays while Effects is off.
+// The Effects bus: every source here follows AudioListener.volume (SoundSettings); nothing plays while Effects is off.
 //
-// Voices: one shared pool of MaxVoices one-shot sources; a cue never holds more than its own `voices` of them (the oldest
-// of its own is cut first), and a cue re-triggered inside its `interval` is dropped -- a volley, a chain or a barrage is
-// one sound, not one per bullet. Loops get their own MaxLoops sources: a loop runs while its owner says it is alive, holds
-// still while the world is frozen (Time.timeScale 0), and fades out over LoopFade when its owner ends (then its tail plays).
+// Voices: one shared pool of MaxVoices one-shot sources; a cue never holds more than its own `voices` (its oldest is cut
+// first), and a cue re-triggered inside its `interval` is dropped, so a volley or barrage is one sound. Loops get their
+// own MaxLoops sources: a loop runs while its owner says it is alive, holds still while the world is frozen
+// (Time.timeScale 0), and fades out over LoopFade when its owner ends (then its tail plays).
 public static class CombatAudio
 {
     public enum Result { Played, Throttled, Missing, Muted }

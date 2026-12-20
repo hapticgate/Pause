@@ -19,10 +19,10 @@ using UnityEngine;
 // scripts reuse the existing attacks and brains instead of writing new ones. (Keys read once at bind time -- an array sized by
 // hazardCount, say -- must not be varied: size the def for the biggest variant.)
 //
-// NO RANDOMNESS: what used to be a coin flip (which edge, lane, perch, side) is EliteScriptRunner.Cycle, a counter that walks
-// 0,1,2.. so the sequence is the same every fight. The only randomness left is a small aim offset an attack adds itself.
+// NO RANDOMNESS: which edge, lane, perch or side is EliteScriptRunner.Cycle, a counter that walks 0,1,2.. so the sequence is
+// the same every fight. The only randomness is a small aim offset an attack adds itself.
 //
-// Everything has a default: an elite with no "script" block flies a one-step loop at its def's attackGap, as before.
+// Everything has a default: an elite with no "script" block flies a one-step loop at its def's attackGap.
 
 [Serializable]
 public class EliteSet

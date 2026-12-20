@@ -2,42 +2,24 @@ using UnityEngine;
 
 // Home-screen traffic, part 4: the elite sniper.
 //
-// Every eliteInterval seconds or so (36-46 s, the first after a calm start
-// of EliteFirst) an enemy elite -- a random one of the real elites
-// (EliteCatalog's defs, drawn from EliteArt's strip in its own cells, with
-// its own exhaust plumes and engine lights, its shot and engine colours) --
-// streaks in from off-screen and pulls up at a perch clear of the menu.
-// Then it snipes every ship on the screen, one after another, any depth:
-// it turns onto a mark, paints it (a blinking sight line from its muzzle
-// and a lock-on ring closing on the target, its tell cell or a charge glow
-// at the muzzle), fires (its action cell or a muzzle flash) and a fast
-// shot in its own colours runs the mark down -- a sniper doesn't miss. The
-// hit is the home screen's usual shoot-down: an impact flash, then the
-// hull's wreck fragments slam into the screen-edge walls (or, past the
-// wreck cap, the crash explosion and debris). When nothing is left on the
-// screen it zooms away (a brief back-off, then hard acceleration with its
-// plumes flared). About EliteReturnDelay later the traffic starts coming
-// back, quickly at first (EliteRefillDelay instead of respawnDelay) until
-// every layer's cruiser target is met again.
+// Every eliteInterval seconds or so (36-46 s, the first after a calm start of EliteFirst) a random real elite
+// (EliteCatalog's defs, drawn from EliteArt's strip with its own plumes, lights, shot and engine colours) streaks in
+// from off-screen and pulls up at a perch clear of the menu. Then it snipes every ship on the screen, one after
+// another, any depth: it turns onto a mark, paints it (a blinking sight line and a closing lock-on ring), fires, and a
+// fast shot in its own colours runs the mark down. The hit is the home screen's usual shoot-down: an impact flash,
+// then the wreck fragments slam into the screen-edge walls (or, past the wreck cap, the crash explosion and debris).
+// When nothing is left it zooms away. About EliteReturnDelay later the traffic comes back, quickly at first
+// (EliteRefillDelay instead of respawnDelay) until every layer's cruiser target is met again.
 //
-// While it is on (entry to the return) nothing else starts: no spawns,
-// zoomers, crashes, pursuits, logo dives or ultimates, and it only starts
-// once no dive or ultimate is under way. Ships that come into view while
-// it is perched are sniped too; the rest ease off (EliteSpookSpeed) and
-// start no boosts, zips or tricks while it hunts; any still off-screen when it leaves are
-// quietly sent back to the pool, so the sky really is clear for a beat.
-// With nothing on the screen it just flies by.
+// While it is on (entry to the return) nothing else starts: no spawns, zoomers, crashes, pursuits, logo dives or
+// ultimates, and it only starts once no dive or ultimate is under way. Ships that come into view while it is perched
+// are sniped too; the rest ease off (EliteSpookSpeed) and start no boosts, zips or tricks; any still off-screen when
+// it leaves are quietly sent back to the pool.
 //
-// Positions are kept as fractions of the view, so a rotation or a new
-// aspect / safe area mid-event just moves the perch with the screen.
-// Purely cosmetic like the rest of the traffic: no gameplay elite object,
-// brain, attack or director is created, nothing scores, pays out or counts
-// towards anything; it runs on the traffic's own unscaled clock (frozen
-// timeScale on the menu doesn't stop it, a backgrounded app resumes where
-// it was), every renderer is pooled up front under the traffic object
-// (Ignore Raycast), and Shutdown / leaving the scene drops it with
-// everything else. The elite strip is loaded when the next event is
-// picked (one load, counted as heavy SkinWork), never mid-event.
+// Positions are kept as fractions of the view, so a rotation or new aspect mid-event just moves the perch. Purely
+// cosmetic: no gameplay elite object, brain, attack or director is created, nothing scores; it runs on the traffic's
+// own unscaled clock, every renderer is pooled up front under the traffic object (Ignore Raycast), and Shutdown drops
+// it. The elite strip is loaded when the next event is picked (one load, counted as heavy SkinWork), never mid-event.
 public partial class TitleScreenTraffic
 {
     public enum ElitePhase { None, Enter, Snipe, Exit, Return, Dying }

@@ -88,7 +88,7 @@ public static class FrostGroundLightsTest
                     ok &= x >= 0f && x < 896f && y >= 0f && y < (FrostTuning.IsLoop(v) ? FrostTuning.TileTexelsH(v) : 1792f);
                 }
             }
-            if (FrostTuning.IsWild(v))     // (a wild loop, 2026-11-30: its one human trace -- v1 the survey beacon on the Old Floe, v4 the buried radio mast)
+            if (FrostTuning.IsWild(v))     // (a wild loop: its one human trace -- v1 the survey beacon on the Old Floe, v4 the buried radio mast)
                 Check("v" + v + " (wild): one painted lamp, its one human trace's beacon (" + n + ", kind '" + pts[v] + "'), inside the loop's 896 x 4096 texels", n == 1 && pts[v].EndsWith(",b") && ok);
             else
                 Check("v" + v + ": " + n + " painted lamps (>= 10), each of a known kind, inside the tile's master (896 x 1792; a story loop 896 x 4096)", n >= 10 && ok);

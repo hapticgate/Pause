@@ -1,25 +1,17 @@
 using UnityEngine;
 
-// Premium ships: hulls that are NOT part of the star-dust economy.
-//
-// Today there is one: Paragon (id 16). It is meant to be
-// sold for real money (App Store / Google Play in-app purchase), so:
-//   * it has no dust price and the dock shows it locked as "COMING SOON";
+// Premium ships: hulls that are NOT part of the star-dust economy. Today there is one: Paragon (id 16), sold for real
+// money (App Store / Google Play in-app purchase), so:
+//   * it has no dust price and the dock shows it locked as "COMING SOON" where no store price is available;
 //   * nothing in normal play can own it (shopingShips.TryPurchase refuses it);
-//   * developer mode owns it like every other ship (DeveloperUnlocks writes
-//     boughtship<id> for the whole roster), which is the only way to test it;
+//   * developer mode owns it like every ship (DeveloperUnlocks writes boughtship<id> for the whole roster);
 //   * its skins are bought with dust (50,000 each) once the ship is owned;
-//   * it does not count toward the "own every ship" / "every skin" sets, so
-//     the free-to-play progression stays completable without it.
+//   * it does not count toward the "own every ship" / "every skin" sets, so free-to-play progression stays completable.
 //
-// IAP: Paragon is sold for real money on Google Play (ParagonPurchase /
-// PlayBilling, product id ParagonProductId, non-consumable). On a purchase or a
-// restore ParagonPurchase calls PremiumShips.Grant(id) -- it writes the same
-// "boughtship<id>" key the roster always used, so ProgressSnapshot (cloud
-// save), the dock and the spawner pick it up unchanged. The App Store side is
-// still to come; where no store price is available the dock keeps "COMING
-// SOON". The ownership gate is ShipId.IsOwned; the dust-purchase gate is
-// shopingShips.TryPurchase; the dock states are DockPopup / DockBay / SpaceDock.Buy.
+// IAP: ParagonPurchase / PlayBilling (product id ParagonProductId, non-consumable). On a purchase or restore
+// ParagonPurchase calls PremiumShips.Grant(id), which writes the "boughtship<id>" key, so ProgressSnapshot (cloud save),
+// the dock and the spawner pick it up unchanged. Ownership gate: ShipId.IsOwned; dust-purchase gate:
+// shopingShips.TryPurchase; dock states: DockPopup / DockBay / SpaceDock.Buy.
 public struct PremiumTier
 {
     public int hearts;          // the hull's own lives at this tier

@@ -6,29 +6,21 @@ using UnityEngine;
 
 // THE DENIED CLIMB'S TEXT AND THE ALTITUDE HAPTICS (docs/altitude-change.md; AltitudeGlitchText, AltitudeFeel):
 //
-//   Glyphs     every glyph the sequence can show (the pools, the noise fragments, fresh hex, "ASCENDING", both lock lines) is
-//              in Orbitron Bold's cmap, read straight from the .ttf (no tofu); the ASCII pools are plain printable ASCII; the
-//              banner face gets the Orbitron pools, the built-in face the ASCII ones; every glyph actually shown is drawable.
-//   Sequence   "ASCENDING" first, exact and still once popped in, no fragments; then the hack (.6-1.0 s) corrupts it and
-//              decodes the lock line, clean by its end; the hand-over comes only at the lock (Reveal), once, word for word;
-//              a reset lets go without handing over.
-//   Fit        on an iPhone 15, 1080x1920, 1080x2520, 1080x2640 and an iPad, both lock lines: at every tick of both stages a
-//              line is never wider than its settled self and stays inside the safe area (ghost split and outline included),
-//              the slab (jolt included) stays inside, and every fragment and bar is inside the safe area with margin.
-//   Live       on the real backdrop (Desert, Tide): "ASCENDING" comes AscendLead before the pull-up, the hack runs through the
-//              pull-up, and the lock line reaches the banner ON the lock -- the same frame as the hit (the impact, the shake,
-//              the red pulses, the music cut, the haptics); the cannons keep firing and the pass stays hostile (the elites'
-//              gate) from "ASCENDING" through the warning, and the dogfight gets its second wave at the lock. Frost and
-//              Desert: one haptic pattern on the dive, one on each climb (Desert: the pull-up's ignition, cut before the lock,
-//              then "ALTITUDE RESTORED"'s), no move's tap while the denied pattern runs; with OPTIONS > VIBRATION off
-//              nothing reaches the device.
-//   View       the view itself, built and drawn in edit mode on the real path over the real backdrop (Desert, Tide; user,
-//              playtest 2026-11-30 on the Tide: "the weird jibrish didnt show"): during the GLITCH beat the fragments and
-//              shade bars are actually spawned (most slots lit early), visible (enabled, alpha > 0, no CanvasGroup fading
-//              them), on screen inside the safe area, each held at least HoldTicks ticks, wearing the ink keyline (outline
-//              and drop; >= 3:1 against every fragment colour); the canvas is a screen-space overlay sorted above every
-//              other canvas in the scene (WorldBanner's 600 included), so no backdrop layer -- the water, its overlays,
-//              the alive layers -- can draw over it; nothing in it covers the field (no bar over 6 % of the screen).
+//   Glyphs     every glyph the sequence can show is in Orbitron Bold's cmap, read from the .ttf (no tofu); the banner face
+//              gets the Orbitron pools, the built-in face the plain ASCII ones.
+//   Sequence   "ASCENDING" first, exact and still; then the hack (.6-1.0 s) corrupts it and decodes the lock line, clean by
+//              its end; the hand-over comes only at the lock (Reveal), once, word for word; a reset lets go without it.
+//   Fit        on an iPhone 15, 1080x1920, 1080x2520, 1080x2640 and an iPad: every line, the slab (jolt included),
+//              fragment and bar stays inside the safe area and no line is wider than its settled self.
+//   Live       on the real backdrop (Desert, Tide): "ASCENDING" comes AscendLead before the pull-up, the hack runs through
+//              it, and the lock line reaches the banner ON the lock, the same frame as the hit (impact, shake, red pulses,
+//              music cut, haptics); cannons keep firing and the pass stays hostile through the warning; the dogfight gets
+//              its second wave at the lock. Frost and Desert: one haptic pattern on the dive, one on each climb, no move's
+//              tap while the denied pattern runs; with OPTIONS > VIBRATION off nothing reaches the device.
+//   View       built and drawn in edit mode over the real backdrop: during the GLITCH beat fragments and shade bars are
+//              visible, inside the safe area, each held at least HoldTicks ticks, wearing the ink keyline (>= 3:1 against
+//              every fragment colour); the canvas is a screen-space overlay sorted above every other canvas (WorldBanner's
+//              600 included); no bar covers over 6 % of the screen.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod AltitudeGlitchTest.Run
 public static class AltitudeGlitchTest

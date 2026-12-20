@@ -2,8 +2,7 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: "when the player rams an enemy without a shield (a non-fatal hit)
-// it just disappears -- make it die properly like any other kill."
+// Feature: an unshielded, non-fatal ram of an enemy makes it die properly like any other kill, not just disappear.
 //
 //   * an unshielded, non-fatal ram costs a heart and the rock / enemy blows
 //     up through the shared path (TargetExplosion.Spawn), unpaid (a crash

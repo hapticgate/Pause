@@ -55,7 +55,7 @@ public static class VerdantFramingTest
         Object.DestroyImmediate(t);
         Check(name + ": every cell has art", any);
         Check(name + ": nothing within " + Margin + " px of a cell edge", margins);
-        // Snap Sprout (PR #25) is the approved, frozen reference: its flaps are wide hops, checked for the edge margin only.
+        // Snap Sprout is the frozen reference: its flaps are wide hops, checked for the edge margin only.
         if (dispersing || name.Contains("_rock_") || name == "verdant_alien") return;
         Check(name + ": idle pivot steady (<= 3 / 8 px) and size steady (<= 60 x 24 px)",
               Ptp(cx, 4) <= 3f && Ptp(cy, 4) <= 8f && Ptp(w, 4) <= 60 && Ptp(ht, 4) <= 24);

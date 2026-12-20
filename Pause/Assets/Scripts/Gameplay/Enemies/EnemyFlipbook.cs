@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// Plays an enemy's flipbook strip with limited-animation timing: every drawing
-// is held for a whole number of 24 fps ticks (on 2s and 3s), never tweened.
+// Plays an enemy's flipbook strip with limited-animation timing: every drawing is held for a whole number of
+// 24 fps ticks (on 2s and 3s), never tweened.
 //
 //   idle (frames 0-3) loops: key pose hold, anticipation, snap, settle
 //   tell (frames 4-5) is the attack/anticipation beat, triggered per role:
@@ -9,22 +9,16 @@ using UnityEngine;
 //     Periodic    fighters, big: a wind-up every few seconds
 //     NearPlayer  mines (arming), aliens (chomp): loops while the ship is close
 //     Chasing     other chasers: loop a lunge while hunting
-//     IdleOnly    Steel Hound: no telegraph; its four-cell idle loop runs while hunting
-//   An enemy that attacks (EnemyBrain) is BrainDriven instead: it plays no
-//   tell of its own -- the brain holds cell 4 for the windup (a mine loops
-//   4-5, waking -> charging) and cell 5 for the release (Drive).
-//   hit (frame 6) is a flat BONE flash, shown by Flash() -- for anything that
-//   hits an enemy without destroying it on the same frame (weapons, shields).
+//     IdleOnly    Steel Hound: no telegraph; its idle loop runs while hunting
+//   An enemy that attacks (EnemyBrain) is BrainDriven instead: the brain holds cell 4 for the windup (a mine loops
+//   4-5) and cell 5 for the release (Drive).
+//   hit (frame 6) is a flat BONE flash, shown by Flash() for anything that hits without destroying (weapons, shields).
 //
-// Runs on scaled time, so it freezes with the world at timeScale 0 and slows
-// with the ultimate's slow motion like everything else on the board.
+// Runs on scaled time, so it freezes with the world and slows with the ultimate's slow motion.
 //
-// An enemy with a many-frame sheet (EnemyAnim: the bigs, the rail mines) shows
-// its drawings in place of the strip's: the same states and CurrentFrame (the
-// strip's cells 0-6), but idle is the sheet's 12-frame loop, the tell / windup
-// winds up over 8 frames (a mine's arming loops its 8 arm frames), the release
-// fires and recoils (the recoil finishes even once the brain lets go) and a
-// big's hit is its flinch-flash frame.
+// An enemy with a many-frame sheet (EnemyAnim: the bigs, the rail mines) shows its drawings in place of the
+// strip's, with the same states and CurrentFrame (cells 0-6): a 12-frame idle loop, an 8-frame windup, a release
+// that fires and recoils (the recoil finishes even once the brain lets go), and a big's flinch-flash hit.
 [DisallowMultipleComponent]
 public class EnemyFlipbook : MonoBehaviour
 {
@@ -118,7 +112,7 @@ public class EnemyFlipbook : MonoBehaviour
         step = def.role == EnemyRole.Alien ? 0 : Random.Range(0, idleTicks.Length);
         hold = idleTicks[step] * TickSeconds;
         untilTell = Random.Range(tellGap.x, tellGap.y);
-        // (neighbours' idle loops desynchronised too, by the object, not Random: the brains' and spawners' random draws stay as they were)
+        // (neighbours' idle loops desynchronised too, by the object, not Random: the brains' and spawners' random draws are unaffected)
         idleT = def.role == EnemyRole.Alien ? 0f : ((GetInstanceID() * 7919) & 0x7fffffff) % EnemyAnim.IdleFrames * EnemyAnim.IdleTicks * TickSeconds;
         Show(step);
     }

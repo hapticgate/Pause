@@ -4,25 +4,13 @@ using UnityEngine.UI;
 
 // The "FLIGHT COMPLETE" results panel shown when a run ends.
 //
-// It used to be assembled at runtime *inside* the scene's VerticalLayoutGroup
-// (PanelBackground): the layout group kept resizing the runtime badge to its
-// own 296x150 slot while the cards were hand-placed across ~270px around it,
-// so the badge's cyan outline cut through the cards, the scene's grey dialog
-// and black ResultsPanel sat offset behind everything, and the leftover dust
-// particles never faded out. This builds one self-contained panel on its own
-// root under PopUpCanvas, moves the scene's stat Texts and Replay/Menu Buttons
-// into it (so their serialized references and onClick wiring stay intact) and
-// switches the old scene-authored dialog off entirely, so nothing authored in
-// the scene can fight the layout any more.
+// Builds one self-contained panel on its own root under PopUpCanvas, moves the scene's stat Texts and Replay/Menu
+// Buttons into it (so serialized references and onClick wiring stay intact) and switches the scene-authored dialog
+// off, so nothing authored in the scene can fight the layout.
 //
-// Every position comes from the constants below, which is what DeathPanelTest
-// checks. All animation runs on unscaled time -- the world is frozen at
-// timeScale 0 while this is on screen.
-//
-// Cards, top to bottom: the run SCORE (headline, counting up, NEW BEST), the
-// breakdown of where it came from (one counting row per source, staggered),
-// and the star dust earned / new total. No speed is shown: speed is capped,
-// so it is not a result.
+// Every position comes from the constants below, which DeathPanelTest checks. All animation runs on unscaled time (the
+// world is frozen at timeScale 0). Cards, top to bottom: the run SCORE (counting up, NEW BEST), the breakdown of where
+// it came from (one counting row per source, staggered), and the star dust earned / new total. No speed is shown.
 public class DeathPanelView : MonoBehaviour, IPointerDownHandler
 {
     public struct Results
@@ -81,16 +69,13 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     public const float ButtonGlowPad = 4f;      // glow reaches this far past the button body
     public const float ButtonColumnGap = 24f;
     // ---- The content fills the frame: its width is DERIVED from the frame art ----
-    // Every world's frame has its own painted side border (icicles, vines, coral, a worm head ...) that reaches a different
-    // distance in, so a fixed card width left Frost, Tide and Desert with 34-50 units of dead margin and Ember / Storm with 21.
-    // The fit measures the real frame sprite (FrameInsets.SideClearance: the 9-slice borders at their drawn size, the
-    // innermost painted pixel on every row the stack spans) and settles ONE padding, TargetClearance units, on every world:
-    //   1. the cards and buttons are CardWidth wide (the widest the cards go) and the frame is drawn FrameExtra wider (or
-    //      narrower, never below MinExtra / above MaxExtra: the phone fit keeps a 12-unit side margin) per side so the
-    //      painted art lands TargetClearance from them;
+    // Every world's frame has its own painted side border reaching a different distance in. The fit measures the real
+    // frame sprite (FrameInsets.SideClearance) and settles ONE padding, TargetClearance units, on every world:
+    //   1. cards and buttons are CardWidth wide and the frame is drawn FrameExtra wider (or narrower, within MinExtra /
+    //      MaxExtra: the phone fit keeps a 12-unit side margin) per side so the painted art lands TargetClearance away;
     //   2. where the frame cannot grow enough (Frost's border reaches deep), the column narrows by the shortfall.
-    // Pure measurement of the readable sprite, cached per world; an unreadable one falls back to the baked FitFallback* tables
-    // (DeathPanelTest checks that they agree with the measurement). Space, Frost, Verdant, Ember, Tide, Storm, Desert.
+    // Pure measurement of the readable sprite, cached per world; an unreadable one falls back to the baked FitFallback*
+    // tables (DeathPanelTest checks that they agree with the measurement).
     public const float TargetClearance = 22f;                 // painted art to the cards / buttons, units
     public const float MinExtra = -14f, MaxExtra = 8f;
     static readonly float[] FitFallbackExtra = { -14f, -4.67f, -6.67f, -6.67f, -11.33f, -5.33f, -6f };
@@ -132,12 +117,11 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     // Extra frame half-width per world (units, may be negative): the frame is drawn this much wider on each side (its borders
     // keep their size, the art simply moves outward). The text scale (ComputeFit) does not count it.
     public static float FrameExtra(int world) { EnsureFit(world); return fitExtra[Mathf.Clamp(world, 0, 6)]; }
-    // Every plate (banner, cards, buttons) is a rectangle with a PlateCut-unit 45 degree cut at its top-left and
-    // bottom-right corners, the buttons' shipped cut (30 px at 200 ppu). The banner is a plain rectangle, so it must
-    // clear every frame's inner corners: FrameCornerCut is the leg (units) of the 45 degree cut each frame's inner
-    // opening makes at its corners, measured from the frame sprites (the dark opening flood-filled from the centre, the
-    // corner region's area turned into the equivalent 45 degree triangle's leg; sprite px x 0.667), and SideInnerPx how
-    // deep the side border art reaches in on the middle rows (sprite px; 0.667 units each).
+    // Every plate (banner, cards, buttons) is a rectangle with a PlateCut-unit 45 degree cut at its top-left and bottom-right
+    // corners, the buttons' cut (30 px at 200 ppu). The banner is a plain rectangle, so it must clear every frame's inner
+    // corners: FrameCornerCut is the leg (units) of the 45 degree cut each frame's inner opening makes at its corners,
+    // measured from the frame sprites (sprite px x 0.667), and SideInnerPx how deep the side border art reaches in on the
+    // middle rows (sprite px; 0.667 units each).
     // Space, Frost, Verdant, Ember, Tide, Storm, Desert.
     static readonly float[] FrameCornerCut = { 26f, 0f, 38f, 24f, 34f, 10f, 16f };
     static readonly float[] SideInnerPx = { 35f, 58f, 52f, 53f, 62f, 59f, 87f };
@@ -190,12 +174,9 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     // Panel-space y of the frame's top border's inner edge.
     public static float FrameInnerTop(int world) { return Height * .5f + GlowMargin - FrameTopInset(world); }
     public static float FrameInnerBottom(int world) { return -Height * .5f - GlowMargin + FrameBottomInset(world); }
-    // How far the banner, its rule and the whole stack below it move down (units)
-    // so the stack is CENTRED between the frame's inner top and inner bottom
-    // borders: the free space above the banner's top edge equals the free
-    // space below SPACE DOCK. Kept within what the clearances allow: at least
-    // BannerGap under the top border art, at least ButtonClearance above the
-    // bottom border art.
+    // How far the banner, its rule and the whole stack below it move down (units) so the stack is CENTRED between the
+    // frame's inner top and inner bottom borders. Kept within what the clearances allow: at least BannerGap under the top
+    // border art, at least ButtonClearance above the bottom border art.
     public static float StackShift(int world)
     {
         float stackTop = BannerTopBase, stackBottom = DockY - ButtonHeight * .5f;
@@ -229,13 +210,8 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     }
     float cardW = CardWidth;
 
-    // The panel grew by 116 for the SPACE DOCK row (a button plus a 16 gap)
-    // and by 76 for the KILLED BY card (64 plus a 12 gap); everything above
-    // them moved up by half of that so the centre-origin layout stays put
-    // relative to the top edge.
-    // The banner tag (slab) is BannerHeight tall and its bottom edge stays
-    // where it was; BannerTopBase is where its top edge sits before the frame
-    // pushes the stack down (StackShift).
+    // The banner tag (slab) is BannerHeight tall; BannerTopBase is where its top edge sits before the frame pushes the
+    // stack down (StackShift).
     public const float BannerHeight = 64f, BannerBottom = 380f;
     public const float BannerTopBase = BannerBottom + BannerHeight;
     // Clear space kept between the frame's top border art and the banner's top edge.
@@ -844,9 +820,8 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
         return "SCORE BONUS  +" + Dust(bonus);
     }
 
-    // Display-only star dust string: comma thousands, always two decimals
-    // (the ledger keeps hundredths), culture-invariant. Same digits as the
-    // old "F2"; stored values are untouched.
+    // Display-only star dust string: comma thousands, always two decimals (the ledger keeps hundredths),
+    // culture-invariant. Stored values are untouched.
     public static string Dust(float v)
     {
         return v.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture);

@@ -1,16 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The START WORLD picker of the hangar (shopS6): one thin line under the
-// "SPACE DOCK" instruction, "<   START  <WORLD>   >". Reads and writes the same
-// saved choice as before (PlayerStartWorld), with the same rules: nothing
-// shows until a level is finished, only reached worlds are offered, the
-// furthest reached follows future progress, and developer mode (whose own
-// picker wins) hides it.
+// The START WORLD picker of the hangar (shopS6): one thin line under the "SPACE DOCK" instruction,
+// "<   START  <WORLD>   >". Reads and writes the saved choice (PlayerStartWorld): nothing shows until a level is
+// finished, only reached worlds are offered, the furthest reached follows future progress, and developer mode (whose
+// own picker wins) hides it.
 //
-// No plate or border: cyan text with finger-sized invisible tap targets. The
-// width is capped by the canvas, so it stays centred and inside any screen;
-// SpaceDock reserves its height in the header like the instruction line.
+// No plate or border: cyan text with finger-sized invisible tap targets, width capped by the canvas. SpaceDock
+// reserves its height in the header like the instruction line.
 public class DockStartWorld : MonoBehaviour
 {
     public const string Name = "~DockStartWorld";

@@ -3,17 +3,12 @@ using UnityEngine.SceneManagement;
 
 // Keeps leftPipe/rightPipe spanning the full visible height of the screen.
 //
-// Both rails are a quad scaled to localScale.y = 10.85, baked for the
-// camera's baseline orthographicSize of 5 (visible full height 10, so the
-// rail overshoots it by ~8.5% -- a small margin against seams). CameraFit
-// grows orthographicSize on phones (6.6 on 16:9, 8.7 on a 21:9 Galaxy Z
-// Flip, ~9.1 on 22:9) without anything telling the rails to grow too, so on those devices
-// the fixed-height rail no longer reaches the top/bottom of the screen and
-// reads as floating in the middle instead of running edge to edge.
+// Both rails are a quad scaled to localScale.y = 10.85, baked for the camera's baseline orthographicSize of 5 (the
+// rail overshoots the visible height by ~8.5%, a margin against seams). CameraFit grows orthographicSize on tall
+// phones, so the fixed-height rail would no longer reach the top/bottom of the screen.
 //
-// Rescales localScale.y from the mesh's own height so the same ~8.5%
-// overshoot holds at any camera size, recomputed whenever the screen size
-// changes -- the same pattern CameraFit and SpawnAboveCamera already use.
+// Rescales localScale.y from the mesh's own height so the same overshoot holds at any camera size, recomputed
+// whenever the screen size changes (the same pattern as CameraFit and SpawnAboveCamera).
 public class RailFit : MonoBehaviour
 {
     [Tooltip("Coverage beyond the camera's full visible height, as a multiplier. " +

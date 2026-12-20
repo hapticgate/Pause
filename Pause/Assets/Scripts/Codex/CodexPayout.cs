@@ -48,22 +48,18 @@ public static class CodexPayout
 
     // A song's mark in Codex.PaidKey is its track id tagged with the season it was collected in
     // ("music_world_ember@s2"). Songs re-lock with each season reset (Season2Migration.ResetCodex clears the heard set),
-    // so a song heard again in a new season waits for COLLECT once more in that season, and its tagged mark (unioned
-    // like every paid id in cloud merges) stops it paying twice within the season.
+    // so a song heard again in a new season waits for COLLECT once more, and its tagged mark (unioned like every paid
+    // id in cloud merges) stops it paying twice within the season.
     //
-    // LEGACY MARKS. A bare track id was written before songs were tagged: in Season 1, and by the first Season 2 build
-    // (1.2.0) for a song collected in Season 2. The bare mark alone cannot say which, and guessing "Season 1" paid a
-    // 1.2.0 collection a second time. So the answer lives in the saved progress itself, cloud copy included:
+    // LEGACY MARKS. A bare track id (no tag) carries no season, so the saved progress itself decides, cloud copy included:
     //   * a bare mark counts as LegacySongSeason's (Season 2: paid, never again this season) ...
     //   * ... unless the save also carries that song's SEASON 1 PROOF, "<track>@s1": then the bare mark is the Season 1
     //     payment, and the song is collectable once in Season 2 (its "@s2" mark then settles it).
     // The proof is written where a Season 1 save becomes a Season 2 one, the only moment every bare mark is known to
-    // be Season 1's (Season2Migration.ResetCodex, on the snapshot: the device's own migration and both sides of a cloud
-    // merge go through it), and from a device's Season 1 backup while it still has one (Codex.SettleSongMarks). A save
-    // that never had Season 1 progress gets its bare marks tagged "@s2" outright (SettleNeverSeason1). Every mark is a
-    // paid id like any other: unioned by the cloud merge, never removed, so the rule gives the same answer on every
-    // device of the account, on every load, however often it runs. What cannot be proven (a save migrated by 1.2.0
-    // whose Season 1 backup is gone) stays paid: a Season 1 song there is not offered again, and nothing pays twice.
+    // be Season 1's (Season2Migration.ResetCodex, on the snapshot), and from a device's Season 1 backup while it still
+    // has one (Codex.SettleSongMarks). A save that never had Season 1 progress gets its bare marks tagged "@s2" outright
+    // (SettleNeverSeason1). Every mark is a paid id like any other: unioned by the cloud merge, never removed, so the
+    // rule gives the same answer on every device, on every load. What cannot be proven stays paid: nothing pays twice.
     public const string SongSeasonTag = "@s";
     public const int LegacySongSeason = 2;
     public static string SongPayId(string trackId) { return SongPayId(trackId, SeasonConfig.CurrentSeason); }

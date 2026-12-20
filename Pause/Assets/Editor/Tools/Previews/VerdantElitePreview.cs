@@ -3,11 +3,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Frames of each of Verdant's four new elites' attack moments over the Verdant backdrop at phone portrait, for review (VerdantElites.cs):
-//   Timber Hauler  the ringed spots and roll lanes in the tell, the trunks lobbed, landing and rolling
-//   Thornlash      the whip's swept area in the tell, the sweep, the retract
-//   Sporebloom     the burst rings and pod lines in the tell, the pods, the rings of spores
-//   Leafblade      the dive lane and crescent row in the tell, the dive, the crescent
+// Frames of each of Verdant's four new elites' attack moments (tell, attack, retract) over the Verdant backdrop at phone
+// portrait, for review (VerdantElites.cs: Timber Hauler, Thornlash, Sporebloom, Leafblade).
 // Each frame is logged "[VEP] <key> <frame> <state>" so a contact sheet can pick tell / live frames.
 //
 //   scripts/unity-batch.sh -executeMethod VerdantElitePreview.Run

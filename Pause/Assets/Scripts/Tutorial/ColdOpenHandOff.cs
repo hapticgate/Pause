@@ -2,33 +2,28 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The cold open's end is not a cut (docs/tutorial.md, "The hand-off"): the ship leaves the cold open through the
-// game's own gateway and arrives in the first real run through it, the way every run in Space begins (PortalArrival).
-// What would jump if gameS1 simply loaded, and what carries each across:
+// The cold open's end is not a cut (docs/tutorial.md, "The hand-off"): the ship leaves through the game's own
+// gateway and arrives in the first real run through it, the way every run in Space begins (PortalArrival). What would
+// jump if gameS1 simply loaded, and what carries each across:
 //
-//   the load hitch        gameS1 is preloaded while the cold open plays (ColdOpen.BeginPreload, activation held), so
-//                         the hand-off only activates it; the one frame that runs its Awake / Start shows the cold
-//                         open's last frame (a screenshot over everything), never a blank or half-built screen
-//   the view              the cold open zooms the home camera out to the run's field of view during the bars' drop,
-//                         so the sky, the ship and the gateway are already at the run's scale
-//   the sky               the run flies the same Space sky (variant and orientation: TakeSky), and each tile layer
-//                         starts from the scroll the cold open's had reached (ApplyTiles), at the same speed
-//   the gateway           the visible transition. The cold open's side (ColdOpen's exit, the Exit* curves here): the
-//                         vortex opens at the ship and the ship dives into it. The run's side: the run's own portal
-//                         arrival (WorldEntry, although the run is pinned to Space: EntryDue) stands where the cold
-//                         open's gateway stood, already open (TakeArrival), and the ship flies out of it onto the
-//                         pilot's finger. One gateway, the scene change inside it; no READY / GO and no second SPACE
-//                         banner (movePlayer.SkipCountdown, WorldManager). It plays through on real time (RealTime),
-//                         finger or not, as the cold open's side did: only then is the lift the pause again
-//   the HUD and rails     they fade in under the screenshot as it dissolves (FadeSeconds); the five pips fly from
-//                         where they landed onto the HUD's own pause counter
-//   the finger            a finger (or mouse button) that is down at the hand-off is still down in the run: the load
-//                         clears Unity's input state, so the hold is carried over it (TouchInput.CarryHold), and the
-//                         ship comes out onto the held finger (or its start); once the arrival is through, a lift is
-//                         the pause, as ever
-//   the music             the cold open has no song of its own: the home music plays on under it and falls away as
-//                         the ship dives (ColdOpen), and the run's song rises (WorldMusic's own swap rise,
-//                         TakeMusicRise) instead of starting at full
+//   the load hitch   gameS1 is preloaded while the cold open plays (ColdOpen.BeginPreload, activation held), so the
+//                    hand-off only activates it; the one frame running its Awake / Start shows the cold open's last
+//                    frame (a screenshot over everything), never a blank screen
+//   the view         the cold open zooms the home camera out to the run's field of view during the bars' drop
+//   the sky          the run flies the same Space sky (TakeSky); each tile layer starts from the scroll the cold open
+//                    had reached (ApplyTiles), at the same speed
+//   the gateway      the cold open's side is ColdOpen's exit (the Exit* curves here): the vortex opens, the ship dives
+//                    in. The run's side: its own portal arrival (WorldEntry, EntryDue) stands where the cold open's
+//                    gateway stood, already open (TakeArrival), and the ship flies out onto the pilot's finger; no
+//                    READY / GO and no second SPACE banner (movePlayer.SkipCountdown, WorldManager). It plays on real
+//                    time (RealTime), finger or not; only then is a lift the pause again
+//   HUD and rails    fade in under the screenshot as it dissolves (FadeSeconds); the five pips fly onto the HUD's
+//                    own pause counter
+//   the finger       a finger that is down at the hand-off is still down in the run: the load clears Unity's input
+//                    state, so the hold is carried over (TouchInput.CarryHold); once the arrival is through, a lift
+//                    is the pause, as ever
+//   the music        the home music plays on under the cold open and falls away as the ship dives (ColdOpen); the
+//                    run's song rises (WorldMusic's swap rise, TakeMusicRise) instead of starting at full
 //
 // The plan is plain data set by ColdOpen at its last frame and taken piece by piece by the run as it starts; this
 // object (DontDestroyOnLoad) only carries the screenshot and the pips across and deletes itself after the fade.

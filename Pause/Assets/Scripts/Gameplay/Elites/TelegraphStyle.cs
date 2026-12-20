@@ -1,8 +1,8 @@
 using UnityEngine;
 
 // THE ONE PLACE the elites' (and the themed hazards') warning drawings get their weight: how thick a warning line is, how bright,
-// how a ring is sized, how the blink steps. The user's call (2026-10-18, watching the Space elite clips): the telegraphs read too big
-// and heavy -- a warning is a SUBTLE line, a thin hairline with a gentle blink and a thin dark keyline (BeamKeyline) for contrast on any backdrop.
+// how a ring is sized, how the blink steps. A warning is a SUBTLE line, a thin hairline with a gentle blink and a thin dark
+// keyline (BeamKeyline) for contrast on any backdrop.
 //
 //   sight line (EliteShip.ShowSight, the Frost cones, the streak shot's sight)   a chain of hollow squares (BeamKeyline.SquareSight), LineAlpha <-> LineAlphaLow
 //   dotted lane / ring outlines (AttackPreview, EliteTelegraph)                  dots DotSize across, DotAlpha, DotSpacing apart

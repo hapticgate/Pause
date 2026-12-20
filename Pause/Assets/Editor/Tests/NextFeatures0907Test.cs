@@ -36,7 +36,7 @@ public static class NextFeatures0907Test
         AsteroidsSpinSomeAtTieredSpeeds();
         AtomsStayInsideSideRails();
         Check("player cannot move below the gameplay floor (the hull and flame stay in view)",
-              movePlayer.ClampPlayerY(-99f) - ShipReach.HullBelow >= CameraFit.ViewBottom);   // (was >= -4.15)
+              movePlayer.ClampPlayerY(-99f) - ShipReach.HullBelow >= CameraFit.ViewBottom);
         Check("the first launch touch does not spend a pause", !score.ShouldSpendPause(false, false));
         Check("a later pause-resume touch spends exactly one pause", score.ShouldSpendPause(true, false));
         Check("per-ship weapon atlases are present",
@@ -69,10 +69,8 @@ public static class NextFeatures0907Test
 
     static void AsteroidsSpinSomeAtTieredSpeeds()
     {
-        // A spinning representative and deliberately-not-spinning ones. The
-        // Kenney meteors and the aestroid_* prefabs this used were deleted
-        // with the per-world enemy redraw: the roster rock spins, the roster
-        // fighter and the armoured heavy do not.
+        // A spinning representative and deliberately-not-spinning ones: the roster rock spins, the roster fighter and the
+        // armoured heavy do not.
         var spinning = EnemyFactory.Create(EnemyRoster.One(0, EnemyRole.Rock), Vector3.zero, Quaternion.identity);
         var notSpinning = EnemyFactory.Create(EnemyRoster.Fighter(0, 1), Vector3.zero, Quaternion.identity);
         var heavy = EnemyFactory.Create(EnemyRoster.One(0, EnemyRole.Big), Vector3.zero, Quaternion.identity);
@@ -262,9 +260,8 @@ public static class NextFeatures0907Test
               leaveButton.onClick.GetPersistentEventCount() == 0 &&
               string.Join(",", RuntimeMethods(leaveButton.onClick)) == "mainMenuButton");
 
-        // The same high-priority controls remain available after death. This
-        // avoids the old death dialog eating taps intended for its lower-canvas
-        // button pair, and keeps the location consistent with pause.
+        // The same high-priority controls remain available after death, so no death dialog eats taps intended for its
+        // lower-canvas button pair, and the location stays consistent with pause.
         buttonClicks.playerDied = true;
         score.pauseCounter = 3;
         comp.SendMessage("Update");
@@ -839,11 +836,8 @@ public static class NextFeatures0907Test
 
         var shipGo = new GameObject("ship7", typeof(SpriteRenderer));
         var controller = shipGo.AddComponent<ShipPowerController>();
-        // Outside Play mode, AddComponent does not auto-invoke Awake() any
-        // more than it auto-invokes Start() -- every other test in this
-        // suite already hand-calls Start() for the same reason. In a real
-        // build/Play mode both fire on their own; this is purely a batch-
-        // mode testing artifact.
+        // Outside Play mode AddComponent does not invoke Awake() (every other test here hand-calls Start() for the same
+        // reason); in a real build both fire on their own.
         controller.SendMessage("Awake");
         controller.SendMessage("Start");
 
@@ -898,11 +892,8 @@ public static class NextFeatures0907Test
         Check("fires on its own once charged (timer reset for the next cycle)", rerolled > 0f);
         Check("the reroll lands back in the 30-60s range",
               rerolled >= controller.cooldownRange.x && rerolled <= controller.cooldownRange.y);
-        // Firing (just above) is what actually starts the CinematicClear
-        // coroutine, which sets CinematicClearActive true as its first
-        // statement before any yield -- moved here from right after the gun/
-        // indicator checks, where nothing had triggered it yet and this
-        // always read the inactive (1x) branch instead.
+        // Firing (just above) is what starts the CinematicClear coroutine, which sets CinematicClearActive true before any
+        // yield; before that this always read the inactive (1x) branch.
         Check("the cinematic attack never slows time", !(Time.timeScale > 0f && Time.timeScale < .5f));
 
         buttonClicks.playerDied = false;

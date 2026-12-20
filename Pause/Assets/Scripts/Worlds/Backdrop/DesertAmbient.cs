@@ -1,27 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The ambient loops of the Desert backdrop and the MEASURED points they sit on,
-// as data.
+// The ambient loops of the Desert backdrop and the MEASURED points they sit on, as data.
 //
-// Loops are flipbooks from the run C atlases (256 px cells), declared below as
-// DATA -- name, atlas, fps, draw alpha, scale, centred or foot-anchored:
+// Loops are flipbooks from the run C atlases (256 px cells), declared below as DATA: name, atlas, fps, draw alpha, scale,
+// centred or foot-anchored. The living props carry their own lights and smoke in their strips (DesertProps.cs).
 //
-//   smoke    smoke_a (dark smoke), smoke_b (a pale puff: the docks' launch mist)
-//   dust     dustdevil (a free dust devil wandering the dunes), sandplume (a crest plume),
-//            sandfall, grit_gust (a free gust)
-//   shimmer  heat_shimmer, mirage_glint (free, salt flats)
-// (2026-11-28: the round-1 landmark / pipe loops -- heat vents, leaks, lamps, glass sparkle -- retired with their pieces; the
-// living props carry their own lights and smoke in their strips, DesertProps.cs)
+// A loop whose atlas (or frames) is not installed is skipped by AmbientEmitters and Missing() lists it.
 //
-// A loop whose atlas (or frames) is not installed is simply skipped by
-// AmbientEmitters (no frames: nothing shows) and Missing() lists it.
-//
-// Everything positional comes from points.json (Backdrop3/points.json), which
-// Art/Worlds/Desert/backdrop_v3~/src~/measure_points.py measures on the pixels --
-// never by eye: every piece's EMITTER points (stack mouths, mast tips, a well's
-// hollow, a glass bowl's centre), its opaque box and pipe-end flange faces, and
-// each loop's own ANCHOR. Rerun the script after any art change.
+// Everything positional comes from points.json (Backdrop3/points.json), which Art/Worlds/Desert/backdrop_v3~/src~/measure_points.py
+// measures on the pixels -- never by eye: every piece's EMITTER points (stack mouths, mast tips, a well's hollow, a glass
+// bowl's centre), its opaque box and pipe-end flange faces, and each loop's own ANCHOR. Rerun the script after any art change.
 public static class DesertAmbientCatalog
 {
     // The measured points (points.json): schema and cache shared with the other ambient catalogs (AmbientPoints.cs).

@@ -4,22 +4,18 @@ using UnityEngine;
 //
 // Every entry is a craft cruising in, never a ship yanked onto the screen:
 //
-//   * The opening fly-in (Arrive, StartArrivals / BeginArrival / FlyArrive) runs a soft arc from beyond an edge to
-//     the resting spot the ship would have popped in at. The ships set off one after another at irregular, random
-//     moments (ArrivalTimes) and come from a random mix of edges (LayArrivalPath: mostly the nearer side or top
-//     corner, sometimes the far side, the top or from below), each arc bending its own way. It flies at the ship's
-//     own cruise speed: it starts a
-//     little quicker (at most ArriveLead x cruise) and eases down to exactly its cruise speed, with zero acceleration,
-//     the moment it hands over to Cruise. The ease is capped at ArriveMaxAccel, so a short arc just drifts in nearly
-//     flat. Speed follows arc length (not the Bezier parameter), so it never surges round the bend, and the nose
-//     follows the path all the way in.
-//   * Zoomers (ZipIn) still fly the dock launch's curve backwards to a spot, settle and zip off; on the way in they
-//     come from the edge nearest that spot and coast along the curve at ZoomerLead x their layer's cruise (a long
-//     curve a little quicker, so none takes over ZoomerMaxSeconds), easing smoothly to a stop (speed ~ (1 - t)^2),
-//     no streak, and the launch size they carry shrinks back to 1 slowly over the whole run.
-//   * Every entry starts fully off-screen (EnsureOffscreen, KeepWingmanOffscreen) and is already moving: an opening
-//     ship waiting for its turn is further back along its line (ArrivePreroll); regular respawns (EnterFromEdge)
-//     cruise in at a constant speed.
+//   * The opening fly-in (Arrive, StartArrivals / BeginArrival / FlyArrive) runs a soft arc from beyond an edge to the
+//     ship's resting spot. Ships set off one after another at random moments (ArrivalTimes) from a random mix of edges
+//     (LayArrivalPath), each arc bending its own way. It starts a little quicker than cruise (at most ArriveLead x
+//     cruise) and eases to exactly its cruise speed, with zero acceleration, as it hands over to Cruise (capped at
+//     ArriveMaxAccel, so a short arc drifts in nearly flat). Speed follows arc length, not the Bezier parameter, and
+//     the nose follows the path.
+//   * Zoomers (ZipIn) fly the dock launch's curve backwards to a spot, settle and zip off; on the way in they come
+//     from the edge nearest that spot at ZoomerLead x their layer's cruise (so none takes over ZoomerMaxSeconds), easing
+//     to a stop (speed ~ (1 - t)^2), no streak, and the launch size they carry shrinks back to 1 over the whole run.
+//   * Every entry starts fully off-screen (EnsureOffscreen, KeepWingmanOffscreen) and already moving: an opening ship
+//     waiting for its turn is further back along its line (ArrivePreroll); respawns (EnterFromEdge) cruise in at a
+//     constant speed.
 public partial class TitleScreenTraffic
 {
     public const float ArriveLead = 1.6f;        // the opening fly-in's starting speed, x the ship's cruise speed (at most)

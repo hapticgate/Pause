@@ -2,24 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The menus' background: the REAL in-game backdrop (BackdropCatalog tile
-// layers, scrolled at the rate a run starts with), not a menu painting.
+// The menus' background: the REAL in-game backdrop (BackdropCatalog tile layers, scrolled at a run's starting rate).
 //
-//   WHICH   Arriving at a menu from outside the menus (app start, a run, the
-//           tutorial) rolls one backdrop: a random world among those the
-//           player has reached (Space always; Frost / Verdant / Ember / Tide once
-//           highestWorld gets there), then a random variant (v1..v4) of it,
-//           never the world + variant shown last. Only backdrops unlocked in
-//           the Codex (seen in play) are offered (MenuBackdropSelection.Unlocked);
-//           with none unlocked yet it is Space's first variant. Navigating between the
-//           menu pages (home, credits, options, shop) keeps that backdrop.
-//   WHAT    BackdropSet in its tiles-only mode: only the chosen variant's
-//           sky / far / mid / flow textures are loaded (no atlases, no
-//           director, so no set pieces or weather), graded like in a run
-//           (BackdropGrade, variant brightness) and dimmed a little (Dim) so
-//           the logo and buttons read. Nothing is drawn around the UI.
-//   HOW     one tile-layer scroll per frame, no allocations; time is
-//           unscaled (a run may have left timeScale at 0).
+//   WHICH   Arriving at a menu from outside the menus (app start, a run, the tutorial) rolls one backdrop: a random
+//           reached world (Space always; the rest once highestWorld gets there), then a random variant (v1..v4),
+//           never the one shown last. Only backdrops unlocked in the Codex are offered
+//           (MenuBackdropSelection.Unlocked); with none, Space's first variant. Moving between menu pages keeps it.
+//   WHAT    BackdropSet in tiles-only mode (sky / far / mid / flow textures; no atlases, director, set pieces or
+//           weather), graded like a run (BackdropGrade) and dimmed a little (Dim) so the logo and buttons read.
+//   HOW     one tile-layer scroll per frame, no allocations; time is unscaled (a run may leave timeScale at 0).
 public static class MenuBackdropSelection
 {
     public struct Pick
@@ -296,9 +287,7 @@ public class MenuBackdrop : MonoBehaviour
 
     // The full-heap sweep is only worth its stall when this arrival rolled a new backdrop: the roll
     // probed (Resources.Load) every candidate sky and left the unpicked ones resident. Page-to-page
-    // (home -> Options -> dock and back) keeps the pick, probes nothing and the scene load has just
-    // freed everything unused itself, so a sweep there was a second stall on the destination's first
-    // frame.
+    // (home -> Options -> dock and back) keeps the pick and probes nothing.
     static int sweptRolls;
     public static int SweepsRun { get; private set; }
     // True once per roll (the caller then sweeps); tests call it to prove page-to-page does not.

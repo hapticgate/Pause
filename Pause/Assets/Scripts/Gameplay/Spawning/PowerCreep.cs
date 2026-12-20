@@ -1,18 +1,14 @@
 using UnityEngine;
 
-// POWER CREEP: the board's spawn pressure follows ShotAtoms.PowerLevel (0..60): shared Rapid,
-// modifier levels normalized to the dock-unlocked starting slots, and an active-drone bonus. Recruitment
-// never dilutes existing power. Two multipliers read it:
+// POWER CREEP: the board's spawn pressure follows ShotAtoms.PowerLevel (0..60): shared Rapid, modifier levels
+// normalized to the dock-unlocked starting slots, and an active-drone bonus. Two multipliers read it:
+//   SpawnScale     ordinary enemy / hazard spawn RATE (spawn delays are divided by it, enmiesOnBoard.RollWith, next
+//                  to AdaptiveDifficulty): x1 at power 0, up to x2 at power 60
+//   EliteGapScale  the gap between elites (EliteDirector.NextGap is multiplied by it): x1 at power 0, down to x0.5
 //
-//   SpawnScale     ordinary enemy / hazard spawn RATE (the spawn delays are divided by it, enmiesOnBoard.RollWith, next to
-//                  AdaptiveDifficulty): x1 at power 0, up to x2 at power 60
-//   EliteGapScale  the gap between elites (EliteDirector.NextGap is multiplied by it): x1 at power 0, down to x0.5 at power 60
-//
-// Both follow the same responsive curve, t^Exponent with t = power / MaxPower: responsive to the opening pickups, monotonic, capped.
-// Unchanged by it: bosses, the one-elite-at-a-time rule (EliteDirector.MaxAlive), the landing-site / dock rules, the first-elite
-// delay and hit damage. Toughness also reads PowerLevel when assigning new armoured hulls.
-// Rails (rides) are not scaled, as for AdaptiveDifficulty.
-// EVERY number lives here.
+// Both follow t^Exponent with t = power / MaxPower: monotonic, capped. Unchanged: bosses, the one-elite-at-a-time
+// rule (EliteDirector.MaxAlive), landing-site / dock rules, the first-elite delay and hit damage. Toughness also
+// reads PowerLevel for new armoured hulls. Rails (rides) are not scaled. EVERY number lives here.
 public static class PowerCreep
 {
     public const int MaxPower = ShotAtoms.MaxPower;       // 60

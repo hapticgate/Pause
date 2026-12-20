@@ -2,7 +2,7 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Verdant's LIVE BIRDS (VerdantBirds.cs, the alive pass 2026-11-30, user: "have the doves for swamp be props that fly around"):
+// Verdant's LIVE BIRDS (VerdantBirds.cs):
 //   * ART + DATA: v2 Hullhaven and v1 the Highland Edge have flocks (birds.png: 8 cells x 3 rows, no pink; birds.json: every flock 2+ roosts), v3 / v4 none;
 //     every roost lies off the flight lane's middle third, clear of every avoid disc (the town, the hull, the karst post, the dyke, the camp)
 //     and of every painted keep-out disc of a built kind (hullhaven, karst, paddies; terraces, aqueduct, crown);

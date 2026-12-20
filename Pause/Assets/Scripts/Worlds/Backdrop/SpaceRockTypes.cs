@@ -3,7 +3,7 @@ using UnityEngine;
 // Four extra rock types for Space's decorative drift field (SpaceAsteroidDrift): ice, molten, iron, geode, drawn in
 // the pixel-art house style with a 4-frame blink strip each (2048x512 = 4 x 512x512; only the glowing accent pulses:
 // dim, mid, bright, mid). Pure scenery: they share the drift's grey tint, haze, size, sway and tumble with the
-// old asteroid_00..02 and never have a body of any kind.
+// asteroid_00..02 and never have a body of any kind.
 //
 // Art: Resources/Worlds/Space/DriftRocks/space_hazard_rock_<key>_blink.png (mipmapped: the rocks are drawn small).
 // The Sprite[]s are cut once and shared by every rock of the type.

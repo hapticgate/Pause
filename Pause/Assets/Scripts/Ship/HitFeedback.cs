@@ -1,22 +1,16 @@
 using UnityEngine;
 
-// The hit that costs a heart but not the run needs to be felt as well as
-// seen: a short decaying camera shake and a red flash along the screen
-// edges. Not the death crash (DeathCrash owns the fatal hit, so
-// collisionDetection only calls this on the non-fatal branch).
+// The hit that costs a heart but not the run must be felt as well as seen: a short decaying camera shake and a red
+// flash along the screen edges. Not the death crash (DeathCrash owns the fatal hit; collisionDetection only calls this
+// on the non-fatal branch).
 //
-//   Shake  the gameplay camera is nudged by a fast decaying rattle (sines, no
-//          allocation, no UnityEngine.Random). The offset is added and taken
-//          back in LateUpdate, so whatever else moves the camera keeps
-//          working. The HUD (a screen-space canvas) stays still.
-//   Flash  a soft red vignette, clear in the middle so bullets and enemies
-//          stay readable, faded out fast. One sprite built once from a
-//          generated texture, re-tinted per hit.
+//   Shake  the gameplay camera is nudged by a fast decaying rattle (sines, no allocation, no UnityEngine.Random), added
+//          and taken back in LateUpdate so whatever else moves the camera keeps working. The HUD stays still.
+//   Flash  a soft red vignette, clear in the middle so bullets and enemies stay readable, faded out fast. One sprite
+//          built once from a generated texture, re-tinted per hit.
 //
-// A second hit while the first is still playing restarts it (it never stacks
-// past one hit's strength). Runs on real time but holds while the world is
-// paused (timeScale 0). Off when Enabled is false (hook for a future
-// screen-effects / reduced-motion setting; none exists yet).
+// A second hit while the first plays restarts it (never stacks past one hit's strength). Runs on real time but holds
+// while the world is paused (timeScale 0). Off when Enabled is false.
 public class HitFeedback : MonoBehaviour
 {
     // ---- tuning ---------------------------------------------------------

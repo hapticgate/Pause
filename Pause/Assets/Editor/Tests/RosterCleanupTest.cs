@@ -20,20 +20,16 @@ public static class RosterCleanupTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
 
-        // The three duplicates are gone, and shipTotal must track Roster
-        // exactly -- shipTotal used to be a separate hardcoded constant, and
-        // the two drifting out of sync is exactly the kind of bug that made
-        // dock buttons or arrays run short in the past.
+        // The three duplicates are gone, and shipTotal must track Roster exactly (the two drifting out of sync made dock
+        // buttons or arrays run short).
         foreach (var removed in new[] { "Scout", "Interceptor", "Xenon" })
             Check(removed + " is gone from the roster", System.Array.IndexOf(shopingShips.Roster, removed) < 0);
 
         Check("shipTotal matches Roster.Length", shopingShips.shipTotal == shopingShips.Roster.Length);
         Check("Prices matches Roster.Length", shopingShips.Prices.Length == shopingShips.Roster.Length);
 
-        // Every remaining legacy ship (Lightning through Turtle) must resolve
-        // three genuinely different idle frames rather than the same static
-        // sprite three times over -- that silent fallback is exactly what
-        // made them look un-animated before.
+        // Every remaining legacy ship (Lightning through Turtle) must resolve three genuinely different idle frames rather
+        // than the same static sprite three times over (that silent fallback makes a ship look un-animated).
         for (int i = 0; i < shopingShips.Roster.Length; i++)
         {
             string name = shopingShips.Roster[i];

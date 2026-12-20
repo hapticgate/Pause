@@ -129,8 +129,7 @@ public static partial class CodexTest
 
     static void CheckHomeAndPanel()
     {
-        // The codex used to hang off the credits screen; it lives on the home
-        // page now, and credits must not carry a second entry point.
+        // The codex lives on the home page; credits must not carry a second entry point.
         EditorSceneManager.OpenScene("Assets/Scenes/creditsS7.unity", OpenSceneMode.Single);
         Check("creditsS7 has no CODEX button",
               UnityEngine.Object.FindFirstObjectByType<CodexHomeButton>() == null && SceneUtil.FindAny("CodexButton") == null);

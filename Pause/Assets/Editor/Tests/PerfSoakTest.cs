@@ -6,10 +6,10 @@ using Object = UnityEngine.Object;
 
 // NOTHING GROWS OVER A LEVEL.
 //
-// Build 10026: frame rate fell steadily through a level and the app was killed for memory near the boss (2.6 GB on the
-// owner's phone; the emulator grew 8.5 MB a second). WorldHazards' drawn layer could not be built in a player build (a
-// stripped engine class, see EngineModuleGuardTest), and its lazy getter then built -- and leaked -- a whole pool of
-// 162 objects on EVERY frame. No test flew long enough, or counted objects, to notice.
+// A level once grew without bound (build 10026: frame rate fell steadily and the app was killed for memory near the boss).
+// WorldHazards' drawn layer could not be built in a player build (a stripped engine class, see EngineModuleGuardTest),
+// and its lazy getter then built -- and leaked -- a whole pool of 162 objects on EVERY frame. No test flew long enough,
+// or counted objects, to notice.
 //
 //   1  the 10026 failure itself: with no SpriteMask class the drawn layer is still built exactly once, draws the flare
 //      without a mask, and nothing grows over hundreds of frames

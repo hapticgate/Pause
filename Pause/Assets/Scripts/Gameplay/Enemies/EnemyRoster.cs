@@ -3,29 +3,20 @@ using UnityEngine;
 
 // Every enemy the spawner can field, per world, in one table.
 //
-// Each world (WorldManager.Worlds: Space, Frost, Verdant, Ember, Tide, Storm, Desert, Spire) fills the
-// same gameplay roles, so enmiesOnBoard's phases and difficulty hold whatever
-// planet the player is on -- only the cast changes:
-//
-//   Rock     the obstacle hazards (tag Astr): the spawner's small/mid/large
-//            asteroid slots and its "small enemy" slot. Three or four per
-//            world; the FLOATING ones are chunks of that world's ground
-//            (grass, regolith, snow, crust cap) that drift upright and sway
-//            instead of tumbling
+// Each world (WorldManager.Worlds) fills the same gameplay roles, so enmiesOnBoard's phases and difficulty hold
+// whatever planet the player is on -- only the cast changes:
+//   Rock     the obstacle hazards (tag Astr): the spawner's small/mid/large asteroid slots and its "small enemy"
+//            slot. The FLOATING ones are chunks of that world's ground that drift upright and sway
 //   Big      the "big enemy" slot: one slow, armoured heavy
 //   Fighter  the escalating extras, tiers 1-4 by phase
 //   Chaser   climbs up from below and hunts the player (ChaserEnemy)
 //   Alien    the invader lines (the alien achievements key on these)
 //   Mine     the rail mine clamped to the side rails
 //
-// Ids are stable: the codex, the explosion variants and saved discoveries key
-// on them, so rename the display name freely but never the id. `key` is the
-// art key (the strip Resources/Enemies/<key>.png, built by
-// Art/Enemies/src~) and the spawned GameObject's name, except for the alien
-// and the mine, which keep the legacy names "alien1" and "mine" that
-// collisionDetection matches on. The rail mines are neon pixel art instead:
-// one row each of the original four-world atlas, Tide's in a second atlas
-// file of its own (RailMineArt).
+// Ids are stable: the codex, the explosion variants and saved discoveries key on them, so rename the display name
+// freely but never the id. `key` is the art key (the strip Resources/Enemies/<key>.png, built by Art/Enemies/src~)
+// and the spawned GameObject's name, except the alien and the mine, which keep the legacy names "alien1" and "mine"
+// that collisionDetection matches on. The rail mines are neon pixel art: one atlas row each (RailMineArt).
 public enum EnemyRole { Rock, Big, Fighter, Chaser, Alien, Mine }
 
 public sealed class EnemyDef
@@ -80,24 +71,16 @@ public static class EnemyRoster
     public const int SpireWorld = 7, SpireStandIn = 6;
 
     // ---- sizes ---------------------------------------------------------------
-    // What each role measured before the redraw (world units), so every
-    // replacement stays within +/-15% (EnemyRosterTest):
-    //   Rock    aestroid_* prefabs: 0.576 wide, BoxCollider 0.472 square
-    //   Big     the slot held those same rocks: 0.576 / 0.472
-    //   Fighter kn_enemy* hulls: ~0.83 wide, collider ~0.68 x 0.61
-    //   Chaser  kn_enemyRed5 + ChaserEnemy: 0.866 x 0.75, collider 0.71 x 0.615
-    //   Alien   alien1: 0.64, collider 0.4 x 0.2
-    //   Mine    runtime rail mine: ~0.8 cell, collider 0.62 square
-    // Every role keeps to those, except the Big heavies: the user wanted them
-    // to read as properly big (they were smaller than the fighters), so they
-    // target BigWidth instead (TargetWidth / TargetCollider below), and the
-    // mines, back on their original neon atlas: held to the drawing the
-    // original showed (MineWidth), not its 0.8 u cell.
+    // The legacy size of each role (world units); every replacement stays within +/-15% (EnemyRosterTest):
+    //   Rock    0.576 wide, BoxCollider 0.472 square      Big    the same rocks: 0.576 / 0.472
+    //   Fighter ~0.83 wide, collider ~0.68 x 0.61         Chaser 0.866 x 0.75, collider 0.71 x 0.615
+    //   Alien   0.64, collider 0.4 x 0.2                  Mine   ~0.8 cell, collider 0.62 square
+    // Exceptions: the Big heavies target BigWidth (TargetWidth / TargetCollider below), and the mines are held to
+    // the drawing's width (MineWidth).
     //
-    // SIZE TIERS (docs/ship-scale-and-lockon-analysis.md): the fodder, fighter and
-    // heavy tiers are shown TierScale x their legacy size (the drawings were 0.33-0.5
-    // screen px per art px: eyes, ports and outlines were lost). Mines (rail
-    // mounted, collider pinned) and bosses are not part of it.
+    // SIZE TIERS (docs/ship-scale-and-lockon-analysis.md): the fodder, fighter and heavy tiers are shown TierScale x
+    // their legacy size so eyes, ports and outlines are not lost. Mines (rail mounted, collider pinned) and bosses
+    // are not part of it.
     public const float TierScale = 1.2f;
     public static float TierScaleFor(EnemyRole role)
     {
@@ -181,7 +164,7 @@ public static class EnemyRoster
     // ---- animation timing ------------------------------------------------------
     // Hold ticks at 24 fps per frame (art-style.md section 3), mirrored from
     // the IDLE_TICKS / TELL_TICKS tables in Art/Enemies/src~. The mines
-    // (RailMineArt.FlipbookColumns) keep the old RailBombAnimator's 6 fps
+    // (RailMineArt.FlipbookColumns) keep RailBombAnimator's 6 fps
     // snap: idle holds dormant with one 4-tick waking blink of the core, and
     // arming loops waking -> charging at 4 ticks a frame.
     public static int[] IdleTicks(EnemyRole role)
@@ -199,7 +182,7 @@ public static class EnemyRoster
     // Per-enemy idle holds: the Space alien hovers on a calm 3 fps loop
     // (8 ticks a drawing); everyone else uses its role's table.
     public const int SpaceAlienIdleTicks = 8;
-    // Deliberate wing beats / limb motion (the body keeps its size; only wings or limbs move): these keep their painted idle cells (body re-registered to cell 0, see PR #66) AND their original (livelier) hold
+    // Deliberate wing beats / limb motion (the body keeps its size; only wings or limbs move): these keep their painted idle cells (body re-registered to cell 0) AND a livelier hold
     // pattern. CalmIdleTest exempts them. One line per enemy key; "?" = not clearly wings, kept original to be safe.
     public static readonly string[] WingFlapKeys =
     {

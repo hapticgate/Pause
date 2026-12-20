@@ -1,18 +1,16 @@
 using UnityEngine;
 
-// THE LOOP SEAM of the signature bullet patterns: on loop 2..n everything gets harder, exponentially. LoopFactor is 1 on loop 1
-// (and every number below is then exactly the authored one) and the coordinator wires it to the run's difficulty
-// (LoopDifficulty.Current: Base^(loop-1)). The patterns answer with a SUBLINEAR, hard-capped response so loop 6+ is brutal but
-// fair and still 60 fps:
+// THE LOOP SEAM of the signature bullet patterns: on loop 2..n everything gets harder, exponentially. LoopFactor is 1 on
+// loop 1 (every number below is then the authored one) and is wired to the run's difficulty (LoopDifficulty.Current:
+// Base^(loop-1)). The patterns answer with a SUBLINEAR, hard-capped response so loop 6+ is brutal but fair and still 60 fps:
 //
-//   Density       x min(MaxDensity, f^.5)    the firing rate (more volleys a second), never an interval under MinInterval
-//   Speed         x min(MaxSpeed, f^.2)      the shots' speed (every gap is across the lane, so more speed never closes one)
+//   Density       x min(MaxDensity, f^.5)    the firing rate, never an interval under MinInterval
+//   Speed         x min(MaxSpeed, f^.2)      the shots' speed (every gap is across the lane, so speed never closes one)
 //   ExtraArms     min(MaxExtraArms, floor(log2(f) / 2))   more arms on a tornado, arms or orbit; more shots in a fan or ring
 //   RingCap       the most shots a ring / rose / fan is built from
 //   Capacity      BossSignatureTuning.MaxLive: past it the runner holds a volley back (BossPatternRunner.Room)
 //
-// The gaps are never scaled: a wall's gap, a ring's gap in degrees, a fan's pitch, a rose's gap all stay as authored, so the free
-// run BossSignatureTest measures holds at any factor (it checks LoopFactor = 20).
+// The gaps are never scaled, so the free run BossSignatureTest measures holds at any factor (it checks LoopFactor = 20).
 public static class BossPatternScaling
 {
     public static float LoopFactor = 1f;

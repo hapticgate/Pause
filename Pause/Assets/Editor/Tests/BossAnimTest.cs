@@ -2,12 +2,11 @@ using System.Collections.Generic;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: every boss animates with many frames (BossAnim; user, 2026-11-28: "every boss to have a lot of frames ...
-// for their attacks and movements", "arms moving, jaws moving"). Each boss has its <Key>_anim atlas -- a 12-frame
+// Feature: every boss animates with many frames (BossAnim). Each boss has its <Key>_anim atlas -- a 12-frame
 // hover, a 6-frame turn each way, a 3-frame flinch, and for each of its attack poses (three; the Bloom Queen six) an
 // 8-frame wind-up, a 4-frame release and a 4-frame recoil -- and plays it while it fights: every attack's tell is
 // spread over the attack's real telegraph, the release starts as the shots leave, the recoil once the attack is over.
-// Round 2 (user): the Tempest Engine's eye fires the beam and its coils the lightning; the Bloom Queen's vine attacks
+// The Tempest Engine's eye fires the beam and its coils the lightning; the Bloom Queen's vine attacks
 // keep the first poses and its stinger / spore / acid attacks have their own.
 //
 // Drives BossEncounter frame by frame (Step(realDt, timeScale)) in edit mode.

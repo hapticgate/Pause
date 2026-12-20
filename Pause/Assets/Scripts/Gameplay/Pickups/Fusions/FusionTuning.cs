@@ -27,7 +27,7 @@ public static class FusionTuning
     public const float NovaClearRadiusScale = 1.6f; // +60%: the parting wipe reaches further
     public const float NovaClearRadius = NovaClearRadiusBase * NovaClearRadiusScale;   // 7.2 u from the ship (the plain shockwave reaches ShieldShockwave.Radius 3.2)
 
-    // ---- TIME SURGE (pause + capacitor; was OVERCLOCK, renamed so it never shares a name with the drone perk) ----
+    // ---- TIME SURGE (pause + capacitor) ----
     public const int TimeSurgePausesTo = 5;        // the pause counter is topped up to at least this (a run starts with 5)
 
     // ---- STASIS (pause + shield): free freezes while shielded ----

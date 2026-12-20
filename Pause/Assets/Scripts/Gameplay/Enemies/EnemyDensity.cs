@@ -1,24 +1,16 @@
 using UnityEngine;
 
-// How many enemies the spawner fields, as a function of speed: every tunable
-// of the 2026-10 density cut in one place (docs/enemy-behaviours.md has the
-// measured before / after table; EnemyDensityTest holds it).
+// How many enemies the spawner fields, as a function of speed: every density tunable in one place
+// (docs/enemy-behaviours.md has the measured table; EnemyDensityTest holds it).
 //
-// Pilots (fighters, heavies, aliens, chasers) stay and fight for seconds
-// rather than crossing in one, so they are budgeted by how many are in play
-// at once (MaxPilotLoad, MaxChasers; PilotAirspace), and the ceiling below
-// counts them for as long as they are there.
-//
-// Each enemy now moves and attacks on its own, so there are fewer of them:
-// about 45% fewer threats over a run, cut less at low speed (the early game
-// must not feel empty) and more at high speed (where the board scrolls past
-// in about a second).
+// Pilots (fighters, heavies, aliens, chasers) stay and fight for seconds, so they are budgeted by how many are in
+// play at once (MaxPilotLoad, MaxChasers; PilotAirspace), and the ceiling below counts them while they are there.
+// Each enemy moves and attacks on its own, so there are fewer: about 45% fewer threats over a run, cut less at low
+// speed and more at high speed.
 //
 //   RateScale(hud)   multiplies every spawn timer's rate (enmiesOnBoard.Roll)
-//   MaxThreats(hud)  a ceiling on what is on the board at once; a spawn that
-//                    would pass it is skipped, not queued. A live enemy
-//                    projectile counts as EnemyThreat.ShotWeight of a body,
-//                    so shooters pay for what they put on screen.
+//   MaxThreats(hud)  a ceiling on what is on the board at once; a spawn that would pass it is skipped, not queued.
+//                    A live enemy projectile counts as EnemyThreat.ShotWeight of a body.
 public static class EnemyDensity
 {
     // ---- tunables ----
@@ -30,15 +22,11 @@ public static class EnemyDensity
     // RateAtHighSpeed * HighSpeedSpawnCut (x0.4125). Low speed is untouched.
     public static float HighSpeedSpawnCut = .75f;
     // ---- run length (a fast start's world is flown in fewer seconds) ----
-    // A world is a fixed distance, so a fast start reaches its boss sooner and
-    // the time-cadenced spawner fields fewer enemies for the same stretch.
-    // The spawn rate is raised by RunLengthFactor to make up part of that:
-    // up to x MaxRunBoost when the level is expected to take 120/MaxRunBoost
-    // seconds or less, tapering as the speed climbs toward the cap (the board
-    // thins out as you get faster, TaperAway of the boost gone at the cap).
-    // A stock start (120 s) is x1 throughout; a start at the cap never climbs,
-    // so it gets one steady factor, the fully tapered one (the fastest start is the sparsest). A fast start stays sparser per distance
-    // than a stock one on purpose (the high-speed cut above is kept).
+    // A world is a fixed distance, so a fast start reaches its boss sooner and the time-cadenced spawner fields fewer
+    // enemies. RunLengthFactor raises the spawn rate to make up part of that: up to x MaxRunBoost when the level is expected
+    // to take 120/MaxRunBoost seconds or less, tapering as speed climbs toward the cap (TaperAway of the boost is gone there).
+    // A stock start (120 s) is x1 throughout; a start at the cap gets one steady, fully tapered factor. A fast start stays
+    // sparser per distance than a stock one on purpose (the high-speed cut above is kept).
     public static float MaxRunBoost = 1.6f, TaperAway = .6f;
 
     // startSeconds: the level's expected length from its start speed;
@@ -61,13 +49,10 @@ public static class EnemyDensity
     // The pilot load allowed at once, at low / high speed, per world (Space,
     // Frost, Verdant, Ember, Tide, Storm, Desert). A scout or an alien weighs 0.5, a heavy or a
     // tier-4 fighter 1.5, the rest 1 (PilotAirspace.Weight).
-    // (The fifth entry is Tide's own: Ember's numbers on purpose, so the new cast
-    // fights at the difficulty the stand-in did; EnemyDensityTest pins one entry per world.
-    // The sixth is Storm's: the gas giant holds the busiest air, 4.5 / 3.5; the seventh is Desert's: 5.0 / 4.0.)
+    // Tide's (fifth) entry repeats Ember's numbers; EnemyDensityTest pins one entry per world.
     public static readonly float[] PilotLoadAtLowSpeed = { 3f, 3f, 3.5f, 3.5f, 3.5f, 4.5f, 5f, 5.5f };
     public static readonly float[] PilotLoadAtHighSpeed = { 2f, 2f, 2.5f, 2.5f, 2.5f, 3.5f, 4f, 4.5f };
     // Chasers hold no column; they have their own cap.
-    // (user, 2026-12-08: "enemies need to come from behind a lot more": was 2 / 1)
     public static int ChasersAtLowSpeed = 4, ChasersAtHighSpeed = 3;
 
     // (Speed is capped at HUD 35 -- SpeedRamp.Cap -- and K clamps there, so a
@@ -87,7 +72,7 @@ public static class EnemyDensity
         return (K(hud) < .5f ? ChasersAtLowSpeed : ChasersAtHighSpeed) + PortalPressure.ChaserBonus;
     }
 
-    // Tests / the probe: 1 = the old spawner's rate, no ceiling.
+    // Tests / the probe: rate scale 1, no ceiling.
     public static bool Disabled;
 
     public static float Hud => moveBackGround.speed * 100f;

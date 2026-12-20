@@ -4,23 +4,21 @@ using UnityEngine;
 // Per-target destruction audio.
 //
 // OWN CLIPS: approved enemies / elites have their own scream own_<key>.wav (OwnTable), tried before the shared ones.
-// SHARED CLIPS: every other non-rock creature (fighters, chasers, aliens, bigs, mines, elites, bosses of all six worlds) plays one of a few
-// shared clips, chosen by a deterministic key -> category table (SharedTable) and re-pitched per key at playback (AudioSource.pitch),
-// so one small file serves many creatures:
+// SHARED CLIPS: every other non-rock creature plays one of a few shared clips, chosen by a deterministic
+// key -> category table (SharedTable) and re-pitched per key at playback (AudioSource.pitch):
 //   yelp   (2 clips)  small scouts / pilots          human (2)  male + female crew     alien (1)  alien pilot / jelly scream
 //   screech (1)       insects and alien creatures    whine (1)  machines, drones, mines   roar (1)   bigs, living elites, bosses
 // Files: Resources/Audio/EnemyDeath/shared_<category>_<n>.wav (mono, trimmed).
 //
-// ROCKS keep their own authored clips: a *_rock_* key with WAVs at Resources/Audio/EnemyDeath/<key>_0, _1, ... (Tide / Storm rocks
-// alias to another world's rock clips via DeathAlias, under a wet / crack layer).
+// ROCKS keep their own authored clips: a *_rock_* key with WAVs at Resources/Audio/EnemyDeath/<key>_0, _1, ...
+// (Tide / Storm rocks alias to another world's rock clips via DeathAlias, under a wet / crack layer).
 //
-// Playback: a random variant (never the same one twice in a row for that key), a small pitch jitter, a small pool of voices with a
-// polyphony cap, a per-key minimum interval and a light duck of rapidly repeated identical keys, so a death combo cannot stack into
-// a wall of sound. There is no synthesized fallback: a key with no clips is silent (in the editor a roster / elite key without
-// clips logs one warning, and EnemyDeathAudioTest fails on it).
+// Playback: a random variant (never the same twice in a row per key), a small pitch jitter, a small voice pool with
+// a polyphony cap, a per-key minimum interval and a light duck of rapidly repeated keys, so a death combo cannot
+// stack into a wall of sound. There is no synthesized fallback: a key with no clips is silent (in the editor a
+// roster / elite key without clips logs one warning, and EnemyDeathAudioTest fails on it).
 //
-// Timing: like any PlayOneShot, authored cues ignore Time.timeScale -- a kill on a frozen (paused) frame is heard at once.
-// Voice bookkeeping uses unscaled time.
+// Timing: like any PlayOneShot, authored cues ignore Time.timeScale. Voice bookkeeping uses unscaled time.
 public static class EnemyDeathAudio
 {
     // ---- tunables -----------------------------------------------------------
@@ -319,7 +317,6 @@ public static class EnemyDeathAudio
     // content bug (a new enemy added without a sound pass). Warn once per key.
     static readonly HashSet<string> warned = new HashSet<string>();
     // Keys whose authored death cues are still to come (the sound job): silent until then, never an error or a warning.
-    // (Empty: the Verdant elites' cues were authored in 36b6b04d.)
     public static readonly string[] PendingClips =
     {
     };

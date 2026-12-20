@@ -3,15 +3,12 @@ using UnityEngine.SceneManagement;
 
 // Keeps a scene-authored UI element inside the screen's safe area.
 //
-// Several scenes' canvases scale with the screen's WIDTH (800x600 reference,
-// match 0) and place an element a fixed distance below the centre: the
-// credits / options BACK button (-533 / -433) and the run's "Place finger on
-// screen." prompt (-614). That holds on any phone (the canvas is >= 1400
-// units tall), but on a wide screen -- a foldable's inner display, a tablet,
-// an iPad -- the canvas is only ~960-1070 units tall and the element ends
-// up under the bottom edge. This moves it up just enough to sit `margin`
-// units inside the safe area (clear of the home indicator / nav bar), and
-// leaves it exactly where it was authored whenever it already fits.
+// Several scenes' canvases scale with the screen's WIDTH (800x600 reference, match 0) and place an element a fixed
+// distance below the centre: the credits / options BACK button (-533 / -433) and the run's "Place finger on screen."
+// prompt (-614). That holds on any phone (canvas >= 1400 units tall), but on a wide screen (a foldable's inner
+// display, a tablet) the canvas is only ~960-1070 units tall and the element ends up under the bottom edge. This
+// moves it up just enough to sit `margin` units inside the safe area, and leaves it where it was authored whenever it
+// already fits.
 public class SafeAreaClamp : MonoBehaviour
 {
     // Scene object names this is attached to on load (like CameraFit's
@@ -72,14 +69,10 @@ public class SafeAreaClamp : MonoBehaviour
         }
     }
 
-    // The credits and options screens stack their content over ~1100 units
-    // of a canvas scaled by WIDTH from an 800x600 reference. Every phone (9:16
-    // or taller) gives that canvas >= 1422 units of height, but a foldable's
-    // inner screen or an iPad only ~960-1070, and the column ran off the
-    // bottom (BACK under the edge, or lifted onto the row above it). Expand
-    // from a 9:16 reference instead: the very same scale on every phone,
-    // scaled by height -- everything a little smaller, nothing cut -- on
-    // anything wider.
+    // The credits and options screens stack their content over ~1100 units of a canvas scaled by WIDTH from an 800x600
+    // reference. Every phone (9:16 or taller) gives >= 1422 units of height, but a foldable's inner screen or an iPad
+    // only ~960-1070, and the column ran off the bottom. Expand from a 9:16 reference instead: the same scale on every
+    // phone, scaled by height (everything a little smaller, nothing cut) on anything wider.
     static void UsePortraitReference()
     {
         var go = SceneUtil.FindAny("BackButton");

@@ -2,30 +2,23 @@ using UnityEngine;
 
 // ALTITUDE CHANGE, the run's side (docs/altitude-change.md; the knobs: AltitudeTuning; the state machine: AltitudePass).
 //
-// Stepped by WorldBackdrop every frame with its SCALED dt (0 while the world is frozen by PAUSE, a death or a cinematic), before
-// the backdrop scrolls. It reads where the level is (WorldManager's level clock, the seconds to the boss), steps the pass and
-// draws its result:
+// Stepped by WorldBackdrop every frame with its SCALED dt (0 while the world is frozen by PAUSE, a death or a cinematic),
+// before the backdrop scrolls. It reads where the level is (WorldManager's level clock), steps the pass and draws its result:
 //   * the GROUND PLANE of the live backdrop set scaled by the pass's Scale about the view's centre (BackdropSet.SetGroundScale:
-//     tiles, pinned pieces, sites, far layers, shadows, lights -- one factor for all, so nothing slides and every keep-out holds);
-//   * the decorative landforms (CoverBoulder) drawn on that same scaled ground (GroundScale);
-//   * the cloud banks the dive punches through (AltitudeClouds: three layers of the world's soft painted cloud rushing up past
-//     the camera, the whiteout, the crisp streaks) and the speed lines (AltitudeVeil; its painted decks only brush a denied
-//     climb); the same banks linger after the climb and drift by now and then at cruise and in the gravity run down low
-//     (AltitudeClouds' air banks: Air says when);
-//   * the cues: "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low boss world
-//     (AltitudeGlitchText: "ASCENDING" as a climb's card, hacked as the pull-up starts, the lock line on the lock), the
-//     tally as the ship levels out (WorldBanner).
+//     one factor for all, so nothing slides and every keep-out holds), plus the decorative landforms (CoverBoulder, GroundScale);
+//   * the cloud banks the dive punches through (AltitudeClouds), the speed lines (AltitudeVeil), and the same banks lingering
+//     after the climb or drifting by at cruise and in the gravity run (AltitudeClouds' air banks: Air says when);
+//   * the cues (WorldBanner): "DESCENDING" at the warning, "ASCENDING" at the wind-down, the denied climb's lock line on a low
+//     boss world (AltitudeGlitchText), the tally as the ship levels out.
 // and it runs everything that happens down low:
-//   * the feel: the music sweep and the rumble (AltitudeFeel), the ship's barrel roll, its ground shadow and the safe roll
-//     (AltitudeShipFx);
-//   * the threat: the ground cannons (GroundCannons) and the dogfighting elites (EliteDogfight, stepped by the EliteDirector),
-//     live only while Hostile; nothing else spawns from the dive to the boss warning (SuspendsSpawning);
+//   * the feel: music sweep and rumble (AltitudeFeel), the ship's barrel roll, ground shadow and safe roll (AltitudeShipFx);
+//   * the threat: the ground cannons (GroundCannons) and dogfighting elites (EliteDogfight, stepped by the EliteDirector), live
+//     only while Hostile; nothing else spawns from the dive to the boss warning (SuspendsSpawning);
 //   * the rewards: the star dust shower (DustRate -> PickupRules.StarDustRate), the x1.5 score bonus (ScoreBonus ->
 //     RunScore.LowBonus), the dust vacuum on the climb (MagnetPull.Vacuum) and the achievements (AchievementTracker).
 //
-// Only a run's planet level dives (Application.isPlaying, a WorldManager with a level clock, not the tutorial, not Space, not
-// the space leg, AltitudeTuning.Enabled): menus, the codex viewer, the cold open and every edit-mode backdrop test keep the
-// ground exactly as it was.
+// Only a run's planet level dives (Application.isPlaying, a WorldManager with a level clock, not the tutorial, Space or the space
+// leg, AltitudeTuning.Enabled): menus, the codex viewer, the cold open and edit-mode backdrop tests keep the ground as it was.
 public static class AltitudeChange
 {
     static readonly AltitudePass pass = new AltitudePass();
@@ -465,11 +458,10 @@ public static class AltitudeChange
     }
 
     // THE RUN IS LEFT (GameStateReset.Clear: Replay, Home, the dock, a quit -- every way out of gameS1). The way out sets
-    // timeScale back to 1 and clears the dead flag BEFORE its scene load lands (a frame later), so without this the dead
-    // run's pass ran on through that frame -- unfrozen, the pilot no longer "dead" to Read(), so not even blocked: the dive's
-    // zoom moving, a cue or a shell, the held speed written over Replay's 0. Everything is let go here instead, at the
-    // press, and the dying scene's set is never stepped again; the next scene's backdrop (a new set) starts at cruise. The
-    // backdrop's own teardown (WorldBackdrop.OnDestroy) still resets once more as the scene goes.
+    // timeScale back to 1 and clears the dead flag BEFORE its scene load lands (a frame later), so without this the dead run's
+    // pass would run on through that frame, unfrozen. Everything is let go here instead, at the press, and the dying scene's
+    // set is never stepped again; the next scene's backdrop (a new set) starts at cruise. The backdrop's own teardown
+    // (WorldBackdrop.OnDestroy) still resets once more as the scene goes.
     public static void LeaveRun()
     {
         var leaving = WorldBackdrop.Instance != null && WorldBackdrop.Instance.Current != null ? WorldBackdrop.Instance.Current : set;

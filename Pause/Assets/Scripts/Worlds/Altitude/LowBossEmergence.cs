@@ -1,24 +1,21 @@
 using UnityEngine;
 
 // WHERE A LOW BOSS COMES OUT OF THE GROUND (docs/altitude-change.md): the Dune-Eater erupts from the sand and the Iron Kraken
-// rises from the sea -- so the ground under the emergence must BE open sand or open water, on every variant of the two
-// worlds: never a building, a rooftop, a dock, a road, a painted feature, a keep-out disc or a live prop.
+// rises from the sea, so the ground under the emergence must BE open sand or open water on every variant of the two worlds:
+// never a building, rooftop, dock, road, painted feature, keep-out disc or live prop.
 //
-// When the boss's entrance starts (BossEmergence.Pick, with the ship down low for this world's boss) the ground on screen is
-// searched for a patch the boss's breach fits on, using the world's own backdrop data:
-//   * the variant's placement mask (GroundPlanner.Match / Ring): every sample of the footprint AND of a rim round it is open
-//     sand (Desert: Water | Open -- dunes, troughs, flats; never C, a painted feature) or open water (Tide: Water);
-//   * the planner is Free there: no painted keep-out disc (TideBaked / the Desert's), no lane, no claimed footprint (props,
-//     sites, wanderers, the cannons);
-//   * the world's own props are clear (BackdropDirector.GroundTaken).
-// The patch nearest the boss's resting place wins and is CLAIMED for the fight, so nothing is placed on it afterwards. The boss
-// rises there -- its emergence frames (Bosses/<Key>_emerge: the ground bulging, the breach, the body through, sand or water
-// pouring off) drawn at the patch as it rides the ground, a shadow and a tremor first -- then settles onto its resting place.
-//   IN VIEW     a patch of EmergeRadius, else of MinRadius, in the upper part of the view: it comes out of the ground there.
-//   AHEAD       none in view (a built-up stretch of the loop is passing): the nearest patch just above the view, still on
-//               open sand / water -- it comes out of the ground there, out of sight, and sweeps in over the top edge.
-//   NEVER       through a prop or painted structure; props are never moved or removed. With no patch at all within
-//               LookAhead (no shipped variant: LowBossTest sweeps every one), the boss arrives the ordinary way, from the sky.
+// When the boss's entrance starts (BossEmergence.Pick, ship down low) the ground on screen is searched for a patch the breach
+// fits on, using the world's own backdrop data:
+//   * the variant's placement mask (GroundPlanner.Match / Ring): every sample of the footprint AND a rim round it is open sand
+//     (Desert: Water | Open; never C, a painted feature) or open water (Tide: Water);
+//   * the planner is Free there: no painted keep-out disc (TideBaked / the Desert's), lane or claimed footprint;
+//   * the world's props are clear (BackdropDirector.GroundTaken).
+// The patch nearest the boss's resting place wins and is CLAIMED for the fight. The boss rises there (Bosses/<Key>_emerge frames
+// drawn at the patch as it rides the ground, a shadow and a tremor first), then settles onto its resting place.
+//   IN VIEW     a patch of EmergeRadius, else MinRadius, in the upper part of the view.
+//   AHEAD       none in view: the nearest patch just above the view, still on open sand / water; it sweeps in over the top edge.
+//   NEVER       through a prop or painted structure; props are never moved or removed. With no patch within LookAhead (none in
+//               any shipped variant: LowBossTest sweeps every one), the boss arrives the ordinary way, from the sky.
 public static class LowBossEmergence
 {
     public const float EmergeRadius = .6f;     // ground units: the breach in the ground and its plume / splash (the boss itself rises above the ground)

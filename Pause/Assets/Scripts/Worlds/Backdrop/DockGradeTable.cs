@@ -5,7 +5,7 @@ using UnityEngine;
 // brings each dock drawing's mean colour to ~1.1 x the mean of the ground round it, in every world / ground set, so a dock sits in its
 // layer's light instead of popping out of it. Entries are "<World>/<variant>/<closed sprite>"; "<World>/*/<sprite>" is the mean over the
 // ground sets (a set not measured). Docks only ever get darker (never above 1).
-// DESERT rows (round 5 art, 2026-11): computed offline, not by the capture -- ONE grey factor per dock = 1.1 x the mean luminance of the set's unpainted
+// DESERT rows: computed offline, not by the capture -- ONE grey factor per dock = 1.1 x the mean luminance of the set's unpainted
 // (non-C mask) ground / the dock sprite's mean luminance, clamped to .55..1. Grey on purpose: a per-channel tint would push the docks toward the rose
 // (v3) and purple (v4) grounds (pink is Space's colour). The bright day grounds leave most docks at 1; the night craters darken them most.
 public static partial class DockGrade

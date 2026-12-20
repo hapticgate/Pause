@@ -1,14 +1,12 @@
 # Desert (World 7) wiring: phases 9-14, status and what still stands in
 
-Branch `feature/desert-wire` (jj workspace `.claude/worktrees/desert-wire-jj`), on master 2ac0a577 plus `feature/desert-world`, `art/desert-*`.
-`WorldManager.DesertEnabled` is **false** (chained: `DesertLive = StormLive && DesertEnabled`, so Tide AND Storm must be on first); the world exists in
-`Worlds[6]`, the developer picker (F7) and tests can start a run on it. All runtime art is under `Resources` (planetfall under
-`Backgrounds/Resources/Worlds/Desert/Planetfall/`, enemies, mine atlas, boss, elites). Nothing is merged to master.
+The world is in `Worlds[6]` (`WorldManager.DesertLive`), and the developer picker (F7) and tests can start a run on it. All runtime art is under `Resources`
+(planetfall under `Backgrounds/Resources/Worlds/Desert/Planetfall/`, enemies, mine atlas, boss, elites).
 
 ## Wired
 | Piece | Where | Notes |
 | --- | --- | --- |
-| Theme, chain, flag | `WorldManager` | ramp .00425 / scale 1.80, pale bone-gold portal colour, `DesertLive`, `LastLiveWorld` chain |
+| Theme, chain | `WorldManager` | ramp .00425 / scale 1.80, pale bone-gold portal colour, `DesertLive`, `LastLiveWorld` chain |
 | Planetfall + lift-off | `PlanetfallDef.Desert`, `LiftoffDef.Desert` | R1250 limb: `limbApexPx` 355, `limbEdgePx` 887; disc (553, 544.5) r 387 |
 | Codex, dev picker, sections | `CodexCatalogue`, `DeveloperUnlocks` (F7), `CodexPanel.MaxSections` 8 | |
 | Roster (12) | `EnemyRoster` (keys `desert_*`), `EnemyBehaviours`, `EnemyPalette` (6 new tokens in `palette.env` / `common.py`), `EnemyDensity` (5.0 / 4.0) | explosion = Rock (no Dust/Grit row: plan question 4) |
@@ -29,7 +27,7 @@ Real director, no stand-in: `BackdropCatalog.For("Desert")` is its own spec (`Wo
 - **Cloud ceiling**: dust haze (weather banks tinted toward the planetfall's deck, `CeilingTint`), 4 s hold, clear by 14 s, then a light haze; gusts of grit.
 - **Brightness**: the sand is paler than the other worlds, so `VariantBrightness` {1, 1.05, 1.12, 1, 1.05} (was {1, .93, .95, .8, .93}) draws the sets as bright as the unchanged bounds allow (brightest enemy tone >= 7:1 against the rendered lane, tile caps, night <= day); v1/v2 ceilings ~1.06/~1.13, v3 1.0 (mid luminance cap), v4 held <= v1. The mid layers (and v4 sky) had their baked centre dip levelled in shadows only. `WorldBackdropTest` holds Desert's tile caps (sky .26, tiles .31 relative luminance as drawn) and a 32 MB ASTC budget (the two 2048 worm sheets, `worm` / `worm_giant`, ~3.7 MB of it; the largest ground set is now a 1024 x 2048 painted one).
 - **Elite sites** (`LandingKind.DesertWormBurrow / CrawlerBay / GlassPad / BuriedSilo / RuinDock`; `launchFrom` wormburrow / caravanbay / glasspad / buriedsilo / ruindock): Dune Stalker -> worm burrow, Caravan Hauler -> crawler bay, Lens Matriarch -> glass pad, Glass Cannon -> buried silo, Scorpion Walker and Mirror Bastion -> ruin dock. Shut until the launch tell opens them. The art's `lights_off/on` cells (a lit pylon pad) are not used.
-- **Menu**: Desert's four sets join the menu pool only once `HighestWorld` reaches world 6 (a developer unlock or the release switch); a normal player's progress never offers it while `DesertEnabled` is off.
+- **Menu**: Desert's four sets join the menu pool only once `HighestWorld` reaches world 6 (a developer unlock or normal progress).
 
 ### The giant sand worms (`DesertDirector`, atlases `worm`, `worm_giant`)
 A surface ridge trail crawls across the dune sand (ridge loop, moving along the ground, never mirrored: the art is lit from the upper left); then the worm erupts at that spot (emerge, a held arc, a dive, each in a spray), and the ridge resumes and fades. Small (cell 1.25 u), medium (2.1), giant (4.2, rare: at most once a minute and not before 25 s). One at a time, none in the first 12 s, calm gaps of 9-18 s, none while a boss fight runs (`BossEncounter.Running`), pinned to the mid tile (ground rate), drawn behind every piece, wanderer and gameplay, alpha capped (body .85, spray .7). `DesertTuning.WormsEnabled` / `RidgeOnly` are the kill switches (RidgeOnly = the low-quality trail without the eruption). The art's pointed first-pass frames (`emerge_00`, `dive_04`, the `cascade` loop read as a leaf / feather) are not shown (`UseFeatherFrames`): the eruption starts on frame 1 and the spray covers the hand-off.
@@ -52,7 +50,7 @@ verdant_fighter_3 1.3, Wisp ember_alien 1.45, elites as listed in `BorrowTable`.
 ## Still standing in for Desert
 - (Backdrop, worms, masks, launch sites and `launchFrom` are done: see Backdrop above.)
 - Rails: Storm's (`WorldPainter.RailArtWorld`). Music: none (the user supplies it).
-- Attack art: no Desert atlases (shots clamp to Tide's skins, hazards use the procedural Desert ramp); no sand-puff effect for the Scarab's dive.
+- No sand-puff effect for the Scarab's dive.
 - Glass Cannon elite art + death strip (recolour of the Storm Anvil Cloud, points are the donor's).
 - Elite muzzles are Codex's approximate points snapped onto the hull: check at game scale.
 - Authored sand / grit / glass sound layers (plan section 8): none yet, donors only.

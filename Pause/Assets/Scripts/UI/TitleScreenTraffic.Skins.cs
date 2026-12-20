@@ -2,24 +2,16 @@ using UnityEngine;
 
 // Home-screen traffic, part 3: every ship flies all of its skins.
 //
-// Each flight wears a random one of its ship's ShipSkins.PerShip skins
-// (Stock or a colourway, owned or not -- the home screen is a showroom, so
-// an unbought skin flying past is a teaser). The hull, its exhaust plumes or
-// spin ring (ExhaustRemap in that skin) and its crash fragments (the skin's
-// wreck drawing, cut by DeathCrash.CutFragments) all follow the flight's
-// skin; the ultimates are drawn per ship (WeaponStyleTable), as in play.
+// Each flight wears a random one of its ship's ShipSkins.PerShip skins (Stock or a colourway, owned or not -- the home
+// screen is a showroom, so an unbought skin is a teaser). The hull, its exhaust plumes or spin ring (ExhaustRemap in
+// that skin) and its crash fragments (DeathCrash.CutFragments) follow the flight's skin; the ultimates are drawn per
+// ship (WeaponStyleTable), as in play.
 //
-// Skin sheets are big (one PNG per ship and skin, decoded and compressed by
-// ShipHullArt), so the traffic keeps a small wardrobe: each ship has at most
-// one decoded colourway ("resident") besides its stock sheet. They are
-// decoded one at a time on a slow schedule -- a warm-up pass at the start,
-// then every RotateEvery seconds one ship that is not in the air swaps its
-// colourway for another -- so over a minute or two every ship shows several
-// skins, memory stays at one extra sheet per ship, and a frame never
-// decodes more than one sheet. Everything is cut and cached when it is
-// decoded; a launch only picks from what is already loaded, so spawning
-// allocates nothing. Leaving the home screen frees the wardrobe
-// (ShipHullArt.ReleaseUnusedSkins on the scene load, and OnDestroy here).
+// Skin sheets are big (one PNG per ship and skin, decoded by ShipHullArt), so each ship keeps at most one decoded
+// colourway ("resident") besides its stock sheet, decoded one at a time on a slow schedule: a warm-up pass at the
+// start, then every RotateEvery seconds one ship not in the air swaps its colourway. A frame never decodes more than
+// one sheet. Everything is cut and cached when decoded; a launch only picks from what is loaded, so spawning
+// allocates nothing. Leaving the home screen frees the wardrobe (ShipHullArt.ReleaseUnusedSkins, and OnDestroy here).
 public partial class TitleScreenTraffic
 {
     [Tooltip("Seconds between wardrobe swaps (one ship's colourway decoded) once warmed up.")]

@@ -431,7 +431,7 @@ public static class WorldLogicTest
             foreach (var c in code) if (c.Contains("\"WorldMusic/" + name + "\"")) { named = true; break; }
             Check(name + " is not named in code", !named);
         }
-        // Frost plays the user's Frozen Pulse WAV (207.6 s); the old mp3 is gone.
+        // Frost plays its Frozen Pulse WAV (207.6 s); the old mp3 is gone.
         var frostClip = Resources.Load<AudioClip>(WorldMusic.FrostTrack);
         Check("Frost resolves to the Frozen Pulse WAV", frostClip != null
               && AssetDatabase.GetAssetPath(frostClip) == "Assets/Audio/Resources/WorldMusic/Frost_Main.mp3");

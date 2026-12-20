@@ -1,11 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-// Visuals for the ship powers.
-//
-// Firing a power used to change the world silently -- enemies simply vanished,
-// with nothing to connect the second touch to the result. Each power now draws
-// its own effect from the CC0 Kenney particle set, so the player can see what
+// Visuals for the ship powers: each power draws its own effect from the CC0 Kenney particle set, so the player can see what
 // their ship just did.
 public static class PowerFx
 {
@@ -21,7 +17,7 @@ public static class PowerFx
         }
     }
 
-    // One sprite per file, made once (it used to Create a new Sprite on every call and never destroy it).
+    // One sprite per file, made once.
     static readonly System.Collections.Generic.Dictionary<string, Sprite> sprites = new System.Collections.Generic.Dictionary<string, Sprite>();
 
     static Sprite Load(string file)

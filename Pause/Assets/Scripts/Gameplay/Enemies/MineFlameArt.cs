@@ -1,28 +1,20 @@
 using UnityEngine;
 
-// THE EMBER RAIL MINE'S FLAME-THROWER (docs/world-attacks-art.md 3.7b): the
-// beam, its aim line, charge-up flare, muzzle burst, rail impact and heat
-// haze, drawn procedurally once (cached) until Codex paints
-// Resources/Attacks/Ember/ember_attack_mineflame.png (AttackArt.MineFlame),
-// which takes over slot by slot (installed: the painted cells are what plays; this stays the
-// fallback for any missing cell or file).
+// THE EMBER RAIL MINE'S FLAME-THROWER (docs/world-attacks-art.md 3.7b): the beam, its aim line, charge-up flare,
+// muzzle burst, rail impact and heat haze, drawn procedurally once (cached). The painted
+// Resources/Attacks/Ember/ember_attack_mineflame.png (AttackArt.MineFlame) takes over slot by slot; this stays the
+// fallback for any missing cell or file.
 //
-// PALETTE EXCEPTION (Ember mine only). The standing rule is "no red but the
-// player's" (HostileGlow.IsPlayerRed: hue within 28 deg of red). The user
-// asked for a red / flame look for Ember's mines, so this one attack may use
-// a deep red-orange, under three limits:
-//   * no pixel closer than MinHueGapDeg (22) to the player's red
-//     (PlayerRedHueDeg 355, #FF3E4E): the reddest flame pixel is
-//     DeepEdge, hue 19 = 24 deg away (measured by RailMineLaserTest);
-//   * (the pink rim and specks were removed 2026-10-11: no pink on any rail mine; the cue is the amber-white rim and orange-white specks);
-//   * the body is fire: white-yellow core, amber, orange, then the red-orange
-//     edge, with a dark plum outline so it separates from the lava backdrop.
-// Every other world's mine, and Tide's (which shares the Ember boss cells),
-// keeps MineLaserArt's recoloured boss cells.
+// PALETTE EXCEPTION (Ember mine only). The standing rule is "no red but the player's" (HostileGlow.IsPlayerRed: hue
+// within 28 deg of red). This one attack may use a deep red-orange, under three limits:
+//   * no pixel closer than MinHueGapDeg (22) to the player's red (PlayerRedHueDeg 355, #FF3E4E): the reddest flame
+//     pixel is DeepEdge, hue 19 = 24 deg away (RailMineLaserTest);
+//   * no pink on any rail mine; the cue is the amber-white rim and orange-white specks;
+//   * the body is fire (white-yellow core, amber, orange, red-orange edge) with a dark plum outline.
+// Every other world's mine, and Tide's, keeps MineLaserArt's recoloured boss cells.
 //
-// All textures are 1 world unit wide (pixels-per-unit = width) so RailMineLaser.Span,
-// which lays a unit square, normalises by Sprite.bounds. Nothing here runs
-// per shot or per frame: the sprites are built when the mine spawns.
+// All textures are 1 world unit wide (pixels-per-unit = width) so RailMineLaser.Span normalises by Sprite.bounds.
+// Nothing here runs per shot or per frame: the sprites are built when the mine spawns.
 public sealed class MineFlameArt
 {
     public const float PlayerRedHueDeg = 355f;
@@ -34,8 +26,8 @@ public sealed class MineFlameArt
     public static readonly Color32 Amber = new Color32(255, 190, 50, 255);
     public static readonly Color32 Orange = new Color32(255, 140, 24, 255);
     public static readonly Color32 DeepEdge = new Color32(208, 76, 14, 255);   // hue 19
-    public static readonly Color32 PinkRim = new Color32(255, 205, 120, 255);   // (was neon pink 326 until 2026-10-11: no pink on a rail mine) the outermost rim, amber-white
-    public static readonly Color32 Pink = new Color32(255, 238, 196, 255);      // (was pink) the ember specks, orange-white
+    public static readonly Color32 PinkRim = new Color32(255, 205, 120, 255);   // the outermost rim, amber-white
+    public static readonly Color32 Pink = new Color32(255, 238, 196, 255);      // the ember specks, orange-white
     public static readonly Color32 Plum = new Color32(34, 12, 38, 160);        // outline, over the lava
 
     public const int BeamFrames = 6, PilotFrames = 4, FlashFramesN = 4, SparkFrames = 3, HazeFrames = 2;

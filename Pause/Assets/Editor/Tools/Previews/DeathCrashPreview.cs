@@ -5,11 +5,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Renders the death crash (DeathCrash) for review, frame by frame, in
-// gameS1 (its rails and backdrop): the killer flies in, the last heart
-// shields and crumbles, the hull breaks up and every piece -- the drone and
-// a solid killer too -- slams into a rail; the frames run on until the
-// Flight Complete panel would come up (marked), then a beat more.
+// Renders the death crash (DeathCrash) for review, frame by frame, in gameS1: the killer flies in, the last heart shields
+// and crumbles, the hull breaks up and every piece slams into a rail; the frames run on until the Flight Complete panel
+// would come up (marked), then a beat more.
 //
 //   crash-<ship>-<killer>/NNN.png   30 fps frames for a GIF
 //

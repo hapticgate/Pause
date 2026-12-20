@@ -36,7 +36,7 @@ public sealed class SharedLeaderboardService
     // The Firebase uid the submitted records belong to.
     public const string BoundUidKey = "sharedlb_uid";
     public const string CachePrefix = "sharedlb_cache_";
-    // Device-local, retired 2026-11-29 with the panel's SEASON filter: the stored filter, and the per-season cached
+    // Device-local, retired with the panel's SEASON filter: the stored filter, and the per-season cached
     // pages ("<CacheKey>_s<season>"). Install() forgets them once.
     public const string LegacySeasonFilterKey = "sharedlb_season_filter";
     // Device-local: the board season this device's shared records belong to (MigrateBoardSeason stamps it).
@@ -390,9 +390,8 @@ public sealed class SharedLeaderboardService
         if (!Enabled) return;
         if (Backend.IsSignedIn && Disconnected()) Backend.SignOut();   // SIGN OUT in Pause also leaves Firebase
         // Sign in to Firebase as soon as Play Games / Game Center is signed in, even with nothing queued: the home
-        // Leaderboard button opens the shared board only for a signed-in Firebase user. Without this a device whose
-        // bests were already up (or that the Season 2 reset left with nothing to send) never signed in and always
-        // got the native board. EnsureSignedIn waits SignInRetrySeconds after a refusal.
+        // Leaderboard button opens the shared board only for a signed-in Firebase user, so a device with nothing to
+        // send must still sign in. EnsureSignedIn waits SignInRetrySeconds after a refusal.
         if (!Backend.IsSignedIn && !Disconnected()) EnsureSignedIn();
         if (flushDueAt < 0f || clock() < flushDueAt) return;
         flushDueAt = -1f;

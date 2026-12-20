@@ -1,34 +1,19 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The ambient loops of the Tide backdrop and the MEASURED points they sit on,
-// as data.
+// The ambient loops of the Tide backdrop and the MEASURED points they sit on, as data.
 //
-// Loops are flipbooks from the run C atlases (256 px cells), declared below as
-// DATA -- name, atlas, fps, draw alpha, scale, centred or foot-anchored -- so
-// run C can be dropped in afterwards with no code change:
+// Loops are flipbooks from atlases (256 px cells), declared below as DATA (name, atlas, fps, draw alpha, scale, centred
+// or foot-anchored) so art can be dropped in with no code change: smoke, flames, surf (crests, foam rings, wakes,
+// whirlpools, caustics), leaks (steam, bubbles, vents, oil) and lights (beacons, strobes, windows).
 //
-//   smoke   smoke_a (thick stack smoke), smoke_b (lighter column)
-//   flames  flare (open flare-stack flame)
-//   surf    wave_crest_a / wave_crest_b (free ocean crests), foam_ring (a ring
-//           of foam round a pile), ripple, wake (behind a vessel), whirlpool
-//           (a vortex's eye), spray, caustic (light dapple over shallows)
-//   leaks   steam_vent, pipe_bubbles, bubble_stream (vents, crawler),
-//           vent_gas, oil_drip
-//   lights  beacon_mint, beacon_amber, strobe_white, window_lights
-//
-// A loop whose atlas (or frames) is not installed is simply skipped by
-// AmbientEmitters (no frames: nothing shows), and Missing() lists what is
-// still to be painted (TideBackdropTest prints it): Present(loop) is the check.
+// A loop whose atlas (or frames) is not installed is skipped by AmbientEmitters; Missing() lists what is still to be
+// painted (TideBackdropTest prints it): Present(loop) is the check.
 //
 // Everything positional comes from points.json (Backdrop3/points.json), which
-// Art/Worlds/Tide/backdrop_v3~/src~/measure_points.py measures on the pixels --
-// never by eye (the run B manifest's emitter points are nominal): every
-// piece's EMITTER points (derrick tips and column tops for smoke, flare
-// mouths, vent craters, the break of a leaking pipe, lamp knobs, a whirlpool's
-// eye), its opaque box and pipe-end flange faces; and, once run C is in, each
-// loop's ANCHOR (the point of its cell put on the emitter). Rerun the script
-// after any art change; the tests hold the drawn plumes to these points.
+// Art/Worlds/Tide/backdrop_v3~/src~/measure_points.py measures on the pixels, never by eye: every piece's EMITTER points,
+// its opaque box and pipe-end flange faces, and each loop's ANCHOR (the point of its cell put on the emitter). Rerun
+// the script after any art change; the tests hold the drawn plumes to these points.
 public static class TideAmbientCatalog
 {
     // The measured points (points.json): schema and cache shared with the other ambient catalogs (AmbientPoints.cs).

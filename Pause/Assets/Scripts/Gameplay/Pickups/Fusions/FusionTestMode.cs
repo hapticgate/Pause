@@ -1,24 +1,17 @@
 using UnityEngine;
 
-// DEV TOOL: a fusion combo picked and the spawner releases ONLY the atoms
-// that make up the chosen combo, so its effect plays in any world, on demand.
-// Driven by the marketing capture (MarketingRunner: SetForTest); the
-// developer menu's FUSION TEST row was removed in 1.3.0 (the fusions have
-// shipped; the menu keeps only the tools still in use).
+// DEV TOOL: a fusion combo picked and the spawner releases ONLY the atoms that make up the chosen combo, so its
+// effect plays in any world, on demand. Driven by the marketing capture (MarketingRunner: SetForTest); the
+// developer menu has no row for it.
 //
-//   * Not a feature flag and not progress: the choice lives in memory only
-//     (never PlayerPrefs), so it is OFF after a restart, and it is cleared
-//     the moment developer mode goes off (DeveloperUnlocks.SetEnabled).
-//   * Never applied unless developer mode is on (Active), and a developer
-//     run is already "DEV RUN - NOT SAVED": no best score, leaderboard,
-//     achievement or progress. The fusions fired in a test are not recorded
-//     in the codex either (AtomFusions.Fire).
-//   * OFF is the extra position at the end of the cycle: spawning is then
-//     exactly the normal rules (nothing here is read).
-//   * Atoms come every FusionTestMode.AtomGap seconds, round-robin through
-//     the combo's pickup atoms. The ship powers (Dove's Mending, Turtle's
-//     Hard Shell) are not pickups: FEATHER STORM and SHELL BURST release
-//     their pickup half (heal / shield), the power comes from the ship.
+//   * Not a feature flag and not progress: the choice lives in memory only (never PlayerPrefs), and is cleared the
+//     moment developer mode goes off (DeveloperUnlocks.SetEnabled).
+//   * Never applied unless developer mode is on (Active), and a developer run is already "DEV RUN - NOT SAVED".
+//     Fusions fired in a test are not recorded in the codex (AtomFusions.Fire).
+//   * OFF is the extra position at the end of the cycle: spawning is then exactly the normal rules.
+//   * Atoms come every FusionTestMode.AtomGap seconds, round-robin through the combo's pickup atoms. The ship powers
+//     (Dove's Mending, Turtle's Hard Shell) are not pickups: FEATHER STORM and SHELL BURST release their pickup half
+//     (heal / shield), the power comes from the ship.
 public static class FusionTestMode
 {
     public const float AtomGap = 3f;       // seconds between two test atoms (a primed instant atom lasts 6)

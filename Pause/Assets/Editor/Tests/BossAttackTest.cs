@@ -3,10 +3,8 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: "the attack patterns don't make sense ... rework the attacks and
-// lasers so they come from the bosses' arms and mouths, from the boss itself,
-// not randomly on the screen; have some of the projectiles bounce off the
-// rails vs just go through the rails."
+// Feature: the attacks and lasers come from the bosses' arms and mouths, from the boss itself,
+// not randomly on the screen; some of the projectiles bounce off the rails vs just go through them.
 //
 //   * every attack fires from named body parts whose muzzle pixels (measured
 //     from the art, per drawing) land on opaque boss pixels;
@@ -240,8 +238,7 @@ public static class BossAttackTest
     // muzzle table is measured on), and its first fire drawing lights the muzzle up: the charge orb, the eye, the cannon mouth.
     // Each beam's muzzle (in the drawing it fires from) is within ChargeReach reference px of that glow's brightest spot: the
     // pixels, within ChargeSearch of the muzzle, whose 5 x 5 smoothed brightness is within 15% of the brightest there.
-    // (user, 1.2.1: "the tide boss is shooting from its forhead": the Kraken's beak point sat on its snout, ~40 px above the
-    // orb its maw charges.)
+    // (the Kraken's beak point once sat on its snout, ~40 px above the orb its maw charges.)
     const int ChargeSearch = 40, ChargeReach = 12;
 
     static void BeamsLeaveFromTheirCharge()

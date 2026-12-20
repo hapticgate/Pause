@@ -7,62 +7,33 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 
-// The codex's LAST STAND: the kill cam of the latest death that set a new
-// best score, kept on the device so it can be rewatched (CodexReplayViewer,
-// the Pilot's Log entry CodexId). One slot: each new high-score death
-// replaces the one before.
+// The codex's LAST STAND: the kill cam of the latest death that set a new best score, kept on the device so it can be
+// rewatched (CodexReplayViewer, the Pilot's Log entry CodexId). One slot: each new high-score death replaces the last.
 //
-// WHEN. playerIsDead settles the run; a ranked run (RunScore.SavesBest) that
-// beat the best it started with (RunScore.IsNewBest) saves the tape's last
-// LiveWindow seconds before the fatal hit, the hit and the death after it
-// (ShouldSave). Practice, developer and tutorial runs never do.
+// WHEN. A ranked run (RunScore.SavesBest) that beat the best it started with (RunScore.IsNewBest) saves the tape's last
+// LiveWindow seconds before the fatal hit and the death after it (ShouldSave). Practice, developer and tutorial runs never do.
 //
-// WHAT. The live tape refers to sprites and materials of the running scene,
-// which the menu does not have, so a saved clip carries its own pictures:
-//   * every distinct sprite in the clip is copied through the GPU into atlas
-//     pages (PageSize square at most, MaxPages of them; one pass of quads and
-//     one read-back a page) at the density it is SEEN at: its size on screen
-//     (its sprite's size times the largest scale any of its entries is drawn
-//     at -- a 1-unit boss cell drawn 3.3 u wide is copied 3.3 u wide) times
-//     Density texels a world unit (the viewer's own resolution; LargeDensity
-//     for backdrop plates wider than LargeExtent), never more than the source
-//     has, less (a step at a time) if the pages would overflow. A shrinking
-//     copy is box-filtered (Hidden/Pause/KillCamDownsample: thin lines of the
-//     art dim, they never drop out) and every slot's edge texels are extruded
-//     Pad texels into its gutter, so a sprite sampled at its edge never picks
-//     up the clear gutter (a seam: a hairline across the screen where two
-//     backdrop plates meet). Pages are stored as PNGs;
-//   * a material other than the default sprite one is stored as its shader's
-//     name and its float / colour / vector settings (re-made on load when
-//     the shader is in the build -- the additive glows, the rails'); but a
-//     shader that works in its sprite's own texture space or per renderer
-//     (BakedShaders: the Space sky's wrap, the turning planets' disc, the
-//     exhaust skins' palette shift) would sample other sprites in the clip's
-//     atlas or lose its renderer's settings, so such a sprite is drawn through
-//     its material -- its renderer's property block too -- into the atlas
-//     instead and replayed plain;
-//   * each rail (a scrolling quad) as its bounds, settings, a copy of its
-//     texture (MeshTextureMax) and its offset per frame;
-//   * frames StoreGap apart (the replay blends between them; the fatal hit's
-//     frame always kept), positions relative to the camera.
-// Then gzip.
+// WHAT. The live tape refers to sprites and materials of the running scene, so a saved clip carries its own pictures:
+//   * every distinct sprite is copied through the GPU into atlas pages (PageSize square at most, MaxPages of them) at the
+//     density it is SEEN at (Density texels a world unit; LargeDensity for backdrop plates wider than LargeExtent), never more
+//     than the source has, less if the pages would overflow. Shrinking copies are box-filtered (Hidden/Pause/KillCamDownsample)
+//     and every slot's edge texels are extruded Pad texels into its gutter (no seams). Pages are stored as PNGs;
+//   * a material other than the default sprite one is stored as its shader's name and settings (re-made on load when the
+//     shader is in the build); a shader that works in the sprite's own texture space or per renderer (BakedShaders) would
+//     sample its atlas neighbours or lose its settings, so that sprite is drawn through its material into the atlas and
+//     replayed plain;
+//   * each rail (a scrolling quad) as its bounds, settings, a copy of its texture (MeshTextureMax) and its offset per frame;
+//   * frames StoreGap apart (the replay blends between them; the fatal hit's frame is always kept), positions relative to the
+//     camera. Then gzip.
 //
-// FILE. Application.persistentDataPath/FileName: "KCAM", the format version,
-// then the gzipped payload, whose head repeats the record. Written to a temp
-// file then moved over the old one, off the main thread (the PNG encode and
-// gzip run in a Task: only the GPU copy happens on the main thread, once,
-// as the Flight Complete panel opens). PrefsKey holds the record ("2|score|
-// utc ticks|ship|world|killer|skin") so the codex can describe it without opening
-// the file. It is written only once the file is (Settle, on the main thread),
-// so it never names a file that is not there yet; a file newer than the
-// record (the app closed before the record was written) is adopted, a file
-// older than the record is not trusted.
+// FILE. Application.persistentDataPath/FileName: "KCAM", the format version, then the gzipped payload, whose head repeats the
+// record. Written to a temp file then moved over the old one, off the main thread (only the GPU copy runs on it, once, as the
+// Flight Complete panel opens). PrefsKey holds the record ("2|score|utc ticks|ship|world|killer|skin") and is written only
+// once the file is (Settle), so it never names a missing file; a file newer than the record is adopted, an older one is not
+// trusted.
 //
-// VERSIONS. Version is written into both. A record or file of another
-// version reads as no record (version 1, the single-atlas format, is simply
-// dropped: the next new best fills the slot again); never throws on a corrupt
-// or missing file. The slot is per device: it is not part of the cloud save
-// (too big for it).
+// VERSIONS. Version is written into both. A record or file of another version reads as no record; a corrupt or missing file
+// never throws. The slot is per device, not part of the cloud save (too big).
 public static class KillCamArchive
 {
     public const int Version = 2;
@@ -92,7 +63,7 @@ public static class KillCamArchive
         public long score;
         public long utcTicks;
         public int ship = -1;
-        public int skin = -1;   // the colour it flew in (-1: not recorded -- an older record -- shows stock)
+        public int skin = -1;   // the colour it flew in (-1: not recorded, shows stock)
         public string world = "";
         public string killer = "";
 
@@ -319,19 +290,11 @@ public static class KillCamArchive
 
     // ---- packing (main thread: reads the live sprites through the GPU) ----
 
-    // Shaders a sprite is drawn through into the atlas instead of re-made on
-    // it. Their look is worked out in the sprite's own texture space: the
-    // sky's cross-fade over v 0..1 (BackdropSkyWrap), a planet's disc in its
-    // texture's uv (BackdropPlanet), a world planet's views in its sheet
-    // (PlanetSpin), the planetfall's uv scroll, a plate feather
-    // in 256 px cells (BackdropGrade), a lamp hash per texel (BackdropBlink) --
-    // re-made on a sprite cut into the clip's own atlas they would sample its
-    // neighbours (a planet wrapped in scraps of other sprites); or it lives in
-    // the renderer's property block, which a saved clip does not carry: the
-    // exhaust skins' palette shift (ExhaustRemap). So each such sprite is drawn
-    // through its material -- its renderer's settings too, as at the moment of
-    // death -- into the atlas (a slot per sprite and material) and replayed
-    // with the plain sprite material.
+    // Shaders a sprite is drawn through into the atlas instead of re-made on it. Their look is worked out in the sprite's own
+    // texture space (the sky's cross-fade BackdropSkyWrap, BackdropPlanet, PlanetSpin, the planetfall uv scroll, BackdropGrade's
+    // plate feather, BackdropBlink's lamp hash), so on an atlas-cut sprite they would sample its neighbours; or it lives in the
+    // renderer's property block, which a saved clip does not carry (ExhaustRemap). Each such sprite is drawn through its material
+    // (and its renderer's settings at death) into the atlas, a slot per sprite and material, and replayed with the plain material.
     public static readonly string[] BakedShaders =
     {
         "Pause/BackdropSkyWrap", "Pause/BackdropPlanet", "Pause/PlanetfallLayer", "Pause/BackdropGrade", "Pause/BackdropBlink",

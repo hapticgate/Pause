@@ -4,40 +4,30 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// THE LOW PASS (docs/altitude-change.md): what happens down low between the dive and the climb -- the ground cannons and
-// their barrage, the dogfighting elites and their shadows, the score bonus and its HUD tag, the star dust shower, the ship's
-// barrel roll, safe roll and ground shadow, the dust vacuum and the achievements. (The pass's timing and the ground plane are
-// AltitudeChangeTest; the two low bosses are LowBossTest.)
+// THE LOW PASS (docs/altitude-change.md): what happens down low between the dive and the climb. (Pass timing and the
+// ground plane are AltitudeChangeTest; the two low bosses are LowBossTest.)
 //
-//   Cannons     18 types, 3 per planet world, each with its art; the shell's size, its hit window (only at full size), its
-//               landing marker (only the last MarkerSeconds); the muzzle GLINT and the slight LEAD; the salvo shapes and
-//               their cadence (ShotGap). FAIRNESS: on 1080x1920, 1080x2520 and 2400x1080, at loop factors 1 and 20, a pilot
-//               who walks to the safe lane is never hit -- by one salvo of any type from any start, and by a whole minute of
-//               THE BARRAGE (overlapping salvos, spells, the ramp) on every world; the budget's drop rate stays low; the
-//               pool is never full; firing allocates nothing; a PAUSE holds every shell and every pending boom and nothing
-//               is replayed; placed cannons stand on their ground class, on no keep-out, no prop, claimed on the planner,
-//               and are drawn at root + k x their ground place at every zoom, readable by contrast (outline, rim, beacon).
-//   Gun ground  every world and variant whose story names its gun ground (GunGround: Ember's overlays.json, every other
-//               world's guns.json): every disc has room for a cannon on firm ground (its whole footprint on its story
-//               ground or land, never water, clear of the live props); on a gun-ground-only world the cannons stand on
-//               the discs and nowhere else, and the seeding is replayed over the whole loop: 2+ cannons on every pass.
-//   Real path   with no input override: a real WorldManager's level clock (and DESCENT RUSH once, through
-//               WorldManager.DevSetLevelClock) brings every planet's pass, and the cannons are there -- placed, faded in,
-//               in view, drawn over the backdrop and under the veil, outlined, beaconed, firing, in the pass report.
-//   Wrecks      every pilot kill with a live cannon on screen goes down onto the nearest one (from anywhere on screen), and
-//               reads: 1.6 s in the air, shrinking, spinning, burning, smoking, curving in; the cannon it hits is charred,
-//               askew, scorched, smoking, and never fires or turns again; no cannon on screen: open ground; a shell's, a
-//               rail's or a crash's kill brings no wreck; a fall allocates nothing. WreckOdds: the old rule's rate against the
-//               new one's over the real pass with its dogfight ([LOWPASS] ODDS).
-//   Booms       the muzzle flash at once, the boom AltitudeTuning.BoomDelay later; a PAUSE holds the pending booms.
-//   Score       x1.5 on what the pilot earns down low, not on the boss / world bonuses; off outside the pass; the HUD tag.
-//   Dust        the shower (LowDustRate) over a real pass adds 10-15% to a planet's star dust (under 20% on a low boss world).
+//   Cannons     18 types, 3 per planet world, each with art; shell size, hit window (only at full size), landing marker
+//               (last MarkerSeconds), muzzle GLINT, slight LEAD, salvo shapes and cadence (ShotGap). FAIRNESS: on
+//               1080x1920, 1080x2520 and 2400x1080, at loop factors 1 and 20, a pilot walking to the safe lane is never hit
+//               by one salvo of any type nor a whole minute of THE BARRAGE; the budget's drop rate stays low; the pool is
+//               never full; firing allocates nothing; PAUSE holds every shell and boom; placed cannons stand on their
+//               ground class, on no keep-out or prop, claimed on the planner, drawn at root + k x their ground place.
+//   Gun ground  every world and variant whose story names its gun ground (GunGround: Ember's overlays.json, other worlds'
+//               guns.json): every disc has room for a cannon on firm ground, clear of live props; on a gun-ground-only
+//               world cannons stand on the discs only, and the seeding gives 2+ cannons on every pass.
+//   Real path   a real WorldManager's level clock (and DESCENT RUSH once, via WorldManager.DevSetLevelClock) brings every
+//               planet's pass with its cannons placed, in view, over the backdrop and under the veil, firing.
+//   Wrecks      a pilot kill with a live cannon on screen goes down onto the nearest one (1.6 s, shrinking, spinning,
+//               burning); the cannon it hits is charred and never fires again; none on screen: open ground; a shell's,
+//               rail's or crash's kill brings no wreck; allocation free. WreckOdds: old rule against new ([LOWPASS] ODDS).
+//   Booms       muzzle flash at once, boom AltitudeTuning.BoomDelay later.
+//   Score       x1.5 on what the pilot earns down low, not boss / world bonuses; off outside the pass; the HUD tag.
+//   Dust        the shower (LowDustRate) adds 10-15% to a planet's star dust (under 20% on a low boss world).
 //   Shadows     every way in of a dogfight elite casts its ground shadow a beat before the elite is on the board.
-//   Dogfight    only elites, at most 2 at once and 5 a pass; they break off and re-engage; no elite attack starts while a
-//               spell of cannon fire is under way (COMBINED FAIRNESS) and the lane walker survives the cannons with the
-//               elites in play; at the wind-down they leave without a penalty.
-//   Roll        the stand-in turns, the hull's root is never touched; it holds still under PAUSE; the ship cannot be hit
-//               while it rolls (both rolls and the stalled one), under PAUSE too.
+//   Dogfight    only elites, at most 2 at once and 5 a pass; they break off and re-engage; no elite attack starts during a
+//               spell of cannon fire (COMBINED FAIRNESS); at the wind-down they leave without a penalty.
+//   Roll        the stand-in turns, the hull's root is never touched; the ship cannot be hit while it rolls, under PAUSE too.
 //   Rewards     the dust vacuum is not a magnet; the tally; the three achievements are in game only.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod AltitudeLowPassTest.Run
@@ -136,8 +126,8 @@ public static class AltitudeLowPassTest
         return fails;
     }
 
-    // EVERY CANNON KEEPS ITS TURN (playtest 2026-12-01, Tide v1's Hollin Bank: "one of the cannons stopped firing" -- an intact stack
-    // gun mid-band, silent for the rest of its time in view). Over a whole pass with the ship sweeping the lane, Gale Wings gusts
+    // EVERY CANNON KEEPS ITS TURN (no intact stack gun mid-band stays silent for the rest of its time in view). Over a whole
+    // pass with the ship sweeping the lane, Gale Wings gusts
     // bursting the shells in the air every GustEvery, a wreck brought down on one cannon and a PAUSE: whenever a cannon's glint
     // begins, every other live cannon standing in the firing band is passed over once -- and none is passed over more than Pool - 1
     // times in a row (a round: each fires once before any fires again; a newcomer to the band goes first); every one that stood in the
@@ -951,8 +941,8 @@ public static class AltitudeLowPassTest
                 Check(tag + " is fair -- a minute of it on every planet, overlapping salvos and all, and a pilot walking to the safe lane at " + PilotSpeed + " and " + FastPilot + " u/s is never hit (" + runs + " runs, " +
                       fired + " shells, " + hits + " hits" + (firstHit != "" ? ", first: " + firstHit : "") + "; closest " + closest.ToString("0.00") + " clear)", hits == 0 && runs == 2 * Planets.Length && fired > 0);
                 Check(tag + ": the fairness budget takes out little -- " + dropped + " dropped + " + duds + " duds of " + laid + " laid = " + (100f * rate).ToString("0.0") + "% (under 25%); " + minFired + ".." + maxFired +
-                      " shells a minute per world", rate < .25f && minFired >= 270 && maxFired <= 1200);   // (volleys like the art: about 280..430 a minute; 1.3.0: the
-                                                                                                           // gravity run's long-tell guns -- Rail, Bracket -- fire fewer, telegraphed shells: the floor was 350)
+                      " shells a minute per world", rate < .25f && minFired >= 270 && maxFired <= 1200);   // (volleys like the art: about 280..430 a minute; the
+                                                                                                           // gravity run's long-tell guns -- Rail, Bracket -- fire fewer, telegraphed shells)
                 Check(tag + ": the pool is never full -- at most " + peak + " of its " + GroundCannonTuning.MaxShells + " slots in use as a salvo is laid (no salvo cut short)", peak > 0 && peak < GroundCannonTuning.MaxShells);
                 Check(tag + ": the cadence ramps -- inside a spell, shells leave " + gapE.ToString("0.000") + " s apart on average over the first 10 s (about " + GroundCannonTuning.ShotGapStart + "), " + gapL.ToString("0.000") +
                       " s over the last 10 s (about " + GroundCannonTuning.ShotGapEnd + "; a flak's split pause counts in both), and " + ramped + " of " + Planets.Length + " worlds fire more in the last 20 s than in the first 20",
@@ -1266,7 +1256,7 @@ public static class AltitudeLowPassTest
         if (world == "Ember") Check("Ember: its story loops name their gun ground (" + withGuns + " variants)", withGuns >= 2);
     }
 
-    // ON THE RING (playtest 2026-12-01: a Hollin Bank stack's cannon sat low-right, partly off its painted gun pit). Over a low
+    // ON THE RING. Over a low
     // pass, every cannon placed on a gun-ground world is DRAWN centred on its disc -- its drawn place read off the drawn tile copy
     // under it (the sprite's own bounds: an independent check of GroundPlanner.UV / GunGround.CentreIn, the ground scale and the
     // tile's columns), within RingTexels of the nearest disc's centre.
@@ -1452,7 +1442,7 @@ public static class AltitudeLowPassTest
 
     // ------------------------------------------------------------------ the turret follows the ship --
 
-    // User, playtest 2026-11-30: "this cannon is not really following". Every turret turns after the ship (long guns and
+    // Every turret turns after the ship (long guns and
     // tube batteries alike), at most TurretTurnRate, drawn in TurretSteps headings while it turns; only the turret turns; it
     // snaps onto the led point as it fires and every shell leaves its barrel's tip along the barrel; the turret kicks back
     // along the barrel as a shell leaves.
@@ -1650,7 +1640,7 @@ public static class AltitudeLowPassTest
         return n;
     }
 
-    // The rule before 2026-11-30 (WreckSeconds .95, WreckReach 1.7 round where it would fall on its own), kept here only to
+    // The previous rule (WreckSeconds .95, WreckReach 1.7 round where it would fall on its own), kept here only to
     // measure how rarely it found a cannon: a live faded-in cannon on screen within 1.7 u of (at + .35 x its velocity, .7 down).
     static bool LegacyHit(Vector2 at, Vector2 vel)
     {
@@ -1838,8 +1828,8 @@ public static class AltitudeLowPassTest
         GroundCannons.CannonKillChanceOverride = null;
     }
 
-    // THE WRECK'S ODDS (user, 2026-12-13: "killing elites on low rides gives about 30 - 50 % chance to kill a cannon on the floor
-    // vs guaranteed"). The chance is a named knob inside 30-50%; over many seeded rolls the rate falls inside the band; and in the
+    // THE WRECK'S ODDS: killing an elite on a low ride wrecks a cannon only sometimes (not guaranteed).
+    // The chance is a named knob inside 30-50%; over many seeded rolls the rate falls inside the band; and in the
     // real low pass, real pilot kills with a cannon on screen: a hit still goes down onto the nearest and disables it exactly as
     // before, a miss still falls (small death, burning) but onto open ground, and its cannon lives on, untouched.
     static void WreckChance(string world)
@@ -2368,7 +2358,7 @@ public static class AltitudeLowPassTest
               !File.ReadAllText("Assets/Scripts/Core/Leaderboards/Shared/SharedBoardLimits.cs").Contains("LowBonus"));
     }
 
-    // x2 + x1.5 = x3.5 (user, 2026-11-30: "make 2+1.5 = 3.5x"): a x2 streak carried into the pass and the pass's bonus ADD,
+    // x2 + x1.5 = x3.5: a x2 streak carried into the pass and the pass's bonus ADD,
     // as one factor (they used to multiply to x3). Star dust is the yardstick: it has no chain. `dust`: a large dust at x1.
     static void StreakAdds(System.Func<float> get, System.Action<float> set, int dust)
     {

@@ -1,31 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Space's launch docks: four big drifting set pieces the Space elites come out of, rarer and larger than the stations --
+// Space's launch docks: four big drifting set pieces the Space elites come out of, rarer and larger than the stations:
+// gantry (LandingKind.Gantry), carrier (Carrier), gate (Gate), derelict (Derelict).
 //
-//   gantry    an orbital shipyard gantry (a scaffold frame with a launch bay slung in it)      LandingKind.Gantry
-//   carrier   a carrier hangar (a long hull, the bay door on its flank)                        LandingKind.Carrier
-//   gate      a ring gate (a rusted ring round a dark, crackling iris)                         LandingKind.Gate
-//   derelict  a derelict dock (a torn-open hulk, a cargo bay in its middle)                    LandingKind.Derelict
+// They drift upright (no tilt or spin) in the structures' class on the `mid` layer (DockTier), with clear sky round
+// them (Fits), one every DockGapMin..Max s (the first after DockFirst), the four kinds in a shuffled bag. Driven by
+// their own stream (`drng`, SpaceExtras) so the seeded station / planet sequence is unchanged; nothing spawns while
+// Planetfall / Lift-off hold the sky quiet.
 //
-// They drift through like the stations do: upright (never a tilt or a spin), in the structures' class on the `mid` layer
-// (DockTier), with clear sky round them (Fits: the stations and each other), one every DockGapMin..Max seconds (the first after
-// DockFirst), the four kinds in a shuffled bag so every one turns up before any turns up twice. Driven by a stream of their own
-// (`drng`, SpaceExtras), so the seeded station / planet sequence is unchanged; nothing spawns while Planetfall / Lift-off hold the
-// sky quiet.
+// Each offers one LandingSite at its pad (DockDefs: the dark opening's pixel in the Codex master, used as fractions
+// of the cell from its centre), `emerge`: the elite is hidden inside, ONE small light blinks in the launch tell
+// (EliteLaunchTell), then it flies out (no flash). The dock plays its 6-cell strip through EliteShip.LaunchPhase:
+// 0 idle through the tell's first DockBlinkShare, then doors / iris open (2), fully open (4) until the ship is
+// clear, closing (5, DockCloseSeconds), idle again (cells 1 and 3 are never shown).
 //
-// Each offers one LandingSite at its pad (DockDefs: the pixel of the dark opening where the elite comes out, in the Codex master
-// -- the fractions of the cell from its centre are what the site uses), `emerge`: docked inside, hidden, ONE small light blinking in
-// the launch tell (EliteLaunchTell), then the ship simply flying out (no flash). The dock itself plays its 6-cell launch strip through the elite's launch
-// (EliteShip.LaunchPhase): 0 idle through the tell's first DockBlinkShare (the light blink / flare cells 1 and 3 are never shown now),
-// then the doors / iris open (2), fully open (4) until the ship is clear, then closing (5, DockCloseSeconds), idle again.
+// An elite launches from a body it knows (EliteDef.launchFrom): when due and none of its kinds is in view, the elite
+// director asks (LandingSites.BringHome -> BringHome here) and one of its dock kinds enters a few seconds ahead.
 //
-// An elite is meant to launch from a body it knows (EliteDef.launchFrom: rift_lancer gate / station, orbit_reaver carrier /
-// asteroid, eventide_bastion gantry / station, singularity_hauler derelict / planet): when it is due and none of its kinds is in
-// view, the elite director asks (LandingSites.BringHome -> BringHome here) and one of its dock kinds enters a few seconds ahead.
-//
-// Art: Backdrop/docks.png (+ .json), the Codex masters shrunk 4x to 256 px wide cells (Art/Worlds/Space/src~/build_docks_atlas.py):
-// sprites <tag>_00..05. ~0.6 MB on a phone, inside the Space texture budget.
+// Art: Backdrop/docks.png (+ .json), Codex masters shrunk 4x to 256 px cells (Art/Worlds/Space/src~/build_docks_atlas.py):
+// sprites <tag>_00..05.
 public partial class SpaceDirector
 {
     public struct DockDef

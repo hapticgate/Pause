@@ -1,23 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Blinking lights on the moon with a station built on it (`moon`, a planet's
-// companion). (The drifting stations these lamps were made for -- the long
-// stations, ring habitats, their minis and station_ring_v2 -- are retired,
-// 2026-11-28: Space's story sites, SpaceSites, carry its built structures and
-// their own lamps now.)
-//
-// Each lamp sits on a point of the station's own art, found by
-// Art/Worlds/Space/src~/station_lights.py: tower tips and hanging keel tips
-// get aviation-style beacons (white / amber; red is the player's colour,
-// docs/art-style.md), girder ends a double blink, the magenta window grids
-// flicker and pulse, a couple of cyan rim points strobe. All drawn by ONE MeshRenderer per pooled station
-// piece (a mesh per atlas cell, built once) with the BackdropStationLights
-// shader: per frame the director only feeds each renderer its clock, tint and
-// lamp size through a shared MaterialPropertyBlock -- no allocations, no
-// per-lamp objects. The renderer is a child of the piece's body, so the lamps
-// move, scale (and would mirror) with the station; the clock is integrated
-// from the scaled dt, so a paused game freezes them mid-blink.
+// Blinking lights on the moon with a station built on it (`moon`, a planet's companion); the story sites (SpaceSites)
+// carry their own lamps. Each lamp sits on a point of the station's art found by Art/Worlds/Space/src~/station_lights.py:
+// tower and keel tips get aviation beacons (white / amber; red is the player's colour, docs/art-style.md), girder ends a
+// double blink, window grids flicker, a couple of cyan rim points strobe. ONE MeshRenderer per pooled station piece (a
+// mesh per atlas cell, built once) with the BackdropStationLights shader; per frame the director only feeds each
+// renderer its clock, tint and lamp size through a shared MaterialPropertyBlock (no allocations). The renderer is a
+// child of the piece's body, so the lamps move and scale with the station; the clock is the scaled dt, so a paused
+// game freezes them.
 public partial class SpaceDirector
 {
     SpaceStationLights stationLights;

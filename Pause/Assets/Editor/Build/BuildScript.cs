@@ -39,15 +39,9 @@ public static class BuildScript
         Run(BuildTarget.Android, Path.Combine(OutputRoot, "Android/Pause.apk"));
     }
 
-    // The project is set to sign with the release keystore, which needs
-    // passwords a command-line build has no way to prompt for -- so an
-    // unattended build just fails with "please provide passwords".
-    //
-    // Pass them in the environment to produce a release-signed APK:
-    //   PAUSE_KEYSTORE_PASS=... PAUSE_KEYALIAS_PASS=...
-    //
-    // With neither set we fall back to Unity's debug key, which is what you
-    // want for a build you are only installing on your own device.
+    // The project signs with the release keystore, which needs passwords a command-line build cannot prompt for.
+    // Pass PAUSE_KEYSTORE_PASS / PAUSE_KEYALIAS_PASS in the environment for a release-signed APK; with neither set we
+    // fall back to Unity's debug key (fine for a build you only install on your own device).
     static void ConfigureAndroidSigning()
     {
         string storePass = Environment.GetEnvironmentVariable("PAUSE_KEYSTORE_PASS");
@@ -162,12 +156,10 @@ public static class BuildScript
         return problems.Count == 0;
     }
 
-    // NOTE: ProjectSettings.asset keeps AndroidKeystoreName empty on purpose (it used to
-    // hold a Windows-only absolute path). Release signing is configured here from
-    // PAUSE_KEYSTORE_PATH (default Pause/PauseKey.keystore) and the PAUSE_* passwords;
-    // an editor "Build and Run" without them is debug-signed. Point Project Settings >
-    // Player > Publishing Settings at your own keystore locally if you need it, and do
-    // not commit that path.
+    // NOTE: ProjectSettings.asset keeps AndroidKeystoreName empty on purpose. Release signing is configured here from
+    // PAUSE_KEYSTORE_PATH (default Pause/PauseKey.keystore) and the PAUSE_* passwords; an editor "Build and Run" without
+    // them is debug-signed. Point Project Settings > Player > Publishing Settings at your own keystore locally if you need
+    // it, and do not commit that path.
     static bool ConfigureReleaseSigning()
     {
         string storePass = Environment.GetEnvironmentVariable("PAUSE_KEYSTORE_PASS");

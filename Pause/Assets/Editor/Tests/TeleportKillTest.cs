@@ -3,9 +3,8 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: "when enemies are destroyed using the teleporting pause feature
-// they should activate a new explosion sprite and should also provide score",
-// and "when the ultimate destroys the enemies it should also give score too".
+// Feature: enemies destroyed by the teleporting pause feature activate a new explosion sprite and provide score,
+// and enemies destroyed by the ultimate provide score too.
 //
 // The pause-teleport (movePlayer -> TeleportFx.Play -> Strike) erases every
 // hazard the ship materialises on. Each is now a real kill through

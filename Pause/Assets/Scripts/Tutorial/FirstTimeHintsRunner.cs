@@ -5,38 +5,32 @@ using UnityEngine.UI;
 
 // FIRST FLIGHT, live (FirstTimeHints is the table and the save bits; docs/tutorial.md).
 //
-// One of these rides along in a real run (gameS1) until every hint has been seen, then it deletes itself: a run on
-// an install that has seen them all never builds it. It WATCHES the run rather than being called by it -- the
-// elites' and rail mines' own lists (a mine's hint waits for its warning line to be drawn), the pause count, the
-// hearts lost, BOSS INCOMING's beat, the codex's discovery event, and five times a second the pickups and enemies on
-// screen -- so nothing in the run knows it exists, apart from the three questions the run asks it: is the world held
-// (moveBackGround), is this press free (score, movePlayer, PauseSlam), is this press on a chip (movePlayer).
+// One of these rides along in a real run (gameS1) until every hint has been seen, then deletes itself; an install that
+// has seen them all never builds it. It WATCHES the run (the elites' and rail mines' lists, the pause count, hearts lost,
+// BOSS INCOMING's beat, the codex's discovery event, and 5x a second the pickups and enemies on screen), so nothing in
+// the run knows it exists apart from three questions it asks: is the world held (moveBackGround), is this press free
+// (score, movePlayer, PauseSlam), is this press on a chip (movePlayer).
 //
-// THE CHIP is the CodexToast strip (the same plate, type and width), one line, in the top band under the HUD; it
-// moves to the bottom strip whenever the finger is high, so it is never under the finger. It hides itself after
-// FirstTimeHints.DwellSeconds (its fade-in and its reading time: 1.2 s + .06 s a character, at least 3 s); a tap on it
-// puts it out at once, and that tap is nothing else: the world holds, no pause is spent, the ship stays put.
+// THE CHIP is the CodexToast strip (same plate, type and width), one line, in the top band under the HUD; it moves to the
+// bottom strip whenever the finger is high. It hides after FirstTimeHints.DwellSeconds; a tap puts it out at once and is
+// nothing else: the world holds, no pause is spent, the ship stays put.
 //
-// ONE AT A TIME, WITH AIR: a chip never replaces another before it has been read (only an urgent one may, and the one it
-// cut off comes back after it), the next queued chip waits FirstTimeHints.GapSeconds after the last one went, and no
-// chip shows while something else owns the screen (Covered: a world banner or danger card, BOSS INCOMING's banner, a
-// boss's entrance, the run's entry, a planetfall or a lift-off). An urgent hint that comes up then is not taken: it
-// stays unseen and fires again the next time its moment comes; the others wait in the queue.
+// ONE AT A TIME: a chip never replaces another before it has been read (only an urgent one may, and the one it cut off
+// comes back after it); the next queued chip waits FirstTimeHints.GapSeconds; no chip shows while something else owns the
+// screen (Covered: a world banner or danger card, BOSS INCOMING's banner, a boss entrance, the run's entry, a planetfall
+// or a lift-off). An urgent hint that comes up then stays unseen and fires again next time; the others wait in the queue.
 //
-// THE SELF-PAUSE: for a hint that has one, if the world is running (the finger is down) it freezes by itself for
-// FirstTimeHints.SelfPauseSeconds (3.5 s), a ring marks the thing, and a blink (lift, press somewhere else) ends it early. It is free --
-// no pause is spent on it or on the press that ends it -- and there are at most FirstTimeHints.SelfPauseCap a run.
+// THE SELF-PAUSE: for a hint that has one, if the world is running it freezes by itself for FirstTimeHints.SelfPauseSeconds,
+// a ring marks the thing, and a blink (lift, press elsewhere) ends it early. It is free (no pause is spent), at most
+// FirstTimeHints.SelfPauseCap a run.
 //
-// READING TIME: a chip's 3 s (and a queued chip's wait) count only while the game is running. Pause, and the chip
-// stays up at full strength for as long as the pause lasts, then finishes what was left of its time; a self-pause
-// holds it the same way. Only its fade-in and the self-pause itself run on real time.
+// READING TIME: a chip's 3 s (and a queued chip's wait) count only while the game is running; a pause or self-pause holds
+// it at full strength. Only its fade-in and the self-pause itself run on real time.
 //
-// TIME STOPPED: a chip shown while time is stopped for it (a self-pause holds the world, or the Blink hint, "Time stops
-// when you let go") wears the PAUSED family's look around its line (PausedStyleFor): a "TIME STOPPED" tab above it in
-// PausedLabel's logo lettering, the red-glow PauseGlow bars in the icon slot with PausedOverlayAnim's pop-in and idle
-// glint, PausedLabel's soft red halo and a red accent along its foot, and the whole chip pops in on PausedLabel's squash
-// and stretch ticks. The line itself stays the chip's readable type (same face, size and case, white with an ink outline
-// and shadow), only its emphasis in a light PAUSED red. Same words, place, timing and tap as every other chip.
+// TIME STOPPED: a chip shown while time is stopped for it (a self-pause, or the Blink hint) wears the PAUSED family's look
+// (PausedStyleFor): a "TIME STOPPED" tab in PausedLabel's lettering, PauseGlow bars in the icon slot with
+// PausedOverlayAnim's pop-in and glint, a red halo and accent, and PausedLabel's squash/stretch pop-in. The line itself
+// keeps the chip's readable type. Same words, place, timing and tap as every other chip.
 //
 // Unscaled time throughout otherwise; nothing allocated per frame except the 5 Hz scan while a hint it feeds is still unseen.
 [DefaultExecutionOrder(-500)]

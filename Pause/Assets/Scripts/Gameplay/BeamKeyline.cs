@@ -1,17 +1,14 @@
 using UnityEngine;
 
-// THE ONE PLACE the warning beams' look lives (user, 2026-10-25: "the warning beams all around need subtle black lines all around, all the
-// worlds", then "hollow ... dotted squares"). Every warning beam / aim line / marker lane / elite sight line is drawn as a chain of small HOLLOW
-// SQUARES along its length: a coloured edge (the world's cue colour), a thin near-black line outside it (#05070a, ~1-2 px) and a see-through
-// centre, spaced with gaps and marching gently toward the far end. The same in every world, present for the whole warning phase, fading and
-// blinking with the warning's own alpha. Only warnings: the fired beam body, projectiles and ships never get one.
+// THE ONE PLACE the warning beams' look lives. Every warning beam / aim line / marker lane / elite sight line is a chain of small
+// HOLLOW SQUARES: a coloured edge (the world's cue colour), a thin near-black outline (#05070a, ~1-2 px) and a see-through centre,
+// with gaps, marching toward the far end, fading and blinking with the warning's alpha. Only warnings get one.
 //
-//   * Layer    ONE extra pooled Tiled SpriteRenderer under a beam (BeamKeyline.Attach, built once with the beam). Fit* lays its geometry from
-//              the beam's own (the sheared rail-mine parallelogram: a child of the beam's art transform; the straight boss / marker lines:
-//              a child of the line); Sync, every frame after the beam is placed and coloured, shows it with the beam, hides the beam's own sprite
-//              (alpha 0, still enabled for the code that reads it) and lays the march. Plain SpriteRenderers, so the kill cam records them.
-//   * Sight    SquareSight: the same chain on a free-standing renderer (the elites' sight lines, Frost's cone edges and tethers).
-//   * Rims     TelegraphStyle's baked dots and marker rings use the same near-black (Shade) and alpha (Alpha).
+//   * Layer  ONE extra pooled Tiled SpriteRenderer under a beam (Attach, built once; Fit* lays its geometry from the beam's).
+//            Sync, every frame after the beam is placed and coloured, shows it, hides the beam's own sprite (alpha 0, still
+//            enabled for code that reads it) and lays the march. Plain SpriteRenderers, so the kill cam records them.
+//   * Sight  SquareSight: the same chain on a free-standing renderer (elite sight lines, Frost's cone edges and tethers).
+//   * Rims   TelegraphStyle's baked dots and marker rings use the same near-black (Shade) and alpha (Alpha).
 public static class BeamKeyline
 {
     public const float Shade = 5f / 255f;                      // #05070a

@@ -3,27 +3,19 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The one "Back" for the whole app: every on-screen Back button and the
-// Android system back (Unity reports it as KeyCode.Escape) call Back(), and
+// The one "Back" for the whole app: every on-screen Back button and the Android system back (KeyCode.Escape) call Back(), and
 // each press undoes exactly one level.
 //
-// UI layers that can be backed out of (the dock's ship selection, the codex,
-// the leaderboard panel) Register a handler while they are up. Back()
-// asks them newest-first; the first one that returns true consumed the press.
-// When none does, the scene's root fallback runs:
+// UI layers that can be backed out of (the dock's ship selection, the codex, the leaderboard panel) Register a handler while
+// up. Back() asks them newest-first; the first to return true consumed the press. When none does, the scene's root fallback runs:
 //
 //   startS4 (home)                          quit, behind "press back again"
 //   shopS6 / leaderboardS3                  home
-//   creditsS7                               Options (leaderboardS3), where
-//                                           its entry lives
-//   gameS1 (flying or dead)                 home, exactly like the Home
-//                                           quick action / death-panel MENU
+//   creditsS7                               Options (leaderboardS3)
+//   gameS1 (flying or dead)                 home, like the Home quick action / death-panel MENU
 //
-// Escape is read in exactly one place (BackNavigatorRunner) and at most once
-// per frame, so no two scripts can react to the same press.
-//
-// iOS has no system back and apps must not quit themselves: there the home
-// root does nothing and QuitAllowed is false (startMenu hides its Quit button).
+// Escape is read in one place (BackNavigatorRunner), at most once per frame. iOS has no system back and apps must not quit
+// themselves: there the home root does nothing and QuitAllowed is false (startMenu hides its Quit button).
 public static class BackNavigator
 {
     public const string HomeScene = "startS4";

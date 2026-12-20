@@ -1,6 +1,5 @@
 # Ship scale, lock-on and design-language analysis
 
-Branch `feat/ship-scale-lockon`. Written before any gameplay edit (phase 1); the implementation notes at the end are updated as the work lands.
 Generated numbers come from `docs/tools/ship_audit/` (measure.py, sheet.py, lockon.py, lang.py): re-run them after any art or size change.
 
 Contact sheets (every ship, current vs proposed, with the flown hull beside it): `docs/ship-scale-analysis/sheet_elites.png`, `docs/ship-scale-analysis/sheet_enemies.png`.
@@ -384,7 +383,7 @@ The mechanical fix for the outline (a 1 px, world-tinted pale outline script run
 | Shield burst | scales with the hit body (`TargetExplosion`); unchanged |
 | Tests that assert sizes | `EnemyRosterTest` (+/-15% of the new target, heavies 1.2-1.5 u), `HazardSizeTest`, `SpawnSpaceTest`, `EliteTest` (hearts vs player, muzzles on art), `ScreenFitTest` (elites still fit), new `ShipTierTest` (tier floors) |
 
-## 5. What this branch does (as landed)
+## 5. What landed
 
 * **Lock-on** (code + data): `EliteDef.followLag` / `aimCommit` / `faceTurnMax` (+ `MinAimedTell` 0.6 s); `EliteShip.Follow` feeds `Brain.Goal`, `EliteShip.AimSeen` feeds every aimed attack (`EliteAttack.Aimed`: blink_shards, resin_mortar, ward / pearl curtain, gravity_sling, floe_cast, frost_bloom, armour_shatter, lance / surf dash, rift_rail). Per-elite `followLag` in each def (0.15-0.45); Ash Wraith and Brass Vulture tells 0.65 s. Exceptions kept exact on purpose: the Floe Harrower (reads the pilot's drift: 0.15) and Cryo Siren (0.15; its crowd check reads the exact position).
 * **Elite scale** (data): `cellWorldSize` x k and `hullRadius` x 0.95 k for the 34 elites below the floor (k 1.05-1.73, table in 2.2); heart orbits capped so they stay tighter than the player's. Ember Ash Wraith / Brass Vulture / Cauterizer / Sunstoke unchanged. Evasion look-ahead scales with the hull (x1.0-1.4), the hold-ground jink reach too.

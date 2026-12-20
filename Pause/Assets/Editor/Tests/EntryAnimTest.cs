@@ -3,21 +3,16 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// The run-start entry (WorldEntry): every run begun from the menu plays its
-// entry before the pilot has control.
+// The run-start entry (WorldEntry): every run begun from the menu plays its entry before the pilot has control.
 //
-//   1  the plan: Space -> the portal arrival, a planet -> its planetfall
-//      (Tide's too once a run starts there), a replay and a disabled entry ->
-//      none; a planet whose planetfall can't play falls back to the portal
-//   2  Space's portal arrival: the ship held, shielded and shrunk in the
-//      vortex, the run waiting (level clock, score, speed ramp), the real
-//      timing, and a clean hand-off (full size, at the start, no transition,
-//      score 0, hearts as they were)
-//   3  every planet's planetfall as the run's entry: Space's sky first, the
-//      world switched in under the clouds, the same clean hand-off
-//   4  every way into a run: menu PLAY at each highest world, the player's
-//      START WORLD, the developer's pick, the first run after the tutorial
-//      (finished and skipped), a replay (none), the tutorial scene (none)
+//   1  the plan: Space -> the portal arrival, a planet -> its planetfall (Tide's too once a run starts there), a replay
+//      and a disabled entry -> none; a planet whose planetfall can't play falls back to the portal
+//   2  Space's portal arrival: ship held, shielded and shrunk in the vortex, the run waiting (level clock, score, speed
+//      ramp), the real timing, a clean hand-off (full size, at the start, no transition, score 0, hearts as they were)
+//   3  every planet's planetfall as the run's entry: Space's sky first, the world switched in under the clouds, the same
+//      clean hand-off
+//   4  every way into a run: menu PLAY at each highest world, START WORLD, the developer's pick, the first run after the
+//      tutorial (finished and skipped), a replay (none), the tutorial scene (none)
 //   5  a lifted finger freezes the entry; no per-frame allocation
 //   6  the hooks are wired
 public static class EntryAnimTest

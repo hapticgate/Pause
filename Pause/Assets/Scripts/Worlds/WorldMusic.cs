@@ -3,23 +3,17 @@ using UnityEngine;
 
 // Swaps the gameplay music when the player changes planet.
 //
-// musicControl drives the main source's volume every frame, so fading the
-// outgoing track on that same source would just be overwritten. Instead the old
-// clip is handed to a temporary source that fades out on its own while the main
-// source starts the new one.
+// musicControl drives the main source's volume every frame, so fading the outgoing track on that same source would be
+// overwritten. Instead the old clip is handed to a temporary source that fades out on its own while the main source
+// starts the new one.
 //
 // Two kinds of world music:
-//   - progressive (no world uses it today; the Space/Verdant stage clips were
-//     deleted): six arrangements WorldMusic/<World>Stage01..06, stepped up by
-//     TryEscalate on the level clock. Kept for future use; a theme only opts
-//     in with progressiveMusic = true. Space and Verdant play the scene's own
-//     default track.
-//   - a full song (Frost, Ember): the theme's musicResource plays for the whole
-//     level. The songs end in a fade-out and a second or two of silence, so a
-//     plain AudioSource.loop would leave a gap. LoopOutSeconds gives each song a
-//     loop-out point just before its fade; there the main source jumps back to
-//     the top while a tail source plays the song's own fade-out over the
-//     restart (see Update / LoopNow).
+//   - progressive (no world uses it today): six arrangements WorldMusic/<World>Stage01..06, stepped up by TryEscalate
+//     on the level clock; a theme opts in with progressiveMusic = true. Space and Verdant play the scene's own default.
+//   - a full song (Frost, Ember): the theme's musicResource plays for the whole level. The songs end in a fade-out and
+//     silence, so a plain AudioSource.loop would leave a gap. LoopOutSeconds gives each song a loop-out point just
+//     before its fade; there the main source jumps back to the top while a tail source plays the song's own fade-out
+//     over the restart (see Update / LoopNow).
 public class WorldMusic : MonoBehaviour
 {
     const string BackgroundSourceName = "MovingMusic";
@@ -119,9 +113,8 @@ public class WorldMusic : MonoBehaviour
         loopClip = next != null && measured > 0f ? next : null;
         loopOut = loopClip != null ? measured : 0f;
 
-        // The per-world BoostSounds stings were deleted: the RocketsSound
-        // source keeps the scene's own clip for every world. Whatever it is,
-        // decode it now rather than inside the blue atom's Play().
+        // The RocketsSound source keeps the scene's own clip for every world.
+        // Whatever it is, decode it now rather than inside the blue atom's Play().
         var boostGo = GameObject.Find("RocketsSound");
         var boost = boostGo != null ? boostGo.GetComponent<AudioSource>() : null;
         if (boost != null) Prewarm(boost.clip);
@@ -186,8 +179,7 @@ public class WorldMusic : MonoBehaviour
     // Brings a one-shot's audio into memory ahead of its first Play(). A clip
     // imported without "Preload Audio Data" is only a header after
     // Resources.Load: the first Play() then reads and decompresses it on the
-    // main thread, on the very frame the sound is wanted (the blue atom's
-    // sting did exactly that, once per world per run). The stings are
+    // main thread, on the very frame the sound is wanted. The stings are
     // imported preloaded + load-in-background; this is the safety net for a
     // clip that isn't (blocking then, but at world-apply / ship-spawn time).
     public static void Prewarm(AudioClip clip)
@@ -225,7 +217,7 @@ public class WorldMusic : MonoBehaviour
 
     // Seamless loop for full songs. Update runs during the freeze (timeScale 0)
     // too, and only reads the source, so musicControl's pause dimming carries
-    // on exactly as before. A boss track (or anything else) on the source
+    // on. A boss track (or anything else) on the source
     // leaves it alone; the boss fallback keeps the world song and so keeps
     // looping.
     void Update()
@@ -306,14 +298,10 @@ public class WorldMusic : MonoBehaviour
 
     // ---- boss music ---------------------------------------------------------
     //
-    // TODO(boss-music): the user will supply a custom track per world boss.
-    // Drop each one at Pause/Assets/Audio/Resources/WorldMusic/Boss_<World>
-    // (.wav or .ogg): Boss_Space, Boss_Frost, Boss_Verdant, Boss_Ember.
-    // BeginBoss picks it up automatically (Resources.Load by BossResource),
-    // crossfades into it for the encounter and EndBoss swaps the world's own
-    // track back. Until a clip exists the world's current track simply keeps
-    // playing, nudged up in pitch (BossFallbackPitch) so the fight still
-    // sounds different. See docs/TODO.md.
+    // TODO(boss-music): a custom track per world boss goes at Pause/Assets/Audio/Resources/WorldMusic/Boss_<World>
+    // (.wav or .ogg): Boss_Space, Boss_Frost, Boss_Verdant, Boss_Ember. BeginBoss picks it up (Resources.Load by
+    // BossResource), crossfades into it and EndBoss swaps the world's own track back. Until a clip exists the world's
+    // current track keeps playing, nudged up in pitch (BossFallbackPitch). See docs/TODO.md.
     public const string BossResourcePrefix = "WorldMusic/Boss_";
     public const float BossFallbackPitch = 1.06f;
 

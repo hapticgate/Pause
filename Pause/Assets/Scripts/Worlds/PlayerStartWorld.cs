@@ -8,8 +8,7 @@ using UnityEngine;
 // the furthest one. The choice is a PlayerPrefs int (playerStartWorld) that is
 // also synced in the cloud progress snapshot.
 //
-// Unset means "the furthest planet reached" (the rule before this setting
-// existed). Choosing the furthest world in the hangar clears the key again, so a
+// Unset means "the furthest planet reached". Choosing the furthest world in the hangar clears the key again, so a
 // newly unlocked world is picked up automatically; choosing an earlier world
 // pins it. A stored value above highestWorld (a progress restore or cloud sync
 // that lowered it) is clamped when read.

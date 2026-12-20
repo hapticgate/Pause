@@ -1,44 +1,30 @@
 using UnityEngine;
 
-// The rail mines' neon pixel art: the four-world atlas
-// (Resources/Enemies/Mines/rail_mines_neon.png), sliced at runtime the way
-// the old RailBombSprites did, then played by RailBombAnimator.
+// The rail mines' neon pixel art: the four-world atlas (Resources/Enemies/Mines/rail_mines_neon.png), sliced at
+// runtime and played by RailBombAnimator.
 //
-// 2026-11: Space, Frost, Verdant, Ember, Tide and Storm are the Paragon-standard
-// redraws: one user-approved dormant drawing per world (clamp and wheels on the
-// rail side), scaled NEAREST to the old dormant frame's width, its four states
-// built by script in the world's cue hue (Waking: core and lugs lit; Charging:
-// brighter core, halo, arcs; Burst: a radial flare from the core). Nothing of
-// the glow reaches past the clamp's outer face. Build script, approved
-// drawings and the old atlases: Art/Enemies/src~/paragon_standard/mines/.
-// Desert's Mirage Mine was redrawn the same way (desert_mine_codex.png, its
-// codex still, is still the Codex one).
+// Space, Frost, Verdant, Ember, Tide and Storm use the Paragon-standard redraws: one dormant drawing per world
+// (clamp and wheels on the rail side), scaled NEAREST to the dormant frame's width, its four states built by script
+// in the world's cue hue (Waking: core and lugs lit; Charging: brighter core, halo, arcs; Burst: a radial flare
+// from the core). Nothing of the glow reaches past the clamp's outer face. Build script and approved drawings:
+// Art/Enemies/src~/paragon_standard/mines/. Desert's Mirage Mine is drawn the same way (desert_mine_codex.png is
+// its codex still).
 //
 //   rows    = worlds (Space, Frost, Verdant, Ember), top to bottom
 //   columns = Dormant, Waking, Charging, Burst, left to right
 //
-// Later worlds get a SECOND atlas file of their own (RailMineArtTest pins the
-// four-world file's SHA-1): Tide's Limpet Mine is the
-// one row of Resources/Enemies/Mines/rail_mines_neon_tide.png (1254x314,
-// same four columns, same 384 PPU). AtlasPathFor(world)
-// routes; PixelRect / PixelPivot are in the world's own atlas. Storm's Rod Mine
-// is the third file, rail_mines_neon_storm.png (1254x314, one row, Tide's
-// frame rects, its own pivots). Desert's Mirage Mine is the FOURTH file,
-// rail_mines_neon_desert.png (1254x314, one row, Tide's cuts but a 305 px
-// charging panel). Its lens centre stays DARK (the user's ask): waking lights
-// the brass rim and a small sun-glint focal point the heat-lance leaves from.
+// Later worlds get a SECOND atlas file of their own (RailMineArtTest pins the four-world file's SHA-1), one row each,
+// 1254x314, same four columns, same 384 PPU: Tide (rail_mines_neon_tide.png), Storm (..._storm.png, Tide's frame
+// rects, its own pivots), Desert (..._desert.png, Tide's cuts but a 305 px charging panel; its lens centre stays
+// DARK, waking lights the brass rim and a sun-glint). AtlasPathFor(world) routes; PixelRect / PixelPivot are in
+// the world's own atlas.
 //
-// Each frame has its own rect (the rows keep the old bands; the columns are
-// cut to each state's reach: dormant and waking tight, charging wider for the
-// halo and arcs, the burst gets the rest) and its own pivot: the dormant
-// body's centre carried over by the clamp's position, so the clamp stays put
-// from frame to frame. A right-hand mine mirrors about that pivot
-// (SpriteRenderer.flipX), so it sits on its rail the same way.
+// Each frame has its own rect (dormant and waking tight, charging wider for halo and arcs, the burst gets the rest)
+// and its own pivot: the dormant body's centre carried over by the clamp's position, so the clamp stays put from
+// frame to frame. A right-hand mine mirrors about that pivot (SpriteRenderer.flipX).
 //
-// PixelsPerUnit 384: the ~255 px drawing is ~0.66 u wide (the original mine
-// was 0.65 u: 180 PPU at prefab scale 0.46), and on a 1080x1920 phone at
-// orthographic size 5 (192 screen px per unit) every screen pixel covers
-// exactly two atlas pixels. Point filtered, no mipmaps, uncompressed.
+// PixelsPerUnit 384: on a 1080x1920 phone at orthographic size 5 every screen pixel covers exactly two atlas
+// pixels. Point filtered, no mipmaps, uncompressed.
 public static class RailMineArt
 {
     public const string AtlasPath = "Enemies/Mines/rail_mines_neon";
@@ -73,8 +59,8 @@ public static class RailMineArt
     // drawn inner edge is at `railInnerEdge`.
     public static float MountX(float railInnerEdge) { return railInnerEdge + ClampBite - ClampReach; }
 
-    // The Mirage Mine's clamp: the redrawn mine's sits 127.5 px (0.332 u) from the pivot, like the other rows' (the Codex drawing's
-    // was a deeper 0.409 u), so it is ClampReach again; kept as its own constant for ClampReachFor.
+    // The Mirage Mine's clamp sits 127.5 px (0.332 u) from the pivot, like the other rows', so it is ClampReach; kept as its
+    // own constant for ClampReachFor.
     public const float DesertClampReach = ClampReach;
     public static float ClampReachFor(int world) { return world == DesertWorld ? DesertClampReach : ClampReach; }
     public static float MountX(float railInnerEdge, int world) { return railInnerEdge + ClampBite - ClampReachFor(world); }

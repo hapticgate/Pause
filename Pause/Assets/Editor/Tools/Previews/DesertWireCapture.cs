@@ -4,14 +4,14 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// In-game review captures of the round-5 Desert grounds (1080 x 2400, the phone camera), one set per ground variant:
+// In-game review captures of the Desert grounds (1080 x 2400, the phone camera), one set per ground variant:
 //
-//   v<V>-play.png          the ship, a handful of live enemies and their shots over the ground, the placed pieces in view
+//   v<V>-play.png          the ship, live enemies and their shots over the ground, the placed pieces in view
 //   v<V>-late.png          the same ground ~40 s on (more pieces, pipe runs, ambient loops)
-//   v<V>-worm-ridge.png    a medium worm's ridge and wake on the ground (over the enemies / ship)
+//   v<V>-worm-ridge.png    a medium worm's ridge and wake on the ground
 //   v<V>-worm-erupt.png    the same worm erupting
-//   v<V>-dock-<k>.png      an elite launch site (dock) parked on the ground with the elite still inside (the tell), k = site kind
-//   fade-NN.png            the Space -> Desert crossfade (the only backdrop transition the game has; variants are rolled per landing)
+//   v<V>-dock-<k>.png      an elite launch site (dock) with the elite still inside (the tell), k = site kind
+//   fade-NN.png            the Space -> Desert crossfade
 //
 //   DESERT_WIRE_DIR=<dir> Unity -batchmode -quit -projectPath Pause -executeMethod DesertWireCapture.Run
 public static class DesertWireCapture

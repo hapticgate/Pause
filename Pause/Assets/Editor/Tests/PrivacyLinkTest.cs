@@ -42,7 +42,7 @@ public static class PrivacyLinkTest
         Check("immediate second open is swallowed", !ExternalLinks.Open(ExternalLinks.PrivacyPolicy) && opened == 1);
         Check("the opened URL is the policy", last == ExternalLinks.PrivacyPolicy);
 
-        // The link moved from Options to the home screen's footer (2026-10-12).
+        // The link sits in the home screen's footer.
         EditorSceneManager.OpenScene("Assets/Scenes/leaderboardS3.unity", OpenSceneMode.Single);
         Check("Options has no PRIVACY POLICY row any more", SceneUtil.FindAny("PrivacyPolicy") == null);
         foreach (bool quit in new[] { true, false })

@@ -559,7 +559,7 @@ public static partial class WorldBackdropTest
             Check("Space outpost moons (modest-resolution art) stay in the far field, small on screen (tier <= " +
                   SpaceDirector.OutpostMaxTier + ", width <= " + SpaceDirector.OutpostMaxWidth + " u; " + outpostNear + " too near / big)",
                   outpostNear == 0 && outpostViews > 0);
-            // (the random grey wrecks retired 2026-11-28: the story sites carry the wrecks now, SpaceSitesTest)
+            // (the random grey wrecks are retired: the story sites carry the wrecks now, SpaceSitesTest)
             Check("Space's retired random wrecks atlas is gone (story sites instead)",
                   Resources.Load<Texture2D>(BackdropCatalog.Folder("Space") + "wrecks") == null);
             Check("Space debris tumbles and blinks its glints (" + debrisViews + " samples, " + debrisStill + " static)",

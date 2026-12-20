@@ -1,15 +1,9 @@
 using UnityEngine;
 
-// Resources.UnloadUnusedAssets() is a mark-and-sweep over every loaded object:
-// on a phone it stalls the main thread for a good fraction of a frame or more,
-// so run in the middle of play it is a visible hitch. The backdrop crossfade
-// used to run it the frame the outgoing world's set was destroyed, which on a
-// portal transition is a frame the player is flying through. Instead the
-// sweep is DEFERRED: whoever frees something big asks for one (Defer), and it
-// runs the next time the view is covered (Covered: the planetfall and lift-off
-// clouds, each frame they hide the whole view, which is a no-op while nothing
-// is pending), or is dropped when a scene load does the same work anyway
-// (Drop). Now() is for a caller that is itself under cover (Liftoff.Swap).
+// Resources.UnloadUnusedAssets() is a mark-and-sweep over every loaded object and stalls the main thread on a phone, so
+// mid-play it is a visible hitch. The sweep is DEFERRED: whoever frees something big asks for one (Defer), and it runs the
+// next time the view is covered (Covered: the planetfall and lift-off clouds, a no-op while nothing is pending), or is dropped
+// when a scene load does the work anyway (Drop). Now() is for a caller already under cover (Liftoff.Swap).
 //
 // Pure bookkeeping apart from the sweep itself, which tests replace (Unload).
 public static class AssetSweep

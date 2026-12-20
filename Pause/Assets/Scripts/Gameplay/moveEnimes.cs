@@ -1,13 +1,10 @@
 using UnityEngine;
 using System.Collections;
 
-// The rocks' and aliens' mover: scrolls down with the board and weaves
-// sideways. The weave is WeavePlan: x = PingPong(clock, amplitude), set
-// from the global clock every frame, so where the enemy was spawned on x
-// never mattered -- its weave amplitude decides where it flies. The spawner
-// now picks that amplitude through SpawnSpace (SetWeave) so the band it
-// weaves across stays clear of every other enemy; left unset it rolls the
-// original Random.Range(-1.15, 2.45) in Start.
+// The rocks' and aliens' mover: scrolls down with the board and weaves sideways. The weave is WeavePlan:
+// x = PingPong(clock, amplitude), set from the global clock every frame, so where the enemy was spawned on x never
+// mattered -- its weave amplitude decides where it flies. The spawner picks that amplitude through SpawnSpace (SetWeave)
+// so the band it weaves across stays clear of every other enemy; left unset it rolls Random.Range(-1.15, 2.45) in Start.
 public class moveEnimes : MonoBehaviour, IMovementFootprint {
 
     private float itemSpeed;
@@ -75,13 +72,9 @@ public class moveEnimes : MonoBehaviour, IMovementFootprint {
     {
         if (!started) Start();
         if (station) return;
-        // Translate() defaults to local space. That was harmless while
-        // nothing ever rotated this transform, but AsteroidSpin now does --
-        // and a local-space "down" rotates right along with the object, so a
-        // spinning asteroid's actual travel direction swings away from
-        // straight down and can point back up the screen for part of its
-        // spin, reading as moving backwards. World space keeps travel tied
-        // to the screen, independent of whatever the sprite is doing.
+        // Translate() defaults to local space, and AsteroidSpin rotates this transform: a local-space "down" would rotate
+        // with the object and a spinning asteroid could travel back up the screen. World space keeps travel tied to the
+        // screen, independent of whatever the sprite is doing.
         transform.Translate(new Vector2(0, -1) * moveBackGround.speed * dt * itemSpeed * SpeedScale, Space.World);
         if (!straight && transform.position.x <= 2.4 && transform.position.x >= -2.4 && alreadyMoved)
         {

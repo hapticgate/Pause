@@ -2,19 +2,15 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Evidence renders for "Ship reach and boss height" (docs/enemy-behaviours.md),
-// drawn by the game camera in gameS1 at 1080x1920, 1080x2520 and iPhone 15,
-// before (the old constants: ShipReach / BossConfig .FitToView = false) and
-// after. Nothing here is gameplay.
+// Evidence renders for "Ship reach and boss height" (docs/enemy-behaviours.md), drawn by the game camera in gameS1 at
+// 1080x1920, 1080x2520 and iPhone 15, before (the old constants: ShipReach / BossConfig .FitToView = false) and after.
+// Nothing here is gameplay.
 //
 //   SHIP_REACH_OUT=<dir> Unity -batchmode -quit -projectPath Pause
 //       -executeMethod ShipReachRender.Run
 //
-// Overlays (drawn over the world, not the real UI, which the camera does
-// not render): the ship's reachable band shaded green with a ship at its
-// floor and one at its ceiling; the HUD's top band (score read-out and
-// quick actions) red; the safe area's insets dark blue; display cutouts
-// black. Three shots per screen and state:
+// Overlays (drawn over the world, not the real UI): the ship's reachable band green with a ship at its floor and one at its
+// ceiling; the HUD's top band red; the safe area's insets dark blue; display cutouts black. Per screen and state:
 //   <shape>-<before|after>-reach.png  the reach, a pilot holding the deepest station
 //   <shape>-<before|after>-pilot.png  a tier-4 pilot on station, the ship at its ceiling
 //   <shape>-<before|after>-boss.png   the boss at rest with an attack in flight, the ship at the fight's ceiling

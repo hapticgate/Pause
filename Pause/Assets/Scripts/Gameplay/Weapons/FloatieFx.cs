@@ -7,11 +7,10 @@ using UnityEngine;
 //   * SPLIT BURST   a ring of pixels where a shot breaks into shards
 //   * BOUNCE SPARK  a flick of pixels where a ricochet turns at the screen's edge
 //   * MUZZLE FLASH  two tiny pixels at the drone's tip when it fires (subtle on purpose)
-//   * NUDGE         a normal enemy that took a non-lethal hit is pushed a hair along the shot (a few hundredths of a unit, decaying)
+//   * NUDGE         a non-lethal hit pushes a normal enemy a hair along the shot (decaying)
 //
-// Pixel particles, hull nudges and muzzle flashes use fixed pools with no per-frame allocation.
-// Heart breaks and kills have stronger bursts; upgrade volleys emphasize their muzzle flash.
-// GunImpactFeedback supplies distinct rate-limited audio and a small bounded kill kick.
+// Fixed pools, no per-frame allocation. Heart breaks and kills have stronger bursts; GunImpactFeedback supplies
+// rate-limited audio and a small bounded kill kick.
 public static class FloatieFx
 {
     public const int MaxParticles = 96, MaxNudges = 16;

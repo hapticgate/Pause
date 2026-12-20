@@ -1,28 +1,25 @@
 using UnityEngine;
 
-// Storm's BAKED SITES (placement r1, user-approved 2026-11-28: all four layouts, every close-up picked). Six designed sites a layout --
-// the refinery with its lightning-rod platform on a catwalk, the relay mast, a wreck sinking in a dark lane, the crashed gunship at the end
-// of its torn furrow, a tug moored by cable to a buoy chain, a skimmer moored to another -- are PAINTED INTO the layout's ground tile
-// (Backdrop3/v<n>/mid.png, 896 x 4096: graded toward the local deck, the clouds and vapour repainted round each hull), so none of those
-// kinds is dealt as a sprite on these layouts (StormProps). The vortex and the lightning cell stay live: they turn and flash.
-// What stays live of the sites is only the ANIMATED pixels of each prop's 8 approved frames -- red beacons, nav lights, strobes, windows,
-// cyan intakes, the rods' arc, the cloud boiling round the gunship: Backdrop3/v<n>/overlays.png + .json (Art/Worlds/Storm/placement_r1~/
-// pack_overlays.py). Each overlay's frames are split into up to four CHUNKS (the separate lit parts: a lamp at each end of a hull is two
-// small crops, not one big empty box), each chunk frame cropped to its own pixels and centred on its rect; `dx, dy` is that centre's
-// offset from the prop's centre (frame px, y down; an absent cell draws nothing). They are drawn
-//   * PINNED to the ground: the frame's top-left at tile texel (x, y) x S - (px, py) screen px from the tile's top-left (S = 1080 x .98 /
-//     896: the tile drawn at StormTuning.TileZoom), the mid tile's scroll, no parallax, no bob, no sway, repeated every tile period down
-//     and in the tile's columns across;
-//   * UNSCALED (one strip px = one screen px of the 1080 px view) and UNGRADED (no BackdropGrade, no variant lift: lamps stay bright),
-//     alpha over the graded ground, just above it (the mid tile's order + 1: under the vapour, the ground plane, the aloft layer, the
-//     weather and gameplay -- exactly where the painted hull is);
-//   * at the prop's own frame times (StormPropsTuning.GroundMs[kind], StormPropsTuning.FrameAt), each overlay from its own random phase,
-//     on the director's clock (scaled dt: a paused game is a still frame).
-// Keep-outs: the json's `keepouts` (discs {x, y, r} in tile texels round each painted prop) and `boxes` (each site's painted window).
-// The planner refuses any footprint touching one (GroundPlanner.KeepOut): no vortex, cell, landmark or launch site is placed on a painted
-// site (the vortex: user rule). Nothing moving passes over a painted prop either: StormDirector.ClearOfPinned / StretchClear hold the
-// discs like any pinned piece's box (fork bolts, debris, the aloft pieces' slide), and a strike comes down on the painted rods platform's
-// tallest rod (FindMast), as it did on the live one.
+// Storm's BAKED SITES. Six designed sites a layout (refinery with lightning-rod platform, relay mast, sinking wreck,
+// crashed gunship, a moored tug, a moored skimmer) are PAINTED INTO the layout's ground tile (Backdrop3/v<n>/mid.png,
+// 896 x 4096), so none of those kinds is dealt as a sprite on these layouts (StormProps). The vortex and the lightning
+// cell stay live.
+// What stays live of the sites is only the ANIMATED pixels of each prop's 8 approved frames (beacons, nav lights,
+// strobes, windows, intakes, the rods' arc, the gunship's cloud): Backdrop3/v<n>/overlays.png + .json
+// (Art/Worlds/Storm/placement_r1~/pack_overlays.py). Each overlay's frames are split into up to four CHUNKS (the
+// separate lit parts), each cropped to its own pixels and centred on its rect; `dx, dy` is that centre's offset from
+// the prop's centre (frame px, y down; an absent cell draws nothing). They are drawn
+//   * PINNED to the ground: the frame's top-left at tile texel (x, y) x S - (px, py) screen px from the tile's
+//     top-left (S = 1080 x .98 / 896: StormTuning.TileZoom), the mid tile's scroll, no parallax, bob or sway, repeated
+//     every tile period down and in the tile's columns across;
+//   * UNSCALED (one strip px = one screen px) and UNGRADED (lamps stay bright), alpha over the graded ground, just above
+//     it (the mid tile's order + 1: under the vapour, the aloft layer, the weather and gameplay);
+//   * at the prop's own frame times (StormPropsTuning.GroundMs[kind], StormPropsTuning.FrameAt), each from its own random
+//     phase, on the director's scaled clock (a paused game is a still frame).
+// Keep-outs: the json's `keepouts` (discs {x, y, r} in tile texels) and `boxes` (each site's painted window). The
+// planner refuses any footprint touching one (GroundPlanner.KeepOut). Nothing moving passes over a painted prop either:
+// StormDirector.ClearOfPinned / StretchClear hold the discs like any pinned piece's box, and a strike comes down on the
+// painted rods platform's tallest rod (FindMast).
 // A layout is baked iff its overlays.json exists (data-driven); a layout without one deals its ground props as before.
 public static class StormBaked
 {

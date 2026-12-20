@@ -4,15 +4,11 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Renders the Tide v3 backdrop in gameS1 (rails, backdrop, a ship for
-// scale) as the phone camera sees it, for review:
+// Renders the Tide v3 backdrop in gameS1 (rails, backdrop, a ship for scale) as the phone camera sees it, for review:
 //
-//   handoff-<name>.png     the Ember -> Tide planetfall's last moments and
-//                          the level's first (continuity through the ash
-//                          cloud ceiling), then the level at 10 / 20 / 35 s
+//   handoff-<name>.png     the Ember -> Tide planetfall's last moments and the level's first, then the level at 10 / 20 / 35 s
 //   variant-vN-<t>s.png    each ground set at 2 / 10 / 40 s
-//   piece-<name>.png       a close crop of every smoking / burning / venting
-//                          piece, alone on the ground, its loops running
+//   piece-<name>.png       a close crop of every smoking / burning / venting piece, its loops running
 //   site-tell.png / site-emerge.png  an Ember elite (Tide has none yet) launching from a Tide site
 //
 //   TIDE_PREVIEW_DIR=<dir> [TIDE_PREVIEW_FAKELOOPS=1] [TIDE_PREVIEW_ONLY=variants|pieces|handoff] Unity -batchmode -quit -projectPath Pause

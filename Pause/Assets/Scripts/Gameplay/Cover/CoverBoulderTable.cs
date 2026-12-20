@@ -13,7 +13,7 @@ public sealed class CoverBoulderEntry
     public bool enabled;                  // art vetted and wired
     public string concept;                // what it is (docs table)
     public float[] widths;                // drawn art width per variant, world u (the art's alpha bounding box)
-    public Vector2 gap;                   // (retired 2026-12-02: landforms come only at authored sites, LandformSites; kept for the table checks)
+    public Vector2 gap;                   // (unused: landforms come only at authored sites, LandformSites; kept for the table checks)
 
     // BACKDROP RULES (docs/cover-boulders.md section 13): the world's backdrop has four variants (BackdropSet.Variant 1..4, one per
     // visit). shapes[b-1] is the bit mask of the boulder shapes that blend into backdrop variant b (bit i = shape i; 0 = NO boulder
@@ -22,7 +22,7 @@ public sealed class CoverBoulderEntry
     public Color[] tint;
     public Color haze = new Color(.45f, .5f, .55f, 1f);
     public bool stormFx;                  // the animated storm-effects layer (CoverStormFx): wisps, rain, hail, static, cloud shadow
-    public bool outline;                  // a thin pale one-sided rim (Storm: the user asked for it so the rock stays visible); every other world has none (docs 13)
+    public bool outline;                  // a thin pale one-sided rim (Storm: so the rock stays visible); every other world has none (docs 13)
     public string[] notes;                // one line per backdrop variant: what it is and why these shapes (docs / PR table)
     // the ground a landform never stands on (LandformSites.Problem: none of its foot's mask cells may be one of these). Each world's
     // mask letters mean its own ground: W is a river / lava / an open lead, but Tide's open sea (where a sea stack stands) and Desert's
@@ -54,8 +54,7 @@ public static class CoverBoulderTable
     public static readonly CoverBoulderEntry[] Entries =
     {
         new CoverBoulderEntry {
-            // retired 2026-12-01 (the user: "the 1 asteroid that's so large and floating around is doing too much and feels
-            // empty just by itself"): Space's big rock is now the belt clump (SpaceBeltClump.cs, sky story.md). The art stays:
+            // disabled: Space's big rock is now the belt clump (SpaceBeltClump.cs, sky story.md). The art stays:
             // the system's tests borrow Space's (CoverBoulders.TestAnyWorld).
             world = "Space", folder = "Boulders/Space", enabled = false,
             concept = "purple-lit cratered asteroid with magenta cracks",
@@ -124,7 +123,7 @@ public static class CoverBoulderTable
             },
         },
         new CoverBoulderEntry {
-            world = "Storm", folder = "Boulders/Storm", enabled = false,   // removed from play (the user: it adds nothing); art and effects kept for the tests until the art is deleted
+            world = "Storm", folder = "Boulders/Storm", enabled = false,   // removed from play; art and effects kept for the tests until the art is deleted
             concept = "floating thunderhead rock / storm island",
             widths = new[] { 2.4f, 2.9f, 2.6f },
             gap = new Vector2(40f, 80f),

@@ -1,27 +1,26 @@
 using UnityEngine;
 
-// Storm's STORY LIFE (2026-11-30, the user's alive pass: "proper smoke and things that make the env feel alive", "abandoned but not too
-// abandoned"). Each layout is a story (Art/Worlds/Storm/backdrop_story~/story.md: v1 The Halyard Concession, v2 The Anvil Field, v3 The Last
-// Lamp, v4 The Shelf Line) and everything below is placed by it, as DATA in the layout's folder (Backdrop3/v<n>/alive.json, its sprites in
-// the layout's own atlas v<n>/life, both drawn by backdrop_story~/alive_storm.py from the finished tile and Codex's loops):
+// Storm's STORY LIFE. Each layout is a story (Art/Worlds/Storm/backdrop_story~/story.md: v1 The Halyard Concession, v2 The Anvil
+// Field, v3 The Last Lamp, v4 The Shelf Line) placed as DATA in the layout's folder (Backdrop3/v<n>/alive.json, sprites in
+// the layout's atlas v<n>/life, both drawn by backdrop_story~/alive_storm.py):
 //
-//   spots     a looped strip PINNED to a tile texel, unscaled (one strip px = one screen px of the 1080 px view) and ungraded, each copy in
-//             the tile's columns and rows (BackdropDirector.PlaceOverlayCopies): the smoke off the refinery's flare stack, the steam the
-//             rods vent after a strike, the wreck's and the gunship's smoulder, the tug's exhaust, the skimmer's intake vapour (each sprite
-//             pivots on its SOURCE pixel on the painted prop, the plume trailing toward the lower right with the planet's ONE wind), the
-//             rain shafts under dark cells, the scud tearing off the shelf arcs, the night side's aurora. r (texels): the spot's KEEP-OUT.
-//   nests     the lightning painted into the deck's canyons: a lit cut of the tile's own pixels over the canyon, dark until the weather
-//             fires a pulse while it is in view; then it lights with that pulse's envelope (StormLightning.Envelope x peak x NestAlpha) and the
-//             pulse's glow is drawn at the nest. Nests only ever light on StormLightning's pulses, so its photosensitivity limits hold.
-//   circles   creatures haunting a place (the approved aloft strips, drawn small at deck level): manta rays riding an updraft, sky jellies
-//             grazing the static by a cell, n of them evenly spaced on a slow circle of r texels.
-//   props     the vortex and the lightning cell where the story puts them (placed once per pass of the loop, never dealt at random)
-//   sites     the elite launch strips where the story puts them (never dealt at random; StorySite)
-//   zones     where the landmarks (gantry, turbine raft, relay dish) may stand: the works. Outside every zone the planner keeps them out
-//             (landmarks only: the altitude's ground cannons and everything else still stand anywhere the painted and story keep-outs allow).
-// Movers keep clear: every spot's, nest's, circle's and story prop's keep-out joins the planner's KeepOut (nothing is placed on it) and
-// ClearOfPinned / StretchClear (fork bolts, debris and the aloft slide pass round the creature circles as round a prop). A layout without alive.json
-// shows none of it. Everything runs on the director's scaled clock (a paused game is a still frame); nothing is allocated per frame.
+//   spots     a looped strip PINNED to a tile texel, unscaled (one strip px = one screen px of the 1080 px view) and
+//             ungraded, each copy in the tile's columns and rows (BackdropDirector.PlaceOverlayCopies): smoke, steam,
+//             smoulder, exhaust, rain shafts, scud, aurora. Each sprite pivots on its SOURCE pixel, plumes trailing
+//             toward the lower right with the planet's ONE wind. r (texels): the spot's KEEP-OUT.
+//   nests     lightning painted into the deck's canyons: a lit cut of the tile's pixels, dark until the weather fires a
+//             pulse while it is in view; then it lights with that pulse's envelope (StormLightning.Envelope x peak x
+//             NestAlpha) and its glow is drawn at the nest. Nests only light on StormLightning's pulses, so its
+//             photosensitivity limits hold.
+//   circles   creatures haunting a place (aloft strips drawn small at deck level): manta rays, sky jellies; n of them
+//             evenly spaced on a slow circle of r texels.
+//   props     the vortex and the lightning cell where the story puts them (once per pass of the loop, never random)
+//   sites     the elite launch strips where the story puts them (never random; StorySite)
+//   zones     where the landmarks (gantry, turbine raft, relay dish) may stand; outside every zone the planner keeps
+//             them out (landmarks only).
+// Movers keep clear: every spot's, nest's, circle's and story prop's keep-out joins the planner's KeepOut and
+// ClearOfPinned / StretchClear (fork bolts, debris and the aloft slide pass round the circles as round a prop). A layout
+// without alive.json shows none of it. Runs on the director's scaled clock; nothing is allocated per frame.
 public static class StormAliveTuning
 {
     public const string File = "alive", Atlas = "life";      // (the atlas is a texture + manifest pair: it cannot share the data's name)

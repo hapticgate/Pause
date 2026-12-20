@@ -1,46 +1,27 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// SENSIBLE PLACEMENT of a planet world's ground pieces (landmarks, pipes,
-// wildfires, launch sites) -- shared by every planet director (Verdant first;
-// Frost and Ember adopt it the same way, see the end of this comment).
+// SENSIBLE PLACEMENT of a planet world's ground pieces (landmarks, pipes, wildfires, launch sites) -- shared by every planet
+// director. Three things make a piece belong to the ground under it rather than look like a dropped sticker:
 //
-// Three things make a piece look like it belongs to the ground under it
-// rather than a sticker dropped at random:
+//   PINNED    A piece rides the ground tile it stands on (Layer.pinTo, the mid tile): GroundPlanner places it from the tile's own
+//             unwrapped scroll (BackdropTile.travel), so its offset to the ground never changes while in view. A piece's ground
+//             coordinate is gy = y + travel.
+//   AFFINITY  Every variant's mid tile has a coarse class grid (GroundMask, <variant folder>/mask.txt: Water / Built / Open /
+//             Canopy per 16 px cell, derived offline by the world's src~/ground_masks.py). A piece declares what it may stand on
+//             (PieceRule.on) and how much of its footprint must match (need); GroundPlanner only accepts a spot where the mask
+//             agrees. The tile repeats vertically (period = its drawn height) and spans the view's width (TileWidth).
+//   ENDS      A span (bridge, viaduct, causeway, a lone pipe bridge) also declares its two ends (PieceRule.WithEnds): both must
+//             come down on the ground it connects, so it never stands as a stub mid-ice / sea / sand.
+//   ROOM      Accepted footprints are remembered (ground coordinates) and a new one may not overlap any; they are forgotten once
+//             scrolled out under the view.
 //
-//   PINNED     A piece rides the ground tile it stands on (Layer.pinTo, the
-//              mid tile): GroundPlanner places it from the tile's own
-//              unwrapped scroll (BackdropTile.travel), so its offset to the
-//              ground never changes while it is in view -- it does not slide.
-//              A piece's ground coordinate is gy = y + travel.
-//   AFFINITY   Every variant's mid tile has a coarse class grid (GroundMask,
-//              <variant folder>/mask.txt: Water / Built / Open / Canopy per
-//              16 px cell, derived offline from the tile's colour and edge
-//              statistics by the world's src~/ground_masks.py). A piece
-//              declares what it may stand on (PieceRule.on) and how much of
-//              its footprint must match (need); GroundPlanner only accepts a
-//              spot where the mask under the footprint agrees. The tile
-//              repeats vertically (period = its drawn height) and spans the
-//              view's width (TileWidth), exactly as BackdropTile draws it.
-//   ENDS       A span (bridge, viaduct, causeway, a lone pipe bridge) also
-//              declares its two ends (PieceRule.WithEnds): both must come
-//              down on the ground it connects -- shore to shore, deck to
-//              deck -- so it never stands as a stub in the middle of the
-//              ice / sea / sand.
-//   ROOM       Accepted footprints are remembered (ground coordinates) and a
-//              new one may not overlap any of them; they are forgotten once
-//              they have scrolled out under the view.
+// Directors build their CLUSTER GRAMMAR on top (VerdantDirector: a refinery with a pipe run to a neighbour, a wildfire with burn
+// patches downwind ...).
 //
-// Directors build their CLUSTER GRAMMAR on top (VerdantDirector: a refinery
-// with a pipe run to a neighbour, a wildfire with burn patches downwind ...).
-//
-// Adopting it (Frost, Ember): give the world's ground-piece layer
-// .PinnedTo("mid", midRate), write mask.txt per variant with a
-// ground_masks.py of its own (Frost: open water leads / ice sheet / coast /
-// industry; Ember: lava / crust / forge / ash), declare a PieceRule per
-// drawing, and replace the director's spacing-only spawn with
-// planner.Find(...) + Pin(piece, x, gy) and planner.Step(piece) per frame.
-// Nothing here allocates after construction.
+// Adopting it: give the world's ground-piece layer .PinnedTo("mid", midRate), write mask.txt per variant with a ground_masks.py
+// of its own, declare a PieceRule per drawing, and use planner.Find(...) + Pin(piece, x, gy) and planner.Step(piece) per frame
+// in the director. Nothing here allocates after construction.
 [System.Flags]
 public enum GroundClass : ushort
 {
@@ -51,7 +32,7 @@ public enum GroundClass : ushort
     Canopy = 8,     // dense forest / ice sheet / crust: the textured ground
     Trough = 16,    // ZONE flag on top of Water / Open (mask letter T): a Desert dune trough
     Near = 32,      // ZONE flag on top of Water / Open (mask letters N, M): free ground right beside painted props
-    // CONTEXT flags (Desert r1, 2026-11-28: <variant>/ctx.txt beside mask.txt, GroundMask.WithContext): where a living prop makes sense
+    // CONTEXT flags (<variant>/ctx.txt beside mask.txt, GroundMask.WithContext): where a living prop makes sense
     Flat = 64,      // the flattest open ground (a camp, a market, a spaceport pad)
     Rocky = 128,    // ground beside painted rock / ruins / works (a dig, ruins, an observatory)
     Shore = 256,    // ground beside painted water (sand skiffs)
@@ -177,12 +158,12 @@ public struct PieceRule
     // piece stands where its map's painted story puts it (a trough, beside a rail or an outpost) and not anywhere clear.
     public GroundClass zone;
     public float zoneNeed;
-    // FOOT (Frost, 2026-11): where the drawing meets the ground -- the centre of the snow / rock slab it is drawn standing on -- as a
+    // FOOT: where the drawing meets the ground -- the centre of the snow / rock slab it is drawn standing on -- as a
     // share of its drawn width from its centre, y up (a tall drawing's slab is its lower part: -.2 for a tower). The ground rules
     // (on, near, zone) are read under the slab, so the slab, not the roof above it, is what lands on the right ground; the footprint
     // kept against overlaps stays on the centre. 0: the centre.
     public float foot;
-    // RIM (Frost, 2026-11-27): a clear margin round the footprint. `rim` > 0 also samples a ring of RimSamples points at rim x
+    // RIM: a clear margin round the footprint. `rim` > 0 also samples a ring of RimSamples points at rim x
     // the footprint's half-sizes (round the slab, at foot), and at least `rimNeed` of them must be `on` too -- so a slab stands
     // on a flat top with flat ground all round it, not with its edge on a cliff rim or a lead. 0: no rim rule.
     public float rim, rimNeed;
@@ -286,15 +267,9 @@ public class GroundPlanner
     public float Y(double gy) { return (float)(gy - Travel); }
     public double GroundY(float y) { return y + Travel; }
 
-    // Tile coordinates of a ground point: u across (0 left .. 1 right), v up
-    // from a tile copy's bottom edge (wraps every TileHeight). The copies sit
-    // at bottom edges -V/2 + i h - offset (BackdropTile.Tick), so a point at
-    // y lies (y + V/2 + offset) / h up its copy; with offset = travel mod h
-    // that is (gy + V/2) / h -- constant for a pinned piece.
-    //
-    // A tile drawn narrower than the view (Spec.groundZoom < 1) repeats across
-    // in columns centred on x = k * TileWidth (BackdropTile), so u wraps too:
-    // the ground under x is the same spot of the art in every column.
+    // Tile coordinates of a ground point: u across (0 left .. 1 right), v up from a tile copy's bottom edge (wraps every
+    // TileHeight); the mapping is GroundSpace's (above). A tile drawn narrower than the view (Spec.groundZoom < 1) repeats across
+    // in columns, so u wraps too: the ground under x is the same spot of the art in every column.
     public Vector2 UV(float x, double gy) { return GroundSpace.UV(tile, set.HalfHeight, x, gy); }
 
     public GroundClass ClassAt(float x, double gy)

@@ -1,14 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// LIMIT BREAK in the dock card (ShipLimitBreak). Once a ship has its final upgrade the weapon row has nothing left to show
-// (four lit pips and MAX), so it turns into the LIMIT row: the title in the break's electric blue, then two chips, +HEART and
-// +DRONE, each with the next step's price (MAX once that ladder is done). Tapping a chip PREVIEWS that step the way a swatch
-// previews a colour: the chip lights, the header badge reads e.g. "5+1", the status shows the price and the action button
-// reads LIMIT BREAK (the ship's first step) or BUY. The action buys it (SpaceDock.BuyLimit); a swatch tap or Back drops it.
-// While the ship has never been broken (LimitBreakCue.ShowsFor) the row is PROMOTED: an electric frame breathes round it, a
-// highlight sweeps across the chips, both chips' rings breathe until one is tapped, and a previewed first break sweeps the
-// LIMIT BREAK button too. All of it steps from LateUpdate on pure functions of time (TickLimitCue): nothing allocates.
+// LIMIT BREAK in the dock card (ShipLimitBreak). Once a ship has its final upgrade the weapon row turns into the LIMIT
+// row: the title in the break's electric blue, then two chips, +HEART and +DRONE, each with the next step's price (MAX
+// once that ladder is done). Tapping a chip PREVIEWS that step the way a swatch previews a colour (chip lights, header
+// badge reads e.g. "5+1", status shows the price, the action button reads LIMIT BREAK or BUY). The action buys it
+// (SpaceDock.BuyLimit); a swatch tap or Back drops it. While the ship has never been broken (LimitBreakCue.ShowsFor)
+// the row is PROMOTED with breathing frame, sweeping highlight and chip rings. All of it steps from LateUpdate on pure
+// functions of time (TickLimitCue): nothing allocates.
 public partial class DockPopup
 {
     public System.Action<int, ShipLimitBreak.Kind> onLimit;      // (ship, kind) chip tapped
@@ -42,14 +41,12 @@ public partial class DockPopup
     public RectTransform LimitTitleRect => limitTitle != null ? limitTitle.rectTransform : null;
     public RectTransform LimitBadge(ShipLimitBreak.Kind kind) => kind == ShipLimitBreak.Kind.Heart ? livesBadge : droneBadge;
 
-    // The LIMIT row is finger-sized (1.3.0): +HEART / +DRONE are the card's only small buttons, so they get a full 48 dp
-    // touch target and bigger type and icons than the weapon row they replace. The row is LimitRowExtra taller than the
-    // weapon row's slot and the card grows by that while it shows (CurrentHeightUnits, TallestHeight), pushing the START
-    // SPEED line down; the action button stays bottom-anchored. Body layout (units from the body's top):
-    //   swatch slots' touch reach ends at SkinRowTop + SkinRowHeight / 2 + HitUnits / 2 = 115.2
-    //   the row: 117..157 (LimitRowGap below the swatch row); the chips drawn 121..153 (LimitChipH 32)
-    //   the chips' touch: 116..172.5 = HitUnits (48 dp at PopupScale), LimitHitAbove over the chip, the rest below it
-    //     (over the inert START SPEED line), clear of the swatch slots above and the action's touch (from 175.8) below
+    // The LIMIT row is finger-sized: +HEART / +DRONE are the card's only small buttons, so they get a full 48 dp touch
+    // target and bigger type and icons than the weapon row they replace. The row is LimitRowExtra taller and the card
+    // grows by that while it shows (CurrentHeightUnits, TallestHeight), pushing the START SPEED line down. Body layout
+    // (units from the body's top): swatch touch reach ends at 115.2; the row 117..157; chips drawn 121..153 (LimitChipH);
+    // chips' touch 116..172.5 = HitUnits, LimitHitAbove over the chip, the rest below it (over the inert START SPEED
+    // line), clear of the swatch slots above and the action's touch (from 175.8) below.
     public const float LimitRowExtra = 16f;
     public const float LimitRowGap = 5f;
     public const float LimitRowH = WeaponRowHeight + LimitRowExtra - LimitRowGap - 1f;   // 40
@@ -279,9 +276,9 @@ public partial class DockPopup
     }
 
     // The action for a previewed step: its price in the status, LIMIT BREAK (the first step) or BUY on the button.
-    // A previewed step the player can't afford: no greyed button, the action is GET STAR DUST straight away (user, 2026-12-08, as
-    // for a ship: "did you change it where gray buy doesn't show up when they try to limit break too?"). The dock learns the price
-    // (onShortLink) so GET STAR DUST covers it. Set by this preview only: leaving the preview gives the button back.
+    // A previewed step the player can't afford: no greyed button, the action is GET STAR DUST straight away (as for a ship).
+    // The dock learns the price (onShortLink) so GET STAR DUST covers it. Set by this preview only: leaving the preview gives
+    // the button back.
     public System.Action<int, float> onShortLink;
     bool limitShort;
 

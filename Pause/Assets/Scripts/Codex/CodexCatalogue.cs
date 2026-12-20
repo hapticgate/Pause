@@ -2,20 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Every enemy, hazard, pickup, world and ship the pilot can meet, in one
-// table: id, display name, category, a sprite resolver that loads the real
-// in-game art (so the codex always matches what is on screen) and a short
-// bit of lore.
+// Every enemy, hazard, pickup, world and ship the pilot can meet, in one table: id, display name, category, a sprite resolver
+// that loads the real in-game art, and a short bit of lore.
 //
-// `matches` are normalised prefab-name prefixes (see Codex.Normalise): any
-// spawned object whose name starts with one of them belongs to the entry, so
-// the gameplay hooks can stay one line -- Codex.Discover(hit.gameObject) --
-// and still resolve "aestroid_brown(Clone)" to the Cluster Rock entry.
-//
-// Enemies and hazards come straight from EnemyRoster (every world's cast);
-// spawned roster enemies carry an EnemyIdentity, which Codex.IdFor checks
-// first, so per-world aliens and mines (all named "alien1" / "mine" for the
-// gameplay matchers) still resolve to their own entries.
+// `matches` are normalised prefab-name prefixes (see Codex.Normalise): any spawned object whose name starts with one belongs
+// to the entry, so gameplay hooks stay one line (Codex.Discover(hit.gameObject)). Enemies and hazards come from EnemyRoster;
+// spawned roster enemies carry an EnemyIdentity, which Codex.IdFor checks first, so per-world aliens and mines (all named
+// "alien1" / "mine") still resolve to their own entries.
 public enum CodexCategory
 {
     Log,
@@ -401,7 +394,7 @@ public static class CodexCatalogue
         return bullets.ToArray();
     }
 
-    // Off only while the preview tool renders the old paragraph page for a before / after comparison.
+    // Off only while the preview tool renders the plain paragraph page.
     public static bool BulletsEnabled = true;
 
     // Whether an entry's lore is shown as a bullet list.
@@ -410,9 +403,6 @@ public static class CodexCatalogue
         return BulletsEnabled && e != null && (e.category == CodexCategory.Ships || IsShotAtomId(e.id) || e.id.StartsWith("drone_core_") || e.id == "boss_drone" || HeartCodex.IsHeartId(e.id));
     }
 
-    // What the ship fights with, from ShipLoadoutTable: its attack (fires when
-    // the charge meter fills) and its secret power (its own meter, fills from
-    // star dust and kills, fires itself at the right moment).
     // How many hearts the hull flies with (ShipLives: its row in the dock grid),
     // what its colours add (SkinHearts) and its cap (ShipLives.Cap): every
     // "up to" is after the cap, and the set's clause only shows when the set
@@ -629,7 +619,7 @@ public static class CodexCatalogue
 
     // One entry per roster enemy: enemies first, then hazards (rocks, mines),
     // each in world order. Matches are the spawned object's name (its art
-    // key) plus any older prefab names it replaces.
+    // key) plus any alternate prefab names.
     static List<CodexEntry> RosterEntries()
     {
         var enemies = new List<CodexEntry>();

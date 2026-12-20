@@ -15,7 +15,7 @@ public class AtomSpin : MonoBehaviour
 
     void LateUpdate()
     {
-        // Atoms are spawned in the play lane, but their visible lobes used to
+        // Atoms are spawned in the play lane, but their visible lobes can
         // extend through the side rails on narrow layouts. Clamp their full
         // rendered width inside the safe lane after any movement scripts run.
         if (sr == null) sr = GetComponent<SpriteRenderer>();   // looked up once, not every frame

@@ -2,17 +2,12 @@ using UnityEngine;
 
 // Where the Lightning ship's Sky Javelins strike (ShipAttack.SkyJavelins).
 //
-// The count grows with the weapon steps (ShipWeaponUpgrades row 8): 3 javelins
-// at the base, +1 on the first colour, +1 on the third, so 3 -> 4 -> 5 (the
-// two cooldown steps between them leave the count alone). BaseCount and
-// MaxCount below are that table's two ends.
+// The count grows with the weapon steps (ShipWeaponUpgrades row 8): 3 at the base, +1 on the first colour, +1 on the
+// third (BaseCount and MaxCount are the table's two ends).
 //
-// Lanes are evenly spaced about the ship (the centre of the group is the
-// ship's x), launched centre-out so the middle lanes land first. The spacing
-// is the loadout's range (1.2 u, authored for a phone) widened by
-// LaneMetrics.Density on wide screens (up to 2x), then capped so the whole
-// group fits inside the rails; if the ship is near a rail the group slides
-// over as one (never squashed) so the lanes stay evenly spaced and inside.
+// Lanes are evenly spaced about the ship (the group's centre is the ship's x), launched centre-out. The spacing is the
+// loadout's range (1.2 u, authored for a phone) widened by LaneMetrics.Density on wide screens (up to 2x), capped so
+// the whole group fits inside the rails; near a rail the group slides over as one (never squashed).
 public static class SkyJavelinLanes
 {
     public const int BaseCount = 3;    // the stock ship

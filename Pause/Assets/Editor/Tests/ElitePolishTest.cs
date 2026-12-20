@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// The 2026-10-18 elite polish (user feedback on the Space elite clips): smaller elites, damaged four-engine ships whose engines all
+// The elite polish: smaller elites, damaged four-engine ships whose engines all
 // burn (a damaged burn LOOP instead of one held cell with frozen painted flames), and subtle warning lines.
 //
 //   * sizes: the Space elites sit inside the lowered size-tier band and are well below the old sizes

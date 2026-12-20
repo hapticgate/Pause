@@ -1,9 +1,9 @@
 using UnityEngine;
 
 // The loops' extra pooled sprites (FusionFx, partial): thin, low-alpha dots, bars and rings built once from three
-// tiny generated textures (no new art), drawn just behind the hull in the fusions' own palette. Everything is driven
-// from the live rules state (AtomFusions.*Live); each effect eases in / out over FusionTuning.LoopFadeSeconds, the
-// world clock freezes it in a pause, and fusions going off (death, tutorial, kill cam) clear it at once.
+// tiny generated textures (no new art), drawn just behind the hull in the fusions' own palette. Driven from the live
+// rules state (AtomFusions.*Live); each effect eases over FusionTuning.LoopFadeSeconds, the world clock freezes it
+// in a pause, and fusions going off clear it at once.
 //
 //   DUST STORM  violet dust streaming in toward the ship while the magnet pulls
 //   BLOOM       green petals orbiting the shield; lit petals = progress to the next heart; pops on a heal

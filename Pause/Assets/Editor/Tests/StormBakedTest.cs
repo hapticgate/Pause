@@ -3,25 +3,24 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Storm's BAKED SITES (StormBaked.cs, placement r1, user-approved 2026-11-28: all four layouts, every close-up picked). Six designed
-// sites a layout are painted into its ground tile; only the props' animated pixels are live overlays; the vortex and the cell stay live.
-//   * ART: the tile (896 x 4096, no pink), the overlay atlas (no pink texel at all) and its site data agree with the placement lead's
-//     install manifest (Art/Worlds/Storm/placement_r1~/install_storm_v<n>.json: one overlay per `draw: true` entry, its kind and site
-//     texel, its frame's top-left, its frame size, its frame times StormPropsTuning.GroundMs[ground_index], its animated pixels per frame)
-//     and keep-out file (keepout_storm_v<n>.json: every disc and every site window);
-//   * PLACEMENT (no render): the director is baked, makes one overlay per manifest entry with every packed cell; over 60 s no ground prop
-//     of a painted kind is dealt (only the vortex and the cell), and a forced one is refused; each overlay's drawn cells sit where the
-//     manifest's frame top-left puts them (+- 1 px), measured from the drawn mid tile copy and the drawn sprite, one strip px = one screen px;
-//   * KEEP-OUT: a seeded 200-spawn run (vortex and cell alternately, the view swept down the whole tile) never places one inside a disc or
-//     a site window; seeded live runs never deal a vortex, cell, landmark or launch site into one; FORCED: at every disc centre the planner
-//     has no room and nothing moving may pass, while a control spot clear of every keep-out has room;
-//   * CAPTURE (rendered, the scroll frozen, only the mid tile and the overlays drawn, a camera on the overlay's pixel grid): 8 captures
-//     over one GroundMs cycle -- every overlay changes inside its lit box, NOTHING changes outside the lit boxes (the ground does not
-//     shimmer); every opaque strip pixel is drawn exactly as the strip holds it (+- 2/255: unscaled and UNGRADED, peak = strip peak) and
-//     every translucent one is the strip over the ground capture (+- 3/255); the ground round them is the mid tile as BackdropGrade draws
-//     it (patch means +- 4/255, from the texture as imported and sampled bilinearly: the PNG's own texels differ from the imported,
-//     compressed and possibly size-capped texture by more than the grade's tolerance); a paused game (timeScale 0) renders the same frame twice. The per-pixel match is the strict form of the
-//     handoff's visual reference (r1_1.png's AFTER panels are these frames over this ground).
+// Storm's BAKED SITES (StormBaked.cs, placement r1). Six designed sites a layout are painted into its ground tile; only the
+// props' animated pixels are live overlays; the vortex and the cell stay live.
+//   * ART: the tile (896 x 4096, no pink), the overlay atlas (no pink texel) and its site data agree with the placement
+//     lead's install manifest (Art/Worlds/Storm/placement_r1~/install_storm_v<n>.json: one overlay per `draw: true` entry,
+//     its kind, site texel, frame top-left and size, frame times StormPropsTuning.GroundMs[ground_index], animated pixels
+//     per frame) and keep-out file (keepout_storm_v<n>.json: every disc and every site window);
+//   * PLACEMENT (no render): the director is baked, makes one overlay per manifest entry with every packed cell; over 60 s
+//     no ground prop of a painted kind is dealt (only the vortex and the cell), a forced one is refused; each overlay's
+//     drawn cells sit where the manifest's frame top-left puts them (+- 1 px), one strip px = one screen px;
+//   * KEEP-OUT: a seeded 200-spawn run never places one inside a disc or a site window; seeded live runs never deal a
+//     vortex, cell, landmark or launch site into one; FORCED: at every disc centre the planner has no room and nothing
+//     moving may pass, while a control spot clear of every keep-out has room;
+//   * CAPTURE (rendered, scroll frozen, only the mid tile and the overlays drawn, camera on the overlay's pixel grid): 8
+//     captures over one GroundMs cycle: every overlay changes inside its lit box, NOTHING changes outside (the ground does
+//     not shimmer); every opaque strip pixel is drawn as the strip holds it (+- 2/255: unscaled, UNGRADED) and every
+//     translucent one is the strip over the ground capture (+- 3/255); the ground round them is the mid tile as
+//     BackdropGrade draws it (patch means +- 4/255, from the imported texture sampled bilinearly); a paused game
+//     (timeScale 0) renders the same frame twice.
 public static class StormBakedTest
 {
     static int fails;

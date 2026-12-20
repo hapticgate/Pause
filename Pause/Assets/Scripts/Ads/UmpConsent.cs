@@ -7,13 +7,11 @@ using GoogleMobileAds.Ump.Api;
 
 // Consent and tracking, shared by every ad provider (docs/monetization/levelplay.md, "Consent").
 //
-// Google's User Messaging Platform (UMP) stays the consent UI for both LevelPlay and AdMob: it shows the GDPR (EEA /
-// UK / Switzerland) and US-state messages configured in the AdMob console's Privacy & messaging page and writes the
-// IAB TCF / GPP strings and Google's Additional Consent string to the device's standard preferences. UMP is a
-// consent SDK only: it never initialises the Google Mobile Ads SDK and never requests an ad. LevelPlay reads the UMP
-// result by itself ("GDPR consent collected from Google's CMP solution (Google UMP) is automatically shared with the
-// LevelPlay SDK", LevelPlay regulation docs, SDK 7.7.0+), so the GDPR answer is not re-derived here. After UMP:
-// the iOS App Tracking Transparency prompt (PauseATT.mm), exactly as before.
+// Google's User Messaging Platform (UMP) is the consent UI for both LevelPlay and AdMob: it shows the GDPR and US-state
+// messages configured in the AdMob console's Privacy & messaging page and writes the IAB TCF / GPP strings and Google's
+// Additional Consent string to the device's standard preferences. UMP is a consent SDK only: it never initialises the
+// Google Mobile Ads SDK or requests an ad. LevelPlay reads the UMP result by itself (SDK 7.7.0+), so the GDPR answer is
+// not re-derived here. After UMP: the iOS App Tracking Transparency prompt (PauseATT.mm).
 public interface IConsentFlow
 {
     // UMP: refresh the consent state and show the form when one is required. done(canRequestAds).

@@ -2,19 +2,18 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // SPACE'S TEASERS: the planets drifting through Space are the REAL planets of the worlds ahead (Frost, Verdant, Ember,
-// Tide, Storm, Desert and, once it is live, Spire), each turning on its own rotation flipbook (PlanetFlipbooks, PlanetSpin),
-// a hint of what is to come. The old generic giants stay only as the fallback when a world's art is missing.
+// Tide, Storm, Desert and, once live, Spire), each on its own rotation flipbook (PlanetFlipbooks, PlanetSpin). The old
+// generic giants remain only as the fallback when a world's art is missing.
 //
 // Rules (SpaceDirector.Enter applies them; this class is the pure part, so tests can pin it):
-//  - Only REACHABLE worlds appear: 1..WorldManager.LastLiveWorld with a planet sheet (Spire is not live until SpireEnabled).
-//  - The NEXT world's planet (Frost: Space's boss leads to it) is the near, bigger one: every hero planet (tier NearTier, the
-//    biggest and brightest, about half the view wide) is the next world's, drawn from its hi-res sheet.
-//  - The rest (the deep, far and mid tiers) are the other reachable worlds in a shuffled bag (each once per round, never
-//    the same twice in a row), smaller and drifting slowly, drawn from the 256 px far sheets, a little dimmer the further
-//    along the chain the world is (Dim).
-//  - The bag has its own seeded stream: the director's stream (the seeded sky) is untouched.
-//  - Only in a RUN (SpaceDirector.RunOn): the menu's and the Space Dock's Space sky keep the usual giants, so they never hold a
-//    planet sheet the dock's warp needs (PlanetFlipbooks.MaxLoaded).
+//  - Only REACHABLE worlds: 1..WorldManager.LastLiveWorld with a planet sheet (Spire needs SpireEnabled).
+//  - The NEXT world's planet (Frost) is every near hero planet (tier NearTier, biggest, about half the view wide), from
+//    its hi-res sheet.
+//  - The other tiers (deep, far, mid) are the other reachable worlds in a shuffled bag (each once per round, never the
+//    same twice in a row), smaller, slow, from the 256 px far sheets, dimmer further along the chain (Dim).
+//  - The bag has its own seeded stream: the director's seeded sky is untouched.
+//  - Only in a RUN (SpaceDirector.RunOn): the menu's and the Space Dock's sky keep the usual giants, so they never hold
+//    a planet sheet the dock's warp needs (PlanetFlipbooks.MaxLoaded).
 public static class SpaceTeasers
 {
     // The hero tier (Tiers[3], a planet ~half the view wide) is the only one that needs the hi-res sheet; the far sheet's 256 px
@@ -29,7 +28,7 @@ public static class SpaceTeasers
     public const float FarEveryMin = 40f, FarEveryMax = 60f, FirstFarAt = 20f;
     // Teasers stay inside |x| <= LaneHalf (the rails' inner edge is ~2.8, the HUD sits over them): a planet's disc never reaches past it.
     public const float LaneHalf = 2.6f;
-    // Off: the sky keeps its generic giants (tests of the old behaviour).
+    // Off: the sky keeps its generic giants.
     public static bool Enabled = true;
 
     // Reachable planets, in chain order. (Allocates: not for per-frame use; the director asks once per spawn.)

@@ -6,16 +6,13 @@ using UnityEngine;
 //     that swells and eases with the wind (nearest-filtered, so no blur);
 //   * the relay dish turns on its mast;
 //   * every landmark bobs a hair on the wind.
-// (2026-11-28: the thunderhead towers -- their breathing, heart glow, flickers and their own lightning layer, atlas "thunder" -- and
-// the lightning-rod spires' tip crackle were RETIRED with those landmarks: the lightning CELL and RODS props carry that now.)
 // Everything is driven by the scaled dt the director gets, so a paused game is a still frame. Pooled children, no allocation.
 public static class StormLifeTuning
 {
     public const int Rotors = 3;
     // The three fans of "turbine_raft_00", left to right: hub centre on the 256 cell (px from the top-left) and speed in deg/s
-    // (negative = clockwise on screen). Real turbines are slow; this is a readable lazy spin.
-    // 2026-10 restyle: the raft is repainted with BARE hubs and the fans are three painted three-blade rotors; hubs measured on the new raft,
-    // FanScales = each fan's size relative to its 119 px rotor cell. A steady, clearly visible spin (about 0.3 turns a second, wind-swelled);
+    // (negative = clockwise on screen). The raft has BARE hubs and the fans are three painted three-blade rotors; FanScales =
+    // each fan's size relative to its 119 px rotor cell. A steady, clearly visible spin (about 0.3 turns a second, wind-swelled);
     // StormLifeTest keeps every speed inside 15..140 deg/s.
     public static readonly Vector2[] FanHubs = { new Vector2(148.3f, 49.8f), new Vector2(80.7f, 96.8f), new Vector2(205.6f, 125.6f) };
     public static readonly float[] FanScales = { .589f, .442f, .442f };
@@ -49,7 +46,7 @@ public sealed class StormLife
     float clock;
 
     public float Clock => clock;
-    // Preview only (before / after clips): a static frame of the old look, fans parked, no bob.
+    // Preview only (before / after clips): a static frame, fans parked, no bob.
     public static bool Still;
 
     public StormLife(BackdropPool ground, BackdropAtlas rotorArt, Sprite turbine, int seed, Sprite relayPiece = null)

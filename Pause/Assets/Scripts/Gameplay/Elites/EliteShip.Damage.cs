@@ -196,17 +196,11 @@ public partial class EliteShip
 
     // ---- hooks for the pilot's side ----------------------------------------
 
-    // TeleportFx.Strike: a pause jump landed on it. An elite is a mini-boss
-    // (user, 2026-10-28): the pause does not erase it -- it costs exactly ONE
-    // heart through TakeHit (its grace window does not refuse it; a shield link
-    // or armour plate may still soak it) and, when it survives, a "PAUSE
-    // BLOCKED" popup over it. Then BlinkGuardSeconds of blink immunity: a blink
-    // landing again inside it (Strike and StrikeElites in one jump, a second
-    // jump inside the same pause) costs nothing. At its last heart the jump is
-    // an ordinary elite kill (ELITE DOWN). It resolves on the landing frame,
-    // while the world is still frozen; a survivor is flung out of the landing
-    // blast so the ship doesn't sit inside it. A jump onto an elite's shot
-    // erases the shot. True when handled.
+    // TeleportFx.Strike: a pause jump landed on it. An elite is a mini-boss: the pause costs exactly ONE heart through TakeHit (grace
+    // does not refuse it; a shield link or armour plate may still soak it) and, when it survives, a "PAUSE BLOCKED" popup. Then
+    // BlinkGuardSeconds of blink immunity (a second Strike inside it costs nothing). At its last heart the jump is an ordinary elite
+    // kill (ELITE DOWN). It resolves on the landing frame while the world is frozen; a survivor is flung out of the landing blast.
+    // A jump onto an elite's shot erases the shot. True when handled.
     public static bool TeleportStrike(GameObject go, Vector3 at)
     {
         if (go == null) return false;
@@ -215,7 +209,7 @@ public partial class EliteShip
         {
             if (!elite.InPlay) return true;
             if (elite.blinkGuard > 1e-4f) { BlinksGuarded++; return true; }
-            // (the pause rules, enemy_hp_bars: a fixed share of its max HP per hit; else the old two hearts)
+            // (the pause rules, enemy_hp_bars: a fixed share of its max HP per hit; otherwise two hearts)
             bool hit = elite.barMode && PauseAttackTuning.Active
                 ? elite.TakeHeartDamage(EliteDamage.Teleport, at, PauseAttackTuning.EliteHpDamage(elite.MaxHp) / EnemyHp.PerHeart)
                 : elite.TakeHit(EliteDamage.Teleport, at, TeleportHearts);

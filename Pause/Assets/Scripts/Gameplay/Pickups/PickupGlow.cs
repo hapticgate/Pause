@@ -1,29 +1,19 @@
 using UnityEngine;
 
-// The FRIENDLY look every pickup wears, so an atom can never be read as a
-// hostile shot ("I keep mistaking enemy bullets for atoms"):
+// The FRIENDLY look every pickup wears, so an atom can never be read as a hostile shot:
 //
-//   pickups (friendly)                 hostile shots (EliteShot, ShotOutline)
-//   -------------------------------    ----------------------------------------
-//   soft round halo in the atom's      a hard traced outline, no halo
-//   own hue, bleeding well past it
-//   a dashed orbit ring turning        pointed darts / chevrons / spiked burrs
-//   round it (atoms only)              facing their flight
-//   cyan / green / red / violet /      one hostile family: magenta-pink
-//   amber                              (HostileShotPalette, 312-326 deg)
-//   a slow, smooth breath (scale and   a hard stepped flicker of the core
-//   alpha) and a slow spin
-//   the red pause atom's halo is two
-//   upright glows with a gap between
-//   (its pause bars, ||), so its outline
-//   never reads as the capacitor's disc
-//   drawn PickupArt.AtomVisualScale    unchanged sizes and hitboxes
-//   bigger (hitbox unchanged)
+//   pickups (friendly)                           hostile shots (EliteShot, ShotOutline)
+//   soft round halo in the atom's own hue        a hard traced outline, no halo
+//   a dashed orbit ring turning round it         pointed darts / chevrons / spiked burrs facing their flight
+//   cyan / green / red / violet / amber          one hostile family: magenta-pink (HostileShotPalette, 312-326 deg)
+//   a slow, smooth breath and a slow spin        a hard stepped flicker of the core
+//   drawn PickupArt.AtomVisualScale bigger       unchanged sizes and hitboxes
+//   (hitbox unchanged)
+// The red pause atom's halo is two upright glows with a gap (its pause bars), so it never reads as the capacitor's disc.
 //
-// Two child SpriteRenderers (halo, ring) with two tiny shared textures made
-// in code once; Update only writes a scale, a rotation and a colour: no
-// allocation per frame. Runs on the world's scaled clock, so the breath
-// freezes with the world when the finger lifts (score.pauseCounter freeze).
+// Two child SpriteRenderers (halo, ring) with two tiny shared textures made in code once; Update only writes a
+// scale, a rotation and a colour: no allocation per frame. Runs on the world's scaled clock, so the breath freezes
+// with the world (score.pauseCounter freeze).
 public class PickupGlow : MonoBehaviour, IPoolReset
 {
     // ---- tuning ----

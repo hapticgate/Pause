@@ -3,17 +3,16 @@ using UnityEngine.UI;
 
 // The home screen's SIGN IN button: a compact copy of the Quit button (same art, label font and press) with the
 // platform's pixel mark (apple on iOS / Game Center, robot on Android / Play Games) and "SIGN IN". It sits in the
-// footer row beside PRIVACY POLICY (startMenu.LayoutHome), so it can never overlap the menu column.
+// footer row beside PRIVACY POLICY (startMenu.LayoutHome).
 //
-// Shown ONLY while AccountLink.ShouldShowHomeSignIn: the launch sign-in has finished and failed (or was
-// cancelled) and the player is still not signed in. While the launch sign-in runs, after any success, after SIGN
-// OUT, and on platforms without a store account (editor, desktop) it does not exist at all. startMenu follows
-// AccountLink.Changed (an event, never a per-frame poll) and calls Refresh. No popup, no nagging.
+// Shown ONLY while AccountLink.ShouldShowHomeSignIn: the launch sign-in has finished and failed (or was cancelled) and
+// the player is still not signed in. Otherwise (launch sign-in running, after success or SIGN OUT, platforms without a
+// store account) it does not exist. startMenu follows AccountLink.Changed (an event, never a per-frame poll) and calls
+// Refresh. No popup, no nagging.
 //
-// Tap = AccountLink.SignIn, the same interactive sign-in the leaderboard panel uses (Play Games:
-// ManuallyAuthenticate; Game Center: its authenticate sheet). iOS only shows that sheet when it is allowed to; after
-// the player cancelled it a few times it refuses (Disabled / Canceled / failed), and the tap then toasts
-// "Sign in to Game Center in Settings" instead of doing nothing.
+// Tap = AccountLink.SignIn, the same interactive sign-in the leaderboard panel uses. iOS refuses to show its sheet
+// after the player cancelled it a few times (Disabled / Canceled / failed); the tap then toasts "Sign in to Game
+// Center in Settings" instead of doing nothing.
 public static class HomeSignIn
 {
     public const string ButtonName = "HomeSignInButton";

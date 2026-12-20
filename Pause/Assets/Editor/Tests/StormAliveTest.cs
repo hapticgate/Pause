@@ -3,7 +3,7 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Storm's STORY LIFE (StormAlive.cs, the alive pass 2026-11-30): every layout's alive.json and its life atlas, placed by its story.
+// Storm's STORY LIFE (StormAlive.cs): every layout's alive.json and its life atlas, placed by its story.
 //   * DATA: alive.json loads for v1..v4 with spots, nests, story props, story sites and land zones; every spot's 8 cells and every nest's cell
 //     are in the layout's life atlas (no pink texel); every PLUME drifts with the planet's ONE wind (its measured drift dx > 0 and dy > 0:
 //     toward the lower right, like StormAliveTuning.Wind) and leaves a painted prop (its source within reach of a painted site window);

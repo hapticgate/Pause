@@ -1,82 +1,34 @@
 using UnityEngine;
 
-// How an elite flies while it isn't attacking: a personality on a shared
-// base (EliteDef: speed, accel, turnRate, followDistance, aggression,
-// tellSeconds, attackGap, avoidance ...). A brain only says where it wants
-// to be (Goal), how fast (SpeedScale), which way to face and when it wants
-// to attack; EliteShip does the flying -- arriving, dodging, turn and
-// acceleration limits, the rails -- so every brain dodges the same way and
-// can crash the same way.
+// How an elite flies while it isn't attacking: a personality on a shared base (EliteDef: speed, accel, turnRate, followDistance,
+// aggression, tellSeconds, attackGap, avoidance ...). A brain only says where it wants to be (Goal), how fast (SpeedScale), which
+// way to face and when it wants to attack; EliteShip does the flying (arriving, dodging, turn and acceleration limits, the rails),
+// so every brain dodges and can crash the same way.
 //
-// `seen` is where the elite thinks the pilot is (EliteShip.Perceive): it
-// lags after a pause-teleport, so a brain keeps flying to the old spot.
+// `seen` is where the elite thinks the pilot is (EliteShip.Perceive): it lags after a pause-teleport, so a brain keeps flying to
+// the old spot.
 //
-//   interceptor  stalks from behind (below the pilot), weaving a little;
-//                attacks when it has closed in
-//   gunship      holds a lane beside the pilot, matching its height;
-//                attacks when lined up across
+//   interceptor  stalks from behind (below the pilot), weaving a little; attacks when it has closed in
+//   gunship      holds a lane beside the pilot, matching its height; attacks when lined up across
 //   striker      circles the pilot; attacks after at least half a lap
-//   hauler       drifts slowly into the pilot's lane just ahead of it,
-//                blocking it; attacks from above
-//   skirmisher   keeps its distance, sliding round; blinks away from
-//                anything about to hit it
-//   siege        holds near the top of the view, tracking the pilot's lane
-//                slowly; attacks when over it
-//   warden       takes a station high on the side away from the pilot and
-//                holds it, bobbing; after each attack it crosses to the
-//                other side and plants again
-//   bastion      (Space) a slow shield platform: holds high over the
-//                board's middle, its lane following the pilot's at a crawl
-//                but never more than laneOffset off centre; attacks when the
-//                pilot is under its wings
-//   reaver       (Space) circles on a flattened orbit lifted wholly above
-//                the pilot and turns round at the end of every lap (and
-//                after every volley); speeds round while it fires
-//   lancer       (Space) holds high on one flank of the pilot, nose on it;
-//                after each shot it dashes across to the other flank
-//   tug          (Space) a slow armoured salvage tug: hangs ahead of the
-//                pilot a lane to one side, swapping sides after each sling
-//   sniper       (Space) Rift Lancer: perches on the right / left flank or the top centre at long range, shoots from the perch only and
-//                dashes across the board (inside the view) between perches; the script's tokens say which (SpaceElites.cs)
-//   swooper      (Space) Orbit Reaver: flies a racetrack over the top (a pass per lane, a U-turn at each rail), a figure eight at the last
-//                heart; one volley a pass (SpaceElites.cs)
-//   fortress     (Space) Eventide Bastion: crawls between three stations along the top of the view (SpaceElites.cs)
-//   wrecker      (Space) Singularity Hauler: hauls itself in a V along the top, tows asteroids in and flings them down the board (SpaceElites.cs)
-//   breaker      (Tide) Riptide: rides a sine wave across the top, a rolling U-turn at each rail onto the next lane, laying foam in its wake
-//   deep         (Tide) Bathyscaphe: holds a column at the top, lays mine chains, sinks, slides low and rises at the next column
-//   trawl        (Tide) Trawler: works one flank against a rail, drags nets in from it, then sails over the top to the other flank
-//   tempest      (Tide) Thunderfin: loiters on a slow ellipse high over the board; thunder sweeps the way it flies, flipping each cast
-//   oyster       (Tide) Pearl Warden: one of three stations at the top, the next one in the script order after every cast
-//   stoker       (Ember) Sunstoke: off-screen lance passes across the whole board from a new edge each time (EmberElites.cs)
-//   strafer      (Ember) Coalrunner: broadside strafing runs across the top third, in from one side and out the other
-//   scavenger    (Ember) Brass Vulture: circles high off-screen, dives through a ringed spot and pulls back up
-//   ashling      (Ember) Ash Wraith: blinks between high perches at range, never near the pilot
-//   kiln         (Ember) Kilnback: holds the top and slides; slag dumps and lava spills
-//   furnace      (Ember) Cauterizer: parks high; sight-line shells and firebombs
-//   burrower     (Desert) Dune Stalker: a rippling pass across the top, off one side and back from the other (DesertElites.cs)
-//   caravan      (Desert) Caravan Hauler: slow legs along the top with a rest at each end; throws only while resting (DesertElites.cs)
-//   glint        (Desert) Lens Matriarch: a zig-zag pass across the top, off one side and back from the other (DesertElites.cs)
-//   lenspost     (Desert) Glass Cannon: perches on one of three columns along the top, another after every cast (DesertElites.cs)
-//   flanker      (Desert) Scorpion Skiff: holds a flank, scuttles across to the other after every throw (DesertElites.cs)
-//   bulwark      (Desert) Mirror Bastion: crawls along the top, dust walls sweeping the board (DesertElites.cs)
-//   thunderhead  (Storm) Anvil Cloud: a slow pendulum along the top, still while it casts (StormElites.cs)
-//   airship      (Storm) Refinery Tender: passes straight across the top, off one side and back from the other, laying flares (StormElites.cs)
-//   dancer       (Storm) Rod Dancer: weaves a figure of eight across the top; strikes outside in (StormElites.cs)
-//   hooker       (Storm) Skyhook Harrier: dipping passes across the top, off one side and back from the other, raking cables (StormElites.cs)
-//   citadel      (Storm) Static Bastion: crawls along the top and drops walls of hail with a moving gap (StormElites.cs)
-//   icebreaker   (Frost) Rimebreaker: pass-through runs -- waits off the top, appears on a new lane, ploughs the whole board and
-//                leaves by the bottom; after a hit the runs come in pairs (FrostElites.cs)
-//   barge        (Frost) Floe Harrower: holds high on the far side of the pilot and slides along the top, never into its lane
-//   hopper       (Frost) Cryo Siren: perches at long range, hops to a new perch (out of the view and back, a blink trail marking
-//                where) after every shot
-//   carrier      (Frost) Glacier Tender: hangs near the top, sliding at a crawl; scurries off sideways when the pilot comes close
-//   patrol       (Frost) Whiteout Sentinel: straight legs ACROSS THE TOP at a steady pace, never dodging, prow turned on the pilot
-//   raptor       (Verdant) Leafblade: swooping passes -- in from a side or the top, a diagonal lane drawn, sliced along it and out the far side,
-//                back in by another entry (VerdantElites.cs)
-//   canopy       (Verdant) Resin Warden: holds the top and HOPS between four canopy perches (a short visible leap) after each mortar
-//   floater      (Verdant) Sporebloom: floats high and slow, then sinks off its side into the canopy and rises elsewhere
-//   anchor       (Verdant) Thornlash: latches on just outside a rail, whips across the lane, swings across the top to the other rail
-//   lumber       (Verdant) Timber Hauler: a lumber barge sliding along the top, never chasing
+//   hauler       drifts slowly into the pilot's lane just ahead of it, blocking it; attacks from above
+//   skirmisher   keeps its distance, sliding round; blinks away from anything about to hit it
+//   siege        holds near the top of the view, tracking the pilot's lane slowly; attacks when over it
+//   warden       holds a station high on the side away from the pilot, bobbing; after each attack crosses to the other side
+//   bastion      (Space) a slow shield platform: holds high over the middle, its lane following the pilot's at a crawl but never
+//                more than laneOffset off centre; attacks when the pilot is under its wings
+//   reaver       (Space) circles a flattened orbit wholly above the pilot, turning round every lap and volley; speeds up while firing
+//   lancer       (Space) holds high on one flank of the pilot, nose on it; dashes to the other flank after each shot
+//   tug          (Space) a slow armoured salvage tug: hangs ahead of the pilot a lane to one side, swapping sides after each sling
+//
+// Scripted per-world brains, each described in its world's file:
+//   Space   sniper, swooper, fortress, wrecker                    (SpaceElites.cs)
+//   Tide    breaker, deep, trawl, tempest, oyster                 (TideElites.cs)
+//   Ember   stoker, strafer, scavenger, ashling, kiln, furnace    (EmberElites.cs)
+//   Desert  burrower, caravan, glint, lenspost, flanker, bulwark  (DesertElites.cs)
+//   Storm   thunderhead, airship, dancer, hooker, citadel         (StormElites.cs)
+//   Frost   icebreaker, barge, hopper, carrier, patrol            (FrostElites.cs)
+//   Verdant raptor, canopy, floater, anchor, lumber               (VerdantElites.cs)
 public abstract class EliteBrain
 {
     protected EliteShip ship;

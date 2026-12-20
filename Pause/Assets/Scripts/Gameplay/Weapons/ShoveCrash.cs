@@ -1,41 +1,26 @@
 using UnityEngine;
 
-// SHOVE COLLISIONS. A body the shield's shockwave has shoved (ShieldShockwave /
-// EnemyShove) is a battering ram for ShoveCarrySeconds (the push, PushSeconds
-// .28 s, plus a short carry): if its body overlaps another enemy it deals CRASH
-// DAMAGE to it and takes a smaller recoil. Friendly fire among enemies, done
-// for the pilot: a kill it causes is the PILOT'S kill.
+// SHOVE COLLISIONS. A body the shield's shockwave has shoved (ShieldShockwave / EnemyShove) is a battering ram for
+// ShoveCarrySeconds (the push, PushSeconds, plus a short carry): if it overlaps another enemy it deals CRASH DAMAGE and
+// takes a smaller recoil. Friendly fire done for the pilot: a kill it causes is the PILOT'S kill.
 //
-// SIZE CLASS (Weight): light 1, medium 2, heavy 3.
-//     fighter / alien / chaser, a small rock (scale <= .8)   1
-//     rail mine, an ordinary rock                            2
-//     big (EnemyRole.Big), a large rock (scale >= 1.2)       3
-//   An elite takes a heart from a Weight >= 2 crash (EliteMinWeight), no more
-//   than one heart a hit (EliteDamage.ShoveCrash, the usual grace/flash), and
-//   counts as Weight 3 when it recoils the shover.
-// THE NUMBERS. Damage dealt = the shover's Weight. A victim dies when the
-//   damage >= its Weight (a rock or a big breaks anything; a fighter cannot
-//   break a rock, it only sparks). Recoil = the victim's Weight - 1; the shover
-//   dies when recoil >= its own Weight (a fighter driven into a rock breaks,
-//   rock into rock or into a fighter does not). Nothing keeps HP between hits.
-// RULES. One crash per pair per release (MaxPairs); a victim is crash-hit at
-//   most every VictimCooldown (.15 s); at most MaxKillsPerWave (6) crash kills
-//   and MaxHitsPerWave (12) crashes per release, so one shockwave cannot wipe
-//   the board. A shover that is itself killed stops carrying.
-// VICTIMS. Roster enemies, rocks, mines, chasers and elites in play. NOT:
-//   bosses and anything of theirs (body, shots, lasers, support), parked or
-//   lifting elites, shot hitboxes, pickups, anything outside the view. The ship
-//   is never hit (this only looks at the hazard registry); hostile shots are
-//   not victims and not shoved.
-// PAY. A non-elite crash kill goes through the same path as any weapon kill
-//   (TargetExplosion, EnemyDeathAudio, collisionDetection.AwardDestroyedTarget:
-//   score + chain, kills / rocks / mines counters, dust, codex, secret meter),
-//   but never starts a DEATH COMBO (a shockwave must not chain past the cap).
-//   An elite brought down pays its own reward and counts for the elite
-//   achievements (AchievementTracker.PilotKill).
-// FEEL. A few hard-pixel sparks at the contact point (EliteFx), the shield
-//   whump at low volume (ThudVolume), a tiny camera kick once a release.
-// COST. Fixed arrays, O(shoved set x live), nothing allocated.
+// SIZE CLASS (Weight): light 1 (fighter / alien / chaser, small rock <= .8), medium 2 (rail mine, ordinary rock), heavy
+//   3 (EnemyRole.Big, large rock >= 1.2). An elite takes a heart from a Weight >= 2 crash (EliteMinWeight), at most one
+//   per hit (EliteDamage.ShoveCrash, the usual grace/flash), and counts as Weight 3 when it recoils the shover.
+// THE NUMBERS. Damage dealt = the shover's Weight; a victim dies when damage >= its Weight (a fighter cannot break a
+//   rock, it only sparks). Recoil = the victim's Weight - 1; the shover dies when recoil >= its own Weight. Nothing
+//   keeps HP between hits.
+// RULES. One crash per pair per release (MaxPairs); a victim is crash-hit at most every VictimCooldown; at most
+//   MaxKillsPerWave crash kills and MaxHitsPerWave crashes per release, so one shockwave cannot wipe the board. A
+//   shover that is itself killed stops carrying.
+// VICTIMS. Roster enemies, rocks, mines, chasers and elites in play. NOT: bosses and anything of theirs, parked or
+//   lifting elites, shot hitboxes, pickups, anything outside the view. The ship is never hit; hostile shots are
+//   neither victims nor shoved.
+// PAY. A non-elite crash kill takes the same path as any weapon kill (TargetExplosion, EnemyDeathAudio,
+//   collisionDetection.AwardDestroyedTarget) but never starts a DEATH COMBO (a shockwave must not chain past the cap).
+//   An elite brought down pays its own reward and counts for the elite achievements (AchievementTracker.PilotKill).
+// FEEL. Hard-pixel sparks at the contact (EliteFx), the shield whump at low volume (ThudVolume), a tiny camera kick
+//   once a release. COST. Fixed arrays, O(shoved set x live), nothing allocated.
 public static class ShoveCrash
 {
     public static bool Enabled = true;
@@ -48,19 +33,13 @@ public static class ShoveCrash
     public const float KickAmount = .004f;
     public const int SparkCount = 4;
 
-    // RAIL CRASHES (ShieldShockwave): a body flung at a side rail hard enough
-    // crashes there and dies, by the shockwave's roll made at the release.
-    //   impact speed v  = what EnemyShove's ease-out has it moving at when it
-    //                     reaches the rail (ShieldShockwave.RailImpact)
-    //   effective speed = v / (1 + RailWeightResist x (Weight - 1)): heavy
-    //                     things take more
-    //   chance          = 0 below RailMinSpeed, RailMaxChance at RailSureSpeed
-    //                     less a little (linear between), 1 at or above
-    //                     RailSureSpeed -- an occasional dramatic kill, not
-    //                     every body that touches a rail
-    //   at most RailMaxKillsPerWave a release; a kill is paid like any crash
-    //   kill (the pilot's, no death combo); elites and bosses never (an elite
-    //   takes the usual rail heart from EliteShip.Collide).
+    // RAIL CRASHES (ShieldShockwave): a body flung hard at a side rail crashes there and dies, by a roll made at the
+    // release.
+    //   impact speed v  = the speed EnemyShove's ease-out has it at when it reaches the rail (ShieldShockwave.RailImpact)
+    //   effective speed = v / (1 + RailWeightResist x (Weight - 1)): heavy things take more
+    //   chance          = 0 below RailMinSpeed, rising linearly to RailMaxChance just under RailSureSpeed, 1 from there
+    //   at most RailMaxKillsPerWave a release; a kill pays like any crash kill (the pilot's, no death combo); elites and
+    //   bosses never (an elite takes the usual rail heart from EliteShip.Collide).
     public const float RailMinSpeed = 9f;
     public const float RailSureSpeed = 24f;
     public const float RailMaxChance = .8f;

@@ -2,32 +2,18 @@ using UnityEngine;
 
 // The ultimate's charge indicator, sitting just in front of the hull.
 //
-// Replaces the old charge bar (PowerReadyIndicator). Each ship gets its own
-// animated piece of its weapon -- missiles sliding out of a rack, an eye
-// waking up, shuriken blades snapping out, drones flying into formation...
-// (WeaponStyleTable, art rendered by Art/Weapons/src~/weapons.py). The
-// charge sequence is sixteen key drawings of one parametric picture, so the
-// progress reads at a glance.
+// Each ship gets its own animated piece of its weapon (WeaponStyleTable, art from Art/Weapons/src~/weapons.py): sixteen
+// key drawings of one parametric picture, so progress reads at a glance.
 //
-// Timing:
-//  * builds steadily with the cooldown, on gameplay time: no progress and no
-//    idle motion while the world is frozen;
-//  * a pickup that shortens the cooldown makes the drawing catch up quickly
-//    (a fast ease through the in-between drawings) instead of snapping;
-//  * the last second is the ready tell: a held key pose and a drawn pulse on
-//    2s, and three rising ticks; as the gun slides into its firing slot the
-//    indicator rides onto its muzzle; the squash drawing holds as
-//    anticipation just before it fires;
-//  * Fire() calls Release(): stretch / flash / speed-lines drawings, after
-//    which it starts again from empty.
-// Squash and stretch are drawn into the frames (docs/art-style.md), never
-// tweened here.
+// Timing, all on gameplay time (nothing moves while the world is frozen):
+//  * builds with the cooldown; a pickup that shortens it makes the drawing catch up with a fast ease, not a snap;
+//  * the last second is the ready tell: a held key pose, a drawn pulse on 2s and three rising ticks; it rides onto the
+//    muzzle as the gun slides into its firing slot, and the squash drawing holds as anticipation just before firing;
+//  * Fire() calls Release(): stretch / flash / speed-lines drawings, then it restarts from empty.
+// Squash and stretch are drawn into the frames (docs/art-style.md), never tweened here.
 //
-// PULL BACK (ShipPowerController.Manual): the ultimate waits for the pilot. A banked charge is shown LOADED, hovering
-// ahead of a wing (WingAmmo; user, 2026-12-08: it replaced the two yellow diamond pips that sat over this indicator,
-// which did not read as "ready"), and this indicator is NOT DRAWN (same day: "get rid of that loader in front of the
-// ships too"). It keeps running underneath -- its ticks, its release, its place as the firing slot -- and its pickup
-// flashes play on the wing munitions instead.
+// PULL BACK (ShipPowerController.Manual): a banked charge is shown LOADED ahead of a wing (WingAmmo) and this indicator
+// is NOT DRAWN; it keeps running underneath (ticks, release, firing slot) and its pickup flashes play on the wing.
 public class ChargeIndicator : MonoBehaviour
 {
     public const float ReadySeconds = 1f;
@@ -156,9 +142,8 @@ public class ChargeIndicator : MonoBehaviour
         }
         StepFreeFlash(unscaledDt);
         Place();
-        // PULL BACK: not drawn (user, 2026-12-08: "get rid of that loader in front of the ships too ... less bloat around
-        // the ship"); the munitions on the wings show the charge. It still runs -- the ready ticks, the release, its
-        // place as the firing slot a pulled munition moves into (WingAmmo.FiringSlot) -- and its flashes go to the wings.
+        // PULL BACK: not drawn; the munitions on the wings show the charge. It still runs -- the ready ticks, the release,
+        // its place as the firing slot a pulled munition moves into (WingAmmo.FiringSlot) -- and its flashes go to the wings.
         bool drawn = !controller.Manual;
         if (view.enabled != drawn) view.enabled = drawn;
     }

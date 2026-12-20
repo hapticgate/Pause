@@ -9,8 +9,8 @@ using UnityEngine.UI;
 public class playerIsDead : MonoBehaviour
 {
     public Text deathHighScoreText;
-    // The scene's two old speed Texts, kept wired under their serialized
-    // names: the first is the panel's score figure, the second has no job.
+    // The scene's two speed Texts, kept wired under their serialized names: the first is the panel's score figure, the
+    // second has no job.
     [UnityEngine.Serialization.FormerlySerializedAs("deathHighestSpeedText")]
     public Text deathScoreText;
     [UnityEngine.Serialization.FormerlySerializedAs("deathSpeedReachedThisRoundText")]
@@ -32,13 +32,10 @@ public class playerIsDead : MonoBehaviour
         if (buttonClicks.playerDied && waitingForDeath && DeathCrash.PanelReady) { waitingForDeath = false; BeginResults(); }   // flag first: a throw must not re-run it every frame
     }
 
-    // The death screen's save of the run's dust. It writes the ledger's
-    // balance (StarDustLedger.Stage), not score.totalCurrency: a grant that
-    // landed mid-run (a Play purchase or reward delivered on a focus return)
-    // went into the ledger's baseline only, and writing score's mirror here
-    // flushed the lower figure -- lost for good if the app was killed on
-    // this screen. A practice run has no paying ledger and writes nothing
-    // (score.totalCurrency is 0 there, which used to wipe the saved dust).
+    // The death screen's save of the run's dust. It writes the ledger's balance (StarDustLedger.Stage), not
+    // score.totalCurrency: a grant that landed mid-run (a Play purchase or reward delivered on a focus return) went into
+    // the ledger's baseline only, and writing score's mirror here would flush the lower figure. A practice run has no
+    // paying ledger and writes nothing (score.totalCurrency is 0 there).
     public static void SaveDustForResults()
     {
         StarDustLedger.Stage();

@@ -1,19 +1,13 @@
 using UnityEngine;
 
-// Home-screen traffic, part 5: the PAUSE logo flinches when a ship crashes
-// into it.
+// Home-screen traffic, part 5: the PAUSE logo flinches when a ship crashes into it.
 //
-// A ship diving into the lettering (PlungeImpact) kicks the logo a few
-// pixels along the ship's flight line and tips it a couple of degrees, then
-// it rattles back in a short damped shake, held on the 24 fps tick like the
-// rest of the home screen's motion. When the shake ends the logo's
-// transform is put back to exactly what it was (captured when the shake
-// started): no drift, ever. A second crash mid-shake refreshes it rather
-// than stacking: the energy goes up by one hit but never past LogoShakeCap,
-// so even a pile of crashes stays a small shake. Only the logo's transform
-// moves; its sprite, colour, sorting and art are never touched. Ships shot
-// down (or sniped by the elite) never shake it -- only a real crash does.
-// Leaving the home screen mid-shake (Shutdown) settles it at rest.
+// A ship diving into the lettering (PlungeImpact) kicks the logo a few pixels along the flight line and tips it a
+// couple of degrees, then it rattles back in a short damped shake on the 24 fps tick. When the shake ends the logo's
+// transform is restored to exactly what it was when the shake started: no drift. A second crash mid-shake refreshes it
+// rather than stacking: energy goes up by one hit but never past LogoShakeCap. Only the logo's transform moves. Ships
+// shot down (or sniped by the elite) never shake it -- only a real crash does. Leaving the home screen mid-shake
+// (Shutdown) settles it at rest.
 public partial class TitleScreenTraffic
 {
     public const float LogoShakeTime = .42f;     // seconds, one hit

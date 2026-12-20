@@ -1,14 +1,12 @@
 using UnityEngine;
 
-// The way to the next planet after a boss is down: the portal is open and the ship only has to reach it. The world's
-// rocks (enmiesOnBoard's four rock slots) come back through this leg VERY light so that reach is easy: a rock at most
-// every MinGap..MaxGap seconds (about a fifth of the ordinary rate), never more than MaxOnBoard in play. The calm is for the
-// way to the portal, not for staying: once PortalPressure's grace is over it fades with the pressure's Level (CalmFadeAt) and is
-// gone, the rocks at their ordinary rate and cap, by CalmEndLevel (the anti-stall: a pilot who lingers gets the whole board). Enemies, rail mines, elites and the pressure on everything else are unchanged; the
-// Space asteroid field and the cover boulders already hold off while a portal waits.
+// The way to the next planet after a boss is down: the portal is open and the ship only has to reach it. The
+// world's rocks (enmiesOnBoard's four rock slots) come back VERY light: a rock at most every MinGap..MaxGap seconds,
+// never more than MaxOnBoard in play. Once PortalPressure's grace is over the calm fades with the pressure's Level
+// (CalmFadeAt) and is gone by CalmEndLevel. Enemies, rail mines, elites and everything else are unchanged.
 //
-// Begins when the boss is over (WorldManager.OnBossOver) and ends the moment the portal is flown, closed or the scene resets
-// (PortalPressure.Clear), so the next world starts at its normal density. Stepped by enmiesOnBoard on running frames only.
+// Begins when the boss is over (WorldManager.OnBossOver) and ends when the portal is flown, closed or the scene
+// resets (PortalPressure.Clear). Stepped by enmiesOnBoard on running frames only.
 public static class PostBossLeg
 {
     // ---- tunables ----

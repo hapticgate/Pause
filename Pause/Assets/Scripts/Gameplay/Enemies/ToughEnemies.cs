@@ -1,18 +1,17 @@
 using UnityEngine;
 
-// TOUGH ENEMIES (combat rework, 2026-11-22). The player's specials are stronger and clearer, so the things they hit take more than one touch.
+// TOUGH ENEMIES. The player's specials are stronger and clearer, so the things they hit take more than one touch.
 //
 //   * Every ordinary enemy carries two hearts. Drone bullets and their coin shards/sparks remove their authored
-//     quarter-heart damage. Other ship attacks remove a whole heart. The last heart pays the ordinary kill once.
-//     Orbiting hearts display each missing quarter; non-lethal hits flash the hull and throw white chips.
-//   * EXCEPT the ship's ULTIMATE (the charged main attack and its free shot, everything the ShipAttackRunner fires: HitKind.Ultimate): that kills
-//     an ordinary enemy outright, whatever hearts it has left (paid once). Elites still lose one heart per hit; bosses are unchanged.
-//   * Hazards (rocks and mines: EnemyDef.IsHazard) stay ONE-hit: any player hit destroys one (no deflect, no hearts).
-//   * Weapon hits apply continuously, including multiple quarter-heart hits in one frame.
-//   * The tutorial's enemies stay one-hit (EnemyFactory.Create tough: false), so the first lesson is not harder.
+//     quarter-heart damage; other ship attacks remove a whole heart. The last heart pays the ordinary kill once.
+//   * EXCEPT the ship's ULTIMATE (HitKind.Ultimate: the charged main attack and its free shot, everything the
+//     ShipAttackRunner fires): it kills an ordinary enemy outright (paid once). Elites still lose one heart per hit;
+//     bosses are unchanged.
+//   * Hazards (rocks and mines: EnemyDef.IsHazard) stay ONE-hit. Weapon hits apply continuously.
+//   * The tutorial's enemies stay one-hit (EnemyFactory.Create tough: false).
 //
-// Only the hits that go through ShipAttackHits.Hit are softened. Ramming under the shield, the pause-teleport blink, the death combos, shoves
-// and hostile fire keep killing outright (their own rules).
+// Only hits through ShipAttackHits.Hit are softened. Ramming under the shield, the pause-teleport blink, the death
+// combos, shoves and hostile fire keep killing outright.
 public static class Toughness
 {
     public const int HeartsPerEnemy = 2;          // a normal enemy
@@ -202,8 +201,8 @@ public class EnemyHearts : MonoBehaviour, IHpBarSource
 [DefaultExecutionOrder(50)]
 public class EnemyHeartsView : HeartOrbit
 {
-    public const float Size = .19f;        // was .11 (x1.73): readable at a glance on a phone; elites use their own EliteDef.heartSize (.18), bosses BossConfig.HeartSize
-    public const float Clearance = .07f;   // was .04: a wider margin for the bigger hearts
+    public const float Size = .19f;        // readable at a glance on a phone; elites use their own EliteDef.heartSize (.18), bosses BossConfig.HeartSize
+    public const float Clearance = .07f;   // a wider margin for the bigger hearts
     static readonly System.Collections.Generic.List<EnemyHeartsView> views = new System.Collections.Generic.List<EnemyHeartsView>();
     // Views alive right now (destroyed ones are pruned, so it is right even where OnDestroy does not run: edit-mode tests).
     public static int Live

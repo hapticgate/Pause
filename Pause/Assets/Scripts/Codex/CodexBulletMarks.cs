@@ -3,12 +3,10 @@ using UnityEngine.UI;
 
 // Bullet markers for a codex lore Text whose paragraphs (one per "\n") are a bullet list (the ships).
 //
-// The font has no bullet glyph worth relying on, and a legacy Text cannot hang an indent, so the text
-// itself is plain: the lore rect is simply inset by Gutter on the left, and a small diamond Image sits in
-// that gutter beside the FIRST line of every paragraph. A wrapped line therefore always aligns under the
-// text, not under the bullet. The markers are placed from the Text's own generated lines whenever its mesh
-// is rebuilt (a new ship, a resize, best-fit moving the size): nothing runs per frame, and nothing is
-// allocated after the pool of Images exists. No new characters are drawn, so no glyph prewarm is needed.
+// The font has no usable bullet glyph and a legacy Text cannot hang an indent, so the lore rect is inset by Gutter on the
+// left and a small diamond Image sits in that gutter beside the FIRST line of every paragraph; wrapped lines align under the
+// text. Markers are placed from the Text's generated lines whenever its mesh is rebuilt: nothing runs per frame and nothing
+// is allocated after the Image pool exists.
 [RequireComponent(typeof(Text))]
 public sealed class CodexBulletMarks : BaseMeshEffect
 {

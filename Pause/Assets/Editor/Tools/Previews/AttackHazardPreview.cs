@@ -3,12 +3,10 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Frames for review of the themed area hazards (plan phases 1c AttackBlast, 1d AttackStrike): the
-// cold-blast ring and the strike patterns over a Frost and an Ember backdrop, each at its tell (dotted
-// footprint, glyphs, crack edges), live and burst, plus the bold keyline on a bright backdrop.
-// Phases 1a / 1b (AttackJet, AttackWave): the world's jet (Ember's flame cone, Tide's pressure jet, Frost's ray, Space's lance)
-// and the surf wave / scan line over each world's backdrop (Tide's is Backdrop3, the dark water), at the tell (outline, flare, gap
-// chevrons), live and fading, plus a bold pair over a bright day.
+// Frames for review of the themed area hazards: the cold-blast ring and strike patterns (AttackBlast, AttackStrike) over a
+// Frost and an Ember backdrop, and the world's jet and wave (AttackJet, AttackWave: Ember's flame cone, Tide's pressure
+// jet, Frost's ray, Space's lance, the surf wave / scan line) over each world's backdrop, each at its tell, live and
+// burst / fading, plus a bold pair over a bright backdrop.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod AttackHazardPreview.Run
 //   ... -executeMethod AttackHazardPreview.RunJetWave   (only the jet and the wave frames)

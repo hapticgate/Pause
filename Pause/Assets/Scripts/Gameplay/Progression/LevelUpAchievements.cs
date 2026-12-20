@@ -1,16 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// THE DUST LEVEL-UP ACHIEVEMENTS (docs/dust-levelup.md): 24 achievements for the run level, the dust stream, the chest,
-// the cards, fusions, Masteries, Recruit, rerolls, banishes and a maxed squad's payouts.
+// THE DUST LEVEL-UP ACHIEVEMENTS (docs/dust-levelup.md): 24 achievements for the run level, the dust stream, the
+// chest, the cards, fusions, Masteries, Recruit, rerolls, banishes and a maxed squad's payouts.
 //
-// IN GAME ONLY: every id is in AchievementCatalog.InGameOnly, so there is no Play Games / Game Center row, no store id,
-// and AchievementSync never reports one (it checks AchievementCatalog.InStores). They are unlocked, shown in the Codex
-// tab, claimed and paid like any other achievement (AchievementCatalog.RewardFor: 10-50 star dust by points).
+// IN GAME ONLY: every id is in AchievementCatalog.InGameOnly, so there is no Play Games / Game Center row or store
+// id, and AchievementSync never reports one (AchievementCatalog.InStores). They unlock, show in the Codex tab, and
+// are claimed and paid like any other (AchievementCatalog.RewardFor: 10-50 star dust by points).
 //
-// HIDDEN AND INACTIVE WHILE THE FLAG IS OFF: AchievementCatalog.IsActive is RunLevel.On for these ids, so with the flag
-// off they are not listed, not counted and cannot unlock (AchievementStore.Unlock checks IsActive); and every hook
-// below is only reached from code that runs with RunLevel.Active.
+// HIDDEN AND INACTIVE WHILE THE FLAG IS OFF: AchievementCatalog.IsActive is RunLevel.On for these ids, so they are
+// not listed, not counted and cannot unlock (AchievementStore.Unlock checks IsActive).
 //
 // Every hook goes through the Achievements facade, so the usual guard applies: a real run, developer mode off.
 public static class LevelUpAchievements

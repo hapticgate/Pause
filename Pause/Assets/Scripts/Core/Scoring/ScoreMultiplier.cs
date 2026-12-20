@@ -1,29 +1,19 @@
 using System;
 
-// The max-speed streak: hold the speed cap (HUD 35) for StreakSeconds without
-// losing a heart and every point scored from then on is worth Factor times as
-// much, until a heart is lost or the speed drops below the cap.
-//
-// Every number is a named constant here (nothing else hard-codes 15 or 2).
+// The max-speed streak: hold the speed cap (HUD 35) for StreakSeconds without losing a heart and every point scored from then
+// on is worth Factor times as much, until a heart is lost or the speed drops below the cap. Every number is a named constant
+// here (nothing else hard-codes 15 or 2).
 //
 // How it runs:
-//   * RunScore.Tick calls Tick(dt, speed) on running frames only, with the
-//     world's own dt, so paused time (the pause menu, the shield-expire
-//     shockwave's freeze, boss/planetfall/lift-off scripted freezes, the run's
-//     entry) never advances the streak and never breaks it. The tutorial and
-//     developer-free runs that do not score never tick at all.
-//   * "At the cap" is moveBackGround.speed (the effective scroll speed: the
-//     natural ramp plus any limit-break boost) >= SpeedRamp.Cap - CapEpsilon.
-//     A world change does not touch the streak; only a real speed change does
-//     (a boss holds speed at 20, so a boss fight ends it).
-//   * collisionDetection calls OnHeartLost when a hit costs a heart (the
-//     killing one too). Shielded / cloaked / invulnerable hits cost nothing
-//     and do not break it. Healing does not extend or restore it.
-//   * RunScore.BeginRun resets everything (new run, replay).
-//   * The multiplier applies to points gained while it is active, through the
-//     one place RunScore adds score (RunScore.Gain). Earlier points are never
-//     revalued. RunScore.Total is unchanged in meaning, so leaderboards,
-//     the best score and the score achievements simply see the doubled score.
+//   * RunScore.Tick calls Tick(dt, speed) on running frames only, with the world's own dt, so paused time (pause menu,
+//     scripted freezes, the run's entry) never advances or breaks the streak. Runs that do not score never tick.
+//   * "At the cap" is moveBackGround.speed (the natural ramp plus any limit-break boost) >= SpeedRamp.Cap - CapEpsilon. A
+//     world change does not touch the streak; only a real speed change does (a boss holds speed at 20, so it ends the streak).
+//   * collisionDetection calls OnHeartLost when a hit costs a heart (the killing one too). Shielded / cloaked / invulnerable
+//     hits cost nothing and do not break it. Healing does not extend or restore it.
+//   * RunScore.BeginRun resets everything.
+//   * The multiplier applies to points gained while active, through the one place RunScore adds score (RunScore.Gain);
+//     earlier points are never revalued, and RunScore.Total keeps its meaning.
 //
 // No allocation: statics and value types only.
 public static class ScoreMultiplier
@@ -100,9 +90,9 @@ public static class ScoreMultiplier
         streak = 0d;
     }
 
-    // THE LOW PASS ADDS TO IT (user, 2026-11-30: "make 2+1.5 = 3.5x"). The streak cannot build or break while the low pass
+    // THE LOW PASS ADDS TO IT. The streak cannot build or break while the low pass
     // holds the ship at 20 (RunScore.Tick), but a x2 carried into the dive keeps paying, and with the pass's own bonus (`low`,
-    // RunScore.LowBonus) the two ADD: x2 + x1.5 = x3.5 (they used to multiply, x3). Without the x2 the pass pays x1.5 alone;
+    // RunScore.LowBonus) the two ADD: x2 + x1.5 = x3.5, not multiply. Without the x2 the pass pays x1.5 alone;
     // outside the pass (`low` <= 1) this is just Current. One combined factor, applied once (RunScore.Earn).
     public static float FactorFor(bool on, float low)
     {

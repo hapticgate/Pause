@@ -4,38 +4,36 @@ using UnityEngine;
 //
 //   DUST MULTIPLIER  2x star dust for 5 minutes of PLAY. The clock runs only on unfrozen frames of a real run (score.payDust),
 //                    never in a menu, a frozen world, a scripted entrance or the tutorial. Buying more adds 5 minutes onto
-//                    what is left. Doubles pickups and rewards (score.AwardStarDust / flight trickle / kills / elites);
-//                    never a claim (achievements, Codex), a purchase (packs) or the end-of-run score bonus. Score is untouched.
-//   HAZARD CLEAR     a charge held in inventory, fires BY ITSELF when a hit would cost a heart (collisionDetection -> HazardClear.AutoSave), saving the heart.
-//   HOMING ATOMS     5 minutes of PLAY (the same clock rules as the multiplier) during which every atom that comes on screen locks
-//                    onto the ship and flies at it (AtomHoming): dodge it or teleport and it misses. Star dust is not pulled.
-//
-//   ATOM RUSH        a charge held in inventory, spent when a real run STARTS (BeginRush, from score.Awake): for that one run every
-//                    shot-atom drop chance is x3 (ShotAtomTuning.RushMultiplier; ShotAtomDrops). Held charges that are not spent do nothing.
+//                    what is left. Doubles pickups and rewards; never a claim (achievements, Codex), a purchase (packs) or
+//                    the end-of-run score bonus. Score is untouched.
+//   HAZARD CLEAR     a charge held in inventory, fires BY ITSELF when a hit would cost a heart (collisionDetection -> HazardClear.AutoSave).
+//   HOMING ATOMS     5 minutes of PLAY (same clock rules) during which every atom on screen locks onto the ship and flies at
+//                    it (AtomHoming): dodge it or teleport and it misses. Star dust is not pulled.
+//   ATOM RUSH        a charge held in inventory, spent when a real run STARTS (BeginRush, from score.Awake): that run's
+//                    shot-atom drop chance is x3 (ShotAtomTuning.RushMultiplier; ShotAtomDrops). Unspent charges do nothing.
 //
 // All are bought here with dust and nothing else: no store product, no platform code (iOS = Android).
 //
-// THE ON/OFF SWITCH (Shop row). A booster that is held can be switched OFF: it then does nothing (no x2, no homing, no auto-fired
-// clear, ads come back) and, because its clock is PLAY time that only Tick spends, its time left simply stays where it was. ON
-// again resumes it. Buying one switches it on. The switch is a device-local PlayerPrefs flag (DustOffKey / HomingOffKey /
-// ClearOffKey, 1 = off), not synced: a restore never flips it.
+// THE ON/OFF SWITCH (Shop row). A held booster can be switched OFF: it then does nothing and its time left stays where it
+// was (the clock is PLAY time that only Tick spends). Buying one switches it on. The switch is a device-local PlayerPrefs
+// flag (DustOffKey / HomingOffKey / ClearOffKey, 1 = off), not synced.
 //
 // STATE is eight monotonic counters in PlayerPrefs (and the cloud save), never "how many are left":
 //   boughtDust      purchases of the multiplier (5 min)          remaining seconds = boughtDustLegacy x 600 + boughtDust x 300
-//   boughtDustLegacy purchases made before Nov 2026 (10 min each)                     - usedMs / 1000
+//   boughtDustLegacy legacy purchases (10 min each)                                   - usedMs / 1000
 //   usedMs          milliseconds of boosted play spent
 //   boughtHoming    purchases of homing atoms (5 min)            remaining seconds = boughtHomingLegacy x 600 + boughtHoming x 300
-//   boughtHomingLegacy purchases made before Nov 2026 (10 min)                         - usedHomingMs / 1000
+//   boughtHomingLegacy legacy purchases (10 min)                                       - usedHomingMs / 1000
 //   usedHomingMs    milliseconds of homing play spent
-// The legacy counters keep the old keys ("boosterDustBought", "boosterHomingBought") and the old cloud fields, so time bought at
-// 10 minutes stays 10 minutes on every device and an older build still reads them; nothing new is ever added to them.
+// The legacy counters keep the old keys ("boosterDustBought", "boosterHomingBought") and cloud fields, so time bought at
+// 10 minutes stays 10 minutes on every device; nothing new is ever added to them.
 //   boughtClear     charges ever bought                 charges held      = boughtClear - usedClear
 //   usedClear       charges ever fired
-// Counters merge by MAX across devices (ProgressMerge), which can neither duplicate a paid item (a max, never a sum) nor
-// bring back a used one, and the dust for a purchase only one side knows is charged on merge (ProgressMerge.UnpaidBoosters).
+// Counters merge by MAX across devices (ProgressMerge), which can neither duplicate a paid item nor bring back a used
+// one, and the dust for a purchase only one side knows is charged on merge (ProgressMerge.UnpaidBoosters).
 //
-// PURCHASE. One synchronous PlayerPrefs write of the new balance AND the counter, then SaveNow: the platform commits the
-// store as a whole, so a restart can never leave "paid, nothing received" or "received, never paid".
+// PURCHASE. One synchronous PlayerPrefs write of the new balance AND the counter, then SaveNow: a restart can never
+// leave "paid, nothing received" or "received, never paid".
 public static class Boosters
 {
     // ---- named constants (prices are derived in docs/economy.md and proved by BoostersTest) ----
@@ -47,7 +45,7 @@ public static class Boosters
     public const float HomingSeconds = 300f;            // 5 minutes of play per purchase
     public const float AtomRushPrice = 500f;            // per charge (one run)
     public const int MaxRushCharges = 9;                // held at once
-    public const float LegacyBoosterSeconds = 600f;     // what a purchase gave before Nov 2026 (the legacy counters)
+    public const float LegacyBoosterSeconds = 600f;     // seconds a legacy purchase gave (the legacy counters)
     public const float MaxStoredSeconds = 3600f;        // remaining boosted time never stacks past an hour
     public const float MaxDustMultiplier = 3f;          // booster + rewarded ad, together
     // The share of the price a typical player may earn back in 10 minutes. The multiplier's extra dust must stay below this.

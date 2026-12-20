@@ -2,14 +2,11 @@ using UnityEngine;
 
 // Verdant: its rotation (see BossPatternTables).
 
-// THE BLOOM QUEEN'S SHOT WIGGLE, tuned down (user feedback: "wiggles the attacks too much"). Where it came from and what each knob was:
-//   homing seeds (spore seeds / overgrowth / thorn storm): turned 70 / 80 / 90 deg/s toward the ship for ~1.8 s with no easing, so a seed
-//     that reached the ship whipped from side to side (and its sprite spun with it)            -> now 25 / 28 / 32 deg/s (~36 %), eased, stops near the ship
-//   fan tilt (overgrowth thorns amp 8, thorn storm gourds amp 7): the fan rocks +-amp every volley, a zigzag of tilted fans -> now 2.8 / 2.4 (~35 %)
-//   art flip: the two drawings swapped every 2 ticks (12 swaps a second, a shimmer); frame b is now the same body with only the core
-//     brightening, swapped every 6 ticks (4 a second)
-// Damage, rates, counts, speeds and the roster are untouched. Wave bullets (art 1 walls / fans) fly straight; their gap sweep is the
-// song's, and is left alone (BossWaves).
+// THE BLOOM QUEEN'S SHOT WIGGLE, tuned down (the Old* constants keep the earlier values):
+//   homing seeds (spore seeds / overgrowth / thorn storm): turn 25 / 28 / 32 deg/s toward the ship, eased, and stop near it
+//   fan tilt (overgrowth thorns amp 2.8, thorn storm gourds amp 2.4): the fan rocks +-amp every volley
+//   art flip: frame b is the same body with only the core brightening, swapped every 6 ticks (4 a second)
+// Wave bullets (art 1 walls / fans) fly straight; their gap sweep is the song's, left alone (BossWaves).
 public static class VerdantShotTuning
 {
     public const float OldHomeSpore = 70f, OldHomeOvergrowth = 80f, OldHomeStorm = 90f, OldFanAmpOvergrowth = 8f, OldFanAmpStorm = 7f;

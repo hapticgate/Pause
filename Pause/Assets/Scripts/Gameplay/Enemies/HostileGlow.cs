@@ -1,28 +1,19 @@
 using UnityEngine;
 
-// The "wrapper" hostile projectiles used to wear so they read on any
-// backdrop (today: the boss laser's sheath; shots wear thin outlines
-// instead, see BeamBody below):
-// a soft bright halo with a thin dark hairline just outside the shot's body
-// and a light rim outside that. The light rim and halo carry it over the
-// dark nebulae; the dark hairline carries it over a bright flare (an
-// aurora, a volcano burst, an explosion). It pulses a little (scale and
-// alpha) so a shot reads as alive even when it hangs frozen.
+// The "wrapper" that makes a hostile projectile read on any backdrop (today: the boss laser's sheath; shots wear
+// thin outlines instead, see BeamBody below): a soft bright halo with a thin dark hairline just outside the shot's
+// body and a light rim outside that. The light rim and halo carry it over dark nebulae; the dark hairline carries
+// it over a bright flare. It pulses a little (scale and alpha) so a frozen shot still reads as alive.
 //
-// One tiny shared texture each for the round halo and the laser sheath,
-// made in code (no art file), Point-filtered so the rims stay crisp pixels,
-// drawn with the default sprite material by one extra SpriteRenderer per
-// shot: everything batches, nothing allocates after the first use. The
-// glow has no collider -- a shot's hitbox is exactly what it was.
+// One tiny shared texture each for the round halo and the laser sheath, made in code, Point-filtered, drawn by one
+// extra SpriteRenderer per shot: everything batches, nothing allocates after first use. No collider.
 //
 // Profile (u = distance from the centre / the sprite's half-size):
 //   u < BodyEdge     a faint pale fill (shows through the shot's art)
 //   .. DarkEdge      a dark hairline (bright backdrops)
 //   .. LightEdge     a light rim in the source's pale tint (dark backdrops)
 //   .. 1             a soft halo, fading out
-// The shot's body edge sits at BodyEdge, so the glow's world diameter is
-// 2 * bodyRadius / BodyEdge -- the wrapper extends only a little past the
-// art, the shot is drawn at the same size as before.
+// The shot's body edge sits at BodyEdge, so the glow's world diameter is 2 * bodyRadius / BodyEdge.
 public static class HostileGlow
 {
     public const int Texels = 32;
@@ -31,11 +22,9 @@ public static class HostileGlow
     public const float PulseHz = 2.2f, PulseScale = .07f, PulseAlpha = .15f;
     public const int SortBehindShots = 29, SortBehindBeam = 25;
     // A laser's drawn body as a share of its drawn width (half of it: the
-    // edge). No SHOT wears the round wrapper any more: boss shots carry
-    // BossArt.ShotRim and elite / enemy shots ShotOutline, thin outlines
-    // traced from their own silhouettes ("the weapon shots have 2 large
-    // circles"). The round Halo sprite is left to the shot-vs-shot pop
-    // (FriendlyFire) and the profile to the boss laser's sheath.
+    // edge). No SHOT wears the round wrapper: boss shots carry BossArt.ShotRim and elite / enemy shots ShotOutline, thin
+    // outlines traced from their own silhouettes. The round Halo sprite is left to the shot-vs-shot pop (FriendlyFire)
+    // and the profile to the boss laser's sheath.
     public const float BeamBody = .5f;
     // The sheath sprite's height at scale 1 (4 texels of 32 per unit).
     public const float SheathHeight = 4f / Texels;
@@ -130,8 +119,8 @@ public static class HostileGlow
     // The wrapper's pulse at `age` seconds: a scale factor, an alpha.
     public static float PulseScaleAt(float age) => PulseScaleAt(age, PulseScale);
     public static float PulseScaleAt(float age, float amount) => 1f + amount * Mathf.Sin(age * PulseHz * 2f * Mathf.PI);
-    // (a shot is born at full alpha and then breathes: the old +1.3 rad phase launched every outline at its dimmest, 85 %, so a
-    //  bold world's solid dark keyline came out translucent over a dark patch -- soft, not the hard hostile edge AtomClarityTest asks for)
+    // (a shot is born at full alpha and then breathes; a dimmer start made a bold world's solid dark keyline translucent
+    //  over a dark patch, softer than the hard hostile edge AtomClarityTest asks for)
     public static float PulseAlphaAt(float age) => 1f - PulseAlpha * (.5f - .5f * Mathf.Cos(age * PulseHz * 2f * Mathf.PI));
 
     // A glow renderer child under `parent`, drawn just behind the shot.

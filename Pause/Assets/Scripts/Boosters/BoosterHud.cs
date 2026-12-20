@@ -3,23 +3,22 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The run's ACTIVE BOOSTER icons: a small column at the right edge, one icon per booster that is on right now
-// (BoosterHudSource: Dust x2, Homing Atoms, Hazard Clear), each the Shop's own pixel-art icon (Resources/ShopIcons) with a
-// small countdown ("9:59") under a timed one and a count ("x2") under Hazard Clear. Icons come and go as boosters start
-// and run out; the countdowns are the booster clocks themselves, so they stop while the world is frozen.
+// The run's ACTIVE BOOSTER icons: a small column at the right edge, one per booster that is on now (BoosterHudSource: Dust
+// x2, Homing Atoms, Hazard Clear), each the Shop's pixel-art icon (Resources/ShopIcons) with a countdown ("9:59") under a
+// timed one and a count ("x2") under Hazard Clear. The countdowns are the booster clocks themselves, so they stop while
+// the world is frozen.
 //
-// NOT a control: no Button, no GraphicRaycaster, every graphic has raycastTarget off and the canvas group blocks nothing,
-// so a finger on it is an ordinary press (teleport / resume). Built on gameS1 only (never the tutorial).
+// NOT a control: no Button, no GraphicRaycaster, every graphic has raycastTarget off, so a finger on it is an ordinary
+// press (teleport / resume). Built on gameS1 only (never the tutorial).
 //
-// PLACEMENT (pure, SlotRect, BoostersTest): at the right end of the top band, under the Replay/Home pair
-// (PauseQuickActions.ScreenRectFor) and under anything else of the HUD that reaches over the column on this screen: the
-// boss warning's chip and banner (BossWarningHud.ComputeLayout; reserved even while they are down, so the icons never jump),
-// PORTAL DANGER's chip and the score read-out (Obstacles). It never reaches below LowestShare of the screen: a column that
-// would wraps into a second column to its left. It follows ScreenFit's top band (rails, notches, cutouts, safe area), so
-// tall phones, the Flip cover screen, foldables and tablets all get it.
+// PLACEMENT (pure, SlotRect, BoostersTest): right end of the top band, under the Replay/Home pair
+// (PauseQuickActions.ScreenRectFor) and under any HUD that reaches over the column: the boss warning's chip and banner
+// (BossWarningHud.ComputeLayout; reserved even while down, so the icons never jump), PORTAL DANGER's chip and the score
+// read-out (Obstacles). It never reaches below LowestShare of the screen: a column that would wraps into a second column to
+// its left. It follows ScreenFit's top band (rails, notches, cutouts, safe area).
 //
-// LOOK. The 256 px Shop icons are a 64 px pixel grid upscaled 4x, so the icon is drawn at a whole multiple of 64 screen px
-// (half of that on a very narrow screen), point filtered: every art pixel lands on whole screen pixels (crisp, no shimmer).
+// LOOK. The 256 px Shop icons are a 64 px pixel grid upscaled 4x, drawn at a whole multiple of 64 screen px (half on a
+// very narrow screen), point filtered, so every art pixel lands on whole screen pixels.
 public class BoosterHud : MonoBehaviour
 {
     public const string HostName = "~BoosterHud";

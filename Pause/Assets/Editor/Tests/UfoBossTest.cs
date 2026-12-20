@@ -3,25 +3,21 @@ using System.Reflection;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// "UFO: can kill bosses" (user, 2026-12-02: "how can ufo kill bosses ... it cannot"). The UFO's Abduct & Hurl used to
-// reach the boss only within the beam's range (9 u from the nose): on a tall phone (20:9, the view 12.7 u high) the
-// ship flying low sits ~9.5 u under the boss, and every cast then did NOTHING to it (0 damage), while the other ships
-// still hit it. Against the REAL BossEncounter (its shell and hearts, the ultimate boss scale), in that view:
-//   * with only its ultimate the UFO brings the boss to 0 HP, in no more casts than Neon Comet: each cast takes about 2.25 boss
-//     hearts (user, 2026-12-02: "isn't 19 a lot": the beam's touch plus a hurl, UfoBeamBossWeight + UfoHurlBossWeight, x .75)
-//   * from the 16:9 row too, and from low in the lane off to one side
-//   * an ordinary enemy in reach is still lifted and hurled (the abduct fantasy), now AT the boss: it dies, and the
-//     boss takes the beam's touch and the heavier hurl
-// GRAB, HOLD, THROW (user, 2026-12-02: "for ufo it makes more sense to grab a set of enemy projectile and sent it back in case
-// of a boss"): against the real boss FIRING ITS PATTERNS (the encounter stepped frame by frame, the ship kept under it):
+// UFO can kill bosses. The UFO's Abduct & Hurl reached the boss only within the beam's range (9 u from the nose): on a
+// tall phone (20:9, view 12.7 u high) the ship flying low sits ~9.5 u under the boss, so casts did nothing. Against the
+// REAL BossEncounter (shell and hearts, the ultimate boss scale), in that view:
+//   * with only its ultimate the UFO brings the boss to 0 HP in no more casts than Neon Comet: each cast takes about 2.25
+//     boss hearts (the beam's touch plus a hurl, UfoBeamBossWeight + UfoHurlBossWeight, x .75)
+//   * the same from the 16:9 row and from low in the lane off to one side
+//   * an ordinary enemy in reach is still lifted and hurled, now AT the boss: it dies, the boss takes the touch and hurl
+// GRAB, HOLD, THROW (the UFO grabs enemy projectiles and sends them back at a boss), against the real boss FIRING ITS
+// PATTERNS (encounter stepped frame by frame, ship kept under it):
 //   * the beam grabs a cluster of the boss's shots in its column (they leave play at once) and takes nothing else
 //   * they swirl on the hold ring over the ship, tractor-tinted, harmless, and shoot down a shot that runs into the ring
 //   * they leave together as one volley, home on the boss and land about 2.25 hearts (UfoBossHeartsPerFiring)
-//   * the per-firing cap holds (a firing already near its cap lands only what is left), and a volley with no boss to
-//     reach deals nothing
+//   * the per-firing cap holds (a firing near its cap lands only what is left); a volley with no boss deals nothing
 //   * over a run of casts in the live fight every cast stays at or under the cap, and most of them grab
-// The fallbacks are the sections above: no shot in reach lifts an enemy and hurls it at the boss; nothing at all is the
-// beam's direct hit.
+// Fallbacks: no shot in reach lifts an enemy and hurls it at the boss; nothing at all is the beam's direct hit.
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod UfoBossTest.Run
 public static class UfoBossTest

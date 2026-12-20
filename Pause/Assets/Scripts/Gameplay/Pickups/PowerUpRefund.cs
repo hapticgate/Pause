@@ -1,24 +1,17 @@
 using UnityEngine;
 
-// The power-up refund: spend power-ups and the game gives some back, so a
-// combo of pauses and shields can keep going -- but never as many as were
-// spent.
+// The power-up refund: spend power-ups and the game gives some back, so a combo of pauses and shields can keep
+// going -- but never as many as were spent.
 //
-//   A hidden meter counts USES: a pause spent (score.pauseCounterFunction)
-//   and a shield that absorbed its first hit (collisionDetection). Every
-//   UsesPerRefund uses the next reward drop is a power-up (spawnGoodStuff),
-//   guaranteed, not a chance. One refund per 3 uses is clearly under one
-//   back per one spent (and a refunded red atom is +2 pauses, still only
-//   ever paid for by 3 real uses).
+//   A hidden meter counts USES: a pause spent (score.pauseCounterFunction) and a shield that absorbed its first hit
+//   (collisionDetection). Every UsesPerRefund uses the next reward drop is a power-up (spawnGoodStuff), guaranteed,
+//   not a chance.
 //
-//   Guardrails (RefundConfig): refunded power-ups never feed the meter (the
-//   drop is marked, RefundMark; pauses it grants are spent first without
-//   counting, and its shield's absorb is skipped); one refund drop on screen
-//   at a time; MaxPerRun per run, MaxShieldsPerRun of them shields, never two
-//   shields in a row and never while a shield is up; a pause refund is held
-//   back while the player already holds MaxPausesHeld. The meter holds at one
-//   refund (no banking). Bosses and elites change nothing: the same caps.
-//   Off in the tutorial and practice runs (BeginRun(false)).
+//   Guardrails (RefundConfig): refunded power-ups never feed the meter (the drop is marked, RefundMark; pauses it
+//   grants are spent first without counting, and its shield's absorb is skipped); one refund drop on screen at a
+//   time; MaxPerRun per run, MaxShieldsPerRun of them shields, never two shields in a row and never while a shield
+//   is up; a pause refund is held back while the player already holds MaxPausesHeld. The meter holds at one refund
+//   (no banking). Bosses and elites change nothing. Off in the tutorial and practice runs (BeginRun(false)).
 //
 // Reward feedback is the pickup's own spawn visual: nothing added.
 public static class PowerUpRefund

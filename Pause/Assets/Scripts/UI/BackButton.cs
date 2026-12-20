@@ -3,23 +3,17 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-// The one BACK button (user, 2026-12-01: "in every page the back button is in a different spot and also looks
-// different"). Every page that can be backed out of -- the codex and its viewers, the Shop, the leaderboard and its
-// settings modal, Options, Credits, the Space Dock -- shows this, and only this:
+// The one BACK button. Every page that can be backed out of (the codex and its viewers, the Shop, the leaderboard and its
+// settings modal, Options, Credits, the Space Dock) shows this, and only this:
 //
-//   WHERE   the top-left corner of the screen's safe area (clear of a notch, a punch hole or the Dynamic Island), InsetDp
-//           in from its left and top edges, on every page. The rect is worked out in screen pixels from ScreenInfo and
-//           UiScale (points on iOS, dp on Android, the desktop unit on a Mac / PC window), not from the page's own
-//           canvas, so it lands on the same pixels whatever canvas, scaler or reference the page uses.
+//   WHERE   the top-left corner of the screen's safe area (clear of a notch, punch hole or Dynamic Island), InsetDp in from
+//           its left and top edges. The rect is worked out in screen pixels from ScreenInfo and UiScale, not from the
+//           page's own canvas, so it lands on the same pixels whatever canvas, scaler or reference the page uses.
 //   SIZE    WidthDp x HeightDp: over the 44 pt / 48 dp minimum touch target.
-//   LOOK    the game's themed button (ThemedButton, user 2026-12-14): the cut-corner dp_button plate of REPLAY / MENU /
-//           the offers' NO THANKS, in the NEUTRAL (bone) accent, with the codex's bone back chevron and BACK in bold bone
-//           Orbitron with an ink stroke.
+//   LOOK    the themed button (ThemedButton): the cut-corner dp_button plate in the NEUTRAL (bone) accent, with the
+//           codex's bone back chevron and BACK in bold bone Orbitron with an ink stroke.
 //   PRESS   the cel squash (CelPress), one soft click on the effects bus and a light haptic, the same on every page.
 //   DOES    BackNavigator.Back(): exactly what Android Back / Escape does on that page (each page's back layer).
-//
-// Pages keep their content out of the band the button sits in (BelowBand / BelowBandPixels). A popup's corner X
-// (the dock's ship card) is drawn by StyleClose in the same plate, ink and press.
 [DisallowMultipleComponent]
 public class BackButton : MonoBehaviour
 {
@@ -108,8 +102,8 @@ public class BackButton : MonoBehaviour
         return Adopt(go, font);
     }
 
-    // Turns an existing object (a scene-authored BACK) into the BackButton: its own graphics and children go, its old
-    // click wiring is replaced by Press. The object (its name, what finds it) stays.
+    // Turns an existing object (a scene-authored BACK) into the BackButton: its own graphics and children go, its click
+    // wiring is replaced by Press. The object (its name, what finds it) stays.
     public static BackButton Adopt(GameObject go, Font font)
     {
         var existing = go.GetComponent<BackButton>();

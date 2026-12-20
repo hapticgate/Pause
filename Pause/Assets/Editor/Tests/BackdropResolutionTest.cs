@@ -77,7 +77,7 @@ public static class BackdropResolutionTest
                     if (s > worst) { worst = s; worstK = k; }
                 }
         string label = rel + ": " + (worst > 0 ? "block score " + worst.ToString("0.000") + " (k=" + worstK + ")" : "too sparse to judge");
-        // 2026-11 (round 5): the four Desert ground tiles are native 1024 x 2048 pixel-art paintings (not an upscale of a smaller image
+        // the four Desert ground tiles are native 1024 x 2048 pixel-art paintings (not an upscale of a smaller image
         // and no longer on a 4 px cell grid: k=4 scores .06-.09), so the 4 px grid rule retired and they take the ordinary rule below -- a real-resolution
         // texture, not a 2x / 3x / 4x nearest-neighbour block upscale (the tiles score <= .33 at k=2..4).
         Check(label + " is not a nearest-neighbour block upscale", worst < BlockFraction);

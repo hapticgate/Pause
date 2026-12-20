@@ -5,36 +5,23 @@ using UnityEngine.UI;
 
 // Draws the boss warning (timing and rules: BossWarning.cs).
 //
-//   T-30  the BANNER snaps in under the top band: the DANGER CARD (DangerCardArt,
-//         the user's boss card) -- the warning tab, "WARNING // BOSS" over the
-//         boss's name (or UNKNOWN SIGNAL until it has been met), the timer bar
-//         draining with the countdown -- its tab, border and bar strobing red /
-//         blood (TagPalette.StrobeHz) the whole time it is up; holds, then
-//         collapses up into ...
-//   ...   the CHIP: a compact plate in the top band, between the score
-//         read-out and the home / replay icons: BOSS, the seconds left, and
-//         a bar that drains with them.
-//   T-10  the chip steps up: its plate strobes like the banner's, a punch on
-//         every second, the screen's edges start to throb in the danger red.
+//   T-30  the BANNER snaps in under the top band: the DANGER CARD (DangerCardArt) -- the warning tab, "WARNING // BOSS"
+//         over the boss's name (or UNKNOWN SIGNAL until it has been met), the timer bar draining with the countdown --
+//         its tab, border and bar strobing red / blood (TagPalette.StrobeHz) while up; holds, then collapses up into ...
+//   ...   the CHIP: a compact plate in the top band, between the score read-out and the home / replay icons: BOSS, the
+//         seconds left, and a bar that drains with them.
+//   T-10  the chip steps up: its plate strobes like the banner's, a punch on every second, the screen's edges start to
+//         throb in the danger red.
+//   T-3   bigger again, stripes flashing, a big 3 - 2 - 1 under the band, the edge glow strong.
+//   T-0   the boss intro starts: the chip bursts and the edge glow flares and drains out under the intro's own flash.
 //
-// COLOUR (TagPalette; user, 2026-12-01: "for bosses ... I want something more
-// danger feeling, and it flashing"): every world's warning is the same DANGER
-// red (the world accents, BossWarningConfig.Accents, no longer tint it).
-// Only the plates strobe -- never the screen -- at under 3 flashes a second,
-// on the countdown's flight clock, so a PAUSE holds the strobe in its pose.
-//   T-3   bigger again, stripes flashing, a big 3 - 2 - 1 under the band,
-//         the edge glow strong.
-//   T-0   the boss intro starts: the chip bursts and the edge glow flares
-//         and drains out under the intro's own flash and WARNING slab.
+// COLOUR (TagPalette): every world's warning is the same DANGER red (BossWarningConfig.Accents do not tint it). Only the
+// plates strobe -- never the screen -- at under 3 flashes a second, on the countdown's flight clock, so a PAUSE holds it.
 //
-// Everything is built once at scene load (hidden by CanvasGroup alpha, so
-// the meshes and the font atlas are already there when it first shows) and
-// nothing is created, formatted or looked up while it runs: the figures are
-// cached strings, motion is transforms and CanvasRenderer colour / alpha.
-// All of it runs on the countdown's own clock -- flight time -- so while the
-// player holds the world frozen the warning holds its pose too; only the
-// hand-off runs on real time (the intro freezes the world).
-// It has no raycast targets and no raycaster: it can never take a touch.
+// Everything is built once at scene load (hidden by CanvasGroup alpha, so meshes and the font atlas are ready) and nothing
+// is created, formatted or looked up while it runs: cached strings, motion by transforms and CanvasRenderer colour / alpha.
+// It runs on flight time, so a frozen world holds its pose; only the hand-off runs on real time. It has no raycast
+// targets and no raycaster: it can never take a touch.
 public class BossWarningHud : MonoBehaviour
 {
     // Over the scene HUD, under the quick actions (90) and every panel.

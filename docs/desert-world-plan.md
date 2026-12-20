@@ -1,22 +1,9 @@
 # World 7 "Desert" (index 6): Phase 0 brief
 
-Branch `feature/desert-world` (worktree `.claude/worktrees/desert-world`). Playbook: `.claude/skills/add-world/SKILL.md`, models: Tide
-(`docs/`, merged) and Storm (`docs/storm-world-plan.md` on `feature/storm-world`). World order: Space 0, Frost 1, Verdant 2, Ember 3, Tide 4, Storm 5,
-**Desert 6**, then the loop returns to Space (no planned world 8). Release switch `DesertEnabled` stays **false**: Play v1.0 ships 4 worlds, nothing here
-reaches master, nothing is flipped. This document is the direction brief (Phase 0); wiring (Phases 9+) comes later.
+Playbook: `.claude/skills/add-world/SKILL.md`, models: Tide (`docs/`) and Storm. World order: Space 0, Frost 1, Verdant 2, Ember 3, Tide 4, Storm 5,
+**Desert 6**, then the loop returns to Space. This document is the direction brief (Phase 0).
 
 Working name **Desert** (alternatives for the user: Dune, Sirocco, Mirage). User brief: "get started ASAP with the dunes and giant worms for the background".
-
-## HARD RULE for the wiring phases (user requirement): feature flag OFF, assets IN the bundle
-
-Tide, Storm and Desert are all OFF behind feature flags: `WorldManager.DesertEnabled` defaults **false** and is chained after `StormEnabled` exactly like
-`TideEnabled` / `StormEnabled` are chained in `WorldManager.cs` on master (Desert is only reachable when Storm is enabled and Desert's own flag is on;
-`LastLiveWorld`, `HasNext`, `PortalDestination` and the final lift-off all read the chain). The production loop stays **Space -> Frost -> Verdant ->
-Ember -> Space** until the flags flip. BUT the code and assets are real and ship in the bundle: when a phase wires an asset it is **installed under a
-`Resources/` folder** (planetfall under `Backgrounds/Resources/Worlds/Desert/Planetfall/`, backdrop under `.../Desert/Backdrop3/`, worm atlas beside it,
-enemies/bosses/elites/rails/audio in their usual Resources folders), never left in `~` staging folders after wiring. `~` folders are only the Codex
-staging area before wiring. Unfinished-world tests use `LiveWorldCount`/`LastLiveWorld`; `DesertLoopSoakTest` walks the chain with the flags off and on.
-Nothing is flipped by this work.
 
 ## 1. Setting (what the ship flies over at atmosphere level)
 
@@ -209,18 +196,3 @@ Attack art (later, J12): shots, fx, beam, strike (burrower), wave (sandstorm), j
 4. Explosion material: new Dust/Grit row (Codex) or reuse Rock (default: reuse for the first pass).
 5. Chaser style: new "Burrow" style or shared?
 6. Worm frequency/scale: ambient only (default) or also a gameplay worm hazard later?
-
-## 12. Codex job order (this run) and prompts
-
-Common preamble and conventions as `docs/ultimates-codex-prompts.md` (image generation mandatory then pixel-clean, x2 nearest, 1 px dark outline, no space
-imagery, atmosphere level), sizes and checks per `.claude/skills/add-world/art-briefs.md`. Prompts live in `docs/desert-codex-prompts/`; launch with
-`~/.local/bin/codex exec -C <wt> -s workspace-write -c model_reasoning_effort='"high"' -i <abs ref> -o <last.txt> - < prompt.md > out.log 2>&1`
-(max 2 Codex jobs machine-wide). Output `Pause/Assets/Art/Worlds/Desert/<job>~/` with `src~/`.
-
-| Job | Worktree / branch | Output | Verify |
-| --- | --- | --- | --- |
-| J1 planet + planetfall (7 files) | `codex-desert-planet` / `art/desert-planet` | `Worlds/Desert/descent~/` | `verify_planetfall_art.py <dir> desert` |
-| J2 backdrop run A (4 sets x sky/far/mid/flow 512x1024) | `codex-desert-backdrop-a` / `art/desert-backdrop-a` | `Worlds/Desert/backdrop_v3~/v1..v4/` | `verify_backdrop_tiles.py` + forbidden hues |
-| J3 backdrop run B (landmarks, pipes, features, weather, sites) | `codex-desert-backdrop-b` / `art/desert-backdrop-b` | same folder | atlas part, margin 14 |
-| J4 worm atlas | `codex-desert-worm` / `art/desert-worm` | `Worlds/Desert/worm~/worm.png` + manifest | custom: cell sizes, loop seam, anchor |
-| later | enemies, deaths, rails, boss, elites, sounds, attack art, backdrop C loops | | |

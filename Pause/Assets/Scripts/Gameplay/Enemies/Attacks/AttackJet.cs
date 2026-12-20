@@ -1,32 +1,25 @@
 using UnityEngine;
 
-// THE JET: a cone or a column of fire, water, frost or neon out of a nozzle (plan phase 1a;
-// docs/world-attacks-design.md: Ember's flamethrower (Brand, Fighter 3), Tide's pressure jet, Frost's ray as a thin jet,
-// Space's lance, and a boss's flame sweep).
+// THE JET: a cone or a column of fire, water, frost or neon out of a nozzle (docs/world-attacks-design.md: Ember's flamethrower,
+// Tide's pressure jet, Frost's ray as a thin jet, Space's lance, a boss's flame sweep).
 //
-//   Tell   (>= .7 s, FR1) a flare grows at the nozzle (3 stages) and the dotted outline of the jet's exact hit
-//          shape is drawn from the first frame (>= .4 s before it goes live); a sweep also shows the
-//          end footprint and the arc between. The nozzle rides its shooter until it ignites; the
-//          direction is locked ONCE, when the tell starts ("aim locked at the tell"); the nozzle's place is locked
-//          FootprintLockSeconds (.45 s) before ignition, so the outline the player dodges stays still for the whole
-//          of the last stretch of the tell, whatever the shooter does.
-//   Live   the jet burns for LiveSeconds (<= .6 s, FR3): a trapezoid from the nozzle (BaseHalf) to LENGTH (TipHalf).
-//          A cone is TipHalf > BaseHalf; a column is equal. A sweep turns the whole jet about the nozzle at
-//          a tip speed under MaxTipSpeed (so the ship, 7 u/s, always out-runs it).
-//   After  the jet flickers out (harmless).
+//   Tell   (>= .7 s, FR1) a flare grows at the nozzle (3 stages) and the dotted outline of the jet's exact hit shape is drawn from the
+//          first frame (>= .4 s before live); a sweep also shows its end footprint and arc. The nozzle rides its shooter until it
+//          ignites; the direction is locked ONCE when the tell starts, the nozzle's place FootprintLockSeconds (.45 s) before ignition,
+//          so the outline stays still for the last stretch of the tell.
+//   Live   the jet burns for LiveSeconds (<= .6 s, FR3): a trapezoid from the nozzle (BaseHalf) to LENGTH (TipHalf); a cone is
+//          TipHalf > BaseHalf, a column is equal. A sweep turns the jet about the nozzle at a tip speed under MaxTipSpeed (the ship,
+//          7 u/s, always out-runs it). After: it flickers out, harmless.
 //
-// LENGTH. A spec with maxLength > 0 reaches the locked target: length = dist + ReachPast, kept between the
-// spec's length and maxLength, and a cone widens in proportion (the same half angle): a flamethrower on a
-// shooter 4 u above the ship still reaches him.
+// LENGTH. A spec with maxLength > 0 reaches the locked target: length = dist + ReachPast, kept between the spec's length and maxLength;
+// a cone widens in proportion (same half angle).
 //
-// THE DRAWING is one body sprite per frame (the world's <w>_attack_jet.png when present, else the procedural
-// strip from AttackHazardArt.JetBody), scaled to the hit shape x DrawFactor: drawn a fifth wider than it hits
-// (the doc's "drawn bigger than the hitbox" rule, never past 2x). The hit shape, the preview outline and the
-// drawing are all BuildShape / the same corners, so they cannot disagree.
+// THE DRAWING is one body sprite per frame (the world's <w>_attack_jet.png, else AttackHazardArt.JetBody), scaled to the hit shape x
+// DrawFactor: a fifth wider than it hits (the doc's "drawn bigger than the hitbox" rule, never past 2x). Hit shape, preview outline and
+// drawing all come from BuildShape / the same corners, so they cannot disagree.
 //
-// USE: AttackJet.Arm(JetSpec.Flame(world), muzzleWorldPos, targetWorldPos, tellSeconds, shooterGameObject);
-// EnemyBrain does exactly this for EnemyAttack.Jet (EnemyBehaviour.Jet(JetSpec)); .Follow(transform, offset)
-// rides the nozzle on the shooter until it ignites; .Ignite() is the brain's Release.
+// USE: AttackJet.Arm(JetSpec.Flame(world), muzzleWorldPos, targetWorldPos, tellSeconds, shooterGameObject). EnemyBrain does this for
+// EnemyAttack.Jet (EnemyBehaviour.Jet(JetSpec)); .Follow(transform, offset) rides the shooter; .Ignite() is the brain's Release.
 public enum JetStyle { Flame, Water, Frost, Lance }
 
 [System.Serializable]

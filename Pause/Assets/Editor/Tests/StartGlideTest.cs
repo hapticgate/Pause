@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The launch glide: the first touch glides the ship to the finger (never a
-// teleport), and the ship follows the finger through READY and GO alike -- a
-// finger already moving before GO used to leave the ship stuck until GO.
+// teleport), and the ship follows the finger through READY and GO alike (a
+// finger already moving before GO must not leave the ship stuck until GO).
 // Pause-teleport after GO, a lift mid-glide, and a finger landing after GO
 // are unchanged. Drives the real movePlayer.Update with injected touch and
 // frame time.

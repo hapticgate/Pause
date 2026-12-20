@@ -6,10 +6,8 @@ using System.Collections.Generic;
 
 // Ship roster data (names, prices, art) and the shop's purchase rules.
 //
-// The dock itself -- berths, selection, the floating popup and the launch --
-// is SpaceDock. The old full-screen yes/no dialog is gone; yes_no() and
-// shipselected() stay as thin entry points because shopS6 once wired them to
-// UnityEvents.
+// The dock itself -- berths, selection, the floating popup and the launch -- is SpaceDock. yes_no() and
+// shipselected() stay as thin legacy entry points (shopS6 wired them to UnityEvents).
 public class shopingShips : MonoBehaviour {
 
     // Ship 1 is the starter hull. It must never appear as a paid upgrade,
@@ -84,9 +82,8 @@ public class shopingShips : MonoBehaviour {
         if (dock != null && dock.popup != null && dock.popup.Visible) dock.popup.Press();
     }
 
-    // Spends the dust, marks the ship owned and selects it, then saves at
-    // once: a purchase used to sit in memory until something else happened
-    // to save, so killing the app from the shop could undo it.
+    // Spends the dust, marks the ship owned and selects it, then saves at once (so killing the app from the shop can't
+    // undo it).
     public static bool TryPurchase(int index, float cost)
     {
         // Premium ships (Paragon) are sold for real money (ParagonPurchase), never
@@ -105,9 +102,6 @@ public class shopingShips : MonoBehaviour {
     }
 
     // Roster names, available before this component's Start() has run.
-    // Scout, Interceptor and Xenon were removed: reskins/duplicates of the
-    // roster's own Neon Comet, Volt Viper and Solar Fang (indices 1-3), so
-    // the same ship was effectively listed twice under two names.
     public static readonly string[] Roster =
     {
         "non", "Neon Comet", "Volt Viper", "Solar Fang", "Crimson Halo",
@@ -169,10 +163,8 @@ public class shopingShips : MonoBehaviour {
         return extent > 0f ? ReferenceHullSize / extent : 1f;
     }
 
-    // Every hull, Retro80s (1-7) and originals (8-15) alike, is one Akira
-    // flipbook sheet now (ShipHullArt): the old 64x64 / 32x32 pixel art and
-    // its hard-coded crop rects are gone. damageState 0/1/2 = intact /
-    // damaged / critical; the sprite has the old hull's world size.
+    // Every hull, Retro80s (1-7) and originals (8-15) alike, is one Akira flipbook sheet (ShipHullArt).
+    // damageState 0/1/2 = intact / damaged / critical.
     public static Sprite SpriteFor(int index, int damageState = 0)
     {
         return ShipHullArt.Rest(index, damageState);

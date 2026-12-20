@@ -1,35 +1,23 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// "After speed 15, once the player comes back from a pause, slow time down by
-// 40% for about half a second, then ramp back up to the current speed."
+// Slows time after a resume from pause when the HUD speed is high, then ramps back up to the current speed.
 //
-// Resume is the frame the world goes from frozen (finger up, pauses left) to
-// running again (finger down). moveBackGround owns Time.timeScale and asks this
-// class for the scale on every frame:
-//
+// Resume is the frame the world goes from frozen (finger up, pauses left) to running again (finger down).
+// moveBackGround owns Time.timeScale and asks this class for the scale every frame:
 //   running frame -> Time.timeScale = ResumeSlowMo.Apply(1f);
 //   frozen frame  -> Time.timeScale = ResumeSlowMo.Freeze();   // always 0
-//
-// Apply() spots the frozen -> running edge itself and calls OnResume(), so the
-// hook in moveBackGround stays a three-line change.
+// Apply() spots the frozen -> running edge itself and calls OnResume().
 //
 // Timing (real / unscaled seconds from the resume frame):
-//   0.0 - 0.5   timeScale 0.6 (40% slower), flat
-//   0.5 - 0.9   ease-out back to 1.0:  0.6 + 0.4 * (1 - (1 - t)^2)
-// Quadratic ease-out: most of the speed comes back early in the ramp (the game
-// "kicks" back into motion) and the last few percent settle in gently, so the
-// hand-off to full speed has no visible step. 0.4s sits in the middle of the
-// 0.3-0.5s window; shorter felt like a snap, longer started to feel like lag.
+//   0.0 - 0.5   timeScale 0.6, flat
+//   0.5 - 0.9   quadratic ease-out back to 1.0:  0.6 + 0.4 * (1 - (1 - t)^2)
 //
 // Rules:
-// - Only when the HUD's SPEED (round(moveBackGround.speed * 100), as score.cs
-//   and HudStyler show it) is >= 15 at the moment of the resume.
+// - Only when the HUD's SPEED (round(moveBackGround.speed * 100), as score.cs and HudStyler show it) is >= 15.
 // - Not in a practice run (startMenu.youAreInTutorial).
 // - The launch touch and anything during the 1s READY countdown is not a resume.
-// - Refreezing cancels it (timeScale 0 as always); the next resume starts fresh.
-// - Death cancels it.
-// - Out of pauses the world never freezes, so there is no resume to react to.
+// - Refreezing or death cancels it; the next resume starts fresh. Out of pauses the world never freezes.
 public static class ResumeSlowMo
 {
     public const int MinHudSpeed = 15;

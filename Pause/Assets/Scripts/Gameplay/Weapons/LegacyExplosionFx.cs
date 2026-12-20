@@ -1,15 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The original 16-frame fireball (Art/Resources/Weapons/LegacyExplosion.png,
-// 128 px cells, point filtered), played as an overlay on top of the death
-// visuals of enemy ships, elites, the player and bosses. It never replaces
-// them. Once spawned it is left behind in world space: it drifts down the
-// screen at the world's scroll speed (the same rule FlipbookFx uses) and
-// ignores whatever the dying ship was doing. Pooled; one shared spawner.
-//
-// Rocks, asteroids, mines and other debris obstacles never get it
-// (IsRockLike): every ship-death hook runs its target through that filter.
+// The original 16-frame fireball (Art/Resources/Weapons/LegacyExplosion.png, 128 px cells, point filtered), played as
+// an overlay on the death visuals of enemy ships, elites, the player and bosses; it never replaces them. Once spawned
+// it stays in world space, drifting down at the world's scroll speed (as FlipbookFx does). Pooled; one shared spawner.
+// Rocks, asteroids, mines and other debris never get it (IsRockLike filters every ship-death hook).
 public class LegacyExplosionFx : MonoBehaviour
 {
     public const int FrameCount = 16;

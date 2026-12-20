@@ -274,7 +274,7 @@ public static class LowBossTest
         Check(world + ": the rolls -- " + string.Join(", ", rolls) + " (the dive's two -- a full roll, then a full roll or a wobble, AltitudeShipFx's pull -- then the stalled one; no climb before the boss), the ship safe through the stall",
               rolls.Count == 3 && rolls[0] == AltitudeShipFx.Roll.Full && (rolls[1] == AltitudeShipFx.Roll.Full || rolls[1] == AltitudeShipFx.Roll.Wobble) &&
               rolls[2] == AltitudeShipFx.Roll.Stalled && shieldInStall);
-        // (user, 2026-11-30: "continue to get bombarded and elites showing up" -- the beat no longer holds the guns)
+        // (the beat does not hold the guns)
         Check(world + ": the bombardment carries on through the denied-climb beat (" + chargesInBeat + " charges from 'ASCENDING' to the drop back)", chargesAtBeat >= 0 && chargesInBeat >= 1);
         Check(world + ": the low pass keeps going through the warning: the cannons fire (" + (chargesAtBoss - chargesAtWarn) + " charges in it), the threat is live, the shower and the x1.5 are on",
               chargesAtBoss - chargesAtWarn >= 2 && hostileInWarning && rewardsInWarning);

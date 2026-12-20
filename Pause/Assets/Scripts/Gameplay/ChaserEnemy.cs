@@ -2,21 +2,13 @@ using UnityEngine;
 
 // A hazard that actually hunts the player instead of just scrolling past.
 //
-// Spawned from below the visible board (enmiesOnBoard.spawnChaser), it
-// accelerates up toward the player's current position -- including
-// following left/right dodges -- for a few seconds, then gives up and
-// drifts in a loose orbit around wherever the chase left off. It stays on
-// screen as a lingering hazard from there: the player can still run into
-// it, and it carries the same "Enimey" tag every other hazard does, so
-// ShipPowerController's ultimate (laser/missiles/shockwave/railgun) can
-// target it exactly like an asteroid.
+// Spawned from below the visible board (enmiesOnBoard.spawnChaser), it accelerates toward the player's current position
+// (following dodges) for a few seconds, then gives up and drifts in a loose orbit where the chase ended. It lingers as a
+// hazard with the usual "Enimey" tag, so ShipPowerController's ultimates can target it like an asteroid.
 //
-// It is SpawnSpace's self-steering pattern: it holds its place in the world
-// while the board pours past it, so it is the one that gives way. Each frame
-// it looks a little way up the board and sidesteps anything coming at it,
-// and its move goes through SpawnSpace.ResolveSteer, which never lets it
-// step into another enemy (worst case the scroll carries it along until it
-// can slip past). It runs in LateUpdate, after the board-locked movers.
+// It is SpawnSpace's self-steering pattern: it holds its place while the board pours past, so it gives way. Each frame it
+// looks a little way up the board and sidesteps anything coming at it; its move goes through SpawnSpace.ResolveSteer, which
+// never lets it step into another enemy. It runs in LateUpdate, after the board-locked movers.
 [DefaultExecutionOrder(50)]
 public class ChaserEnemy : MonoBehaviour, IMovementFootprint
 {
@@ -44,19 +36,12 @@ public class ChaserEnemy : MonoBehaviour, IMovementFootprint
     public float SoftCap = 2f;
 
     // How it hunts (EnemyBehaviours; each world's chaser has its own):
-    //   Hound   steady pursuit
-    //   Lancer  stops to aim (AimSeconds), then dashes along the line it
-    //           locked (DashSeconds), again and again
-    //   Weaver  pursues on a sideways weave
-    //   Burner  the same pursuit, tuned short and hard (its numbers)
-    //   Slither a wire eel: surges toward the ship in sinusoidal lunges (it
-    //           coils back, then whips forward) on a side-to-side S-curve
-    //   Spiral  a rotor drone: closes in on a corkscrew, circling the line to
-    //           the ship at a steady speed (sideways and fore-aft offsets a
-    //           quarter turn apart)
-    //   Burrow  a scarab drone: runs at the ship, dives (BurrowDiveSeconds: hidden and
-    //           untouchable, slipping under the sand beside the ship's column), surfaces
-    //           there and lunges along the line it then locks (BurrowLungeSeconds)
+    //   Hound   steady pursuit; Weaver sideways-weave pursuit; Burner the same pursuit tuned short and hard
+    //   Lancer  stops to aim (AimSeconds), then dashes along the locked line (DashSeconds), repeatedly
+    //   Slither a wire eel: sinusoidal lunges on a side-to-side S-curve
+    //   Spiral  a rotor drone: closes in on a corkscrew at steady speed
+    //   Burrow  a scarab drone: runs at the ship, dives (BurrowDiveSeconds: hidden, untouchable, under the sand beside the ship's
+    //           column), surfaces and lunges along the line it then locks (BurrowLungeSeconds)
     public ChaserStyle style = ChaserStyle.Hound;
     public const float LancerAimSeconds = .55f, LancerDashSeconds = .7f;
     public const float LancerAimSpeed = .15f, LancerDashSpeed = 1.9f;
@@ -316,7 +301,7 @@ public class ChaserEnemy : MonoBehaviour, IMovementFootprint
         // away from the threat (and off the wall).
         float scroll = SpawnSpace.ScrollSpeed;
         Rect threat;
-        // (the hard on / off sidestep is the old rule; the soft drift below reads the same look-ahead continuously)
+        // (hard on / off sidestep; the soft drift below reads the same look-ahead continuously)
         if (!SpawnSpace.Soft && SpawnSpace.ThreatAhead(footprint, wish, footprint.half, scroll * lookAheadSeconds, out threat))
         {
             float dir = wish.x >= threat.center.x ? 1f : -1f;

@@ -38,7 +38,7 @@ public static class PerchSettings
     public static float Scale { get { Load(); return scale; } }
     public static int Tilt { get { Load(); return tilt; } }
 
-    // 0 at Above exactly, so the stock perch is bit-for-bit what it always was.
+    // 0 at Above exactly, so the stock perch is bit-for-bit unchanged.
     public static float TiltAngle { get { return TiltAngleOf(Tilt); } }
     public static float SinTilt { get { return Tilt == Above ? 0f : Mathf.Sin(TiltAngle * Mathf.Deg2Rad); } }
     public static float CosTilt { get { return Tilt == Above ? 1f : Mathf.Cos(TiltAngle * Mathf.Deg2Rad); } }

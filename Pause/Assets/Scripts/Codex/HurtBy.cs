@@ -1,16 +1,11 @@
 using UnityEngine;
 
-// Which codex entry a hostile collider belongs to, for the damage log
-// (DamageLog). The hull is only ever hurt through collisionDetection, whose
-// `hit` is one of:
-//   * a body: a roster enemy, rock or mine, an elite, a boss part -- the
-//     object itself says which (Codex.IdFor, EliteShip, BossActor);
-//   * a projectile / beam / hazard hitbox -- a child that knows its owner:
-//     an elite's or roster enemy's shot (EliteShot.Owner / Shooter), a
-//     themed area hazard (AttackHazard.Shooter), a rail mine's laser
-//     (RailMineLaser.Owner), a boss shot or beam (BossProjectile / BossBeam).
-// The shot is credited to the thing that fired it. Runs only on a hit, never
-// per frame, so the component lookups here are fine.
+// Which codex entry a hostile collider belongs to, for the damage log (DamageLog). The hull is only hurt through
+// collisionDetection, whose `hit` is one of:
+//   * a body (roster enemy, rock, mine, elite, boss part): the object says which (Codex.IdFor, EliteShip, BossActor);
+//   * a projectile / beam / hazard hitbox, a child that knows its owner (EliteShot.Owner / Shooter, AttackHazard.Shooter,
+//     RailMineLaser.Owner, BossProjectile / BossBeam); the shot is credited to whatever fired it.
+// Runs only on a hit, never per frame, so the component lookups are fine.
 public static class HurtBy
 {
     // The codex id of what `hit` is or came from; null when unknown.

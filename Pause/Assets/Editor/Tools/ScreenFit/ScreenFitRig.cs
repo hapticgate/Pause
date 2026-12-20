@@ -4,21 +4,14 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Lays the open scene out as one device of the matrix, in edit mode, and
-// checks / renders the result.
+// Lays the open scene out as one device of the matrix, in edit mode, and checks / renders the result.
 //
 // How a synthetic phone is faked (the editor cannot set Screen.safeArea):
-//   * ScreenInfo.Override(...) -- every layout script reads the screen size,
-//     safe area and cutouts through ScreenInfo.
-//   * The main camera renders into a device-sized RenderTexture at the
-//     orthographic size CameraFit would give it.
-//   * Every screen-space canvas is moved onto a second, UI-only camera whose
-//     world units ARE screen pixels (orthographic size h/2, bottom-left of
-//     the view at the world origin, parked 5000 units in front of the scene).
-//     A RectTransform's world corners are then its pixel rect, exactly as on
-//     an overlay canvas on a device, so layout code that mixes world corners
-//     and screen pixels behaves as it does on a phone. Each canvas gets the
-//     scale factor its CanvasScaler would compute for the device.
+//   * ScreenInfo.Override(...) -- every layout script reads screen size, safe area and cutouts through ScreenInfo.
+//   * The main camera renders into a device-sized RenderTexture at the orthographic size CameraFit would give it.
+//   * Every screen-space canvas is moved onto a second, UI-only camera whose world units ARE screen pixels, so a
+//     RectTransform's world corners are its pixel rect as on an overlay canvas. Each canvas gets the scale factor its
+//     CanvasScaler would compute for the device.
 //
 // Everything is measured in device pixels, origin bottom-left.
 public sealed class ScreenFitRig : IDisposable

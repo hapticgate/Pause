@@ -57,8 +57,8 @@ public class BackdropVariants
     }
 
     // The ground sets that SHIP, by world (bit v-1 = variant v): known without touching the disk, so the first Pick /
-    // Reserve of a run (WorldManager.OpenPortal, a planetfall) no longer loads up to four sky textures just to learn
-    // they exist. A variant not listed here is still probed from disk the old way (so dropping a new v<N>/ folder in
+    // Reserve of a run (WorldManager.OpenPortal, a planetfall) does not load up to four sky textures just to learn
+    // they exist. A variant not listed here is still probed from disk (so dropping a new v<N>/ folder in
     // works, and a missing one is skipped); BackdropVariantsManifestTest (PerfPassTest) fails when this list and the
     // Resources folders disagree in either direction.
     const int AllFour = 0xF;
@@ -206,31 +206,17 @@ public static class FrostAmbientCatalog
         new Loop { name = AuroraLoop, atlas = "aurora", fps = 3f, alpha = .46f, scale = 1f, anchor = new Vector2(128, 128) },
     };
 
-    // Emitter points measured on landmarks.png / sites.png (cell pixels from
-    // the top-left of each 256 cell): re-measured on the 2026-11 PixelLab redraw
-    // (frost_redraw/build_atlases.py) on the features the new drawings really
-    // have, overlaid cell by cell (placement audit, 2026-11-27). The redrawn
-    // loops are whole objects standing on their foot (the loop anchor, 128, 236):
-    // a lamp on its post, a brazier with its fire, an arched lit doorway, a
-    // searchlight beam from its lamp, a puff growing out of its stack. So:
-    //   - a beacon / strobe stands on a lamp the drawing paints (its 4 px
-    //     amber / cyan / white dot: amber -> beacon_magenta, whose art is
-    //     amber), its post's foot on the dot;
-    //   - window_lights sits on a painted lit window at .2 (the doorway is
-    //     72 px wide at 1, the painted windows 12);
+    // Emitter points measured on landmarks.png / sites.png (cell pixels from the top-left of each 256 cell). The loops are whole
+    // objects standing on their foot (the loop anchor, 128, 236). So:
+    //   - a beacon / strobe stands on a lamp the drawing paints (its 4 px amber / cyan / white dot: amber -> beacon_magenta, whose art
+    //     is amber), its post's foot on the dot;
+    //   - window_lights sits on a painted lit window at .2 (the doorway is 72 px wide at 1, the painted windows 12);
     //   - smoke only from a drawn stack top (refinery_01), at .5-.6;
     //   - a searchlight's beam rises from a painted white lamp;
-    //   - a fire (flare: now a brazier, no flare stack) only stands on the
-    //     drawing's own snow skirt beside the building, never on a roof.
-    // Dropped where the anchor is gone from the new drawing: the rigs' and
-    // derrick's roof flares (no flare boom: a bonfire floated over the roof),
-    // every steam vent / geyser on the icebreakers, cliffs, convoy, crawler
-    // bay and hatch (no funnel, vent or chimney drawn: the puffs hung free),
-    // refinery_00's smoke (tanks, no stack), the causeway's beacons (now a rail
-    // embankment, no lamps), platform_01's beacon on its hovering drone, the
-    // rig bay's strobe (mid-air) and doorway (its pad marker is no window).
-    // Re-measured again on the HD rebuild (sources_hd: 128 px cells x2; the
-    // drawings moved and changed proportion in their cells, not just sharpened).
+    //   - a fire (a brazier, no flare stack) only stands on the drawing's own snow skirt beside the building, never on a roof.
+    // No emitter where the drawing has no anchor for it (no roof flares on the rigs and derrick, no steam vent on the icebreakers,
+    // cliffs, convoy, crawler bay and hatch, none on refinery_00 or the causeway, platform_01's hovering drone, the rig bay's strobe
+    // and doorway). Measured on the HD rebuild (sources_hd: 128 px cells x2).
     public static readonly Binding[] Bindings =
     {
         B("rig_00", E("beacon_magenta", 147, 50), E("strobe_white", 173, 81), E("flare", 60, 218, .45f)),

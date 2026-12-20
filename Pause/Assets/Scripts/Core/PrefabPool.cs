@@ -13,28 +13,20 @@ public interface IPoolReset
     void OnPoolAcquire();
 }
 
-// Object pooling for the pickups (star dust, atoms): ONE funnel in
-// (PrefabPool.Get) and ONE funnel out (Pooled.Destroy / PooledObject.Release),
-// so no call site can leak or release twice.
+// Object pooling for the pickups (star dust, atoms): ONE funnel in (PrefabPool.Get) and ONE funnel out (Pooled.Destroy /
+// PooledObject.Release), so no call site can leak or release twice.
 //
 //   spawn   PrefabPool.Get(prefab, pos, rot, decorate)   instead of Instantiate + decorating
 //   remove  Pooled.Destroy(go)                           instead of Destroy(go)
 //
-// `decorate` runs ONCE, when the instance is first built (scale, halo, footprint ...);
-// the decorated instance is then snapshotted (PooledObject.Capture) and every reuse
-// restores that snapshot, so decorations are re-armed rather than re-added.
+// `decorate` runs ONCE, when the instance is first built; the decorated instance is snapshotted (PooledObject.Capture) and
+// every reuse restores it.
 //
-// A release is deferred to the end of the frame in play (like Destroy, so every
-// script that still touches the object this frame sees it exactly as before) and
-// immediate in edit mode (like DestroyImmediate). A second release of an object that
-// is already released or pending is ignored (and counted: DoubleReleases).
+// A release is deferred to the end of the frame in play (like Destroy) and immediate in edit mode (like DestroyImmediate).
+// A second release of an already released or pending object is ignored (and counted: DoubleReleases).
 //
-// Lifetime: the pooled objects live in the loaded scene. A scene load (run start,
-// retry, menu) drops the whole pool with it (nothing active survives into the next
-// run); stale entries are skipped when they turn up as destroyed objects.
-//
-// Outside play mode the pool is OFF (plain Instantiate / DestroyImmediate, the old
-// behaviour) unless a test switches ForceInEditMode on.
+// Pooled objects live in the loaded scene, so a scene load drops the whole pool; stale entries are skipped when they turn
+// up destroyed. Outside play mode the pool is OFF (plain Instantiate / DestroyImmediate) unless a test sets ForceInEditMode.
 public static class PrefabPool
 {
     public const int MaxFreePerKey = 48;       // a bigger pool destroys the surplus

@@ -1,17 +1,12 @@
 using UnityEngine;
 using UnityEngine.SocialPlatforms;
 
-// Platform-neutral wrapper around Unity's built-in Social API.
+// Platform-neutral wrapper around Unity's built-in Social API. Android: Google Play Games v2 (PlayGamesAccount activates it as
+// Unity's Social platform). iOS: Game Center. Elsewhere the calls are safe no-ops.
 //
-// Android: Google Play Games v2 (PlayGamesAccount activates it as Unity's
-// Social platform). iOS: Game Center, built into Unity. Elsewhere the calls
-// are safe no-ops.
-//
-// Sign-in is attempted silently at launch (CloudSyncRunner -> CloudSync); the
-// interactive one is AccountLink.SignIn (Options Account row, leaderboard
-// panel, the store screens below). While the player is signed out in Pause
-// (AccountLink.Disconnected) nothing is reported. Achievement and leaderboard
-// ids come from AchievementIds (one table: Play Games and Game Center ids).
+// Sign-in is attempted silently at launch (CloudSyncRunner -> CloudSync); the interactive one is AccountLink.SignIn. While the
+// player is signed out in Pause (AccountLink.Disconnected) nothing is reported. Achievement and leaderboard ids come from
+// AchievementIds (one table: Play Games and Game Center ids).
 public static class SocialBridge
 {
     public delegate void SocialCallback(bool success);

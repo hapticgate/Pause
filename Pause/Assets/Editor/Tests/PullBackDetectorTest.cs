@@ -3,26 +3,19 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // THE PULL-BACK TRIGGER's detector (PullBackDetector, PullBackInput; docs/pullback-ultimate.md), on synthetic touch
-// traces. Every stroke is a minimum-jerk move (the profile a hand makes), sampled at 30 / 60 / 120 fps with touch
-// jitter, in millimetres.
+// traces: minimum-jerk strokes (the profile a hand makes), sampled at 30 / 60 / 120 fps with touch jitter, in millimetres.
 //
 //   1. PULLS FIRE: quick pulls over a range of distances and durations, tilted up to 20 degrees, made while the finger
-//      drifts slowly sideways, on a 120 fps screen whose touch panel reports at 60 Hz (every sample repeated). And the
-//      TUG, a short relaxed pull: 8 mm in 0.1 s, a 6 mm flick, out of a steering drift, at 30, 60 and 120 fps.
-//   2. NOTHING ELSE DOES: slow drifts back, sideways and diagonal dodges, zig-zags, circling, jitter, a twitch, a fast
-//      pull UPWARD, a pull out of a weave (not from calm), a finger that has just landed, a hitch frame; a short move
-//      down at an aimed hand's pace, one that turns straight back up or runs on, one right after a dodge.
-//   3. ONE PULL, ONE FIRE: once a stroke (a hesitation or a hitch frame inside it included), and NO cooldown: two quick
-//      pulls are two.
-//   4. FALSE POSITIVES PER MINUTE OF PLAY. The repository holds no recorded human touch traces (the marketing autopilot
-//      is a bot, the kill-cam archive lives on devices), so dodging is synthesized: (a) a stream of aimed moves whose
-//      durations follow Fitts' law at four paces, headed sideways-mostly, anywhere, as zig-zags, or straight down and
-//      back; (b) the game's own attack timing -- a sidestep inside every windup (EnemyBrain.TellFloorSeconds, a rail
-//      mine's aim, a lancer's aim) and a weave at an elite burst's shot interval. Fires per minute are logged for every
-//      cell. Asserted: 0 at the casual and brisk paces (every heading, straight down included) and 0 for the game-timing
-//      patterns. The aggressive and frantic paces are faster than an aimed hand moves (13 and 18 bit/s): they are
-//      logged, and bounded, so a change to the tuning shows up here. A fast straight-down move from a steady hand IS
-//      the gesture, so those cells can never be 0.
+//      drifts sideways, on a 120 fps screen with a 60 Hz touch panel; and the TUG (8 mm in 0.1 s, a 6 mm flick).
+//   2. NOTHING ELSE DOES: slow drifts, sideways and diagonal dodges, zig-zags, circling, jitter, a twitch, a fast pull
+//      UPWARD, a pull out of a weave, a just-landed finger, a hitch frame, a short aimed move down, one that turns
+//      straight back up or runs on, one right after a dodge.
+//   3. ONE PULL, ONE FIRE: once a stroke (hesitation or hitch frame inside it included), and NO cooldown.
+//   4. FALSE POSITIVES PER MINUTE OF PLAY. No recorded human traces exist, so dodging is synthesized: (a) aimed moves
+//      with Fitts'-law durations at four paces and several headings; (b) the game's own attack timing (a sidestep inside
+//      every windup, a weave at an elite burst's shot interval). Fires per minute are logged for every cell. Asserted: 0
+//      at the casual and brisk paces and 0 for the game-timing patterns; the aggressive and frantic paces are faster
+//      than an aimed hand moves, so they are logged and bounded (a fast straight-down move IS the gesture, never 0).
 //   5. Pixels to millimetres (PullBackInput).
 public static class PullBackDetectorTest
 {
@@ -220,7 +213,7 @@ public static class PullBackDetectorTest
         }
         Check("the user's logged straight pulls fire, every phase and seed: " + fired + " of " + wanted + (logMissed.Length > 0 ? " (logMissed:" + logMissed + ")" : ""), fired == wanted);
         Check("... and the logged slanted strokes (sideways over half of down) never do: " + kept + " of " + slanted + (logWrong.Length > 0 ? " (fired:" + logWrong + ")" : ""), kept == slanted);
-        // (the user asked for it: a straight 12 mm pull peaking at 150 mm/s, 80 mm/s on average)
+        // (a straight 12 mm pull peaking at 150 mm/s, 80 mm/s on average)
         Check("a relaxed 12 mm pull at the user's pace (0.15 s, a 150 mm/s peak) fires at 60 and 120 fps; 20 mm in 0.18 s (110 mm/s on average) too",
               Always(new[] { Down(12f, .15f) }, 60) && Always(new[] { Down(12f, .15f) }, 120) && Always(new[] { Down(20f, .18f) }, 60));
     }
@@ -356,8 +349,7 @@ public static class PullBackDetectorTest
         // two pulls a second apart: two
         int twice = Play(new[] { Down(28f, .09f, .5f), new Move(.8f, .3f, 0f, 28f), Down(28f, .09f, 1.6f) }, 60);
         Check("two pulls, the finger brought back up between them: two (" + twice + ")", twice == 2);
-        // NO COOLDOWN (user, 1.3.0): two quick pulls, the finger NOT brought back up, are two -- the second charge fires
-        // on the second pull. (Was one: a 0.3 s refractory swallowed it.)
+        // NO COOLDOWN: two quick pulls, the finger NOT brought back up, are two -- the second charge fires on the second pull.
         int quick = 0;
         foreach (int hz in new[] { 60, 120 })
             for (int s = 0; s < 4; s++) quick += Play(new[] { Down(26f, .08f, .5f), Down(26f, .08f, .5f + .08f + .14f) }, hz, 300 + s);
@@ -425,7 +417,7 @@ public static class PullBackDetectorTest
     {
         Check("an attempt that was too slow says so (30 mm in 0.25 s -> " + MissOf(new[] { Down(30f, .25f) }) + ")",
               MissOf(new[] { Down(30f, .25f) }) == PullBackDetector.Miss.TooSlow);
-        // (was 10 mm in 0.035 s: that is a tug now, and fires)
+        // (10 mm in 0.035 s is a tug, and fires)
         var shortOne = MissOf(new[] { Down(4f, .03f) });
         Check("a twitch is a miss too, and says so (4 mm in 0.03 s -> " + shortOne + ")", shortOne == PullBackDetector.Miss.TooShort);
         var slant = new[] { new Move(.5f, .09f, 22f, -30f) };

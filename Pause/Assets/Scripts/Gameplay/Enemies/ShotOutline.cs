@@ -1,33 +1,21 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The visibility treatment of an elite's or an ordinary enemy's shot
-// (EliteShot): a thin, crisp outline traced from the shot drawing's own
-// opaque pixels -- the same technique as the boss shots' rim (BossArt.
-// ShotRim) -- instead of HostileGlow's round halo ("the weapon shots have 2
-// large circles"). It hugs the silhouette, reaches only OutlineReach world
-// units past it with a linear falloff, never swells (only its alpha
-// pulses), and is drawn by one extra SpriteRenderer at the shot's own scale.
+// The visibility treatment of an elite's or an ordinary enemy's shot (EliteShot): a thin, crisp outline traced from
+// the shot drawing's own opaque pixels (the technique of the boss shots' rim, BossArt.ShotRim) instead of
+// HostileGlow's round halo. It hugs the silhouette, reaches only OutlineReach world units past it with a linear
+// falloff, never swells (only its alpha pulses), and is drawn by one extra SpriteRenderer at the shot's own scale.
 //
-// Two tones, both a hairline: a light trace in the source's pale tint
-// (HostileGlow.Tint: the dark nebulae) right at the drawing, and a dark
-// hairline just outside it for the bright backdrops (Frost's snow and
-// aurora, a flare) -- the job the round wrapper's dark ring did, now
-// following the shot's shape.
+// Two tones, both a hairline: a light trace in the source's pale tint (HostileGlow.Tint: dark nebulae) right at the
+// drawing, and a dark hairline just outside it for bright backdrops.
 //
-// BOLD style, for a world whose backdrop is bright (BackdropCatalog.Spec.
-// Bright -- the same predicate as the hearts' bold outline, HeartOutline:
-// Frost's lifted ice and pale cloud ceiling, Verdant's lit jungle): two
-// rings, like the hearts' bold trace -- the light trace (BoldLightTo wide,
-// its tint paled further by the shot: BoldTrace) carries the shot over a
-// mid-dark patch, and a solid dark keyline outside it (to BoldSolidTo, then
-// a crisp anti-aliased edge to BoldReach) carries it over pale
-// cloud. Same hue, same art, same hitbox; the dark worlds keep the hairline
-// look untouched.
+// BOLD style, for a world whose backdrop is bright (BackdropCatalog.Spec.Bright, the predicate of the hearts' bold
+// outline, HeartOutline): two rings -- the light trace (BoldLightTo wide, its tint paled further: BoldTrace) carries
+// the shot over a mid-dark patch, and a solid dark keyline outside it (to BoldSolidTo, then a crisp anti-aliased
+// edge to BoldReach) carries it over pale cloud. Same hue, art and hitbox; dark worlds keep the hairline look.
 //
-// Built once per (drawing, drawn size, style) from the drawing's pixels, upsampled
-// so the outline is finer than the art's own pixels, and cached: nothing is
-// made per shot or per frame. The procedural shot drawings (EliteFxArt) are
+// Built once per (drawing, drawn size, style) from the drawing's pixels, upsampled so the outline is finer than the
+// art's own pixels, and cached: nothing is made per shot or per frame. The procedural shot drawings (EliteFxArt) are
 // readable; anything else is read back once through ShieldContour.
 public static class ShotOutline
 {
@@ -60,7 +48,7 @@ public static class ShotOutline
         return c;
     }
 
-    // The DARK edge for a painted plant weapon (the Verdant vine lash and rolling trunk, Oct 16): no pale / white trace round it, the outline is a
+    // The DARK edge for a painted plant weapon (the Verdant vine lash and rolling trunk): no pale / white trace round it, the outline is a
     // deep shade of the shot's own hue, so the vine reads as a clean painted vine with a natural dark edge.
     public static Color DarkEdge(Color trace)
     {
@@ -104,7 +92,7 @@ public static class ShotOutline
         h = Mathf.RoundToInt(r.height);
         if (tex != null && tex.isReadable)
         {
-            // only the drawing's own cell is copied (the whole sheet used to be: megabytes for one cell of an atlas)
+            // only the drawing's own cell is copied (not the whole sheet: megabytes for one cell of an atlas)
             int x0 = Mathf.RoundToInt(r.x), y0 = Mathf.RoundToInt(r.y);
             var px = new Color32[w * h];
             if (tex.format == TextureFormat.RGBA32 && tex.mipmapCount >= 1)

@@ -1,24 +1,17 @@
 using UnityEditor;
 using UnityEngine;
 
-// Import settings for the planetfall art (Planetfall: the descent onto a
-// planet that replaces a portal) under
-// Assets/Art/Backgrounds/Resources/Worlds/<World>/Planetfall/, applied on
-// every (re)import so a re-render can't drift from them. The sources and
-// generator are in Assets/Art/Worlds/<World>/descent/src~.
+// Import settings for the planetfall art (the descent onto a planet that replaces a portal) under
+// Assets/Art/Backgrounds/Resources/Worlds/<World>/Planetfall/, applied on every (re)import so a re-render can't drift.
+// Sources and generator are in Assets/Art/Worlds/<World>/descent/src~.
 //
-//   *cloud_deck*, *_streaks   wrap Repeat: they tile, and PlanetfallLayer
-//                             scrolls their uv across one quad (bilinear at
-//                             the seam samples the continuation)
+//   *cloud_deck*, *_streaks   wrap Repeat: they tile, and PlanetfallLayer scrolls their uv across one quad
 //   everything else           wrap Clamp
 //
-// All: Default texture type (PlanetfallArt cuts the sprites at runtime from
-// PlanetfallDef's pixel numbers), FULL size -- the burst sheet is 5120 wide,
-// so the cap is 8192, and nothing is ever NPOT-scaled (the sheets are 3072
-// and 5120 wide) -- no mipmaps (fixed ortho scale), bilinear (the art is
-// drawn from 0.5x to 3x), alpha-is-transparency, not readable. Mobile: ASTC
-// 4x4 for the fine fx (plasma, burst, streak lines), 6x6 for the big
-// painted surfaces.
+// All: Default texture type (PlanetfallArt cuts the sprites at runtime from PlanetfallDef's pixel numbers), FULL size
+// (cap 8192: the burst sheet is 5120 wide), never NPOT-scaled, no mipmaps (fixed ortho scale), bilinear (drawn from
+// 0.5x to 3x), alpha-is-transparency, not readable. Mobile: ASTC 4x4 for the fine fx (plasma, burst, streak lines),
+// 6x6 for the big painted surfaces.
 public class PlanetfallArtImporter : AssetPostprocessor
 {
     public const string Root = "Assets/Art/Backgrounds/Resources/Worlds/";

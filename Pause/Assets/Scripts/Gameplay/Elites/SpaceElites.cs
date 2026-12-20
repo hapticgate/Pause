@@ -1,31 +1,24 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Space's four elites as mini-boss fights (Codex's burn strips, Art/Enemies/Elite/Space/), each with its own brain and its own
-// engagement pattern. The rules they share: none of them follows the pilot -- they keep their distance and antagonise; each throws
-// HAZARDS (a rift mine, a volley that crosses on the pilot's spot, a curtain with a narrowing gap, a flung asteroid); every attack
-// is telegraphed before it can hurt and its aim LOCKS at the tell. Pink cues are Space's own (the pink-only-in-Space rule). They
-// launch from Space's docks as ever (stations, planets, big asteroids; one small light blinks at the door in the launch
-// second, EliteLaunchTell).
+// Space's four elites as mini-boss fights (Codex's burn strips, Art/Enemies/Elite/Space/), each with its own brain and pattern.
+// Shared rules: none follows the pilot; each throws HAZARDS, telegraphed before they can hurt, aim LOCKED at the tell. Pink cues are
+// Space's own (the pink-only-in-Space rule). They launch from Space's docks (stations, planets, big asteroids; EliteLaunchTell blinks
+// one small light at the door in the launch second).
 //
-// Each one flies an AUTHORED SCRIPT (EliteScript.cs, the "script" block of its def json; docs/elites/elite-scripts.md): an entrance,
-// a fixed loop per phase, a desperation loop and an exit, with the brain reading the script's move tokens and the attacks reading the
-// beat's variant. None of them rolls dice or leaves the view (only the single scripted last-heart exit does).
+// Each flies an AUTHORED SCRIPT (EliteScript.cs, the "script" block of its def json; docs/elites/elite-scripts.md): the brain reads the
+// script's move tokens, the attacks the beat's variant. No dice, and none leaves the view (only the scripted last-heart exit does).
 //
-//   Rift Lancer         sniper   / rift_snipe    (station)   perches on the right / left flank (or the top centre) and snipes: a
-//                                                  blinking sight line tracks then locks, a rail of bolts; between perches it dashes
-//                                                  across the board. The "mine" beat also leaves a RIFT MINE on the line.
-//   Orbit Reaver        sweeper  / swoop_volley  (planet)    a racetrack over the top of the board: a pass along each lane, a U-turn
-//                                                  round each rail, one volley a pass (a marker ring locks the pilot's spot and the
-//                                                  claw shards cross on it); a figure eight at the last heart
-//   Eventide Bastion    anchor   / ward_barrage  (station)   crawls between three stations along the top; ward curtains with the gap
-//                                                  on the left / right of the pilot, narrowing as hearts drop (two staggered rows in
-//                                                  phase 2), shield mines between them
-//   Singularity Hauler  summoner / tow_sling     (asteroid)  hauls itself in a V along the top; tows a big asteroid into its claws and
-//                                                  flings it down a marked lane from the left / right, opens a gravity well from the dip
+//   Rift Lancer         sniper   / rift_snipe    (station)   perches on a flank (or top centre) and snipes (a sight line tracks, locks,
+//                                                  then a rail of bolts); dashes across between perches; the "mine" beat leaves a RIFT MINE
+//   Orbit Reaver        sweeper  / swoop_volley  (planet)    racetrack over the top (a pass per lane, a U-turn at each rail), one volley
+//                                                  a pass with a marker ring on the pilot's spot; a figure eight at the last heart
+//   Eventide Bastion    anchor   / ward_barrage  (station)   crawls between three top stations; ward curtains with the gap beside the
+//                                                  pilot, narrowing as hearts drop (two rows in phase 2), shield mines between
+//   Singularity Hauler  summoner / tow_sling     (asteroid)  hauls itself in a V along the top; tows an asteroid into its claws and
+//                                                  flings it down a marked lane; opens a gravity well from the dip
 //
-// Nothing here ROAMS (EliteBrain.Roams is false for all four): the ship clamps their goals and plans evasions like any other elite.
-// Everything an attack leaves on the board rides it.
+// Nothing here ROAMS (EliteBrain.Roams is false for all four). Everything an attack leaves on the board rides it.
 
 // ---- shared bits ----------------------------------------------------------------------------------------------------
 
@@ -354,7 +347,7 @@ public class SniperBrain : EliteBrain
     public override Vector2 JoinFrom => new Vector2(side == 0f ? 1f : side, 1f);
 }
 
-// Rift Lancer: a rift snipe. The rift_rail of old -- planted, nose on the pilot, a blinking sight line from the prong tracks the
+// Rift Lancer: a rift snipe. Like rift_rail: planted, nose on the pilot, a blinking sight line from the prong tracks the
 // pilot for the first TrackShare of the wind-up, then locks and blinks faster; shotCount fast bolts follow straight down the locked
 // line, the first kicking it back -- and, on a mine run, a RIFT MINE: its spot (the point the sight locks on) is ringed from the
 // first frame of the tell, and when the rail goes the prong sends a small pink rift gliding out along the line to it (lobSeconds),
@@ -744,18 +737,15 @@ public class FortressBrain : EliteBrain
 }
 
 // Eventide Bastion: ward barrage. The script's beat says what is cast: a CURTAIN (variants gapL gapR doubleL doubleR) or a MINE DROP (mine).
-//
-// CURTAIN (the ward curtain, escalating): from the first frame of the tell a ring marks each spot of a row across the pilot's height
-// (centred on it), live until the commit, then locked and blinking faster; the one spot beside the pilot on the beat's side (left or
-// right, the other if the rail leaves no room) is left out -- the gap. Then shotCount slow bolts out of the pods, shotInterval apart, each at its spot. THE FIGHT ESCALATES with the
-// hearts it has lost: the gap narrows by GapStep a heart (the two bolts beside it close in, down to MinGap -- still a ship's width
-// and then some) and on a double beat (phase 2 and the last heart) a SECOND ROW follows RowDelay after the first, its gap on the OTHER side of the
-// pilot (the first row's gap now takes bolts): its spots ring up in the delay, and the delay is longer than a ship needs to cross
-// between the gaps (AssumedPilotSpeed, ReactionSeconds). Without room beyond the pilot (a rail) the second gap stays where it was.
-//
-// MINE DROP (a shorter tell): one shield mine (two once it is down to TwoMinesAt hearts) is ringed ahead of the pilot, then glides
-// out of a pod to the spot and drifts down with the board, slowly sideways toward the middle. A mine rides a fuse ring
-// (MineGlide + hazardSeconds) and pops into a ring of hazardCount short bolts; it takes hazardArmour player shots to defuse.
+// CURTAIN (escalating): from the first frame of the tell a ring marks each spot of a row across the pilot's height, then locks and
+// blinks faster; the spot beside the pilot on the beat's side (the other if the rail leaves no room) is left out: the gap. Then
+// shotCount slow bolts leave the pods, shotInterval apart, each at its spot. The gap narrows by GapStep a heart lost (down to MinGap),
+// and on a double beat (phase 2, last heart) a SECOND ROW follows RowDelay later with its gap on the OTHER side of the pilot (the delay
+// exceeds what a ship needs to cross between the gaps: AssumedPilotSpeed, ReactionSeconds); with no room beyond the pilot the second
+// gap stays put.
+// MINE DROP (a shorter tell): one shield mine (two at TwoMinesAt hearts) is ringed ahead of the pilot, glides out of a pod and drifts
+// down with the board, slowly toward the middle. It rides a fuse ring (MineGlide + hazardSeconds), pops into hazardCount short bolts,
+// and takes hazardArmour player shots to defuse.
 public class WardBarrageAttack : EliteAttack
 {
     public const float RowDelay = 1f, AssumedPilotSpeed = 4f, ReactionSeconds = .35f, GapStep = .1f, MinGap = 1.1f;
@@ -1017,16 +1007,13 @@ public class WreckerBrain : EliteBrain
 
 // Singularity Hauler: tow and sling. The script's beat says what is cast: a TOW (the plain attack) or a SLING (variants sling*).
 //
-// TOW: the tell plants it and a blinking sight line drops from the top of the view to its tow claws -- the way the asteroid comes.
-// The action tows a big Space rock (hazardSize x the roster rock) down from above the view into the claws (hazardSeconds, easing
-// in), then LOCKS a lane from the claws to where the pilot is (LaneSeconds, the lane drawn as the dotted lane telegraph) and
-// flings it down it at hazardSpeed. The rock is a real hazard the whole time: it hurts on touch, the pilot's shots break it up (held
-// in the claws or flung), a shielded ram smashes it, and flung it glances off the rails (ThrownRock). Dropped on a hit hauler
-// that dies, it is blown up unpaid.
+// TOW: the tell plants it, a blinking sight line dropping from the top of the view to its tow claws. The action tows a big Space rock
+// (hazardSize x the roster rock) into the claws (hazardSeconds, easing in), LOCKS a lane from the claws to the pilot (LaneSeconds) and
+// flings it down it at hazardSpeed. The rock is a real hazard throughout: it hurts on touch, shots break it up, a shielded ram smashes
+// it, flung it glances off the rails (ThrownRock); dropped on a hit hauler that dies, it is blown up unpaid.
 //
-// SLING: the gravity sling of old with its well marked from the tell on: the ring on the spot ahead of the pilot (lobAhead, led by
-// the scroll) where shotCount shots, thrown out of both claws, curve in (lobSeconds) and cross. The well holds WellSeconds and
-// tugs the pilot gently while it does (EliteWell).
+// SLING: the gravity sling, its well ringed from the tell on ahead of the pilot (lobAhead): shotCount shots from both claws curve in
+// (lobSeconds) and cross there. The well holds WellSeconds and tugs the pilot gently (EliteWell).
 public class TowSlingAttack : EliteAttack
 {
     public enum Phase { Tow, Lane, Settle }

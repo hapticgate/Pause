@@ -14,7 +14,7 @@ public sealed class CodexAnimation
     // How the art sits in its square box.
     public enum FitMode
     {
-        Stretch,   // fill the box, aspect kept (the old static look)
+        Stretch,   // fill the box, aspect kept
         Union,     // every frame placed by its own bounds inside the union of all frames, so pivots never jump
         Cover,     // fill the box completely, overflow clipped (the worlds' round mask)
     }

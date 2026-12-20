@@ -2,18 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// A detached, three-drawing death pose for any enemy whose world painted a
-// strip (Enemies/Death/<key>.png, width = 3 x height); the rest keep the
-// generic debris. The original
-// seven-frame idle/tell/hit strip remains unchanged while this finishes.
+// A detached, three-drawing death pose for any enemy whose world painted a strip (Enemies/Death/<key>.png,
+// width = 3 x height); the rest keep the generic debris.
 //
-// The poses are POOLED (like PickupBurst): a death takes a parked object (a
-// GameObject with one SpriteRenderer and this), resets everything about it
-// and shows it; when its last drawing is over it is parked again instead of
-// destroyed. A run kills an enemy every second or two, so this keeps a
-// GameObject + 2 components from being built and torn down per kill. Nothing
-// else holds a pose: the kill cam records only active renderers, and a parked
-// pose is inactive. Objects that went with the last scene are pruned.
+// Poses are POOLED (like PickupBurst): a death takes a parked object, resets it and shows it; after its last
+// drawing it is parked again instead of destroyed. Nothing else holds a pose: the kill cam records only active
+// renderers, and a parked pose is inactive. Objects that went with the last scene are pruned.
 public class EnemyDeathFlipbook : MonoBehaviour
 {
     const float FlashSeconds = .08f;

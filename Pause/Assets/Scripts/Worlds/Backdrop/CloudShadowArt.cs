@@ -1,16 +1,14 @@
 using UnityEngine;
 
-// The cloud-shadow art (CloudShadows.cs), generated once per process: a 1024x512 one-channel DENSITY MASK atlas of six cloud shapes
-// (two cumulus, two stratocumulus, two cirrus; 384 cells across at most, one texel = one 4-art-pixel cell) and a 128x128 tileable fBm
-// detail map the shader scrolls over them to morph the cloud. Built time-sliced (Pump, from WorldArtPreload, about 1.5 ms a frame while a
-// destination world's art loads) so a world swap never hitches; Shapes() finishes the build synchronously if the art is needed first
-// (a developer jump, a skipped preload, an edit-mode test).
+// The cloud-shadow art (CloudShadows.cs), generated once per process: a 1024x512 one-channel DENSITY MASK atlas of six cloud
+// shapes (two cumulus, two stratocumulus, two cirrus; 384 cells across at most, one texel = one 4-art-pixel cell) and a 128x128
+// tileable fBm detail map the shader scrolls over them to morph the cloud. Built time-sliced (Pump, from WorldArtPreload, about
+// 1.5 ms a frame) so a world swap never hitches; Shapes() finishes the build synchronously if the art is needed first.
 //
-// SHAPES  (all fractal-noise made, deterministic)
-//   cumulus        a union of 7 soft discs for the big lobes, a billowy domain-warped fBm on the rim (ragged, scalloped edges),
-//                  small satellite wisps drifting off the rim; dense core, thin ragged edge
-//   stratocumulus  a big soft ellipse broken into rolls by a jittered cellular (Worley) pattern with clear lanes between the cells
-//   cirrus         thin, long, slightly tilted streaks (stretched fBm) under a narrow elliptical envelope; thin density
+// SHAPES (fractal-noise made, deterministic)
+//   cumulus        soft-disc lobes with a billowy domain-warped fBm rim and satellite wisps; dense core, thin ragged edge
+//   stratocumulus  a big soft ellipse broken into rolls by a jittered cellular (Worley) pattern with clear lanes
+//   cirrus         thin, long, slightly tilted streaks (stretched fBm) under a narrow elliptical envelope
 // The mask is smooth density 0..1; the SHADER turns it into pixel art (stepped alpha, dither on the rims).
 public static class CloudShadowArt
 {

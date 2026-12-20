@@ -4,18 +4,15 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
 
-// Wires the app icon (the "Orbital Rail" set) into Player Settings: the default
-// icon (standalone / fallback), Android adaptive (background + foreground
-// layers), round and legacy icons, and every iOS icon slot (incl. the 1024 App
-// Store icon). The art is built by Art/AppIcon/src~/icon_v2/build_icon_v2.py and
-// lives in one folder:
-//
-//   Art/AppIcon/OrbitalRail/OrbitalRail_1024.png             master, opaque (default icon)
-//   Art/AppIcon/OrbitalRail/OrbitalRail_ios_1024.png         iOS, no alpha
-//   Art/AppIcon/OrbitalRail/OrbitalRail_adaptive_fg_432.png  Android adaptive foreground (wordmark + ship), 1728 px
-//   Art/AppIcon/OrbitalRail/OrbitalRail_adaptive_bg_432.png  Android adaptive background (nebula, rails, planet)
-//   Art/AppIcon/OrbitalRail/OrbitalRail_legacy_192.png       Android legacy (full composite)
-//   Art/AppIcon/OrbitalRail/OrbitalRail_round_192.png        Android round (full composite)
+// Wires the app icon (the "Orbital Rail" set) into Player Settings: the default icon, Android adaptive (background +
+// foreground), round and legacy icons, and every iOS icon slot (incl. the 1024 App Store icon). Built by
+// Art/AppIcon/src~/icon_v2/build_icon_v2.py into Art/AppIcon/OrbitalRail/:
+//   OrbitalRail_1024.png             master, opaque (default icon)
+//   OrbitalRail_ios_1024.png         iOS, no alpha
+//   OrbitalRail_adaptive_fg_432.png  Android adaptive foreground (wordmark + ship), 1728 px
+//   OrbitalRail_adaptive_bg_432.png  Android adaptive background (nebula, rails, planet)
+//   OrbitalRail_legacy_192.png       Android legacy (full composite)
+//   OrbitalRail_round_192.png        Android round (full composite)
 //
 // Re-runnable: Pause > App Icon > Apply Orbital Rail, or in batch mode:
 //

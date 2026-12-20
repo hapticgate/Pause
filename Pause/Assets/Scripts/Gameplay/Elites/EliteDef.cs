@@ -4,29 +4,18 @@ using UnityEngine;
 
 // One elite ship, as data: Resources/Elites/Defs/<key>.json (JsonUtility).
 //
-// Adding an elite is adding one of these files plus its art strip -- see the
-// add-elite-ship skill (.claude/skills/add-elite-ship/SKILL.md). Nothing in
-// code names an elite: the director spawns whatever the current world's defs
-// are, the codex lists them, the tests walk them all.
+// Adding an elite is adding one of these files plus its art strip (add-elite-ship skill: .claude/skills/add-elite-ship/SKILL.md).
+// Nothing in code names an elite: the director spawns whatever the current world's defs are, the codex lists them, the tests walk them.
 //
-// Art: Resources/Elites/<World>/<key>.png, a strip of square cells copied
-// from Codex's
-// Art/Enemies/Elite/<World>/ by EliteArtSync. Optional strips that are
-// used automatically when they exist (any number of square cells):
-//   <key>_parked.png   sitting on the landing site, engines off
-//   <key>_liftoff.png  rising off the site (played once over the lift-off)
-//   <key>_death.png    blowing apart (played once, then the debris)
-// Without them: parked = idle 0 hazed and dimmed, lift-off = the idle loop
-// with procedural dust / heat shimmer / engine glow, death = debris.
+// Art: Resources/Elites/<World>/<key>.png, a strip of square cells copied from Art/Enemies/Elite/<World>/ by EliteArtSync. Optional
+// strips used when present (any number of square cells): <key>_parked.png (on the landing site, engines off), <key>_liftoff.png
+// (rising off the site, played once), <key>_death.png (blowing apart, then the debris). Without them: parked = idle 0 hazed and dimmed,
+// lift-off = the idle loop with procedural dust / heat shimmer / engine glow, death = debris.
 //
-// Which cell shows what is the def's `cells` map (EliteCells). The default
-// is the Ember layout (idle 0..3, tell, action, hit). Other deliveries --
-// Frost/rimebreaker, Verdant/resin_warden: landed, grounded idle, lift-off,
-// hover, bank left, bank right, damaged -- name their own cells, and any
-// state without a cell (-1) is drawn procedurally on the flight frame.
-//
-// Points (muzzles, nozzles) are cell pixels, x right, y down, measured off
-// the strip by .claude/skills/add-elite-ship/scripts/measure_elite_points.py.
+// Which cell shows what is the def's `cells` map (EliteCells); the default is the Ember layout (idle 0..3, tell, action, hit). Other
+// deliveries (Frost/rimebreaker, Verdant/resin_warden) name their own cells; a state without a cell (-1) is drawn procedurally on the
+// flight frame. Points (muzzles, nozzles) are cell pixels, x right, y down, measured by
+// .claude/skills/add-elite-ship/scripts/measure_elite_points.py.
 [Serializable]
 public class ElitePoint
 {
@@ -202,7 +191,7 @@ public class EliteDef
     public const float MinFollowLag = .15f, MaxFollowLag = .6f;
 
     // ---- size tier (docs/ship-scale-and-lockon-analysis.md, 2.1) ----
-    // An elite's drawn silhouette is at least FloorHulls (lowered 1.9 -> 1.5, 2.1 -> 1.7 on 2026-10-18: the elites read too big) x the flown hull (0.58 u x ShipScale.Main = 0.78 u), the armoured / slow
+    // An elite's drawn silhouette is at least FloorHulls x the flown hull (0.58 u x ShipScale.Main = 0.78 u), the armoured / slow
     // classes HeavyFloorHulls x: the player's own ship never reads as the bigger one.
     public const float FloorHulls = 1.5f, HeavyFloorHulls = 1.7f;
     public static readonly string[] HeavyBrains = { "hauler", "bastion", "siege", "tug", "fortress", "wrecker", "barge", "carrier", "patrol", "logger", "lumber", "abyss", "netter", "pearler", "kiln", "furnace", "caravan", "lenspost", "bulwark", "thunderhead", "airship", "citadel" };
@@ -250,16 +239,16 @@ public class EliteDef
     public float engageSeconds = 45f;   // seconds in play (hidden time not counted) before an elite that is still alive retreats to its dock / off the top; escaping costs the pilot Score / 2
     public bool hurtHide;               // a non-armoured elite that, on losing a heart, breaks off, flies off-screen, waits hideSeconds and re-enters from another side
     public float hideSeconds = 3.5f;    // how long it waits off-screen (EliteShip.Hide)
-    // (hurtHide no longer sends an elite away on every lost heart: a hit is a visible flinch. It now means "may make the ONE scripted
-    // exit-and-return at its last heart", and only if script.lastExit names a side -- or, for the old roamers, "auto".)
+    // (hurtHide means "may make the ONE scripted exit-and-return at its last heart", and only if script.lastExit names a side -- or,
+    // for roamers, "auto"; any other hit is a visible flinch.)
 
     // ---- the authored fight (EliteScript.cs) ----
     public EliteScriptDef script = new EliteScriptDef();
 
     // ---- hearts ----
     public int hearts = 2;              // the authored hearts: what the fight scripts, phases and per-heart scalings are written against
-    // Elites take double health (combat rework, 2026-11-22): every authored heart is HealthScale real hearts, so a 3-heart elite
-    // wears 6 and an armoured 5-heart elite 10. The scripts keep reading the authored count (EliteShip.ScriptHearts).
+    // Elites take double health: every authored heart is HealthScale real hearts, so a 3-heart elite wears 6 and an armoured
+    // 5-heart elite 10. The scripts keep reading the authored count (EliteShip.ScriptHearts).
     public const int HealthScale = 2;
     // Tests that were written for the authored heart counts run with this at 1 (TestHarness.Sandbox); the tests of the doubling set it back to 0.
     public static int ScaleOverride = 0;
@@ -351,16 +340,15 @@ public class EliteDef
 
     public void Resolve()
     {
-        // THE PLAYER'S HEART COLOUR ON EVERY ELITE (user, 2026-10-18): taken from the player's own hearts (ShipLivesIndicator.HeartTint,
-        // over the same drawing), whatever the def's heartColor says (the old defs carried magenta / violet / cyan per world). It
-        // reads over every hull and backdrop with HeartOutline's trace (EliteDef.boldHearts still forces the bold outline on pale hulls).
+        // THE PLAYER'S HEART COLOUR ON EVERY ELITE: taken from the player's own hearts (ShipLivesIndicator.HeartTint, over the same
+        // drawing), whatever the def's heartColor says. It reads over every hull and backdrop with HeartOutline's trace (EliteDef.boldHearts
+        // still forces the bold outline on pale hulls).
         HeartColor = ShipLivesIndicator.HeartTint;
         ShotColor = Hex(shotColor, new Color(1f, .31f, .85f));
         ShotCore = Hex(shotCore, new Color(.62f, .96f, 1f));
         EngineColor = Hex(engineColor, new Color(1f, .6f, .24f));
         WorldIndex = Array.IndexOf(EnemyRoster.WorldKeys, world);
-        // NO PINK OUTSIDE SPACE (user, 2026-10-11): a non-Space elite's shot / telegraph / spark colour is its world's cue (WorldCue),
-        // whatever its json says (the old defs carried the shared pink FF4FD8 / violet / cyan core).
+        // NO PINK OUTSIDE SPACE: a non-Space elite's shot / telegraph / spark colour is its world's cue (WorldCue), whatever its json says.
         // (Frost, Storm and Desert defs already carry their own pale cold / white / bone colours: kept unless one of them is pink)
         if (WorldIndex > 0 && (WorldIndex == 2 || WorldIndex == 3 || WorldIndex == 4 || WorldCue.IsPink(ShotColor) || WorldCue.IsPink(ShotCore)))
         {

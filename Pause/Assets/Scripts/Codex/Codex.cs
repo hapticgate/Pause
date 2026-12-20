@@ -6,58 +6,46 @@ using UnityEngine.SceneManagement;
 
 // The pilot's codex: which entries of CodexCatalogue have been discovered.
 //
-// Gameplay reports interactions with one-line calls --
-//   Codex.Discover(hit.gameObject);          // collided with / collected / destroyed it
-//   Codex.Discover(Codex.WorldId(index));    // entered a world
-// -- and the codex works out the entry from the object's prefab name.
+// Gameplay reports interactions with one-line calls (Codex.Discover(hit.gameObject), Codex.Discover(Codex.WorldId(index)))
+// and the codex works out the entry from the object's prefab name.
 //
-// Discoveries persist in PlayerPrefs under one key, PrefsKey, as a
-// comma-separated id list, written through the batched PrefsSaver. The cloud
-// save syncs it with NewKey and AckKey (ProgressSnapshot / ProgressMerge).
+// Discoveries persist in PlayerPrefs under PrefsKey as a comma-separated id list, written through the batched PrefsSaver;
+// the cloud save syncs it with NewKey and AckKey (ProgressSnapshot / ProgressMerge).
 //
-// Some entries need no discovery event:
-//   * the Pilot's Log entries are unlocked from the start;
-//   * a ship is discovered while the player owns it (shop "boughtship" keys);
-//   * worlds up to the furthest one reached (and the portal, once used) are
-//     discovered for players who got there before the codex existed.
-// Those are derived from the live progress keys rather than copied into
-// PrefsKey, so they can never drift from what the shop and WorldManager say.
+// Some entries need no discovery event: the Pilot's Log is unlocked from the start, a ship is discovered while the player
+// owns it ("boughtship" keys), and worlds up to the furthest reached (and the portal, once used) count for players who got
+// there before the codex existed. These are derived from the live progress keys, never copied into PrefsKey.
 //
 // Star dust: CodexPayout.For(entry) is paid on the first discovery and, for older saves, once in a lump (PayBackOnce).
-//
-// Developer mode (DeveloperUnlocks.Enabled) shows every entry as discovered
-// but never writes PrefsKey; turning it off brings back the real set.
+// Developer mode (DeveloperUnlocks.Enabled) shows every entry as discovered but never writes PrefsKey.
 public static class Codex
 {
     public const string PrefsKey = "codexSeen";
-    // NEW markers: ids discovered but whose detail view has not been opened yet, and
-    // the ids whose TAB dot the player has dismissed by opening the tab. Both are
-    // comma-separated id lists; an install that already had discoveries starts with
-    // neither key, so nothing old lights up (only discoveries made from now on).
+    // NEW markers: ids discovered but whose detail view has not been opened yet, and the ids whose TAB dot the player has
+    // dismissed by opening the tab. Both are comma-separated id lists; an install that already had discoveries starts with
+    // neither key, so nothing old lights up.
     public const string NewKey = "codexNew", AckKey = "codexNewAck";
     public const string AchievementAckPrefix = "ach:";
 
-    // UNLOCK REWARDS. Discovering a codex entry (not the Pilot's Log, which is free from the start) earns
-    // CodexPayout star dust, paid on the first discovery (see below); the leftovers are COLLECTed in the Codex. The saved state is one id
-    // list, PaidKey: the entries whose reward was collected. An entry is "pending" while it is in the real
-    // discovered set (PrefsKey) and not in PaidKey, so the pending state derives from the save and survives
-    // restarts. Saves that predate the rewards have no PaidKey: everything they already discovered is pending
-    // once (each old entry is claimable one time; nothing is paid automatically). Developer mode
-    // shows no rewards and cannot collect (its discoveries are not real).
+    // UNLOCK REWARDS. Discovering a codex entry (not the Pilot's Log, which is free from the start) earns CodexPayout star
+    // dust, paid on the first discovery (see below); the leftovers are COLLECTed in the Codex. The saved state is one id
+    // list, PaidKey: the entries whose reward was collected. An entry is "pending" while it is in the real discovered set
+    // (PrefsKey) and not in PaidKey, so the pending state derives from the save and survives restarts. Saves that predate
+    // the rewards have no PaidKey: everything they already discovered is pending once (each entry is claimable one time;
+    // nothing is paid automatically). Developer mode shows no rewards and cannot collect (its discoveries are not real).
     public const string PaidKey = "codexPaid";
     // The Credits song's flat reward (a track is not an entry). Entries pay CodexPayout.For(entry).
     public const int UnlockReward = 5;
-    // First-discovery payout: a new entry now pays its CodexPayout straight away (Discover), and is marked in
-    // PaidKey in the same write, so PaidKey stays the one guard against paying an entry twice (a re-contact, a
-    // cloud merge, a restore: paid ids are only ever unioned). What is still pending (discovered, unpaid) is only
-    // what no payment has reached: entries arriving through a cloud restore from an older build, or saves that
-    // predate payouts and are not back-paid yet; those stay claimable with COLLECT.
+    // First-discovery payout: a new entry pays its CodexPayout straight away (Discover), and is marked in PaidKey in the
+    // same write, so PaidKey stays the one guard against paying an entry twice (a re-contact, a cloud merge, a restore:
+    // paid ids are only ever unioned). What is still pending (discovered, unpaid) is only what no payment has reached:
+    // entries arriving through a cloud restore from an older build, or saves that predate payouts and are not back-paid
+    // yet; those stay claimable with COLLECT.
     // BackPaidKey: set (1) once the one-time back-pay below ran, synced with the cloud save (ProgressSnapshot
     // codexBackPaid, merged by OR), never cleared by a restore.
     public const string BackPaidKey = "codexBackPaid";
-    // Retired: the first cut of the song-mark fix sorted legacy marks once per device under this flag, which a paid list
-    // restored from the account afterwards slipped past. The marks are now settled on every load (SettleSongMarks) and
-    // nothing reads the flag; the name is kept so the tests' sandbox still saves and restores a device that has it.
+    // Retired: nothing reads this flag (the song marks are settled on every load, SettleSongMarks); the name is kept so the
+    // tests' sandbox still saves and restores a device that has it.
     public const string SongMarksKey = "codexSongMarks";
 
     // Raised whenever a NEW marker appears or is cleared (the home bubble listens).
@@ -195,13 +183,9 @@ public static class Codex
     // Music tracks (the codex MUSIC tab, see CodexMusic)
     // ---------------------------------------------------------------------
     //
-    // A track is "heard" once the player has played it in a real run. It is
-    // stored as one more id ("music_ember") in the same PrefsKey set as the
-    // discovered entries, so it persists, batches and cloud-syncs the same way.
-    // Track ids are not CodexEntry rows, so they never touch Total,
-    // DiscoveredCount, the NEW markers or the completionist target.
-    // The tutorial is practice (nothing counts) and developer mode shows every
-    // track without writing, exactly like entries.
+    // A track is "heard" once played in a real run. It is stored as one more id ("music_ember") in the PrefsKey set, so it
+    // persists, batches and cloud-syncs like an entry, but it is not a CodexEntry: it never touches Total, DiscoveredCount, the
+    // NEW markers or the completionist target. The tutorial counts nothing; developer mode shows every track without writing.
 
     public static bool IsTrackHeard(string trackId)
     {
@@ -238,10 +222,8 @@ public static class Codex
     // Backdrops (the codex BACKDROPS tab, see CodexBackdrops)
     // ---------------------------------------------------------------------
     //
-    // A backdrop is "seen" once WorldBackdrop showed it in a real run. Same storage and rules as the
-    // music tracks: one more id ("bd_frost_2") in the PrefsKey set, never a CodexEntry, so it never
-    // touches Total, DiscoveredCount, NEW markers or Completionist. Tutorial and developer mode
-    // record nothing; developer mode shows every backdrop.
+    // A backdrop is "seen" once WorldBackdrop showed it in a real run. Same storage and rules as the music tracks: one more id
+    // ("bd_frost_2") in the PrefsKey set, never a CodexEntry. Tutorial and developer mode record nothing.
 
     public static bool IsBackdropSeen(string backdropId)
     {
@@ -465,14 +447,12 @@ public static class Codex
     // The season an untagged song mark counts for (see CodexPayout: LEGACY MARKS).
     public const int LegacySongSeason = CodexPayout.LegacySongSeason;
 
-    // Settles what THIS device can prove about its legacy (untagged) song marks, on every load of the paid list (so
-    // after every cloud merge too: ProgressSnapshot.Apply -> OnExternalChange -> Reload). Idempotent: it only ever adds
-    // marks, the same ones each time, and what it adds is saved and synced like any paid id.
+    // Settles what THIS device can prove about its legacy (untagged) song marks, on every load of the paid list (so after every
+    // cloud merge too: ProgressSnapshot.Apply -> OnExternalChange -> Reload). Idempotent: it only ever adds the same marks.
     //   * the device still holds its Season 1 backup: the songs that save had paid get their Season 1 proof;
-    //   * the device is stamped Season 2 and never had Season 1 progress (no refund ever granted, no backup): its bare
-    //     marks were all written in Season 2, and are tagged so.
-    // Everything else is decided by CodexPayout.SongPaid from the marks alone. There is no once-per-device flag: a
-    // paid list restored from the account later is settled the same way as one that was here all along.
+    //   * the device is stamped Season 2 and never had Season 1 progress: its bare marks were all written in Season 2, and
+    //     are tagged so.
+    // Everything else is decided by CodexPayout.SongPaid from the marks alone; there is no once-per-device flag.
     static bool SettleSongMarks(HashSet<string> done)
     {
         bool changed = false;
@@ -912,8 +892,7 @@ public static class Codex
     {
         if (go == null) return null;
 
-        // Roster enemies know exactly which entry they are (aliens and mines
-        // share their legacy object names across worlds).
+        // Roster enemies know exactly which entry they are (aliens and mines share their object names across worlds).
         var roster = EnemyIdentity.Of(go);
         if (roster != null) return roster.codexId;
         // A chaser built from any other hull is still the Space chaser.

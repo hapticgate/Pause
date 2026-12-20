@@ -222,8 +222,7 @@ public static partial class AttackHazardArt
         return b;
     }
 
-    // (AttackArt.PathOf used to clamp Storm 5 and Desert 6 to Tide's folder, so their scan lines wore Tide's surf; every world has its own
-    // folder now and this stays as a guard: only a world whose own Attacks/<World> folder is searched uses wave art.)
+    // (guard: only a world whose own Attacks/<World> folder is searched uses wave art.)
     static bool OwnWaveFolder(int world) =>
         world >= 0 && world < EnemyRoster.WorldKeys.Length && AttackArt.KeyOf(world) == EnemyRoster.WorldKeys[world];
 

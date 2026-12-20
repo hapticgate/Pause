@@ -132,19 +132,14 @@ public static class ScreenFitRunner
     }
 }
 
-// Renders every screen on every device of the matrix and writes the frames
-// plus results.json (what ScreenFitTest asserts, with the rects), for the
-// contact sheets:
+// Renders every screen on every device of the matrix and writes the frames plus results.json (what ScreenFitTest
+// asserts, with the rects), for the contact sheets:
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod ScreenFitSheets.Run
 //   python3 Tools/screen_fit_sheets.py <dir>/<label>
 //
-// Environment:
-//   SCREEN_FIT_DIR      output root (default Builds/ScreenFit)
-//   SCREEN_FIT_LABEL    sub-folder, e.g. "before" / "after" (default "run")
-//   SCREEN_FIT_SCREENS  comma-separated screen ids (default: all)
-//   SCREEN_FIT_DEVICES  comma-separated device ids (default: all)
-//   SCREEN_FIT_HEIGHT   frame height in px (default 720)
+// Environment: SCREEN_FIT_DIR (output root, default Builds/ScreenFit), SCREEN_FIT_LABEL (sub-folder, default "run"),
+// SCREEN_FIT_SCREENS / SCREEN_FIT_DEVICES (comma-separated ids, default all), SCREEN_FIT_HEIGHT (frame px, default 720)
 public static class ScreenFitSheets
 {
     [Serializable]

@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 // NOTHING IS READ BACK, TRACED OR SLICED FOR THE FIRST TIME IN THE MIDDLE OF A FIGHT.
 //
-// After the level-long leak (PerfSoakTest) the soak still showed four first-use costs landing in play: ~700 ms when a
+// Four first-use costs landed in play (seen in the PerfSoakTest soak): ~700 ms when a
 // boss arrived and 80-130 ms each time an attack's art was first drawn (Sprite.Create with no mesh type traces a tight
 // outline of every cell), 9-12 MB allocated in the frame an elite spawned (its silhouette was measured by reading every
 // drawing of its strip back from the GPU), a GPU read-back at most kills (the pieces an enemy breaks into), and every

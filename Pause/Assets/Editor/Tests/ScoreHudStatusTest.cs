@@ -1,21 +1,18 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The read-out's STATUS strip (ScoreHud.Status): the PAUSES row drawn as large icons with bold counts -- hearts,
-// pauses, drones -- and the ULT lamp. No row is added: the board is back to 131 tall (it was 171 with a HEARTS row).
+// The read-out's STATUS strip (ScoreHud.Status): the PAUSES row drawn as large icons with bold counts (hearts, pauses,
+// drones) and the ULT lamp. No row is added: the board stays 131 tall (a HEARTS row would make it 171).
 //
 //   1. Pure: the hearts count (clamped), the lamp's rules (drawn only when the pilot fires the ultimate; LIT only with a
 //      charge banked and alive).
-//   2. Built on the real read-out's shape (the 351 x 91 panel, its 323 x 73 rows, in Orbitron Bold, as
-//      ResponsiveLayoutTest builds it, plus SCORE): the strip sits on the PAUSES row, the panel does not grow (smaller
-//      than the 171 HEARTS-row board), the icons exist with the game's own art and are bigger than the rows' type, the
-//      counts track the hearts, the pauses and the drones, the PAUSES word itself is not drawn, nothing overlaps, and the
-//      widest strip beside the widest LOOP badge shrinks to fit rather than run into it.
-//   3. Nothing clips (user, 2026-12-13): HudSkin.BoardClearPx matches every world's frame PNG (its rectangle is all the
-//      inside's flat colour), and on the built board, framed in every world's art, with the widest content (3-digit
-//      hearts, pauses and drones, ULT, LOOP 999) every icon's drawn part and every count's glyphs sit on the frame's inside
-//      with StatusStripClear.Margin to spare and none touches another (StatusStripClear; ScreenFit runs the same check on
-//      every device).
+//   2. Built on the real read-out's shape (351 x 91 panel, 323 x 73 rows, Orbitron Bold, as ResponsiveLayoutTest builds
+//      it, plus SCORE): the strip sits on the PAUSES row, the panel does not grow, the icons use the game's own art and
+//      are bigger than the rows' type, counts track hearts / pauses / drones, the PAUSES word is not drawn, nothing
+//      overlaps, and the widest strip beside the widest LOOP badge shrinks to fit rather than run into it.
+//   3. Nothing clips: HudSkin.BoardClearPx matches every world's frame PNG, and on the built board in every world's art
+//      with the widest content (3-digit counts, ULT, LOOP 999) every icon and count sits on the frame's inside with
+//      StatusStripClear.Margin to spare and none touches another (ScreenFit runs the same check on every device).
 //   4. See-through while flying (ScoreHud.Fade): one CanvasGroup on the panel, 25 % while the world runs, full on PAUSE,
 //      on unscaled time; a heart lost or gained and ULT READY lighting bring it back to full for a moment; full in the
 //      tutorial and on death.

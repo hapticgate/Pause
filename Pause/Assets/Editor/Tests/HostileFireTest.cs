@@ -5,9 +5,7 @@ using System.Text.RegularExpressions;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Feature: "enemy weapon fires should also have friendly fire on and hurt
-// other enemies and objects in the scene too" -- and "ALL weapons are
-// friendly-fire enabled".
+// Feature: ALL enemy weapons are friendly-fire enabled: their fire hurts other enemies and objects in the scene too.
 //
 //   * every hostile weapon -- a roster enemy's shot (Shot / Ring / Cross /
 //     Lob), an elite's shot of every kind (bolt, shard, slag, shell, glob
@@ -173,8 +171,8 @@ public static class HostileFireTest
                 var b = d.Behaviour;
                 if (b != null && b.attack == attack) { def = d; break; }
             }
-            // Cross was the rail mines' attack; they fire a laser now (RailMineLaser,
-            // covered in Lasers below and RailMineLaserTest), so the roster may have none.
+            // Rail mines fire a laser (RailMineLaser, covered in Lasers below and RailMineLaserTest), so the roster may
+            // have no Cross.
             if (def == null && attack == EnemyAttack.Cross) { Check("no roster enemy fires Cross now (the mines fire a laser)", true); continue; }
             if (def == null) { Check("the roster has an enemy that fires " + attack, false); continue; }
             var shooterGo = EnemyFactory.Create(def, new Vector3(def.role == EnemyRole.Mine ? 2.2f : 0f, 1.5f, 0f), Quaternion.identity);

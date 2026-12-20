@@ -85,8 +85,8 @@ public sealed class WaveGaps
     // ---- the chain in ARRIVAL order: a wave can reach the ship's row BEFORE one fired earlier (a fast fan or ring
     // after a slow pincer or a thick wall), so each new gap is planned between its neighbours in arrival order -- the
     // last wave to pass the ship before it (where the ship starts) and the first one after it (where the ship must
-    // still get to) -- not just after the latest arrival. (Planned against the latest alone, an early fan's gap was put
-    // where the ship would be a wave LATER, beside where it must be when the fan passes: no gap for both.)
+    // still get to) -- not just after the latest arrival (planned against the latest alone, an early fan's gap could land
+    // where the ship would be a wave LATER, beside where it must be when the fan passes: no gap for both).
     const int MaxPlanned = 12;
     readonly float[] plArr = new float[MaxPlanned], plThick = new float[MaxPlanned], plLo = new float[MaxPlanned], plHi = new float[MaxPlanned];
     int planned;
@@ -498,8 +498,7 @@ public sealed class BossWaveSources
 // A wall, a curtain, a rain drop or a lattice row is not dropped in from the top of the screen: each bullet leaves a
 // muzzle on the boss, flies out to its place in a FORMATION LINE just under the boss (PShot.turnAt), and there turns
 // down its lane. The formation line sits between the lowest muzzle and the ship's ceiling (clear of the ship's hull,
-// so the spray never touches it); below it the wave falls exactly like the old full-width wall, so the gap the ship
-// threads is the same shape it always was.
+// so the spray never touches it); below it the wave falls like a full-width wall, so the gap the ship threads keeps its shape.
 public static class WaveDeploy
 {
     public const float HullClear = PatternSim.ShipRadius + .14f + .12f;   // ship radius + bullet radius + a margin

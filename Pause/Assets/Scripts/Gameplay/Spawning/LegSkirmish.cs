@@ -1,20 +1,16 @@
 using UnityEngine;
 
-// The skirmish on the flight between planets (user-approved 2026-11-30, space_leg_flight_timeline_v3): while the ship flies
-// toward the next planet after a lift-off (LiftoffTimeline: SkirmishFrom .. ClearAt), three light waves of the DESTINATION
-// world's regulars come in -- a taste of what's next -- building as the planet grows:
-//
+// The skirmish on the flight between planets (space_leg_flight_timeline_v3): while the ship flies toward the next
+// planet after a lift-off (LiftoffTimeline: SkirmishFrom .. ClearAt), three light waves of the DESTINATION world's
+// regulars come in, building as the planet grows:
 //   wave 1  7.6                   a tier-1 scout wing (a tier-1 pilot comes as a wing of 2+, enmiesOnBoard)
 //   wave 2  9.8, 10.1             a tier-2 fighter, then another scout wing
 //   wave 3  12.0, 12.4, 12.8      two tier-2 fighters and the world's alien
 //
-// About eight ships in all: light, a taste.
-//
-// No elites, no boss, no rails or rail mines, no rocks, no new hazard types: only these, through the spawner's own placement
-// (enmiesOnBoard.SpawnLeg: density, lane, pilots' airspace), so they fly, shoot, die, score and drop exactly as in a level.
-// Every other spawner stays suspended for the whole leg (Liftoff.SuspendsSpawning); pilots are admitted only inside the window
-// (PilotAirspace.MustClear). They come in on the half AWAY from the leg landmark's edge (SpaceDirector.LandmarkSide), around the
-// planet. From ClearAt nothing new comes and stragglers carry on out, so the gateway's choice (ArriveAt) is never blocked.
+// No elites, boss, rails, rail mines, rocks or new hazard types: only these, through the spawner's own placement
+// (enmiesOnBoard.SpawnLeg). Every other spawner stays suspended (Liftoff.SuspendsSpawning); pilots are admitted only
+// inside the window (PilotAirspace.MustClear). They come in on the half AWAY from the leg landmark's edge
+// (SpaceDirector.LandmarkSide). From ClearAt nothing new comes and stragglers carry on out.
 //
 // Stepped by Liftoff through its interlude; it allocates only when a wave spawns.
 public static class LegSkirmish

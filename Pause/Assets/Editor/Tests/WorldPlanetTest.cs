@@ -33,7 +33,7 @@ public static class WorldPlanetTest
     static readonly string[] Names = { null, "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert" };
     public static string Stem(int world) { return world >= 1 && world < Stems.Length ? Stems[world] : null; }
 
-    // The static orbital planets deleted 2026-12-13 (the "older planet art with the halo"), and their GUIDs.
+    // The static orbital planets deleted (the older planet art with the halo), and their GUIDs.
     static readonly string[] Removed =
     {
         "Assets/Art/Backgrounds/Resources/Worlds/Frost/Planetfall/frost_planet.png",

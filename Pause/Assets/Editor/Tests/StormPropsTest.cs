@@ -4,28 +4,28 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Storm's living props (StormProps.cs), two depths:
-//   * LOAD: the props atlas (ground kinds) and the aloft atlas resolve with every livery's 8-cell strip; the director builds
-//     its pools (ground props and cells on the ground plane, one aloft piece on the aloft layer);
-//   * PLACED where they belong (ground): refinery, mast and cell on the lit cloud tops (mask O), the wreck in a dark lane (W),
-//     the vortex on lane / deck (W | C); never overlapping a landmark, a dock or another prop (the cell is light: it claims
-//     nothing); pinned to their spot of the ground; never two vortices in view;
-//   * ALOFT: drawn 1.6 - 2.5x their ground size, scrolling 1.3 - 1.6x the ground's rate, not pinned, its own drift; at most
-//     one in view and often none; hazed under every weather layer and behind gameplay;
+//   * LOAD: the props atlas (ground kinds) and the aloft atlas resolve with every livery's 8-cell strip; the director
+//     builds its pools (ground props and cells on the ground plane, one aloft piece on the aloft layer);
+//   * PLACED (ground): refinery, mast and cell on the lit cloud tops (mask O), the wreck in a dark lane (W), the vortex on
+//     lane / deck (W | C); never overlapping a landmark, a dock or another prop (the cell claims nothing); pinned to their
+//     spot; never two vortices in view;
+//   * ALOFT: drawn 1.6 - 2.5x their ground size, scrolling 1.3 - 1.6x the ground's rate, not pinned, its own drift; at
+//     most one in view; hazed under every weather layer and behind gameplay;
 //   * LIVERY: every copy wears a livery hashed from its spawn, never the previous copy's; its animation has its own phase;
 //   * ANIMATED from the piece's age: every cell shows; dt 0 is a still frame (cell, spot, spin, bob);
 //   * PHOTOSENSITIVITY: the cell's and the vortex's flashes rise no closer than StormTuning.MinPulseGap and under 3 / s;
-//   * COLOUR: no pink anywhere (WorldCue.IsPink), as painted and as drawn; brightness inside the landmark rules, the aloft
+//   * COLOUR: no pink anywhere (WorldCue.IsPink), as painted and as drawn; brightness inside the landmark rules, aloft
 //     pieces dimmer than every shot;
 //   * no allocation per frame.
-// 2026-11-28 placement r1 (StormBaked.cs, StormBakedTest): a layout with its six sites PAINTED into its ground (its v<n>/overlays.json
-// exists: all four now) deals only the live kinds (vortex, cell), so on those layouts the checks follow the principle, not the old dealing:
-//   * LIVE: the kinds dealt are the live ones, at their unchanged accent rate (an accent slot that rolls a painted kind stays empty: the
-//     vortex and the cell are ~1 in 5 - 8 of the rolls, e.g. v4's weights 3 of 26), so the floor is one over the runs instead of three a
-//     run -- the painted kinds' share of it is provably never dealt; the painted kinds count as seen (they are in the ground) for the
-//     whole-flight variety check;
-//   * FORCED: a painted kind is forced only on a layout that still deals it; with none left, it is refused on every layout (its art is
-//     still in the props atlas: Art; its animated overlay is StormBakedTest's); the allocation check runs on the first kind placed;
-//   * MOORINGS: a painted mooring stands beside its companion in the same designed site (the baked data, within MoorReach);
+// Placement r1 (StormBaked.cs, StormBakedTest): a layout with its six sites PAINTED into its ground (its v<n>/overlays.json
+// exists: all four) deals only the live kinds (vortex, cell), so on those layouts the checks follow the principle:
+//   * LIVE: the kinds dealt are the live ones at their unchanged accent rate (an accent slot that rolls a painted kind
+//     stays empty), so the floor is one over the runs instead of three a run; the painted kinds count as seen (they are in
+//     the ground) for the whole-flight variety check;
+//   * FORCED: a painted kind is forced only on a layout that still deals it; with none left, it is refused on every
+//     layout (its art is still in the props atlas: Art; its animated overlay is StormBakedTest's); the allocation check
+//     runs on the first kind placed;
+//   * MOORINGS: a painted mooring stands beside its companion in the same designed site (baked data, within MoorReach);
 //   * OVERLAP: the painted props' discs are pinned pieces too: no pinned piece stands in a keep-out, nothing moving touches a disc.
 public static class StormPropsTest
 {
@@ -243,7 +243,7 @@ public static class StormPropsTest
         return new Stat { mean = sw > 0 ? (float)(sl / sw) : 0f, p90 = vals.Count > 0 ? vals[(int)(vals.Count * .9f)] : 0f, peak = peak };
     }
 
-    // Blend (user 2026-11-28: every prop blends into the world): over the first cell of every livery, the opaque texels' warmth
+    // Blend (every prop blends into the world): over the first cell of every livery, the opaque texels' warmth
     // (mean r - b; the cool deck measures about -.10) and the share of the base band (the lowest 8 % of the piece) that is fully opaque
     // (a hard cut-out mount reads pasted on; a feathered, vapour-wrapped base reads sat in the deck).
     static Vector2 Blend(Color[] px, int w, BackdropAtlas atlas, string kind, int variants)
@@ -328,7 +328,7 @@ public static class StormPropsTest
                 land.mean = sw > 0 ? (float)(sl / sw) : 0f;
                 land.p90 = lv.Count > 0 ? lv[(int)(lv.Count * .9f)] : 0f;
             }
-            // 2026-11-28 the landmark sheet shrank to the three kept (darker) drawings: the reference stays the approved deck level
+            // the landmark sheet shrank to the three kept (darker) drawings: the reference stays the approved deck level
             // the whole landmark set measured as drawn before the retirement (lum .29, p90 .66), never below what the kept ones measure
             land.mean = Mathf.Max(land.mean, ApprovedDeckLum);
             land.p90 = Mathf.Max(land.p90, ApprovedDeckP90);
@@ -507,7 +507,7 @@ public static class StormPropsTest
         return n;
     }
 
-    // ---- the SIMPLE OVERLAP TEST (user rule 2026-11-28: props stand where they make sense; nothing moving passes through or touches
+    // ---- the SIMPLE OVERLAP TEST (props stand where they make sense; nothing moving passes through or touches
     // one). A live run, every frame, everything in view: no two pinned pieces' boxes meet (a prop's keep-out box against any
     // landmark / site / prop footprint), and no moving piece -- aloft prop, fork bolt / arc, a strike's bolt (but on its own mast),
     // tumbling debris -- touches a pinned piece. The vapour strip is drawn under the pinned plane. ----

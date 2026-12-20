@@ -26,7 +26,7 @@ public static class BossTelegraphStyle
     public const float MaxTotalWeight = 16f;
     public const int MaxMarks = 16;
 
-    // The muzzle charge / flash glow on the boss, softened toward a drop (1 = old strength).
+    // The muzzle charge / flash glow on the boss, softened toward a drop (1 = full strength).
     public const float MuzzleGlowCalm = .85f, MuzzleGlowBusy = .45f;
     public const float MuzzleSizeBusy = .8f;                        // size factor at a drop
 
@@ -37,7 +37,7 @@ public static class BossTelegraphStyle
     public static float LiveIntensity = NonMusicIntensity;
     public static float ForcedIntensity = -1f;   // >= 0: previews / captures pin the intensity
 
-    // WHICH attacks get a preview (the user's call: only the major ones). By default by kind:
+    // WHICH attacks get a preview (only the major ones). By default by kind:
     //   yes: Beam (boss lasers), Lash (vine lash), Jet, Wave, Blast, Strike, Roll: heavy area denial, nothing leaves the
     //        muzzle to read, so the telegraph is the only warning (each draws its own dotted preview / sight line)
     //   no:  Aimed, Fan, Lob, Pattern: bullets leaving the boss's muzzles are readable by themselves; the boss's tell

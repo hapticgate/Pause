@@ -1,22 +1,18 @@
 using System;
 using UnityEngine;
 
-// THE BEAT MAP of one boss track: where the beats are in the clip, in the analyzer's clip time (seconds from the start
-// of the decoded audio). Built offline by scripts/tools/boss_beatmap.py into Resources/BossBeatMaps.json (the numbers
-// there are the analysis' guess: tempo and first-beat are measured, the bar line is assumed to be beat 0 + k *
-// beatsPerBar and is the least reliable part).
+// THE BEAT MAP of one boss track: where the beats are in the clip, in the analyzer's clip time (seconds from the start of
+// the decoded audio). Built offline by scripts/tools/boss_beatmap.py into Resources/BossBeatMaps.json (tempo and
+// first-beat are measured; the bar line is assumed to be beat 0 + k * beatsPerBar and is the least reliable part).
 //
-// A STEADY track is bpm + firstBeat; a drifting one (Desert speeds up) carries an explicit `beats` list instead. Beat
-// positions are continuous: BeatAt(t) = 3.5 is half way between the 4th and 5th beat, so subdivisions are plain
-// fractions and a wave "on the off-beat" is a wave at beat + .5.
+// A STEADY track is bpm + firstBeat; a drifting one (Desert speeds up) carries an explicit `beats` list. Beat positions
+// are continuous: BeatAt(t) = 3.5 is half way between the 4th and 5th beat, so a wave "on the off-beat" is beat + .5.
 //
-// THE CLIP LEAD: AudioSource.time is not the analyzer's clip time. The tracks are MP3s whose LAME header declares the
-// codec's priming (encoder delay 576 + decoder delay 529 = 1105 samples); ffmpeg (the analyzer's decoder) drops it and
-// skips the header's own Info frame, Unity's importer decodes everything -- the Info frame too, as 1152 samples of
-// silence: every imported clip is exactly (frames + 1) * 1152 samples long (BossBeatStartTest) -- so in the clip the
-// game plays every beat sits `clipLead` = (1152 + 1105) / 48000 = 47 ms later than the map's numbers say. The methods
-// below take and return AudioSource time: the lead is applied here, once, for every reader (the clock, the fight's
-// start seek).
+// THE CLIP LEAD: AudioSource.time is not the analyzer's clip time. The MP3s' LAME header declares the codec's priming
+// (576 + 529 = 1105 samples); ffmpeg drops it and the Info frame, while Unity's importer keeps the Info frame as 1152
+// samples of silence (every clip is exactly (frames + 1) * 1152 samples: BossBeatStartTest). So in the played clip every
+// beat sits `clipLead` = (1152 + 1105) / 48000 = 47 ms later than the map says. The methods below take and return
+// AudioSource time: the lead is applied here, once, for every reader (the clock, the fight's start seek).
 [Serializable]
 public sealed class BeatMap
 {
