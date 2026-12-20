@@ -191,6 +191,19 @@ no dust and are kept. The `Spent` breakdown and the formula are logged on the de
   drops `refundedSeason` and `iapResetSeason`; a brand-new device restoring only that blob would reset it once more.
   Later builds keep both.
 
+### Known limits (reviewed, accepted)
+
+* **A 1.4 client on another phone can write over a Season 3 cloud save.** The cloud schema is unchanged, so 1.4 reads and
+  re-uploads the save (its merge unions its Season 2 ships and scores back in). Same limit as Season 2; the refund cannot
+  be paid twice (`iapResetSeason` 3 counts as settlement evidence even when 1.4 drops `refundedSeason`), but the stale
+  purchases can return until that phone updates. Closing it needs a schema bump that makes 1.4 read-only (a product call:
+  1.4 would stop syncing) or the forced-update gate.
+* **A phone that took its Season 2 refund but whose cloud copy is still Season 1** is replayed against Season 3 as one
+  "previous season": the retired Season 1 ships are charged against the newer balance and refunded at 65%. Needs the
+  cloud save untouched since Season 1; not worth a per-season journal.
+* A message pending for account A is dropped (not shown to B) when a sign-in switches to account B; A's balance already
+  holds the refund.
+
 ### The message
 
 The Season 2 popup is reused (`Season2Popup`: shown on the home screen once the cloud has settled, never again once
