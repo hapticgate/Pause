@@ -53,6 +53,7 @@ public static class Season2MigrationTest
             DeveloperSimulation();
             ReleaseGate();
             Season3Reset();
+            Season3DroneLog();
             Season3FreshInstall();
             Season3CrashMidReset();
             Season3CloudMerges();
@@ -940,6 +941,27 @@ public static class Season2MigrationTest
         ClearAll();
         Check("S3: a song's pay id is tagged @s3 and a new dust-pack purchase is recorded in season 3",
               CodexPayout.SongPayId("music_x") == "music_x@s3" && IapDustLedger.Record("s3-tag", 100) && IapDustLedger.Load()[0].EndsWith(":3"));
+    }
+
+    static void Season3DroneLog()
+    {
+        SeedSeason2Save();
+        PlayerPrefs.SetString(DroneDiscoveryStore.PrefsKey, "orbit_blade:5,ricochet:6");
+        PlayerPrefs.SetInt(DroneDiscoveryStore.UnseenKey, 1);
+        DroneDiscoveryStore.Reload();
+        Season2Migration.RunAtBoot();
+        Check("S3: the Codex DRONES log is a discovery record: reset with the codex (levels, NEW dot)",
+              !PlayerPrefs.HasKey(DroneDiscoveryStore.PrefsKey) && !PlayerPrefs.HasKey(DroneDiscoveryStore.UnseenKey)
+              && DroneDiscoveryStore.Level("orbit_blade") == 0);
+        var cloud = Snap(100, 800f, new[] { 1, 2 }, null, 2, false);
+        cloud.droneLog = "orbit_blade:5";
+        Season2Migration.MergeOutcome o;
+        var restored = Season2Migration.Merge(new ProgressSnapshot(), cloud, null, out o);
+        Check("S3 cloud: a Season 2 account's drone log arrives reset", o.migrated && string.IsNullOrEmpty(restored.droneLog));
+        var settled = Snap(900, 50f, new[] { 1 }, null, SeasonConfig.CurrentSeason, true);
+        var merged = Season2Migration.Merge(settled, cloud, null, out o);
+        Check("S3 cloud: a stale Season 2 drone log never comes back into a Season 3 save", string.IsNullOrEmpty(merged.droneLog));
+        Season2Migration.PopupShown();
     }
 
     static void Season3FreshInstall()

@@ -216,6 +216,7 @@ public static class Season2Migration
         s.codexKilled = "";
         s.codexHurt = "";
         s.fusionLog = "";
+        s.droneLog = "";   // the Codex DRONES page: levels reached per drone type are discovery records like the combo log
     }
 
     // Back to Space, the fresh-install world state. In a cross-season merge the Season 1 side goes through this first,
@@ -461,6 +462,7 @@ public static class Season2Migration
         PlayerPrefs.DeleteKey(DamageLog.KilledKey);
         PlayerPrefs.DeleteKey(DamageLog.HurtKey);
         PlayerPrefs.DeleteKey(FusionDiscoveryStore.UnseenKey);
+        DroneDiscoveryStore.Clear();
         KillCamArchive.Clear();
         DamageLog.Reload();
         FusionDiscoveryStore.Reload();
