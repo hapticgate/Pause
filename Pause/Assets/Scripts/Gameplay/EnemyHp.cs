@@ -145,6 +145,6 @@ public static class PauseAttackTuning
     public static bool Active { get { return EnemyHp.Bars; } }
 
     public static float OrdinaryDamage(float currentMaxHp) { return Mathf.Max(currentMaxHp, 1f); }
-    public static float EliteHpDamage(float maxHp) { return maxHp * EliteShare; }
-    public static float BossHpDamage(float maxHp) { return maxHp * BossShare; }
+    public static float EliteHpDamage(float maxHp) { return maxHp * EliteShare * (1f + RosterModules.PauseCellBonus); }
+    public static float BossHpDamage(float maxHp) { return maxHp * BossShare * (1f + RosterModules.PauseCellBonus); }
 }

@@ -61,7 +61,7 @@ public static class ShipStartSpeed
         return HudFor(id, ShipSkins.Equipped(id));
     }
 
-    public static float EquippedSpeed() { return EquippedHud() / 100f; }
+    public static float EquippedSpeed() { return EquippedHud() / 100f * (1f + RosterModules.AfterburnerBonus); }   // AFTERBURNER raises the speed a world starts at
 
     // The dock popup's line: "START SPD 15".
     public static string Label(int hud) { return "START SPD " + hud; }

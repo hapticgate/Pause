@@ -385,6 +385,8 @@ public class collisionDetection : MonoBehaviour {
             // The power may already have destroyed it (Shield Pulse): don't
             // blow it up, or pay for it, twice.
             if (safe && ShipAttackHits.AlreadyHit(hit.gameObject)) return;
+            // PLATING (roster v3): a chance to shrug the hit off, with a breath of i-frames so it is not rolled every frame
+            if (!safe && RosterModules.PlatingShrugs()) { PlayerInvuln.Begin(.6f); return; }
 
             // HAZARD CLEAR (automatic): a hit that would cost a heart, the fatal one included, spends a held charge instead, keeps the
             // heart and wipes the screen (HazardClear.AutoSave; it also starts the post-hit i-frames). Blocked in the tutorial and
