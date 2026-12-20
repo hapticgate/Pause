@@ -504,7 +504,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
     bool HitsHazard(Vector3 p)
     {
         if (DeathCrash.Running) return false;
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int i = 0; i < live.Count; i++)
         {
             var t = live[i];

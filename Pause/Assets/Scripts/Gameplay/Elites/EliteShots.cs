@@ -1012,7 +1012,7 @@ public class EliteShot : MonoBehaviour, IHostileShot
 
         // friendly fire (hostile fire: FriendlyFire.HostileHit)
         Vector2 at = p;
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int i = 0; i < live.Count; i++)
         {
             var t = live[i];

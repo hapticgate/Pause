@@ -87,6 +87,10 @@ public sealed class KillCamRecorder : MonoBehaviour
     readonly List<GameObject> roots = new List<GameObject>(64);
     readonly List<Renderer> scratch = new List<Renderer>(512);
     readonly List<Renderer> found = new List<Renderer>(1024);
+    // The renderers of `found` that were on at the last gather: what a capture walks (the inactive pooled ones are not
+    // re-asked 24 times a second; one that switches on between gathers joins at the next gather, at most RefreshEvery captures
+    // later, or at once on Invalidate()).
+    readonly List<Renderer> walk = new List<Renderer>(512);
     readonly Dictionary<int, bool> scrollQuad = new Dictionary<int, bool>(32);
 
     // The rings are the one big allocation (EntryCap entries: ~8 MB on the
@@ -160,6 +164,7 @@ public sealed class KillCamRecorder : MonoBehaviour
         scrollQuad.Clear();
         cacheValid = pregathered = false;
         found.Clear();
+        walk.Clear();
         // drop the references so a finished run's sprites can unload
         System.Array.Clear(ring, 0, ring.Length);
         System.Array.Clear(meshRing, 0, meshRing.Length);
@@ -288,6 +293,13 @@ public sealed class KillCamRecorder : MonoBehaviour
         }
         roots.Clear();
         scratch.Clear();
+        walk.Clear();
+        for (int i = 0; i < found.Count; i++)
+        {
+            var r = found[i];
+            if (r == null) continue;
+            if (!inactiveToo || (r.enabled && r.gameObject.activeInHierarchy)) walk.Add(r);
+        }
     }
 
     // A quad that scrolls its texture (the rails, the star field) rather than
@@ -328,9 +340,9 @@ public sealed class KillCamRecorder : MonoBehaviour
         int slot = (head + frames) % FrameCap;
         int start = entryWrite, n = 0;
         int meshStart = meshWrite, mn = 0;
-        for (int i = 0; i < found.Count; i++)
+        for (int i = 0; i < walk.Count; i++)
         {
-            var r = found[i];
+            var r = walk[i];
             if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || r.forceRenderingOff || (RequireVisible && !r.isVisible)) continue;
             var sr = r as SpriteRenderer;
             if (sr != null)

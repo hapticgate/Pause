@@ -307,10 +307,20 @@ public static class DustDrops
             if (builtThisFrame >= MaxBuildsPerFrame) { held.Add(new Held { quarters = quarters, at = at, burst = burstOpen, launch = launch }); return; }
             builtThisFrame++;
         }
+        // a boss burst is 124-248 pieces: no more than MaxActivationsPerFrame switch on in one frame, the rest follow in order (Pump)
+        if (held.Count > 0 || activatedThisFrame >= MaxActivationsPerFrame)
+        {
+            if (!spawnGoodStuff.Current.DustPooled(quarters)) builtThisFrame--;   // (it is built later, when it is released)
+            held.Add(new Held { quarters = quarters, at = at, burst = burstOpen, launch = launch });
+            return;
+        }
         Spawn(quarters, at, burstOpen, launch);
     }
 
     public const int MaxBuildsPerFrame = 6;
+    public const int MaxActivationsPerFrame = 40;
+    static int activatedThisFrame;
+    public static int ActivatedThisFrame { get { return activatedThisFrame; } }
     struct Held { public int quarters; public Vector3 at; public bool burst; public DustPour.Launch launch; }
     static readonly System.Collections.Generic.List<Held> held = new System.Collections.Generic.List<Held>(64);
     static int builtThisFrame;
@@ -318,6 +328,7 @@ public static class DustDrops
 
     static void Spawn(int quarters, Vector3 at, bool burst, DustPour.Launch launch)
     {
+        activatedThisFrame++;
         var piece = IsBit(quarters) ? spawnGoodStuff.Current.DropBit(quarters, at) : spawnGoodStuff.Current.DropStar(SizeOf(quarters), at);
         if (piece == null) return;
         DustPourPiece.Ensure(piece).Begin(launch);
@@ -328,10 +339,11 @@ public static class DustDrops
     public static void Pump()
     {
         builtThisFrame = 0;
+        activatedThisFrame = 0;
         if (held.Count == 0) return;
         if (spawnGoodStuff.Current == null || !Counts()) { held.Clear(); return; }
         int n = 0;
-        while (n < held.Count)
+        while (n < held.Count && activatedThisFrame < MaxActivationsPerFrame)
         {
             var h = held[n];
             if (!spawnGoodStuff.Current.DustPooled(h.quarters))

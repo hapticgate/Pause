@@ -512,14 +512,9 @@ public static class DroneLooks
                     if ((x > 0 && inked[i - 1]) || (x < w - 1 && inked[i + 1]) || (y > 0 && inked[i - w]) || (y < h - 1 && inked[i + w])) px[i] = t32;
                 }
         }
-        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name };
-        tex.hideFlags = HideFlags.HideAndDontSave;
-        tex.SetPixels32(px);
-        tex.Apply(false, false);   // (kept readable: a few hundred bytes each, and the tests read the drawings)
         float pivotY = (h - 1 - (pivotRow + pad) + .5f) / h;
-        var s = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, pivotY), BoltPixelsPerUnit, 0, SpriteMeshType.FullRect);
-        s.name = name;
-        s.hideFlags = HideFlags.HideAndDontSave;
-        return s;
+        // every bolt shares a texture page (SpritePacker): a squad of five types flies on one sorting order, and bolts on
+        // separate textures would each cost a draw call
+        return SpritePacker.Pack(px, w, h, new Vector2(.5f, pivotY), BoltPixelsPerUnit, name);
     }
 }

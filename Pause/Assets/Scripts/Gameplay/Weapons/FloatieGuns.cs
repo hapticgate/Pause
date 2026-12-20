@@ -111,7 +111,7 @@ public static class FloatieAim
         // The view is read once and the cheap range test comes first: this runs every frame for every AIMED drone, and the filters
         // (view, tag, enabled) are native calls that most of the board fails on distance alone.
         Rect view = ShipTargets.View(0f);
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int i = 0; i < live.Count; i++)
         {
             var t = live[i];
@@ -382,7 +382,7 @@ public class FloatieBullet : MonoBehaviour
 
         ClearTarget best = null;
         float bestAlong = 2f;
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int i = 0; i < live.Count; i++)
         {
             var t = live[i];
@@ -498,7 +498,7 @@ public class FloatieBullet : MonoBehaviour
         {
             ClearTarget next = null;
             float bestSq = range * range;
-            var live = ClearTarget.Live;
+            var live = ClearTarget.Hazards;
             for (int i = 0; i < live.Count; i++)
             {
                 var t = live[i];
