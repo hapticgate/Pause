@@ -21,8 +21,9 @@ using UnityEngine.UI;
 // The sorted column's number is lit cyan. The player's own row is the teal highlight wherever it is in the list, and is
 // pinned at the bottom with its rank (the rank of the row in the pages held, else the rank the first page knew, else
 // "#--"). MAIN / POWER-UPS tabs and the SCORE / DUST / WORLDS sorts switch the board in place. The S3 | S2 switch at the
-// end of the tab row picks the season (docs/season-3-board.md): S3, the live board season, is the default every time the
-// view opens; S2 is the frozen Season 2 archive (its Season 1 rows keep their S1 badge). The status line names the season. BACK (the shared
+// end of the tab row picks the season (docs/season-3-board.md): S3, the live board (every player's latest row, an older one
+// badged S2 until they play Season 3), is the default every time the view opens; S2 is the frozen Season 2 archive, the final
+// standings (its Season 1 rows keep their S1 badge). The status line names the season. BACK (the shared
 // BackButton) and the Android back key close it (a BackNavigator layer above the panel's); the panel stays open below.
 // States: loading, empty and error use the panel's own messages (LeaderboardPanel.ErrorTitle ...), error with RETRY.
 //

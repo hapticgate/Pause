@@ -222,14 +222,14 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
 
     // ---- read ----
 
-    // One season's view (SeasonConfig.BoardSeason / ArchiveSeason). The live season is `main` / `power` filtered to
-    // `season == BoardSeason` (the season composite indexes in firebase/firestore.indexes.json); the archive season is its
-    // own frozen collection (`s2_main` / `s2_power`), read unfiltered (its Season 1 rows carry no `season` field).
+    // One season's view (SeasonConfig.BoardSeason / ArchiveSeason). The live view is `main` / `power` with NO season
+    // filter: every player's latest row, so a player who has not played the live season yet still shows their older row
+    // (badged by the panel) until their first live-season score replaces it. The archive season is its own frozen
+    // collection (`s2_main` / `s2_power`). Both are read unfiltered (Season 1 rows carry no `season` field).
     Query Ordered(SharedTable table, SharedColumn column, int season, bool withId)
     {
         string field = SharedBoardLimits.Field(column);
         Query q = db.Collection(SharedBoardLimits.Collection(table, season));
-        if (!SeasonConfig.IsArchive(season)) q = q.WhereEqualTo("season", (long)season);
         // Every player is in every tab: no other filter, only the order. Ties on dust / worlds fall back to the score,
         // which needs the composite indexes in firebase/firestore.indexes.json.
         q = q.OrderByDescending(field);
@@ -276,8 +276,8 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
                 if (!page.Ok) { done(page); return; }
                 foreach (var e in page.entries) if (e.isLocalPlayer) { page.player = e; page.hasPlayer = true; }
                 if (page.hasPlayer) { done(page); return; }
-                // The own row outside the page: one read of the own document; no rank (no count query yet). Shown only
-                // when it belongs to the season viewed (a player's Season 2 row is not their Season 3 row).
+                // The own row outside the page: one read of the own document; no rank (no count query yet). The live
+                // view shows an older season's row too (badged by the panel).
                 db.Collection(collection).Document(uid).GetSnapshotAsync().ContinueWithOnMainThread(own =>
                 {
                     var mine = own.IsFaulted || own.IsCanceled ? null : DocFromSnapshot(own.Result);

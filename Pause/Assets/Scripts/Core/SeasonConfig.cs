@@ -103,8 +103,8 @@ public static class SeasonConfig
     // Season 3 (1.5.0) both are 3. What the shared board does:
     //   * every write from this build carries `season: 3`; the rules (seasonOk) let it replace the player's older row
     //     once, and never let an older build (1.4.x writes `season: 2`) write over a Season 3 row;
-    //   * the live view (S3) reads `main` / `power` filtered to `season == BoardSeason`, so a player starts Season 3
-    //     with no row on it until their first Season 3 score;
+    //   * the live view (S3) reads `main` / `power` with no season filter, ranked by score: a player who has not played
+    //     Season 3 keeps their Season 2 row on it, badged "S2", until their first Season 3 score replaces it;
     //   * Season 2 (and the Season 1 rows still in it) is kept as a FROZEN ARCHIVE: `s2_main` / `s2_power`, copied once
     //     from `main` / `power` before 1.5.0 goes live (firebase/copy-season2-archive.js). Read-only to every client
     //     except the owner's DELETE MY DATA.

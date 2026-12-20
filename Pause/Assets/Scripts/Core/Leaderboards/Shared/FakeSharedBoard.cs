@@ -134,7 +134,7 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         return d != 0 ? d : string.CompareOrdinal(c.uid, row.Key);
     }
 
-    // One season's view: the live table's rows that season wrote, or the archive's rows (SharedBoardLimits.InView).
+    // One season's view: every row of the live table (an older season's row until its owner plays the live season), or the archive's rows.
     List<KeyValuePair<string, SharedDoc>> Sorted(SharedTable table, SharedColumn column, int season)
     {
         var source = SeasonConfig.IsArchive(season) ? Archive[(int)table] : Docs[(int)table];

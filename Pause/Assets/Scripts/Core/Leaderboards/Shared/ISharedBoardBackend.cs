@@ -42,9 +42,9 @@ public interface ISharedBoardBackend
     void Upload(SharedTable table, string name, SharedDoc overlay, Action<SharedResult, SharedDoc> done);
 
     // The top `count` rows by one column, plus the signed-in player's own row (page.player) when known.
-    // A row outside the page has rank 0 (no count query). `season`: SeasonConfig.BoardSeason = the live board (only the
-    // rows that season wrote), SeasonConfig.ArchiveSeason = the frozen Season 2 archive. The own row only when it is in
-    // that view (SharedBoardLimits.InView).
+    // A row outside the page has rank 0 (no count query). `season`: SeasonConfig.BoardSeason = the live board (every player's latest
+    // row: this season's, or their older one until they play it), SeasonConfig.ArchiveSeason = the frozen Season 2 archive.
+    // The own row is in the live view whatever season wrote it (SharedBoardLimits.InView).
     void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done);
 
     // The next `count` rows (at most SharedBoardLimits.MaxListLimit) after `after`, ranked from `startRank`, in the same

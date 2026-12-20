@@ -5,7 +5,7 @@ one-time reset of purchases and records with a refund, exactly like Season 2** (
 
 Code: `Pause/Assets/Scripts/Core/SeasonConfig.cs` (`BoardSeason`, `ArchiveSeason`, the archive collections),
 `Core/Leaderboards/Shared/SharedLeaderboardService.cs` (`MigrateBoardSeason`, the season-best backfill, per-season
-reads), `FirebaseSharedBoard.cs` (the `season == 3` query and the archive), `UI/Leaderboard/LeaderboardFullView.cs`
+reads), `FirebaseSharedBoard.cs` (the unfiltered live query and the archive), `UI/Leaderboard/LeaderboardFullView.cs`
 (the S3 | S2 switch). Firebase: `firebase/firestore.rules`, `firebase/firestore.indexes.json`,
 `firebase/copy-season2-archive.js`. Tests: `SharedLeaderboardTest` (Seasons), `LeaderboardSettingsTest` (Seasons),
 `firebase/rules.test.js`, `firebase/copy-season2-archive.test.js`, `firebase/test-vectors.json`.
@@ -14,8 +14,8 @@ reads), `FirebaseSharedBoard.cs` (the `season == 3` query and the archive), `UI/
 
 | What | Season 3 |
 |---|---|
-| Shared board (in-game, Firestore) | fresh: every player starts Season 3 with no score on it |
-| Season 2 scores | kept, frozen, in the S2 view (VIEW ALL's S3 / S2 switch) |
+| Shared board (in-game, Firestore) | never empty: every player's latest row, ranked together by score. A player who has not played Season 3 keeps their Season 2 row, badged **S2**, until their first Season 3 score replaces it (then the badge is gone) |
+| Season 2 final standings | also kept, frozen, in the S2 view (VIEW ALL's S3 / S2 switch): it still holds the Season 2 score of players who have since moved to Season 3 |
 | Lifetime rounds played | stay lifetime (carried over into the Season 3 row) |
 | Progress, star dust, ships, colours, boosters, codex, worlds | reset once by the economy reset below (refunded) |
 | Achievements, Remove Ads, Paragon, dust packs bought, settings, sign-in | kept (see below) |
@@ -35,7 +35,7 @@ separate numbers that happen to both be 3 now; a later scoreboard-only season ca
   score replaces their Season 2 row** in `main` / `power`; later Season 3 writes are best-of.
 * **1.4.x and older clients** write `season: 2` (or nothing: Season 1). Over a Season 3 row they are refused by the
   rules (the old client parks after 8 refusals; its own merge refuses too). They can still create or improve a Season 2
-  row for a player who has not played 1.5.0: that row is not on the Season 3 board (the S3 view filters `season == 3`).
+  row for a player who has not played 1.5.0: that row stays on the Season 3 board, badged S2, and follows their 1.4.x improvements until they play 1.5.0.
 * `rounds` is lifetime: the season-up write carries the server's count over (`SharedBoardMerge.Apply`, `roundsOk`).
 
 ### The device, once (`SharedLeaderboardService.MigrateBoardSeason`, from `Install` at launch)
@@ -51,17 +51,25 @@ for every run that passes the usual gates, whatever the sharing switch says).
 
 ### Reads
 
-* **S3** (the default everywhere): `main` / `power` `where season == 3`, ordered by the tab's number (the season
-  composite indexes, deployed since Season 2 and READY). The own row shows only when it is a Season 3 row: a player
-  with no Season 3 score has none ("NO SCORE YET" in VIEW ALL).
+* **S3** (the default everywhere): `main` / `power`, **no season filter**, ordered by the tab's number (the original
+  single-field and `dust,score` / `worlds,score` composite indexes; the `season` composites are no longer used by the game and
+  can stay). Every player is on it once. Season 3 rows show plainly; a row from an older season (S2, or S1 with no
+  `season` field) shows the small **S2** / **S1** badge (`LeaderboardPanel.PastSeason`, the badge style the board already had,
+  no new frames). **Ranking: merged by score** (S3 and S2 rows together, not S3 above S2): the board looks alive on day
+  one, the rank is still just the number the tab sorts by, and the badge tells the rows apart. Season 2 scores (the old
+  1.4.x scoring and a fresh economy) will sit near the top until Season 3 runs beat them; that is the point of keeping them.
+  The own row is the player's Season 2 row (badged) until their first Season 3 score replaces it.
 * **S2**: the frozen archive `s2_main` / `s2_power`, unfiltered (its Season 1 rows have no `season` field; they keep
   the S1 badge there). Own row from the archive.
 * Each season has its own cached page: the live one keeps the key it always had (`sharedlb_cache_<t>_<c>`), the archive
   adds `_a2`.
-* **UI.** The panel shows the S3 board and says `SEASON 3` on the line under the tabs (with the age or the Power-Ups
+* **UI.** The panel shows the S3 board (S2 rows badged) and says `SEASON 3` on the line under the tabs (with the age or the Power-Ups
   note after a `·`). VIEW ALL adds an **S3 | S2** switch at the end of the tab row (two 96-unit plates, the tabs'
   80 + 2 x 10 touch target, the selected one lit). It opens on S3 every time. The status line reads `SEASON 3`, or
-  `SEASON 2 · FINAL STANDINGS`.
+  `SEASON 2 · FINAL STANDINGS`. The **S3 | S2 switch is kept**: S2 is the frozen final standings, the only place a player who
+  has moved on to Season 3 still shows their Season 2 score (and Season 1-only rows keep their S1 badge there).
+* **Rules: unchanged.** `main` / `power` already held every player's row; `seasonOk` still lets a Season 3 write replace
+  a Season 2 row once and never lets a 1.4.x write (`season: 2`) overwrite a Season 3 row.
 
 ## Firebase: what to deploy and run (nothing is deployed by the PR)
 
@@ -103,7 +111,7 @@ What happens out of order:
 * **Copy never run:** the S2 view is an empty board ("NO SCORES YET").
 
 The website reads `main`: it now shows Season 3 rows and the Season 2 rows of players who have not played 1.5.0, mixed.
-Filter on `season == 3` for a Season 3 page; read `s2_main` for the Season 2 standings.
+`main` now holds every player's latest row (Season 3, or Season 2 until they play it): filter on `season == 3` for Season 3 rows only; read `s2_main` for the Season 2 standings.
 
 DELETE MY DATA deletes the player's rows in all four collections (`SeasonConfig.AllSharedCollections`); the rules let
 only the owner delete their own archive row.
