@@ -125,6 +125,45 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -472,21 +511,21 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      frost: 2130000001
-      burn_0: 2130000003
-      burn_1: 2130000005
-      burn_2: 2130000007
-      gravity: 2130000009
-      pierce: 2130000011
-      twin: 2130000013
-      split: 2130000015
-      crit_0: 2130000017
-      crit_1: 2130000019
-      crit_2: 2130000021
       arc_0: 2130000023
       arc_1: 2130000025
       arc_2: 2130000027
+      burn_0: 2130000003
+      burn_1: 2130000005
+      burn_2: 2130000007
+      crit_0: 2130000017
+      crit_1: 2130000019
+      crit_2: 2130000021
+      frost: 2130000001
+      gravity: 2130000009
+      pierce: 2130000011
       ricochet: 2130000029
+      split: 2130000015
+      twin: 2130000013
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

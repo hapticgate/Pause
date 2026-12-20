@@ -60,7 +60,9 @@ public static class PickPopupTest
             Fortune();
             Gift();
             Boxes();
+            Vault();
             Layout();
+            VaultLayout();
         }
         finally
         {
@@ -388,26 +390,13 @@ public static class PickPopupTest
         Check("a normal box is 1 upgrade, a boss box 3; RARE +1, ELITE +2, LEGENDARY +3 on top, all from BoxGifts' one table", table);
         Check("the tier odds follow the table (a low roll is Normal, the top is Legendary)", BoxGifts.RollTier(0f) == BoxTier.Normal && BoxGifts.RollTier(.8f) == BoxTier.Rare && BoxGifts.RollTier(.95f) == BoxTier.Elite && BoxGifts.RollTier(.999f) == BoxTier.Legendary);
 
-        // counts: a legendary vault is 6 cards, one at a time, each its own card; nothing costs a pause
+        // a boss vault is ONE line of everything it holds (Vault() tests it); a chest is still one card (the LEGENDARY vault: 3 + 3)
         Open(31); DronePicks.Choose(0); DronePicks.BeginRun(); score.pauseCounter = 3;
         DronePicks.Roll = Seeded(32);
         int queued = BoxGifts.Queue(PickSource.BossVault, BoxTier.Legendary);
-        Check("a LEGENDARY boss vault queues 3 + 3 = 6 cards", queued == 6 && DronePicks.PendingCount == 6);
-        int seen = 0, offers = 0;
-        bool oneEach = true, neverMaxed = true, indexed = true;
-        while (DronePicks.PendingCount > 0 && seen < 12)
-        {
-            if (!DronePicks.OpenNext()) break;
-            if (DronePicks.IsOffer) { offers++; if (offers % 2 == 1) DronePicks.AcceptOffer(); else DronePicks.SkipOffer(); continue; }
-            seen++;
-            var c = DronePicks.Cards[0];
-            oneEach &= DronePicks.IsGift && DronePicks.Cards.Length == 1;
-            indexed &= DronePicks.VaultIndex == seen && DronePicks.VaultOf == 6;
-            neverMaxed &= c.kind != PickKind.Mastery && !(c.kind == PickKind.LevelUp && c.from >= DroneTypes.MaxLevel) && !(c.kind == PickKind.LevelUp && c.to != c.from + 1);
-            DronePicks.CollectGift();
-        }
-        Check("the 6 upgrades open one at a time, each a single gift card (UPGRADE k / 6), never a maxed item, no pause spent (" + offers + " evolution offers on the way)",
-              seen == 6 && oneEach && indexed && neverMaxed && DronePicks.Gifts == 6 && score.pauseCounter == 3);
+        Check("a LEGENDARY boss vault holds 3 + 3 = 6 items, queued as ONE vault line", queued == 6 && DronePicks.PendingCount == 1);
+        DronePicks.BeginRun(); score.pauseCounter = 3;
+        Check("an elite chest still queues its single upgrade card", BoxGifts.Queue(PickSource.EliteChest, BoxTier.Normal) == 1 && DronePicks.PendingCount == 1);
 
         // never wasted: a maxed drone is never levelled; with room a new one is offered
         Open(33); DronePicks.Choose(0); DronePicks.BeginRun();
@@ -421,13 +410,12 @@ public static class PickPopupTest
         }
         Check("300 gifts: never a maxed item, never a mastery / recruit / fusion, always a level or a new one the squad can use (max level " + DroneTypes.MaxLevel + ")", !wasted);
 
-        // SKIP ALL: the rest are handed over without the show
+        // SKIP ALL is for chests (a normal chest has one card; there is nothing behind it)
         Open(35); DronePicks.Choose(0); DronePicks.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(36);
-        BoxGifts.Queue(PickSource.BossVault, BoxTier.Normal);
+        BoxGifts.Queue(PickSource.EliteChest, BoxTier.Normal);
         DronePicks.OpenNext();
         int first = DronePicks.CollectGift(true);
-        Check("SKIP ALL hands over the current card and the rest of the box (3 gifts), still no pause, and the world waits for the press",
-              first == 1 && DronePicks.Gifts == 3 && !DronePicks.IsOpen && !DronePicks.NextIsGift && score.pauseCounter == 3 && DronePicks.WaitingForPress);
+        Check("a chest's card is handed over, no pause spent, and the world waits for the press", first == 1 && DronePicks.Gifts == 1 && !DronePicks.IsOpen && score.pauseCounter == 3 && DronePicks.WaitingForPress);
 
         // evolutions: TAKE merges, SKIP keeps the parts; the player decides, SKIP ALL never decides for them
         var combo = DroneTypes.ActiveCombos[0];
@@ -477,6 +465,245 @@ public static class PickPopupTest
         Object.DestroyImmediate(view.Ui.gameObject);
         DroneChestPickup.BoxesGift = true;
         Check("the boxes gift by default (DroneChestPickup.BoxesGift), the old chest picks only behind that switch", DroneChestPickup.BoxesGift && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneChestPickup.cs").Contains("BoxGifts.Queue(source"));
+    }
+
+
+    // ---- 5d: THE BOSS VAULT'S LINE (DroneVaultLineView): everything it holds, at once, no TAKE / SKIP ----
+    static PickCard Lv(DroneType t, int slot, int from, PickRarity r = PickRarity.Common) { return new PickCard { rarity = r, kind = PickKind.LevelUp, type = t, slot = slot, from = from, to = from + 1 }; }
+
+    static void Vault()
+    {
+        // opens as ONE popup holding every item, all applied, nothing to choose
+        Open(41); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(42);
+        int n = BoxGifts.Queue(PickSource.BossVault, BoxTier.Rare);
+        bool opened = DronePicks.OpenNext();
+        int items = DronePicks.Cards != null ? DronePicks.Cards.Length : 0;
+        bool allOk = items > 0;
+        for (int i = 0; i < items; i++) allOk &= DronePicks.VaultResults[i].ok;
+        Check("a RARE boss vault (3 + 1 = " + n + " items) opens as ONE popup that holds all " + items + ", every one applied to the squad, frozen for free, no pause spent",
+              n == 4 && opened && DronePicks.IsOpen && DronePicks.IsVault && !DronePicks.IsGift && !DronePicks.IsOffer && items >= 4 && allOk && DronePicks.Taken == items &&
+              DronePicks.HoldsWorld && DronePicks.FreePress && score.pauseCounter == 3 && DronePicks.PendingCount == 0 && DronePicks.VaultTier == BoxTier.Rare);
+        bool noChoice = !DronePicks.Choose(0).ok && !DronePicks.CanReroll && !DronePicks.Banish(0) && !DronePicks.AcceptOffer().ok && !DronePicks.SkipOffer() && DronePicks.CollectGift() == 0;
+        Check("no TAKE / SKIP, no choosing, no reroll, no banish on a vault: the player just gets it", noChoice && DronePicks.OffersTaken == 0 && DronePicks.OffersSkipped == 0);
+        float len = DronePicks.RevealLength;
+        Check("the reveal runs about 2 to 2.5 s for " + items + " items (" + len.ToString("0.00") + " s) and a tap skips it to the end",
+              len >= 1.6f && len <= 3f && VaultLine.Length(3) >= 1.5f && VaultLine.Length(VaultLine.Max) <= 3f && DronePicks.SkipReveal() && DronePicks.RevealDone(Time.unscaledTime));
+        // a tap: it begins while the popup is up and the vault is handed over on RELEASE; that press is not the HOLD TO FLY press
+        float clock = 100f;
+        DronePicks.ResolveClock = () => clock;
+        DronePicks.TickFinger(false); DronePicks.TickFinger(true);
+        int handed = DronePicks.CollectVault();
+        DronePicks.TickFinger(false);
+        Check("the line is handed over on release: popup closed, the world still waits for the NEXT press (HOLD TO FLY), still no pause spent",
+              handed == items && !DronePicks.IsOpen && !DronePicks.IsVault && DronePicks.WaitingForPress && DronePicks.AwaitingResume && score.pauseCounter == 3);
+        clock = 100.7f;
+        bool heldMid = DronePicks.ResolveHeld;
+        clock = 105f;
+        bool freeLater = !DronePicks.ResolveHeld;
+        DronePicks.ResolveClock = null;
+        Check("the next pick waits for the items to finish flying into their drones (longer than a single card's " + DronePicks.ResolveGap + " s)", heldMid && freeLater);
+
+        // a LEGENDARY vault: 6 items in one line
+        Open(43); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); DronePicks.Roll = Seeded(44);
+        BoxGifts.Queue(PickSource.BossVault, BoxTier.Legendary);
+        DronePicks.OpenNext();
+        Check("a LEGENDARY vault shows its 6 items together (plus any fusion they made)", DronePicks.IsVault && DronePicks.Cards.Length >= 6 && DronePicks.Cards.Length <= VaultLine.Max && DronePicks.VaultCards.Length == DronePicks.Cards.Length);
+        DronePicks.CollectVault();
+
+        // an item that enables an evolution: it simply happens, announced in the line
+        var combo = DroneTypes.ActiveCombos[0];
+        bool found = false; string how = "";
+        for (int seed = 1; seed <= 60 && !found; seed++)
+        {
+            Open(45); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(seed);
+            bool set = DroneBuild.SetType(0, combo.a, DroneTypes.ComboPartLevel) && DroneBuild.SetType(1, combo.b, DroneTypes.ComboPartLevel - 1);
+            if (!set) { how = "setup failed"; break; }
+            BoxGifts.Queue(PickSource.BossVault, BoxTier.Legendary);
+            DronePicks.OpenNext();
+            if (DronePicks.VaultEvolutions == 0) continue;
+            bool listed = false;
+            foreach (var c in DronePicks.Cards) listed |= c.kind == PickKind.Combo && c.type == combo.type;
+            found = DroneBuild.Owns(combo.type) && listed && DronePicks.PendingCount == 0 && !DronePicks.IsOffer && DronePicks.OffersTaken == 0;
+            how = "seed " + seed;
+        }
+        Check("an item that makes " + DroneTypes.Name(combo.type) + " possible merges the two drones on its own, listed in the line, no offer queued (" + how + ")", found);
+        DronePicks.CollectVault();
+
+        // nothing to raise (every drone maxed, no room): the items are star dust, shown in the line, never refused
+        Open(46); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(47);
+        var fill = new[] { DroneType.Split, DroneType.Arc, DroneType.Rapid, DroneType.BigShot, DroneType.Siphon, DroneType.LuckyStar, DroneType.Pierce, DroneType.Twin, DroneType.Hunter, DroneType.Gunner };
+        for (int guard = 0; guard < 20 && !(DroneBuild.Full && !DroneBuild.CanRecruit); guard++)
+        {
+            int open = DroneBuild.OpenSlot();
+            if (open < 0) { DroneBuild.Recruit(); continue; }
+            foreach (var t in fill) if (!DroneBuild.Owns(t) && DroneBuild.SetType(open, t, DroneTypes.MaxLevel)) break;
+        }
+        for (int s = 0; s < DroneSquad.Slots; s++) if (DroneBuild.IsTyped(s)) DroneBuild.SetLevel(s, DroneTypes.MaxLevel);
+        score.paysRealDust = false; score.tutorialCurrency = 0f;
+        bool maxed = DroneBuild.AllMaxed && DroneBuild.Full;
+        BoxGifts.Queue(PickSource.BossVault, BoxTier.Normal);
+        DronePicks.OpenNext();
+        float paid = 0f; int dustCards = 0;
+        foreach (var c in DronePicks.Cards) if (c.kind == PickKind.Dust) { dustCards++; paid += c.dust; }
+        Check("a maxed squad with no room: all " + DronePicks.Cards.Length + " vault items become star dust (" + paid + "), paid at once, shown in the line [maxed " + maxed + ", dust cards " + dustCards + ", counted " + DronePicks.VaultDust + ", paid " + score.tutorialCurrency + "]",
+              maxed && dustCards == DronePicks.Cards.Length && DronePicks.VaultDust == dustCards && paid > 0f && Mathf.Approximately(score.tutorialCurrency, paid));
+        DronePicks.CollectVault();
+        score.tutorialCurrency = 0f;
+
+        // the words of the line
+        var view = DroneVaultLineView.Build();
+        var evo = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = combo.type, slot = 0, otherSlot = 1, partA = combo.a, partB = combo.b, to = DroneTypes.MaxLevel };
+        var six = new[] { Lv(DroneType.Twin, 0, 2), Lv(DroneType.Gunner, 1, 3, PickRarity.Rare), new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Hunter, slot = 2, to = 2 }, evo,
+                          new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, slot = -1, dust = 12f }, Lv(DroneType.Siphon, 3, 4, PickRarity.Epic) };
+        view.Show(six, BoxTier.Legendary, 1);
+        Check("the line counts a level up (" + view.LevelWord(0, 0) + " then " + view.LevelWord(0, 1) + "), a new type, dust, and calls an evolution out",
+              view.LevelWord(0, 0) == "LV 2" && view.LevelWord(0, view.LevelSteps(0)) == DronePickDeck.LevelLine(six[0]) && view.LevelWord(2, 0) == "NEW" && view.LevelWord(4, 4) == "+12" &&
+              view.Evolved(3) && view.EvolvedLine(3) == "EVOLVED: " + DroneTypes.Name(combo.type).ToUpperInvariant() + "!" && view.Head.text == "LEGENDARY BOSS VAULT");
+        view.Animate(1f, VaultLine.LandAt(0, 6) + VaultLine.PopSeconds * .5f);
+        Check("an item pops in from the opening, the next waits its turn", view.Slot(0).GetComponent<CanvasGroup>().alpha > 0f && view.Slot(1).GetComponent<CanvasGroup>().alpha == 0f && view.Level(0).text == "LV 2");
+        view.Animate(1f, VaultLine.LandAt(0, 6) + VaultLine.PopSeconds + VaultLine.CountDelay + VaultLine.CountStep * 3f);
+        bool burst = false, shine = false;
+        foreach (var im in view.Ui.GetComponentsInChildren<Image>(true)) { if (im.name.StartsWith("Bit") && im.enabled) burst = true; if (im.name == "Shine" && im.enabled) shine = true; }
+        Check("it lands with a rarity burst and its tag has counted up (" + view.Level(0).text + ")", burst && view.Level(0).text == DronePickDeck.LevelLine(six[0]));
+        view.Animate(1f, VaultLine.LandAt(0, 6) + VaultLine.PopSeconds + .05f);
+        shine = false;
+        foreach (var im in view.Ui.GetComponentsInChildren<Image>(true)) if (im.name == "Shine" && im.enabled) shine = true;
+        Check("a shine sweeps over the landed plate", shine);
+        view.Animate(1f, VaultLine.LandAt(3, 6) + VaultLine.PopSeconds + .1f);
+        Check("an evolution lands with its EVOLVED: callout under the row", view.Callout.text == view.EvolvedLine(3) && view.CalloutBox.GetComponent<CanvasGroup>().alpha == 1f && view.Level(3).text == "EVOLVED!");
+        view.Animate(1f, VaultLine.FinalAt(6) + .3f);
+        bool confetti = false, dustPiece = false;
+        foreach (var im in view.Ui.GetComponentsInChildren<Image>(true)) { if (im.name.StartsWith("Confetti") && im.enabled) confetti = true; if (im.name.StartsWith("Dust") && im.enabled && im.sprite != null) dustPiece = true; }
+        bool noAllYours = true;
+        foreach (var tx in view.Texts) noAllYours &= tx.text != "ALL YOURS!";
+        Check("the final burst mixes confetti with star dust pieces (their own sprites); there is no ALL YOURS! line", confetti && dustPiece && noAllYours && !File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneVaultLine.cs").Contains("\"ALL YOURS"));
+        // THE CELEBRATION SCALES WITH THE REWARD (VaultLine.Fx, one table)
+        bool grows = true;
+        for (int r = 1; r < VaultLine.Fx.Length; r++)
+        {
+            var a = VaultLine.Fx[r - 1]; var b = VaultLine.Fx[r];
+            grows &= b.minPoints > a.minPoints && b.dust > a.dust && b.confetti > a.confetti && b.bits > a.bits && b.sweeps >= a.sweeps && b.boost > a.boost && b.flash > a.flash && b.shower > a.shower;
+        }
+        var smallV = new[] { Lv(DroneType.Gunner, 0, 2), Lv(DroneType.Twin, 1, 2), Lv(DroneType.Siphon, 2, 2) };
+        var rareV = new[] { Lv(DroneType.Gunner, 0, 2), Lv(DroneType.Twin, 1, 2, PickRarity.Rare), Lv(DroneType.Siphon, 2, 2, PickRarity.Epic), Lv(DroneType.Arc, 3, 1) };
+        int lSmall = VaultLine.FxLevel(smallV, BoxTier.Normal), lRare = VaultLine.FxLevel(rareV, BoxTier.Rare), lBig = VaultLine.FxLevel(six, BoxTier.Legendary);
+        Check("one FX table, every row bigger than the one before; a small vault is level " + lSmall + ", a rare one " + lRare + ", a legendary one with a fusion " + lBig, grows && lSmall == 0 && lRare > lSmall && lBig > lRare && lBig == VaultLine.Fx.Length - 1);
+        int[] shower = new int[3], sparks = new int[3];
+        var sets = new[] { smallV, rareV, six }; var tiers = new[] { BoxTier.Normal, BoxTier.Rare, BoxTier.Legendary };
+        for (int k = 0; k < 3; k++)
+        {
+            view.Show(sets[k], tiers[k], 100 + k);
+            view.Animate(1f, VaultLine.FinalAt(sets[k].Length) + .25f);
+            shower[k] = view.ShowerPieces;
+            view.Animate(1f, VaultLine.LandAt(0, sets[k].Length) + VaultLine.PopSeconds + .1f);
+            sparks[k] = view.SparkPieces;
+        }
+        Check("bigger rewards make more FX: shower pieces " + shower[0] + " < " + shower[1] + " < " + shower[2] + ", landing sparks " + sparks[0] + " < " + sparks[1] + " < " + sparks[2], shower[0] < shower[1] && shower[1] < shower[2] && sparks[0] < sparks[1] && sparks[1] < sparks[2]);
+        view.Show(six, BoxTier.Legendary, 1);
+        // the shower and the landing sparks sit BEHIND the tiles in draw order: no sparkle can ever cover a landed tile's words
+        int lowestTile = int.MaxValue, highestPiece = -1;
+        for (int i = 0; i < view.Count; i++) lowestTile = Mathf.Min(lowestTile, view.Slot(i).GetSiblingIndex());
+        foreach (var im in view.Ui.GetComponentsInChildren<Image>(true))
+            if (im.name.StartsWith("Dust") || im.name.StartsWith("Confetti") || im.name.StartsWith("Bit")) highestPiece = Mathf.Max(highestPiece, im.rectTransform.GetSiblingIndex());
+        Check("the dust, confetti and sparks are drawn behind the tiles (piece layers " + highestPiece + " under the lowest tile " + lowestTile + "), so they never cover a tile's level or name", highestPiece >= 0 && highestPiece < lowestTile);
+        view.Snap();
+        bool whole = true;
+        for (int i = 0; i < six.Length; i++) whole &= view.Slot(i).GetComponent<CanvasGroup>().alpha == 1f && view.Level(i).text == view.LevelWord(i, view.LevelSteps(i));
+        Check("a skip lands everything at once, every tag at its final word", whole);
+        // flies into the drones, then HOLD TO FLY
+        view.BeginFlyAll(new[] { new Vector2(100f, 100f), new Vector2(200f, 100f), new Vector2(300f, 100f), new Vector2(400f, 100f), new Vector2(500f, 100f), new Vector2(600f, 100f) }, 6, 10f);
+        view.AnimateResolve(10f + DroneVaultLineView.FlySeconds + 6 * DroneVaultLineView.FlyGap + .1f, true);
+        Check("the items fly into their drones and HOLD TO FLY shows", view.Resolving && view.PromptLabel.gameObject.activeInHierarchy && view.PromptLabel.text == "HOLD TO FLY");
+        view.Show(six, BoxTier.Legendary, 2);
+        Check("the next vault clears the flight", !view.Resolving && !view.PromptLabel.gameObject.activeInHierarchy);
+        // a settled line allocates nothing
+        view.Snap(); Canvas.ForceUpdateCanvases();
+        long bytes = -1, control;
+        if (TestHarness.AllocMeterWorks(out control)) bytes = TestHarness.AllocatedBytes(() => { for (int k = 0; k < 30; k++) { view.Show(six, BoxTier.Legendary, 2); view.Animate(60f, 60f); } });
+        Check("a settled line allocates nothing per frame (" + bytes + " B)", bytes <= 0);
+        bool oneRow = true, twoRows = true;
+        int c1, r1;
+        VaultLine.Grid(6, 780f, out c1, out r1); oneRow = r1 == 1 && c1 == 6;
+        VaultLine.Grid(3, 400f, out c1, out r1); oneRow &= r1 == 1 && c1 == 3;
+        VaultLine.Grid(6, 400f, out c1, out r1); twoRows = r1 == 2 && c1 == 3;
+        Check("one row on a wide enough screen, two only on a narrow one", oneRow && twoRows);
+        Object.DestroyImmediate(view.Ui.gameObject);
+    }
+
+    static FitScreen VaultScreen()
+    {
+        var paused = ScreenFitScreens.Find("game-paused");
+        return new FitScreen
+        {
+            id = "vault-line", scene = paused.scene, title = "vault-line", gameplayView = true, fullBleed = true,
+            stage = rig =>
+            {
+                paused.stage(rig);
+                var mark = SceneUtil.FindAny("paused");
+                if (mark != null) mark.SetActive(false);
+                Canvas.ForceUpdateCanvases();
+                var view = DroneVaultLineView.Build();
+                rig.Sync();
+                var combo = DroneTypes.ActiveCombos[0];
+                var seven = new[] { Lv(DroneType.Twin, 0, 2), Lv(DroneType.Gunner, 1, 3, PickRarity.Rare), Lv(DroneType.Siphon, 3, 4, PickRarity.Epic), Lv(DroneType.Pierce, 2, 1), Lv(DroneType.Arc, 4, 2, PickRarity.Legendary),
+                    new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, slot = -1, dust = 25f },
+                    new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = combo.type, slot = 0, otherSlot = 1, partA = combo.a, partB = combo.b, to = DroneTypes.MaxLevel } };
+                view.Show(seven, BoxTier.Legendary, 1);
+                view.Snap();
+                rig.Sync();
+                view.Layout();
+                rig.Sync();
+            },
+        };
+    }
+
+    static void VaultLayout()
+    {
+        string why = null;
+        int devices = 0;
+        var all = new System.Collections.Generic.List<FitDevice>(FitDevice.All);
+        all.AddRange(FitDevice.Desktops);
+        all.AddRange(ResponsiveLayoutTest.Devices);
+        foreach (var device in all)
+        {
+            devices++;
+            ScreenFitRunner.Inspect = (rig, screen) =>
+            {
+                var view = Object.FindFirstObjectByType<DroneVaultLineView>();
+                if (view == null) { if (why == null) why = device.id + ": no vault line"; return; }
+                Rect safe = rig.device.Safe;
+                Rect stamp = rig.PixelRect(view.Stamp.rectTransform), head = rig.PixelRect(view.Head.rectTransform), callout = rig.PixelRect(view.Callout.rectTransform), prompt = rig.PixelRect(view.PromptLabel.rectTransform);
+                var rects = new Rect[view.Count];
+                for (int i = 0; i < view.Count; i++)
+                {
+                    rects[i] = rig.PixelRect(view.Slot(i));
+                    if (rects[i].xMin < safe.xMin - 1f || rects[i].xMax > safe.xMax + 1f || rects[i].yMin < safe.yMin - 1f || rects[i].yMax > safe.yMax + 1f) if (why == null) why = device.id + ": item " + i + " leaves the safe area";
+                    for (int j = 0; j < i; j++) if (rects[i].Overlaps(rects[j])) if (why == null) why = device.id + ": items " + j + " and " + i + " overlap";
+                    if (rects[i].Overlaps(stamp) || rects[i].Overlaps(head) || rects[i].Overlaps(callout)) if (why == null) why = device.id + ": item " + i + " runs into the heading or the callout";
+                    Rect nm = rig.PixelRect(view.Name(i).rectTransform), lv = rig.PixelRect(view.Level(i).rectTransform);
+                    if (nm.xMin < rects[i].xMin - 1f || nm.xMax > rects[i].xMax + 1f || lv.xMin < rects[i].xMin - 1f || lv.xMax > rects[i].xMax + 1f || nm.yMax > lv.yMin + 1f && nm.Overlaps(lv)) if (why == null) why = device.id + ": item " + i + "'s words leave its plate (plate " + rects[i] + ", name " + nm + ", level " + lv + ")";
+                }
+                var hudBoard = PickHudClear.Board();
+                if (hudBoard == null || !hudBoard.gameObject.activeInHierarchy) { if (why == null) why = device.id + ": the HUD score board was not found"; }
+                else
+                {
+                    Rect board = rig.PixelRect(hudBoard);
+                    if (stamp.Overlaps(board) || head.Overlaps(board)) if (why == null) why = device.id + ": the PAUSED!! title or heading overlaps the HUD score board";
+                }
+                foreach (Rect r in new[] { stamp, head, callout, prompt })
+                    if (r.xMin < safe.xMin - 1f || r.xMax > safe.xMax + 1f || r.yMin < safe.yMin - 1f || r.yMax > safe.yMax + 1f) if (why == null) why = device.id + ": the stamp, heading, callout or HOLD TO FLY leaves the safe area";
+                if (view.Stamp.fontSize < DroneVaultLineView.MinType) if (why == null) why = device.id + ": the stamp type is tiny";
+                // the popping beat and the slam stay on the screen
+                view.Animate(PauseSlam.SlamIn + .01f, 0f);
+                Rect word = rig.PixelRect(view.Stamp.rectTransform);
+                if (word.xMin < safe.xMin - 1f || word.xMax > safe.xMax + 1f) if (why == null) why = device.id + ": the stamp leaves the screen at the impact";
+                view.Snap();
+            };
+            var shot = ScreenFitRunner.Run(VaultScreen(), device, null, 0);
+            ScreenFitRunner.Inspect = null;
+            if (shot.error != null) if (why == null) why = device.id + ": " + shot.error;
+        }
+        Check("the vault line (7 items, a fusion callout) fits inside the safe area, clear of the heading, with every tag inside its plate, on all " + devices + " test resolutions (phones, foldable covers, wide, short, tablets, desktops)" + (why != null ? " -- " + why : ""), why == null && devices > 10);
     }
 
     // ---- 6 ----
@@ -534,6 +761,81 @@ public static class PickPopupTest
                 rig.Sync(); view.Layout(); rig.Sync();
             },
         };
+    }
+
+
+    // ---- stills v2: the level-up popup and the boss vault line, a phone and a foldable cover (PAUSE_PICKPOPUP_STILLS=<dir>; -executeMethod PickPopupTest.RunStillsV2) ----
+    public static void RunStillsV2()
+    {
+        string dir = System.Environment.GetEnvironmentVariable("PAUSE_PICKPOPUP_STILLS");
+        if (string.IsNullOrEmpty(dir)) dir = "/tmp/pause-pickpopup-stills-v2";
+        using var sandbox = new TestHarness.Sandbox();
+        try { StillsV2(dir); }
+        finally { RunLevel.ForceForTests = false; DronePicks.FortuneMax = 0; DronePicks.FortunePips = 0; }
+        TestHarness.Exit(0);
+    }
+
+    static FitScreen VaultStill(string id, PickCard[] items, BoxTier tier, float since, float deal)
+    {
+        var paused = ScreenFitScreens.Find("game-paused");
+        return new FitScreen
+        {
+            id = id, scene = paused.scene, title = id, gameplayView = true, fullBleed = true,
+            stage = rig =>
+            {
+                paused.stage(rig);
+                var mark = SceneUtil.FindAny("paused");
+                if (mark != null) mark.SetActive(false);
+                Canvas.ForceUpdateCanvases();
+                var view = DroneVaultLineView.Build();
+                rig.Sync();
+                view.Show(items, tier, 1);
+                view.Animate(since, deal);
+                rig.Sync(); view.Layout(); view.Animate(since, deal); rig.Sync();
+            },
+        };
+    }
+
+    static void StillsV2(string dir)
+    {
+        RunLevel.ForceForTests = true;
+        var picks = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, FitDevice>>();
+        foreach (var d in FitDevice.All) if (d.w == 1080 && d.h == 2400) { picks.Add(new System.Collections.Generic.KeyValuePair<string, FitDevice>("phone-1080x2400", d)); break; }
+        foreach (var d in ResponsiveLayoutTest.Devices) if (d.id == "r-cover-948x1048") { picks.Add(new System.Collections.Generic.KeyValuePair<string, FitDevice>("foldable-cover-948x1048", d)); break; }
+        var cards = ThreeCards();
+        var combo = DroneTypes.ActiveCombos[0];
+        var normal = new[] { Lv(DroneType.Gunner, 0, 2), Lv(DroneType.Twin, 1, 2, PickRarity.Rare), new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Hunter, slot = 2, to = 2 } };
+        var rare = new[] { Lv(DroneType.Gunner, 0, 2), Lv(DroneType.Twin, 1, 2, PickRarity.Rare), Lv(DroneType.Siphon, 2, 2, PickRarity.Epic), new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Hunter, slot = 3, to = 2 } };
+        var legendary = new[]
+        {
+            Lv(DroneType.Gunner, 0, 3, PickRarity.Epic), Lv(DroneType.Twin, 1, 2, PickRarity.Rare), new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Hunter, slot = 2, to = 2 },
+            Lv(DroneType.Siphon, 3, 4, PickRarity.Legendary), new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, slot = -1, dust = 6f },
+            new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = combo.type, slot = 0, otherSlot = 1, partA = combo.a, partB = combo.b, to = DroneTypes.MaxLevel },
+        };
+        foreach (var pair in picks)
+        {
+            string tag = pair.Key; var device = pair.Value;
+            string sub = System.IO.Path.Combine(dir, tag);
+            System.IO.Directory.CreateDirectory(sub);
+            for (int k = 0; k <= 16; k++)
+            {
+                float t = k * .1f;
+                ScreenFitRunner.Run(StillScreen("popup" + k, (v, rig) => { v.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 120f, 3); v.Animate(t + .03f, t + .03f); }), device,
+                    System.IO.Path.Combine(sub, "popup-3-cards-f" + k.ToString("00") + ".png"), 1600);
+            }
+            foreach (var set in new[] { new System.Collections.Generic.KeyValuePair<string, PickCard[]>("normal", normal), new System.Collections.Generic.KeyValuePair<string, PickCard[]>("rare", rare), new System.Collections.Generic.KeyValuePair<string, PickCard[]>("legendary", legendary) })
+            {
+                var tier = set.Key == "legendary" ? BoxTier.Legendary : set.Key == "rare" ? BoxTier.Rare : BoxTier.Normal;
+                float length = VaultLine.Length(set.Value.Length);
+                for (int k = 0; k * .1f <= length + .5f; k++)
+                {
+                    float t = k * .1f;
+                    ScreenFitRunner.Run(VaultStill("vault-" + set.Key + k, set.Value, tier, 1.5f + t, t), device,
+                        System.IO.Path.Combine(sub, "vault-" + set.Key + "-f" + k.ToString("00") + ".png"), 1600);
+                }
+            }
+        }
+        Debug.Log("[PICKPOPUP] stills v2 written to " + dir);
     }
 
     static PickCard[] ThreeCards()
@@ -616,6 +918,9 @@ public static class PickPopupTest
                 Rect safe = rig.device.Safe;
                 Rect stamp = rig.PixelRect(view.Stamp.rectTransform), head = rig.PixelRect(view.Head.rectTransform), prompt = rig.PixelRect(view.PromptLabel.rectTransform);
                 if (stamp.yMin < head.yMax - 2f && stamp.Overlaps(head)) why = device.id + ": the stamp overlaps the heading";
+                var hudBoard = PickHudClear.Board();
+                if (hudBoard == null || !hudBoard.gameObject.activeInHierarchy) { if (why == null) why = device.id + ": the HUD score board was not found"; }
+                else if ((stamp.Overlaps(rig.PixelRect(hudBoard)) || head.Overlaps(rig.PixelRect(hudBoard)))) why = device.id + ": the PAUSED!! title or heading overlaps the HUD score board";
                 if (stamp.yMax > safe.yMax + 1f || stamp.xMin < safe.xMin - 1f || stamp.xMax > safe.xMax + 1f) why = device.id + ": the stamp leaves the safe area";
                 if (prompt.yMin < safe.yMin - 1f || prompt.yMax > safe.yMax + 1f || prompt.xMin < safe.xMin - 1f || prompt.xMax > safe.xMax + 1f) why = device.id + ": HOLD TO FLY leaves the safe area";
                 for (int i = 0; i < DronePickDeck.Cards; i++)

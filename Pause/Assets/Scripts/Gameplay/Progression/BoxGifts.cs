@@ -42,5 +42,5 @@ public static class BoxGifts
     public static string TierWord(BoxTier t) { return t == BoxTier.Rare ? "RARE" : t == BoxTier.Elite ? "ELITE" : t == BoxTier.Legendary ? "LEGENDARY" : "NORMAL"; }
 
     // The box is caught: its cards are queued, one reveal each. Returns how many.
-    public static int Queue(PickSource source, BoxTier tier) { return DronePicks.QueueBox(source, Count(source, tier)); }
+    public static int Queue(PickSource source, BoxTier tier) { return DronePicks.QueueBox(source, Count(source, tier), tier); }
 }

@@ -18,7 +18,7 @@ using UnityEngine;
 // Nothing here is ever sold: rerolls cost a pause and the run's own dust, chests and vaults come from kills.
 public static class DronePicks
 {
-    struct Pending { public PickSource source; public int index, of; public PickCard[] gift; public bool lazy, offer; }
+    struct Pending { public PickSource source; public int index, of; public PickCard[] gift; public bool lazy, offer, vault; public BoxTier tier; }
     static readonly List<Pending> queue = new List<Pending>();
 
     public static bool IsOpen { get; private set; }
@@ -31,11 +31,20 @@ public static class DronePicks
     // player takes one home. No pause is spent, and it cannot be rerolled.
     public static bool IsDustPick { get; private set; }
     public static int DustPicksOpened { get; private set; }
+    // A BOSS VAULT is open (DroneVaultLineView): ALL its items were rolled and applied when it opened, evolutions included (no TAKE / SKIP,
+    // nothing to choose). The popup shows them in one line (VaultCards / VaultResults), a tap hands them over (CollectVault).
+    public static bool IsVault { get; private set; }
+    public static BoxTier VaultTier { get; private set; }
+    public const int VaultMax = VaultLine.Max;
+    public static PickCard[] VaultCards { get; private set; }
+    public static DronePickDeck.Result[] VaultResults { get; private set; }
+    public static int VaultEvolutions { get; private set; }   // fusions the vault's items made and merged on their own
+    public static int VaultDust { get; private set; }         // items that could not be used and paid star dust instead
     public static int OffersTaken { get; private set; }
     public static int OffersSkipped { get; private set; }
     static int revealCards = DronePickDeck.Cards;
     // The reveal's length for the cards on show (a one-card gift or an evolution has one reel).
-    public static float RevealLength { get { return DealStart + ReelGap * (revealCards - 1) + ReelSeconds + FaceInSeconds; } }
+    public static float RevealLength { get { return IsVault ? VaultLine.Length(revealCards) : DealStart + ReelGap * (revealCards - 1) + ReelSeconds + FaceInSeconds; } }
     // The next queued card is a box's upgrade (SKIP ALL hands those over; an evolution offer in front of them stops it).
     public static bool NextIsGift { get { return queue.Count > 0 && queue[0].lazy; } }
     public static int Gifts { get; private set; }
@@ -81,7 +90,8 @@ public static class DronePicks
     public const float ResolveGap = .6f;
     static float closedUnscaled = -100f;
     // The last pick's card is still flying: the next one waits (in play, or when a test gives the clock).
-    public static bool ResolveHeld { get { return (Application.isPlaying || ResolveClock != null) && (ResolveClock != null ? ResolveClock() : Time.unscaledTime) - closedUnscaled < ResolveGap; } }
+    public static bool ResolveHeld { get { return (Application.isPlaying || ResolveClock != null) && (ResolveClock != null ? ResolveClock() : Time.unscaledTime) - closedUnscaled < resolveGap; } }
+    static float resolveGap = ResolveGap;   // (a vault's items fly longer than one card: CollectVault lengthens it)
     public static System.Func<float> ResolveClock;   // tests (null: Time.unscaledTime, and only in play: edit-mode time does not advance)
 
     // THE FORTUNE METER (docs/drone-v3-design.md 5.3): the deck has no pity yet, so it reads 0 of 0 and the popup draws nothing.
@@ -97,6 +107,7 @@ public static class DronePicks
     public static void BeginRun()
     {
         queue.Clear();
+        IsVault = false; VaultCards = null; VaultResults = null; VaultEvolutions = VaultDust = 0; VaultTier = BoxTier.Normal; resolveGap = ResolveGap;
         IsGift = false; IsOffer = false; IsDustPick = false; DustPicksOpened = 0; Gifts = 0; OffersTaken = OffersSkipped = 0; StampCarried = false; revealCards = DronePickDeck.Cards;
         IsOpen = false; Cards = null; Rarities = null; VaultIndex = VaultOf = 0;
         lastClosedAt = -1f;
@@ -132,9 +143,16 @@ public static class DronePicks
 
     // A loot box was caught: `count` upgrades, each its own card ("UPGRADE 2 / 3"), each rolled when it opens (so the next one sees
     // the last). Returns count.
-    public static int QueueBox(PickSource source, int count)
+    public static int QueueBox(PickSource source, int count, BoxTier tier = BoxTier.Normal)
     {
         if (!RunLevel.Active || count <= 0) return 0;
+        // A BOSS VAULT is ONE line of everything it holds (OpenNext rolls and applies it all), not one card after another
+        if (source == PickSource.BossVault)
+        {
+            queue.Add(new Pending { source = source, index = 1, of = count, vault = true, tier = tier });
+            DronePickRunner.Ensure();
+            return count;
+        }
         for (int k = 0; k < count; k++) queue.Add(new Pending { source = source, index = k + 1, of = count, lazy = true });
         DronePickRunner.Ensure();
         return count;
@@ -244,11 +262,13 @@ public static class DronePicks
         if (IsOpen || queue.Count == 0) return false;
         var p = queue[0];
         queue.RemoveAt(0);
-        Source = p.source; VaultIndex = p.index; VaultOf = p.of;
+        Source = p.source; VaultIndex = p.index; VaultOf = p.of; resolveGap = ResolveGap;
         IsGift = p.lazy || (p.gift != null && !p.offer);
         IsOffer = p.offer;
         IsDustPick = false;
-        if (p.lazy) { Rarities = null; Cards = new[] { DronePickDeck.GiftUpgrade(R) }; Gifts++; }
+        IsVault = p.vault;
+        if (p.vault) { RollVault(p.of, p.tier); Rarities = null; Cards = VaultCards; Gifts++; }
+        else if (p.lazy) { Rarities = null; Cards = new[] { DronePickDeck.GiftUpgrade(R) }; Gifts++; }
         else if (p.offer) { Rarities = null; Cards = p.gift; }
         else if (IsGift) { Rarities = null; Cards = p.gift; Gifts++; }
         else if (p.source == PickSource.LevelUp && DronePickDeck.SquadMaxed)
@@ -284,7 +304,7 @@ public static class DronePicks
     // The player took card `i`.
     public static DronePickDeck.Result Choose(int i)
     {
-        if (!IsOpen || IsGift || IsOffer || Cards == null || i < 0 || i >= Cards.Length) return default(DronePickDeck.Result);
+        if (!IsOpen || IsGift || IsOffer || IsVault || Cards == null || i < 0 || i >= Cards.Length) return default(DronePickDeck.Result);
         var card = Cards[i];
         var result = DronePickDeck.Apply(card, Source != PickSource.RunStart);   // (a start pick is free: it never counts toward the limit-break overcharge)
         if (!result.ok) return result;
@@ -334,12 +354,75 @@ public static class DronePicks
         return n;
     }
 
+    // THE VAULT'S ROLL: count items, each rolled on the squad as the last one left it and applied at once; then every fusion those items
+    // made possible merges on its own (a callout in the line, no TAKE / SKIP). An item nothing can use is star dust already
+    // (DronePickDeck.GiftUpgrade), so nothing is lost and nothing is refused.
+    static readonly PickCard[] vaultBuf = new PickCard[VaultMax];
+    static readonly DronePickDeck.Result[] vaultResBuf = new DronePickDeck.Result[VaultMax];
+    static void RollVault(int count, BoxTier tier)
+    {
+        VaultTier = tier; VaultEvolutions = 0; VaultDust = 0;
+        int n = 0;
+        ulong before = DronePickDeck.ReadyEvolutions();
+        for (int k = 0; k < count && n < VaultMax - 3; k++)
+        {
+            var card = DronePickDeck.GiftUpgrade(R);
+            if (AddVaultItem(card, ref n) && card.kind == PickKind.Dust) VaultDust++;
+        }
+        for (int pass = 0; pass < 3 && n < VaultMax; pass++)
+        {
+            ulong fresh = DronePickDeck.ReadyEvolutions() & ~before;
+            if (fresh == 0UL) break;
+            int bit = 0;
+            while ((fresh & (1UL << bit)) == 0UL) bit++;
+            before |= 1UL << bit;
+            if (AddVaultItem(DronePickDeck.EvolutionCard(bit), ref n)) VaultEvolutions++;
+        }
+        VaultCards = new PickCard[n]; VaultResults = new DronePickDeck.Result[n];
+        System.Array.Copy(vaultBuf, VaultCards, n); System.Array.Copy(vaultResBuf, VaultResults, n);
+    }
+
+    static bool AddVaultItem(PickCard card, ref int n)
+    {
+        var r = DronePickDeck.Apply(card);
+        if (!r.ok && card.kind != PickKind.Dust)
+        {
+            // (never fewer items than the box promised: what cannot be applied pays star dust instead)
+            card = new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, type = DroneType.None, slot = -1, dust = 0f };
+            card = MaxedReward.RollCard(R);
+            r = DronePickDeck.Apply(card);
+        }
+        if (!r.ok) return false;
+        vaultBuf[n] = card; vaultResBuf[n] = r; n++;
+        Taken++;
+        LevelUpAchievements.OnCardTaken(card, PickSource.BossVault);
+        if (Achievements.Real)   // (a developer-mode run never writes the real Codex's discoveries, as in Choose)
+        {
+            DroneDiscoveryStore.OnCardTaken(card);
+            if (r.overcharged) DroneDiscoveryStore.Note(DroneBuild.TypeOf(r.bonusSlot), r.bonusLevel);
+        }
+        return true;
+    }
+
+    // The line is handed over: the drones that changed flash (the items were applied when the vault opened), the popup closes and the
+    // world waits for the pilot's press like after any pick. Returns how many items. Never costs a pause.
+    public static int CollectVault()
+    {
+        if (!IsOpen || !IsVault || VaultCards == null) return 0;
+        int n = VaultCards.Length;
+        Close();
+        resolveGap = Mathf.Max(ResolveGap, DroneVaultLineView.FlySeconds + Mathf.Max(0, n - 1) * DroneVaultLineView.FlyGap + DroneVaultLineView.FadeSeconds + .15f);
+        for (int i = 0; i < n; i++) if (VaultResults[i].ok) Celebrate(VaultCards[i], VaultResults[i]);
+        return n;
+    }
+
     static void Close()
     {
-        IsOpen = false; IsGift = false; IsOffer = false; Cards = null;
+        IsOpen = false; IsGift = false; IsOffer = false; IsVault = false; Cards = null;
         lastClosedAt = Clock;
         closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;
         awaitingResume = true;
+        resolveGap = ResolveGap;
         Version++;
     }
 
@@ -390,7 +473,7 @@ public static class DronePicks
 
     public static bool RerollHasPause { get { return score.pauseCounter >= RerollPauseCost; } }
     public static bool RerollHasDust { get { return score.RunDust + 1e-4f >= RerollCost; } }
-    public static bool CanReroll { get { return IsOpen && Source != PickSource.RunStart && !IsGift && !IsOffer && !IsDustPick && RerollHasPause && RerollHasDust; } }
+    public static bool CanReroll { get { return IsOpen && Source != PickSource.RunStart && !IsGift && !IsOffer && !IsVault && !IsDustPick && RerollHasPause && RerollHasDust; } }
 
     // Spend a pause and the dust, deal the same rarities again.
     public static bool Reroll()
@@ -413,7 +496,7 @@ public static class DronePicks
     // Banish card `i`'s type for the run; the card is dealt again at the same rarity.
     public static bool Banish(int i)
     {
-        if (!IsOpen || Source == PickSource.RunStart || IsGift || IsOffer || Cards == null || i < 0 || i >= Cards.Length || !Cards[i].Banishable) return false;
+        if (!IsOpen || Source == PickSource.RunStart || IsGift || IsOffer || IsVault || Cards == null || i < 0 || i >= Cards.Length || !Cards[i].Banishable) return false;
         if (!DroneBuild.Banish(Cards[i].type)) return false;
         Banishes++;
         LevelUpAchievements.OnBanish();
