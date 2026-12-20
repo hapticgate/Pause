@@ -3,8 +3,8 @@ using System.IO;
 using UnityEngine;
 
 // Season 3 (docs/season-3-board.md): one still sheet of the shared leaderboard on a phone (1080 x 2340) or another device: the
-// panel on the S3 board (the default, "SEASON 3" under the tabs; every player ranked together, a player who has not played
-// Season 3 yet keeps their Season 2 row with an S2 badge), VIEW ALL on S3, and VIEW ALL switched to S2 (the frozen Season 2
+// panel on the S3 board (the default, "SEASON 3" under the tabs; every Season 3 row above every older row, a player who has not
+// played Season 3 yet keeps their Season 2 row, below them, with an S2 badge; each row shows when the player was last seen), VIEW ALL on S3, and VIEW ALL switched to S2 (the frozen Season 2
 // archive, its Season 1 rows badged S1).
 //   SEASON3_SHEET = the sheet's path (else SHOWCASE_DIR / SCREEN_FIT_DIR / Builds/Season3Board + season3_board.png)
 //   SEASON3_DEVICE = the FitDevice id (default and-1080x2340-notch; flip7-cover-948x1048 for the foldable cover)
@@ -103,6 +103,9 @@ public static class Season3BoardCapture
         d.Offer(run);
         d.rounds = 20 + ship * 13; d.hasRounds = true;
         d.updatedAtMs = LeaderboardAge.NowMs - daysAgo * 24L * 3600000L;
+        // The board's label is the last login ("SEEN 3D AGO"): a third of the update age, and every fourth row is a player
+        // on an older build with no lastSeen, which falls back to its update time.
+        if (ship % 4 != 3) d.lastSeenMs = LeaderboardAge.NowMs - (daysAgo / 3) * 24L * 3600000L - (daysAgo % 3 + 1) * 3600000L;
         return d;
     }
 

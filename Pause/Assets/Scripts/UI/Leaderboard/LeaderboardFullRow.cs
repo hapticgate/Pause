@@ -18,7 +18,7 @@ public struct LeaderboardFullRow
     public string pauses;
     public int powerUps;       // LeaderboardRunTag.Power* bits (the Power-Ups table), 0 = none
     public string powerText;   // the boosters used, spelled out ("DUST x2 + CLEAR"), "-" when none
-    public string updated;     // "TODAY", "3D AGO", "1Y AGO", or "-" when the row has no time
+    public string updated;     // "SEEN TODAY", "SEEN 3D", "SEEN 1Y", or "-" when the row has no time
     public bool mine;
 
     // `season`: the season viewed (SeasonConfig.BoardSeason, or the archive's); a row from an earlier one is badged.
@@ -43,17 +43,20 @@ public struct LeaderboardFullRow
         r.powerUps = table == SharedTable.Power ? e.powerUps & LeaderboardRunTag.PowerAll : 0;
         string power = r.powerUps != 0 ? LeaderboardRunTag.PowerUpLabel(r.powerUps) : "";
         r.powerText = string.IsNullOrEmpty(power) ? Dash : power;
-        r.updated = Updated(e.updatedAtMs);
+        r.updated = Updated(e.ActivityMs);
         r.mine = e.isLocalPlayer;
         return r;
     }
 
-    // "TODAY", "3D AGO", "2Y AGO"; a dash with no usable time.
-    public static string Updated(long updatedAtMs)
+    // The player's last login (LeaderboardEntry.ActivityMs: the row's `lastSeen`, else when it was last updated):
+    // "SEEN TODAY", "SEEN 3D", "SEEN 62D", "SEEN 2Y"; a dash with no usable time. No "AGO": "SEEN 62D AGO" wrapped to two lines in the
+    // 150-unit column (phone and Flip 7 cover), "SEEN 62D" fits on one.
+    public const string SeenToday = "SEEN TODAY";
+    public static string Updated(long activityMs)
     {
-        string age = LeaderboardAge.Label(updatedAtMs);
+        string age = LeaderboardAge.Label(activityMs);
         if (age == null) return Dash;
-        return age == LeaderboardAge.Today ? age : age + " AGO";
+        return age == LeaderboardAge.Today ? SeenToday : "SEEN " + age;
     }
 
     static string Whole(long v) { return v.ToString("N0", CultureInfo.InvariantCulture); }

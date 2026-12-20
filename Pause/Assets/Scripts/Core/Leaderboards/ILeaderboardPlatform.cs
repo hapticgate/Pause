@@ -89,6 +89,11 @@ public struct LeaderboardEntry
     // The shared board's document time (`updatedAt`, epoch ms): when the row's best was last set. 0 = unknown (native
     // boards, older rows). The panel shows it as an age chip on the run line (LeaderboardAge).
     public long updatedAtMs;
+    // The shared board's last login of the player (`lastSeen`, epoch ms): the game bumps it on launch / sign-in / resume
+    // (SharedLeaderboardService.TouchLastSeen). 0 = the row has none (a player on an older build, a row not touched yet).
+    public long lastSeenMs;
+    // The time the board shows as "SEEN ...": the last login, else (a row without one) when the row was last updated.
+    public long ActivityMs { get { return lastSeenMs > 0 ? lastSeenMs : updatedAtMs; } }
     // The shared board's lifetime rounds played on the row's table (`rounds`); only meaningful when hasRounds (a row
     // written before the field, a native board, an older cached page: none, shown as a dash).
     public bool hasRounds;

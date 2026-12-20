@@ -14,7 +14,7 @@ reads), `FirebaseSharedBoard.cs` (the unfiltered live query and the archive), `U
 
 | What | Season 3 |
 |---|---|
-| Shared board (in-game, Firestore) | never empty: every player's latest row, ranked together by score. A player who has not played Season 3 keeps their Season 2 row, badged **S2**, until their first Season 3 score replaces it (then the badge is gone) |
+| Shared board (in-game, Firestore) | never empty: every player's latest row. **Every Season 3 row ranks above every older (S2 / S1) row**; each group is ordered by the tab's number, and the ranks run on (#1..n for Season 3, then the older rows). A player who has not played Season 3 keeps their Season 2 row, badged **S2**, below all Season 3 rows until their first Season 3 score replaces it (then the badge is gone) |
 | Season 2 final standings | also kept, frozen, in the S2 view (VIEW ALL's S3 / S2 switch): it still holds the Season 2 score of players who have since moved to Season 3 |
 | Lifetime rounds played | stay lifetime (carried over into the Season 3 row) |
 | Progress, star dust, ships, colours, boosters, codex, worlds | reset once by the economy reset below (refunded) |
@@ -51,14 +51,20 @@ for every run that passes the usual gates, whatever the sharing switch says).
 
 ### Reads
 
-* **S3** (the default everywhere): `main` / `power`, **no season filter**, ordered by the tab's number (the original
-  single-field and `dust,score` / `worlds,score` composite indexes; the `season` composites are no longer used by the game and
-  can stay). Every player is on it once. Season 3 rows show plainly; a row from an older season (S2, or S1 with no
-  `season` field) shows the small **S2** / **S1** badge (`LeaderboardPanel.PastSeason`, the badge style the board already had,
-  no new frames). **Ranking: merged by score** (S3 and S2 rows together, not S3 above S2): the board looks alive on day
-  one, the rank is still just the number the tab sorts by, and the badge tells the rows apart. Season 2 scores (the old
-  1.4.x scoring and a fresh economy) will sit near the top until Season 3 runs beat them; that is the point of keeping them.
-  The own row is the player's Season 2 row (badged) until their first Season 3 score replaces it.
+* **S3** (the default everywhere): `main` / `power`. Every player is on it once. Season 3 rows show plainly; a row from an
+  older season (S2, or S1 with no `season` field) shows the small **S2** / **S1** badge (`LeaderboardPanel.PastSeason`, the
+  badge style the board already had, no new frames). **Ranking (changed with the last-seen PR): Season 3 rows first, then every
+  older row**, each group ordered by the tab's own number (score; dust or worlds, then score, then document id). The rank
+  numbers run on across the two groups (S3 rows #1..n, then the S2 / S1 rows n+1...), so a Season 2 row never outranks a
+  Season 3 row however high its old score was. "YOUR RANK" is the rank in the same order (the own row's place among the rows
+  held; an own row off the first page has no number, as before). Season 1 rows have no `season` field and no query can order
+  by a missing field, so the order is two queries with **no schema change and no new index**:
+  group 1 = `where season == 3` ordered by the tab (the existing `season,score` / `season,dust,score` / `season,worlds,score`
+  composites in `firestore.indexes.json`: required, do not prune them); group 2 = the unfiltered query ordered by the tab, skipping the
+  Season 3 rows client-side (a few extra reads, one per Season 3 row, only on the first page of the older rows;
+  `FirebaseSharedBoard.CollectGroup`). A page that crosses the boundary just continues with the next group. The cursor carries
+  the row's season (`SharedCursor.season`) so the next page starts in the right group (`SharedBoardLimits.RankGroup`).
+  The own row is the player's Season 2 row (badged, in the older group) until their first Season 3 score replaces it.
 * **S2**: the frozen archive `s2_main` / `s2_power`, unfiltered (its Season 1 rows have no `season` field; they keep
   the S1 badge there). Own row from the archive.
 * Each season has its own cached page: the live one keeps the key it always had (`sharedlb_cache_<t>_<c>`), the archive

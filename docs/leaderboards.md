@@ -207,7 +207,7 @@ and how to redo or verify them; `SeasonConfig.ReleaseProblems` (BuildScript) sti
 |---|---|
 | Play Games boards | new boards "Top Score (Season 3)" / "Power-Ups (Season 3)" (`SeasonConfig.PlayGamesBoardIds`) |
 | Game Center boards | new boards `me.hapticgate.pause.top_score_s3` / `boosted_runs_s3` (`SeasonConfig.GameCenterBoardIds`) |
-| Shared Firebase board | `BoardSeason` 3 (writes carry `season: 3`; the view shows every player's latest row, a Season 2 row badged S2 until its owner plays Season 3; Season 2 is also the frozen S2 archive, see `docs/season-3-board.md`) |
+| Shared Firebase board | `BoardSeason` 3 (writes carry `season: 3`; the view shows every player's latest row, Season 3 rows first and then a Season 2 row badged S2 until its owner plays Season 3; each row's time label is the player's last login, "SEEN 3D"; Season 2 is also the frozen S2 archive, see `docs/season-3-board.md`) |
 | Device score records (local bests, queues, submitted marks) | wiped once at launch: `LeaderboardGeneration` 4 via `Season2Migration.WipeLocalScores` / `LeaderboardService.MigrateSeason` |
 
 ### 1. Play Console: Play Games Services, Leaderboards (account "hapticgate", app Pause)

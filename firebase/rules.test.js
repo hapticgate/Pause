@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
 const {
-  doc, setDoc, getDoc, getDocs, deleteDoc, collection, query, where, orderBy, limit, serverTimestamp, Timestamp,
+  doc, setDoc, updateDoc, getDoc, getDocs, deleteDoc, collection, query, where, orderBy, limit, serverTimestamp, Timestamp,
 } = require('firebase/firestore');
 
 const vectors = JSON.parse(fs.readFileSync(path.join(__dirname, 'test-vectors.json'), 'utf8')).cases;
@@ -178,6 +178,72 @@ test('rounds: a run that improves nothing still bumps rounds, the row keeps its 
   await assertSucceeds(setDoc(doc(db, 'main', OWNER), { ...v, rounds: 10, updatedAt: serverTimestamp() }));
   const row = (await getDoc(doc(env.unauthenticatedContext().firestore(), 'main', OWNER))).data();
   if (row.rounds !== 10 || row.score !== v.score) throw new Error(`row is ${JSON.stringify(row)}`);
+});
+
+// Last seen (docs/shared-leaderboard.md): a login bump writes ONLY `lastSeen`, as the server time, moving forward, at most hourly.
+const HOUR = 3600;
+const powerDoc = () => ({ ...vectors[0].doc, run: { ...vectors[0].doc.run, powerUps: 1 } });
+const rowOf = async (table) => (await getDoc(doc(env.unauthenticatedContext().firestore(), table, OWNER))).data();
+
+test('last seen: the owner bumps only lastSeen on main and power; score, season, rounds and updatedAt stay', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  for (const table of ['main', 'power']) {
+    const d = { ...(table === 'power' ? powerDoc() : vectors[0].doc), season: 3, rounds: 12 };
+    await seed(table, OWNER, d, 2 * HOUR);
+    const before = await rowOf(table);
+    await assertSucceeds(updateDoc(doc(db, table, OWNER), { lastSeen: serverTimestamp() }));
+    const after = await rowOf(table);
+    if (!after.lastSeen) throw new Error(table + ': no lastSeen written');
+    for (const k of ['score', 'dust', 'worlds', 'season', 'rounds', 'name', 'platform']) {
+      if (after[k] !== before[k]) throw new Error(table + ': ' + k + ' changed');
+    }
+    if (after.updatedAt.toMillis() !== before.updatedAt.toMillis()) throw new Error(table + ': updatedAt changed');
+  }
+});
+
+test('last seen: a second bump inside the hour, or an older one, is refused; a later one works', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  await seed('main', OWNER, { ...vectors[0].doc, lastSeen: Timestamp.fromMillis(Date.now() - 30 * 60 * 1000) }, 5 * HOUR);
+  await assertFails(updateDoc(doc(db, 'main', OWNER), { lastSeen: serverTimestamp() }));
+  await seed('main', OWNER, { ...vectors[0].doc, lastSeen: Timestamp.fromMillis(Date.now() - 2 * HOUR * 1000) }, 5 * HOUR);
+  await assertSucceeds(updateDoc(doc(db, 'main', OWNER), { lastSeen: serverTimestamp() }));
+});
+
+test('last seen: a client-chosen time is refused (past, future, wrong type)', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  await seed('main', OWNER, vectors[0].doc, 5 * HOUR);
+  for (const lastSeen of [Timestamp.fromMillis(Date.now() - 1000), Timestamp.fromMillis(Date.now() + 86400000), 12345, 'now', null]) {
+    await assertFails(updateDoc(doc(db, 'main', OWNER), { lastSeen }));
+  }
+});
+
+test('last seen: the bump can not carry any other field, and no other path touches the row', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  await seed('main', OWNER, { ...vectors[0].doc, season: 3, rounds: 5 }, 5 * HOUR);
+  for (const extra of [{ score: 1 }, { score: 99999 }, { season: 4 }, { rounds: 6 }, { name: 'X' }, { bonus: 1 }]) {
+    await assertFails(updateDoc(doc(db, 'main', OWNER), { lastSeen: serverTimestamp(), ...extra }));
+  }
+  await assertFails(updateDoc(doc(db, 'main', OWNER), { score: 5 }));
+  await assertFails(updateDoc(doc(db, 'main', OWNER), { rounds: 6 }));
+});
+
+test('last seen: only the signed-in owner, never on a missing row, never on the frozen archive', async () => {
+  await seed('main', OWNER, vectors[0].doc, 5 * HOUR);
+  await seed('s2_main', OWNER, { ...vectors[0].doc, season: 2 }, 5 * HOUR);
+  await assertFails(updateDoc(doc(asUser('uid-other', 'playgames.google.com'), 'main', OWNER), { lastSeen: serverTimestamp() }));
+  await assertFails(updateDoc(doc(env.unauthenticatedContext().firestore(), 'main', OWNER), { lastSeen: serverTimestamp() }));
+  await assertFails(updateDoc(doc(asUser('uid-new', 'playgames.google.com'), 'main', 'uid-new'), { lastSeen: serverTimestamp() }));
+  await assertFails(updateDoc(doc(asUser(OWNER, 'playgames.google.com'), 's2_main', OWNER), { lastSeen: serverTimestamp() }));
+});
+
+test('last seen: a full write may carry lastSeen as the server time only; an older build without it still works', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  await assertFails(setDoc(doc(db, 'main', OWNER), { ...vectors[0].doc, lastSeen: Timestamp.fromMillis(Date.now() - 5000), updatedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(db, 'main', OWNER), { ...vectors[0].doc, lastSeen: serverTimestamp(), updatedAt: serverTimestamp() }));
+  const row = await rowOf('main');
+  if (row.lastSeen.toMillis() !== row.updatedAt.toMillis()) throw new Error('lastSeen is not the write time');
+  await seed('power', OWNER, { ...powerDoc(), lastSeen: Timestamp.fromMillis(Date.now() - 3 * HOUR * 1000) }, 100);
+  await assertSucceeds(setDoc(doc(db, 'power', OWNER), { ...powerDoc(), score: powerDoc().score + 1, updatedAt: serverTimestamp() }));   // an old build: no lastSeen
 });
 
 test('a client-chosen timestamp is refused', async () => {

@@ -41,6 +41,12 @@ public sealed class SharedLeaderboardService
     public const string LegacySeasonFilterKey = "sharedlb_season_filter";
     // Device-local: the board season this device's shared records belong to (MigrateBoardSeason stamps it).
     public const string BoardSeasonKey = "sharedlb_board_season";
+    // Device-local: "<unix seconds>|<uid>": when the last login bump (`lastSeen`) went out, and for whom. Cleared by DELETE MY DATA.
+    public const string LastSeenKey = "sharedlb_last_seen_at";
+    // The player's last login is written at most this often (launch, sign-in, or a long session / resume past it).
+    public const long LastSeenIntervalSeconds = 6 * 3600;
+    // After a failed bump (offline ...) the next try waits this long.
+    public const float LastSeenRetrySeconds = 300f;
     // Device-local JSON: per table, the best runs this device finished in the board's season (any sharing setting).
     // The backfill's only source: the native marks and the saved best mix in earlier seasons' runs.
     public const string SeasonBestKey = "sharedlb_season_best";
@@ -184,6 +190,12 @@ public sealed class SharedLeaderboardService
         public void Set(SharedTable t, int v) { if (t == SharedTable.Power) power = v; else main = v; }
     }
     float flushDueAt = -1f;
+    bool touching, touchLoaded;
+    float nextTouchAt, touchStartedAt;
+    int touchGeneration;
+    long lastTouchUnix;
+    string touchUid = "";
+    public int TouchCount { get; private set; }
     bool signingIn;
     float nextSignInAt;
     bool deleting;
@@ -394,9 +406,70 @@ public sealed class SharedLeaderboardService
         // bests were already up (or that the Season 2 reset left with nothing to send) never signed in and always
         // got the native board. EnsureSignedIn waits SignInRetrySeconds after a refusal.
         if (!Backend.IsSignedIn && !Disconnected()) EnsureSignedIn();
+        TouchLastSeen();
         if (flushDueAt < 0f || clock() < flushDueAt) return;
         flushDueAt = -1f;
         Flush();
+    }
+
+    // The player's last login (`lastSeen`): once the Firebase user exists, and then at most every LastSeenIntervalSeconds
+    // (the time and the uid it was written for are kept on the device, so a relaunch within the interval writes nothing, and
+    // another account is bumped at once), the player's own row on each table gets a bump of ONLY `lastSeen` (the server
+    // time): score, season, rank and `updatedAt` do not move. Nothing is written while sharing is off, the player is signed
+    // out or the delete is running. A table with no row is refused by the rules and counts as done.
+    // Driven by Tick (every frame): the throttle is two field reads, no prefs access. Launch, sign-in and a resume after the
+    // interval all land here. A bump that never answers (offline: Firestore queues the write) is given up on after
+    // SendTimeoutSeconds and tried again after LastSeenRetrySeconds.
+    public bool TouchLastSeen()
+    {
+        if (touching)
+        {
+            if (clock() - touchStartedAt < SendTimeoutSeconds) return false;
+            touching = false;   // the call never answered
+            touchGeneration++;
+            nextTouchAt = clock() + LastSeenRetrySeconds;
+            return false;
+        }
+        if (!Enabled || deleting || parked || Disconnected() || !Backend.IsSignedIn) return false;
+        if (clock() < nextTouchAt) return false;
+        long now = UnixNow();
+        string uid = Backend.UserId ?? "";
+        if (!touchLoaded) LoadTouch();
+        if (touchUid == uid && lastTouchUnix <= now && now - lastTouchUnix < LastSeenIntervalSeconds) return false;
+        touching = true;
+        touchStartedAt = clock();
+        int generation = ++touchGeneration;
+        TouchCount++;
+        int pending = 2;
+        bool retry = false;
+        Action<SharedResult> one = result =>
+        {
+            if (generation != touchGeneration) return;   // a late answer of a call already given up on
+            // Offline, signed out and quota are tried again soon; anything else (Ok, no row, refused) counts as done.
+            if (result == SharedResult.Offline || result == SharedResult.SignedOut || result == SharedResult.Quota) retry = true;
+            if (--pending > 0) return;
+            touching = false;
+            if (retry) { nextTouchAt = clock() + LastSeenRetrySeconds; return; }
+            lastTouchUnix = UnixNow();
+            touchUid = uid;
+            PlayerPrefs.SetString(LastSeenKey, lastTouchUnix + "|" + uid);
+            PrefsSaver.SaveNow();
+        };
+        Backend.Touch(SharedTable.Main, one);
+        Backend.Touch(SharedTable.Power, one);
+        return true;
+    }
+
+    // The device's last bump ("<unix seconds>|<uid>"), read once.
+    void LoadTouch()
+    {
+        touchLoaded = true;
+        lastTouchUnix = 0;
+        touchUid = "";
+        string raw = PlayerPrefs.GetString(LastSeenKey, "");
+        int bar = raw.IndexOf('|');
+        long v;
+        if (bar > 0 && long.TryParse(raw.Substring(0, bar), out v)) { lastTouchUnix = v; touchUid = raw.Substring(bar + 1); }
     }
 
     // Sends what is queued, if sharing is live and the player is signed in. Safe to call any time.
@@ -532,6 +605,7 @@ public sealed class SharedLeaderboardService
     {
         target.name = source.name;
         target.updatedAtMs = source.updatedAtMs;
+        target.lastSeenMs = source.lastSeenMs;
         target.platform = source.platform;
         target.score = source.score; target.dust = source.dust; target.worlds = source.worlds;
         target.run = source.run;
@@ -786,6 +860,8 @@ public sealed class SharedLeaderboardService
                 PlayerPrefs.DeleteKey(SubmittedKey);
                 PlayerPrefs.DeleteKey(RoundsKey);
                 PlayerPrefs.DeleteKey(BoundUidKey);
+                PlayerPrefs.DeleteKey(LastSeenKey);
+                touchLoaded = true; lastTouchUnix = 0; touchUid = "";
                 InvalidateCache(SharedTable.Main);
                 InvalidateCache(SharedTable.Power);
                 SharingOn = false;

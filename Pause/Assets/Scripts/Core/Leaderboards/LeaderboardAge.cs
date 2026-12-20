@@ -1,12 +1,13 @@
 using System;
 
-// How long ago a shared-board row's best was set, as the tiny chip on the row's run line ("TODAY", "3D", "1Y").
+// How long ago a shared-board player was last seen, as the tiny chip on the row's run line ("TODAY", "3D", "1Y") and the
+// full board's "SEEN 3D AGO".
 //
-// The age comes from the document's `updatedAt` (SharedDoc.updatedAtMs -> LeaderboardEntry.updatedAtMs). The game
-// writes a player's document only when something on it improves (a better best, a tie that adds missing run details,
-// an old-shape rewrite, or the first write of a new season: SharedBoardMerge.Apply), never after a run that changes
-// nothing, so the age means "best set N days ago", not "last played". The website (hapticgate-site,
-// pause/leaderboard.js ageLabel) shows the same labels.
+// The time is LeaderboardEntry.ActivityMs: the document's `lastSeen` (the player's last login, bumped on launch / sign-in
+// / resume by SharedLeaderboardService.TouchLastSeen and carried by every full write), else for a row without one
+// (a player on an older build) its `updatedAt`, which the game writes only when something on the row improves
+// (SharedBoardMerge.Apply), so for those rows the age still means "best set N days ago". The website (hapticgate-site,
+// pause/leaderboard.js ageLabel) shows the same labels and needs the same fallback (see docs/shared-leaderboard.md).
 //
 //   days = floor((now - updatedAt) / 1 day)
 //   0 -> TODAY, 1 .. 364 -> "<days>D", 365 and up -> whole years "<years>Y"

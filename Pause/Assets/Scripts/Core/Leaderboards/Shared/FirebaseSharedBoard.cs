@@ -156,6 +156,7 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         doc.hasRounds = Has(d, "rounds");                              // absent: a row from before the field (0)
         doc.rounds = doc.hasRounds ? (int)Math.Max(0, Math.Min(SharedBoardLimits.MaxRounds, L(d, "rounds"))) : 0;
         if (d.TryGetValue("updatedAt", out ts) && ts is Timestamp) doc.updatedAtMs = new DateTimeOffset(((Timestamp)ts).ToDateTime()).ToUnixTimeMilliseconds();
+        if (d.TryGetValue("lastSeen", out ts) && ts is Timestamp) doc.lastSeenMs = new DateTimeOffset(((Timestamp)ts).ToDateTime()).ToUnixTimeMilliseconds();
         object o;
         if (d.ContainsKey("byScore") || d.ContainsKey("byDust") || d.ContainsKey("byWorlds"))
         {
@@ -204,6 +205,28 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         catch (Exception e) { done(Classify(e), null); }
     }
 
+    // The login bump: an update of ONLY `lastSeen` (the server time). A player with no document on the table is refused by the
+    // rules (an update needs an existing row: Denied, which the service counts as done); the rules refuse anything else
+    // too, so score, season and rank can not move through this path.
+    public void Touch(SharedTable table, Action<SharedResult> done)
+    {
+        if (!IsAvailable) { done(SharedResult.Error); return; }
+        if (!IsSignedIn) { done(SharedResult.SignedOut); return; }
+        try
+        {
+            var reference = db.Collection(SharedBoardLimits.Collection(table)).Document(UserId);
+            reference.UpdateAsync(new Dictionary<string, object> { { "lastSeen", FieldValue.ServerTimestamp } }).ContinueWithOnMainThread(t =>
+            {
+                if (!t.IsFaulted && !t.IsCanceled) { done(SharedResult.Ok); return; }
+                Exception inner = t.Exception;
+                while (inner is AggregateException && ((AggregateException)inner).InnerException != null) inner = ((AggregateException)inner).InnerException;
+                var fe = inner as FirestoreException;
+                done(fe != null && fe.ErrorCode == FirestoreError.NotFound ? SharedResult.Ok : Classify(t.Exception));
+            });
+        }
+        catch (Exception e) { done(Classify(e)); }
+    }
+
     static SharedResult Classify(Exception e)
     {
         while (e is AggregateException && ((AggregateException)e).InnerException != null) e = ((AggregateException)e).InnerException;
@@ -222,14 +245,18 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
 
     // ---- read ----
 
-    // One season's view (SeasonConfig.BoardSeason / ArchiveSeason). The live view is `main` / `power` with NO season
-    // filter: every player's latest row, so a player who has not played the live season yet still shows their older row
-    // (badged by the panel) until their first live-season score replaces it. The archive season is its own frozen
-    // collection (`s2_main` / `s2_power`). Both are read unfiltered (Season 1 rows carry no `season` field).
-    Query Ordered(SharedTable table, SharedColumn column, int season, bool withId)
+    // One season's view (SeasonConfig.BoardSeason / ArchiveSeason). The live view is `main` / `power`: every player's latest
+    // row, THIS season's rows first and then every older row (a player who has not played the live season yet keeps their
+    // older row, badged by the panel, below all of them); ranks run on across the two groups. The archive season is its own
+    // frozen collection (`s2_main` / `s2_power`), one group. Season 1 rows carry no `season` field, so no query can
+    // order by season; the two groups are two queries instead, with no new index:
+    //   group 0  where season == BoardSeason, ordered by the tab        (the existing season + number indexes)
+    //   group 1  everything, ordered by the tab, skipping group 0 rows (a few extra reads: one per live-season row, once)
+    Query Ordered(SharedTable table, SharedColumn column, int season, bool withId, bool thisSeasonOnly)
     {
         string field = SharedBoardLimits.Field(column);
         Query q = db.Collection(SharedBoardLimits.Collection(table, season));
+        if (thisSeasonOnly) q = q.WhereEqualTo("season", (long)SeasonConfig.BoardSeason);
         // Every player is in every tab: no other filter, only the order. Ties on dust / worlds fall back to the score,
         // which needs the composite indexes in firebase/firestore.indexes.json.
         q = q.OrderByDescending(field);
@@ -239,11 +266,20 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
     }
 
     // Reads `count` rows in sort order after `after` (none: from the top). `page.entries` is ranked from `rank`.
+    // The live view starts in the group the cursor's row is in and carries on into the next one.
     void Collect(SharedTable table, SharedColumn column, int season, SharedCursor? after, int count, int rank,
                  LeaderboardPage page, string uid, Action<LeaderboardPage> done)
     {
-        int batch = Math.Min(SharedBoardLimits.MaxListLimit, count);
-        Query q = Ordered(table, column, season, after.HasValue);
+        bool live = !SeasonConfig.IsArchive(season);
+        bool thisSeason = live && (!after.HasValue || SharedBoardLimits.RankGroup(after.Value.season, season) == 0);
+        CollectGroup(table, column, season, thisSeason, live, after, count, rank, page, uid, done);
+    }
+
+    void CollectGroup(SharedTable table, SharedColumn column, int season, bool thisSeason, bool live, SharedCursor? after,
+                      int count, int rank, LeaderboardPage page, string uid, Action<LeaderboardPage> done)
+    {
+        int batch = Math.Min(SharedBoardLimits.MaxListLimit, Math.Max(1, count - page.entries.Count));
+        Query q = Ordered(table, column, season, after.HasValue, thisSeason);
         if (after.HasValue)
         {
             var c = after.Value;
@@ -253,13 +289,29 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         q.GetSnapshotAsync().ContinueWithOnMainThread(t =>
         {
             if (t.IsFaulted || t.IsCanceled) { done(LeaderboardPage.Failed(Status(Classify(t.Exception)))); return; }
+            SharedCursor? last = null;
+            int read = 0;
             foreach (var snap in t.Result.Documents)
             {
+                read++;
                 var doc = DocFromSnapshot(snap);
+                var raw = snap.ToDictionary();
+                last = new SharedCursor { uid = snap.Id, primary = L(raw, SharedBoardLimits.Field(column)), score = L(raw, "score"), season = doc != null ? doc.EffectiveSeason : 0 };
                 if (doc == null || page.entries.Count >= count) continue;
+                // The second group skips the live season's rows (the first group already listed them).
+                if (live && !thisSeason && SharedBoardLimits.RankGroup(doc.EffectiveSeason, season) == 0) continue;
                 page.entries.Add(SharedBoardRows.ToEntry(rank++, snap.Id, doc, column, snap.Id == uid));
             }
-            done(page);
+            if (page.entries.Count >= count) { done(page); return; }
+            bool exhausted = read < batch;
+            if (!exhausted && last.HasValue)
+            {
+                var next = last.Value;
+                next.season = thisSeason ? SeasonConfig.BoardSeason : 0;   // the group the query is reading
+                CollectGroup(table, column, season, thisSeason, live, next, count, rank, page, uid, done);
+            }
+            else if (live && thisSeason) CollectGroup(table, column, season, false, live, null, count, rank, page, uid, done);
+            else done(page);
         });
     }
 
