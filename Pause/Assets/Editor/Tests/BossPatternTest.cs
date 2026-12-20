@@ -54,7 +54,18 @@ public static class BossPatternTest
     static void Tables()
     {
         int[] sizes = { 5, 5, 6, 6, 7, 7, 7 };
-        Check("seven bosses, one table each", BossCatalog.All.Length == 8 && BossPatternTables.Bosses == 7);   // (Spire's placeholder flies the Dune-Eater's table)
+        Check("seven bosses, one table each", BossCatalog.All.Length == 8 && BossPatternTables.Bosses == 7);
+        bool spireWas = WorldManager.SpireEnabled;
+        try
+        {
+            WorldManager.SpireEnabled = true;
+            var spireRows = BossPatternTables.For(7);
+            Check("Spire live: eight bosses, and the Crown Warden has its own rotation (a copy, not the Dune-Eater's array)",
+                  BossPatternTables.Bosses == 8 && spireRows != null && spireRows.Length > 0 && !ReferenceEquals(spireRows, BossPatternTables.For(6)));
+        }
+        finally { WorldManager.SpireEnabled = spireWas; }
+        Check("Spire off: seven bosses in the loop; world 7 has its own copy of the Dune-Eater's rows (never the same slot objects: BossHell resolves them in place)",
+              BossPatternTables.Bosses == 7 && !ReferenceEquals(BossPatternTables.For(7), BossPatternTables.For(6)) && BossPatternTables.For(7).Length == BossPatternTables.For(6).Length);   // (Spire's placeholder flies the Dune-Eater's table)
         for (int w = 0; w < 7; w++)
         {
             var boss = BossCatalog.ForWorld(w);

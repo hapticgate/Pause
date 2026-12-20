@@ -411,6 +411,7 @@ public static class UnusedAssetGuardTest
             if (path == "Assets/Art/Resources/" + RailMineArt.TideAtlasPath + ".png") continue;   // Tide's second atlas (RailMineArt.AtlasPathFor)
             if (path == "Assets/Art/Resources/" + RailMineArt.StormAtlasPath + ".png") continue;  // Storm's third atlas
             if (path == "Assets/Art/Resources/" + RailMineArt.DesertAtlasPath + ".png") continue;  // Desert's fourth atlas
+            if (path == "Assets/Art/Resources/" + RailMineArt.SpireAtlasPath + ".png") continue;   // Spire's fifth atlas
             if (path.Contains("~/")) continue;   // a folder ending in ~ (src~ archives) is never imported, so it is no Resources folder
             if (path.Contains("/Resources/Enemies/Death/")) continue;   // EnemyDeathFlipbook strips (keyed by def.key, incl. each world's mine) are not the idle atlas
             if (MineArtName.IsMatch(Path.GetFileNameWithoutExtension(path))) found.Add(path);

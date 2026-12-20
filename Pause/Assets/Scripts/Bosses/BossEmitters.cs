@@ -36,9 +36,24 @@ public static class BossEmitters
     {
         int w = World(boss);
         if (w < 0) return -1;
+        if (boss.artKey == "Spire") name = SpireAlias(name);
         var parts = BossEmitterTable.Parts[w];
         for (int i = 0; i < parts.Length; i++) if (parts[i] == name) return i;
         return -1;
+    }
+
+    // The Crown Warden borrows the Dune-Eater's bullet-pattern and themed tables until its own are written (add-world phase 13): the
+    // part each of those names stands for on the tower's crown machine (the maw's grit -> the beacon eye, the crane boom -> the lift cage,
+    // the crown lens -> the antenna crown).
+    public static string SpireAlias(string name)
+    {
+        switch (name)
+        {
+            case "Maw": return "Eye";
+            case "Boom": return "Cage";
+            case "Lens": return "Crown";
+            default: return name;
+        }
     }
 
     public static string PartName(BossDef boss, int part)

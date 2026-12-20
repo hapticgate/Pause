@@ -29,6 +29,7 @@ public static class WorldLogicTest
         ("Storm", "WorldMusic/Storm_Main", "Assets/Audio/Resources/WorldMusic/Storm_Main.mp3"),
         ("Ember", "WorldMusic/Ember_Main", "Assets/Audio/Resources/WorldMusic/Ember_Main.mp3"),
         ("Desert", "WorldMusic/Desert_Main", "Assets/Audio/Resources/WorldMusic/Desert_Main.mp3"),
+        ("Spire", "WorldMusic/Spire_Main", "Assets/Audio/Resources/WorldMusic/Spire_Main.mp3"),   // Ascent Protocol
     };
 
     // The audio these songs replaced: the Frost/Ember stage arrangements and
@@ -478,6 +479,10 @@ public static class WorldLogicTest
         Check("Desert_Main is stereo, Vorbis 0.35, streaming, no preload on Android and iOS", desertOk);
         Check("Desert loop-out sits inside the clip", desertClip != null && WorldMusic.LoopOutSeconds(WorldMusic.DesertTrack) > 190f
               && WorldMusic.LoopOutSeconds(WorldMusic.DesertTrack) < desertClip.length - 1f);
+        var spireClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Resources/WorldMusic/Spire_Main.mp3");
+        Check("Spire_Main.mp3 (Ascent Protocol) is installed, ~243.2 s, loop-out inside the clip before its closing fade",
+              spireClip != null && Mathf.Abs(spireClip.length - 243.2f) < 0.3f && Resources.Load<AudioClip>(WorldMusic.SpireTrack) == spireClip &&
+              WorldMusic.LoopOutSeconds(WorldMusic.SpireTrack) > 235f && WorldMusic.LoopOutSeconds(WorldMusic.SpireTrack) < spireClip.length - 1f);
         Check("Ember loop-out sits inside the clip, before its closing decay",
               emberClip != null && WorldMusic.LoopOutSeconds(WorldMusic.EmberTrack) > 220f && WorldMusic.LoopOutSeconds(WorldMusic.EmberTrack) < emberClip.length - 2f);
         foreach (var song in FullSongs)

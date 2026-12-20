@@ -201,7 +201,7 @@ public static class BossAttackTest
 
     static void EveryBossHasASensibleSet()
     {
-        foreach (var boss in BossCatalog.All)
+        foreach (var boss in BossCatalog.LiveBosses)
         {
             bool bounce = false, beam = false, parts = true;
             var tells = new HashSet<int>();
@@ -230,8 +230,8 @@ public static class BossAttackTest
               File.Exists("Assets/Art/BossAttacks/src~/measure_emitters.py"));
         Check("the attack FX sheet is generated and resolves",
               File.Exists("Assets/Art/BossAttacks/src~/build_boss_attack_fx.py") &&
-              BossAttackFx.Get(BossCatalog.All[0], BossAttackFx.Spark0) != null &&
-              BossAttackFx.Get(BossCatalog.All[3], BossAttackFx.Ring) != null);
+              BossAttackFx.Get(BossCatalog.LiveBosses[0], BossAttackFx.Spark0) != null &&
+              BossAttackFx.Get(BossCatalog.LiveBosses[3], BossAttackFx.Ring) != null);
     }
 
     // A laser leaves from the glow it is charged in. The fight draws the boss from its BossAnim sheet (not the legacy drawing the
@@ -244,7 +244,7 @@ public static class BossAttackTest
     static void BeamsLeaveFromTheirCharge()
     {
         int checkedBeams = 0;
-        foreach (var boss in BossCatalog.All)
+        foreach (var boss in BossCatalog.LiveBosses)
         {
             if (AnimSheet(boss, 0) == null) continue;
             foreach (var a in boss.attacks)
@@ -294,7 +294,7 @@ public static class BossAttackTest
     // firing drawing in particular.
     static void EmittersLandOnTheArt()
     {
-        foreach (var boss in BossCatalog.All)
+        foreach (var boss in BossCatalog.LiveBosses)
         {
             int w = BossEmitters.World(boss);
             int bad = 0, total = 0;
@@ -332,7 +332,7 @@ public static class BossAttackTest
     // screen as they fire, on an opaque pixel -- next to the boss.
     static void ShotsStartAtTheirPart()
     {
-        for (int world = 0; world < BossCatalog.All.Length; world++)
+        for (int world = 0; world < BossCatalog.LiveBosses.Length; world++)
         {
             var boss = BossCatalog.ForWorld(world);
             for (int ai = 0; ai < boss.attacks.Length; ai++)
@@ -376,7 +376,7 @@ public static class BossAttackTest
     // bottom of the view.
     static void LasersGrowOutOfTheirPart()
     {
-        for (int world = 0; world < BossCatalog.All.Length; world++)
+        for (int world = 0; world < BossCatalog.LiveBosses.Length; world++)
         {
             var boss = BossCatalog.ForWorld(world);
             for (int ai = 0; ai < boss.attacks.Length; ai++)
@@ -462,11 +462,11 @@ public static class BossAttackTest
         pool.Dispose();
 
         // Every bouncing attack in the catalogue really carries its bounces.
-        foreach (var b in BossCatalog.All)
+        foreach (var b in BossCatalog.LiveBosses)
             foreach (var a in b.attacks)
                 if (a.rail == BossRailMode.Bounce && a.kind != BossAttackKind.Beam)
                 {
-                    var e = StartFight(System.Array.IndexOf(BossCatalog.All, b), System.Array.IndexOf(b.attacks, a));
+                    var e = StartFight(System.Array.IndexOf(BossCatalog.LiveBosses, b), System.Array.IndexOf(b.attacks, a));
                     int most = 0;
                     bool spent = false;
                     for (int k = 0; k < 900; k++)
@@ -612,7 +612,7 @@ public static class BossAttackTest
 
     static void EveryPatternLeavesAWayThrough()
     {
-        for (int world = 0; world < BossCatalog.All.Length; world++)
+        for (int world = 0; world < BossCatalog.LiveBosses.Length; world++)
         {
             var boss = BossCatalog.ForWorld(world);
             for (int ai = 0; ai < boss.attacks.Length; ai++)

@@ -32,13 +32,13 @@ public static class BossAnimatorTest
         try
         {
             FlagIsRegistered();
-            for (int w = 0; w < BossCatalog.All.Length; w++) EveryBossHasEveryAnim(BossCatalog.All[w]);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) EveryBossHasEveryAnim(BossCatalog.LiveBosses[w]);
             NoAllocations();
-            for (int w = 0; w < BossCatalog.All.Length; w++) if (TestHarness.SweepWorld(w)) FightPlaysTheSequences(w);
-            for (int w = 0; w < BossCatalog.All.Length; w++) if (TestHarness.SweepWorld(w)) HurtDriftAndEnrage(w);
-            for (int w = 0; w < BossCatalog.All.Length; w++) MuzzlesLandOnTheFireFrames(BossCatalog.All[w]);
-            for (int w = 0; w < BossCatalog.All.Length; w++) if (TestHarness.SweepWorld(w)) ShotsLeaveFromTheRichMuzzle(w);
-            for (int w = 0; w < BossCatalog.All.Length; w++) if (TestHarness.SweepWorld(w)) EnrageWithTiersAndLoops(w);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) if (TestHarness.SweepWorld(w)) FightPlaysTheSequences(w);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) if (TestHarness.SweepWorld(w)) HurtDriftAndEnrage(w);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) MuzzlesLandOnTheFireFrames(BossCatalog.LiveBosses[w]);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) if (TestHarness.SweepWorld(w)) ShotsLeaveFromTheRichMuzzle(w);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) if (TestHarness.SweepWorld(w)) EnrageWithTiersAndLoops(w);
             FlagOffDrawsTheOldAtlas();
             ReleaseLetsGo();
         }
@@ -141,7 +141,7 @@ public static class BossAnimatorTest
 
     static void NoAllocations()
     {
-        var boss = BossCatalog.All[0];
+        var boss = BossCatalog.LiveBosses[0];
         var set = BossRichAnim.Get(boss);
         if (set == null) { Check("allocation: no set", false); return; }
         long control;
@@ -368,15 +368,15 @@ public static class BossAnimatorTest
             for (int i = 0; i < 120; i++) e.Step(Dt, 1f);
             bool old = a != null && a.Rich == null && a.RichFrame < 0;
             Check("flag off: the boss draws its old atlas / rig, not the rich frames", old);
-            Check("flag off: no rich set is loaded", BossRichAnim.Get(BossCatalog.All[1]) == null);
+            Check("flag off: no rich set is loaded", BossRichAnim.Get(BossCatalog.LiveBosses[1]) == null);
         }
         finally { BossRichAnim.ForceOffForTests = false; }
-        Check("flag back on: the set loads again", BossRichAnim.Get(BossCatalog.All[1]) != null);
+        Check("flag back on: the set loads again", BossRichAnim.Get(BossCatalog.LiveBosses[1]) != null);
     }
 
     static void ReleaseLetsGo()
     {
-        var boss = BossCatalog.All[1];
+        var boss = BossCatalog.LiveBosses[1];
         BossRichAnim.Get(boss);
         int before = BossRichAnim.Cached;
         BossRichAnim.Release(boss);

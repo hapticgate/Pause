@@ -283,6 +283,7 @@ public static partial class CodexTest
         // ---- roster enemies and hazards ----
         foreach (var d in EnemyRoster.All)
         {
+            if (d.world > WorldManager.LastLiveWorld) continue;   // (Spire's cast is listed once its world is live)
             var e = Codex.Find(d.codexId);
             Check("inventory: roster " + d.key + " -> " + d.codexId,
                   e != null && e.name == d.displayName && !e.secret &&
@@ -517,6 +518,7 @@ public static partial class CodexTest
         {
             foreach (var d in EnemyRoster.All)
             {
+                if (d.world > WorldManager.LastLiveWorld) continue;   // a world whose switch is off has no codex entries yet
                 var go = EnemyFactory.Create(d, Vector3.zero, Quaternion.identity);
                 go.name += "(Clone)";
                 temp.Add(go);

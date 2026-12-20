@@ -215,20 +215,27 @@ public static class DesertTuning
     [System.Serializable] class GradeFile { public float[] haze, weather; }
     // The layout's weather tint (wisps, mist, gusts, grit, dust devils): its grade.json "weather" (v3 golden afternoon, v4 moonlit
     // blue-grey), else as painted (white).
-    public static Color WeatherTintOf(int variant)
+    public static Color WeatherTintOf(int variant) { return WeatherTintOf("Desert", variant); }
+    public static Color WeatherTintOf(string world, int variant)
     {
-        var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.TileFolder("Desert", variant) + GradeFileName);
+        var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.TileFolder(world, variant) + GradeFileName);
         var g = t != null ? JsonUtility.FromJson<GradeFile>(t.text) : null;
-        return g != null && g.weather != null && g.weather.Length >= 3 ? new Color(g.weather[0], g.weather[1], g.weather[2], 1f) : Color.white;
+        var weather = g != null && g.weather != null && g.weather.Length >= 3 ? new Color(g.weather[0], g.weather[1], g.weather[2], 1f) : Color.white;
+        return world == "Spire" && variant == 2 ? ClimbBands.ShadeTether(weather) : weather;   // the Tether Ring takes its run's colours
     }
     // The layout's haze colour: its grade.json, else the fallback above.
-    public static Color HazeOf(int variant)
+    public static Color HazeOf(int variant) { return HazeOf("Desert", variant); }
+    public static Color HazeOf(string world, int variant)
     {
-        var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.TileFolder("Desert", variant) + GradeFileName);
+        var t = WorldArtPreload.Load<TextAsset>(BackdropCatalog.TileFolder(world, variant) + GradeFileName);
         if (t != null)
         {
             var g = JsonUtility.FromJson<GradeFile>(t.text);
-            if (g != null && g.haze != null && g.haze.Length >= 3) return new Color(g.haze[0], g.haze[1], g.haze[2], 1f);
+            if (g != null && g.haze != null && g.haze.Length >= 3)
+            {
+                var haze = new Color(g.haze[0], g.haze[1], g.haze[2], 1f);
+                return world == "Spire" && variant == 2 ? ClimbBands.ShadeTether(haze) : haze;
+            }
         }
         return CeilingTints[Mathf.Clamp(variant, 0, CeilingTints.Length - 1)];
     }
@@ -322,14 +329,14 @@ public partial class DesertDirector : PlanetDirector
         dockArt = set.Atlas(DesertTuning.DocksAtlas);
         weather = set.Atlas("weather");
         night = set.Spec.Night(set.Variant);
-        haze = DesertTuning.HazeOf(set.Variant);
-        weatherTint = DesertTuning.WeatherTintOf(set.Variant);
+        haze = DesertTuning.HazeOf(set.Spec.world, set.Variant);
+        weatherTint = DesertTuning.WeatherTintOf(set.Spec.world, set.Variant);
         DesertTuning.LightBoostNow = night ? DesertTuning.NightLightBoost : 1f;
         ambient = new AmbientEmitters(set, DesertAmbientCatalog.Table) { Wind = DesertTuning.Wind };
-        planner = new GroundPlanner(set, "mid", GroundMask.Load("Desert", set.Variant), 64);
+        planner = new GroundPlanner(set, "mid", GroundMask.Load(set.Spec.world, set.Variant), 64);
 
         siteClosed = siteArt.GetSprites(DesertTuning.SiteClosed);
-        dockTints = DockGrade.Tints("Desert", set.Variant, DesertTuning.SiteClosed);
+        dockTints = DockGrade.Tints(set.Spec.world, set.Variant, DesertTuning.SiteClosed);
         siteOpen = siteArt.GetSprites(DesertTuning.SiteOpen);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
         siteLaunch = BindLaunchFrames(dockArt, DesertTuning.SiteNames, DesertTuning.FirstLaunchSite, DesertTuning.LaunchCells,

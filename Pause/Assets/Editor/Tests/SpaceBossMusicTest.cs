@@ -29,7 +29,7 @@ public static class SpaceBossMusicTest
     static readonly (string world, float seconds)[] Tracks =
     {
         // (Verdant: "jungle boss 3", 207.476 s decoded + the importer's one-frame mp3 padding)
-        ("Space", 137.232f), ("Frost", 159.744f), ("Verdant", 207.5f), ("Ember", 92.664f), ("Tide", 165.024f), ("Storm", 119.904f), ("Desert", 184.824f),
+        ("Space", 137.232f), ("Frost", 159.744f), ("Verdant", 207.5f), ("Ember", 92.664f), ("Tide", 165.024f), ("Storm", 119.904f), ("Desert", 184.824f), ("Spire", 208.44f),   // (Regal Glitch)
     };
     static string PathOf(string world) { return "Assets/Audio/Resources/WorldMusic/Boss_" + world + ".mp3"; }
     // Desert has no world on this branch yet: its clip and import are checked by name only.

@@ -88,7 +88,7 @@ public static class PickupArtTest
         foreach (PickupKind kind in System.Enum.GetValues(typeof(PickupKind)))
             Check("codex has an entry for pickup kind " + kind, kinds.Contains(kind));
         int missing = 0;
-        foreach (var def in EnemyRoster.All) if (Codex.Find(def.codexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for roster " + def.key); }
+        foreach (var def in EnemyRoster.All) if (def.world <= WorldManager.LastLiveWorld && Codex.Find(def.codexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for roster " + def.key); }
         foreach (var d in EliteCatalog.All) if (Codex.Find(d.codexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for elite " + d.key); }
         foreach (var b in BossCatalog.All) if (b.WorldIndex <= WorldManager.LastLiveWorld && Codex.Find(b.id) == null) { missing++; Debug.Log("[PICKART] no codex entry for boss " + b.id); }
         foreach (var r in SpaceHazardRockTypes.All) if (Codex.Find(r.CodexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for rock " + r.key); }

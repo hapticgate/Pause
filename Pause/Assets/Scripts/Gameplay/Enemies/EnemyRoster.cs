@@ -719,6 +719,48 @@ public static class EnemyRoster
                 "Shimmering heat-haze sprite: layered turquoise and cobalt veils round a hard sun-white core.",
                 "A trick of the heat with a hard bright core. It pulses as it sinks and sways; some spit a bolt " +
                 "of heat. Slip past on the down-beat."), 1.25f),
+            // ================================================================ SPIRE
+            // The tower planet: gunmetal, brass and verdigris machinery under sodium and cobalt light; the tower's own defence
+            // and the wildlife that nests on it (.claude/spire/brief.md). Art: the art agent's strips, 7 cells of 192 (the Counterweight 256).
+            Scaled(Def("spire_rock_a", "Girder Chunk", R, 7, 1, "hazard_spire_rock_a", Metal,
+                "A riveted girder section torn off the tower, brass plating and a rusted I-beam sticking out of it.",
+                "Something fell off the tower and nobody is catching it. It tumbles down slow and wide: give it the room it takes."), 1.1f),
+            Def("spire_rock_b", "Cable Spool", R, 7, 2, "hazard_spire_rock_b", Metal,
+                "A rusted drum of steel cable with a brass hub, one loose end trailing.",
+                "A spool of tower cable rolling off its gantry. It slides across the lane on one slanted line, so you see it early."),
+            Scaled(Def("spire_rock_c", "Smog-Ice Block", R, 7, 3, "hazard_spire_rock_c", Metal,
+                "A block of tower masonry frozen into a lump of smog-ice, with a ring of rime round it.",
+                "Ice that grew on the tower in the cold smog deck. It spins as it sinks and arrives sooner than it looks."), 1.1f),
+            Scaled(Floating(Def("spire_rock_d", "Gondola Wreck", R, 7, 4, "hazard_spire_rock_d", Metal,
+                "The brass shell of a wrecked gondola, cables dangling from its roof.",
+                "A cable car that lost its line and never came down. It sways and bobs, wide and slow, trailing its cables.")), 1.3f),
+            Def("spire_mine", "Beacon Mine", M, 7, 0, "hazard_spire_mine", Mine,
+                "Neon pixel rail mine: a brass-banded gunmetal sphere with a lens eye on a clamp, dark until its core lights cobalt, charges and bursts.",
+                "A signal beacon the size of a shield, clamped to the rail. When its core lights a line blinks across the lane, " +
+                "then a cobalt beam burns it - twice, at two angles. Be off the line."),
+            Def("spire_big", "Counterweight", B, 7, 0, "enemy_spire_big", Metal,
+                "A huge brass-and-iron elevator counterweight on four ducted lift fans, a hanging cable and a plate of cobalt lamps.",
+                "The elevator's counterweight, loose. It holds its column and its lamps climb; when they are all lit a fan of three weight-blasts " +
+                "leaves it - stand between them."),
+            Scaled(Def("spire_fighter_1", "Maintenance Drone", F, 7, 1, "enemy_spire_fighter_1", Metal,
+                "A small brass service drone with a cobalt lamp, a hooked arm and ducted fans.",
+                "A repair drone that rides alongside you, then guns it straight at you with its lamp flaring - and never steers."), 1.15f),
+            Scaled(Def("spire_fighter_2", "Rivet Gunship", F, 7, 2, "enemy_spire_fighter_2", Metal,
+                "A heavy-nosed gunship with a rivet cannon, patched with verdigris plates.",
+                "It hangs on its fans and the cannon glows before one aimed rivet leaves it. Move after the glow, not before."), 1.3f),
+            Scaled(Def("spire_fighter_3", "Gondola Gunboat", F, 7, 3, "enemy_spire_fighter_3", Metal,
+                "A brass gondola with a gunnery rail and a cable winch where the passengers used to sit.",
+                "It lines up over you with the rail swung down and spits three volleys straight down. Keep moving."), 1.2f),
+            Scaled(Def("spire_fighter_4", "Antenna Kite", F, 7, 4, "enemy_spire_fighter_4", Metal,
+                "A kite of antenna masts and cobalt-lit dishes with a ring of emitters round its hub.",
+                "The tower's signal kite. It parks, the dishes spin up, and a full ring of pulses rolls out with one gap in it - find the gap."), 1.2f),
+            Scaled(Def("spire_chaser", "Lift Hound", C, 7, 0, "enemy_spire_chaser", Metal,
+                "A lean brass hound-drone with a cable tail, riding an invisible rail on cobalt thrusters.",
+                "It rides the tower's lift rails and climbs at you in a corkscrew, circling the line to the ship before it lunges."), 1.1f),
+            // (the rook's wings and eyes fill ~0.5 u of its cell: shown 25% larger, inside the Alien role's 0.64 +/-15%)
+            Scaled(Def("spire_alien", "Spire Rook", A, 7, 0, "enemy_spire_alien", Metal,
+                "A crow-like scrap bird nesting on the tower: feathers of rusted sheet, a brass beak and a cobalt eye.",
+                "A scavenger bird that nests in the girders. It sways as it sinks, screams, and some spit a spark. Slip past on the down-beat."), 1.25f),
         };
     }
 }

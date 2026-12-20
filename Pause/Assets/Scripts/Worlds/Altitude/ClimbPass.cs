@@ -60,7 +60,11 @@ public static class ClimbTuning
 
     public static float SpeedCapOf(int band) { return SpeedCap[Mathf.Clamp(band, 0, Bands - 1)]; }
     // The backdrop's variant set for a band (BackdropSet: Backdrop3/v1 .. v3).
-    public static int VariantOf(int band) { return Mathf.Clamp(band, 0, Bands - 1) + 1; }
+    // The backdrop set of a band: Backdrop3/v<n>. Five sets, four climbs: the ground is Anchor Ward (v1) or Ballast Basin (v4), the
+    // middle always the Tether Ring (v2), the top the Listening Deck (v3) or the Conductor Gallery (v5); a run picks both at random,
+    // deterministically per run (ClimbBands.Choose).
+    public const int Variants = 5;
+    public static int VariantOf(int band) { return ClimbBands.VariantFor(band); }
 }
 
 // The band the live Spire backdrop is on (the set the player SEES), read by BackdropSet when it builds the world's tiles and by the
@@ -69,11 +73,52 @@ public static class ClimbBands
 {
     public static bool Active { get; private set; }
     public static int Band { get; private set; }
-    public static int Variant => ClimbTuning.VariantOf(Band);
+    public static int Variant => VariantFor(Band);
 
     public static void Begin() { Active = true; Band = 0; }
     public static void Show(int band) { Band = Mathf.Clamp(band, 0, ClimbTuning.Bands - 1); }
     public static void End() { Active = false; Band = 0; }
+
+    // THE FOUR CLIMBS: ground A (Anchor Ward) or B (Ballast Basin), then the Tether Ring, then high A (the Listening Deck) or
+    // high B (the Conductor Gallery). Each is a pure function of the run and its loop, so a restart of the same level (or a
+    // fork of the staged set) never disagrees with the set already on screen; the next loop of the same run draws again.
+    public static int SeedOverride = -1;   // tests: stands in for the run's seed
+    public static int Seed => SeedOverride >= 0 ? SeedOverride : RunScore.RunId * 8 + Mathf.Max(0, RunLoop.Index);
+    public static int GroundOf(int seed) { return (int)(Hash(seed) & 1u); }
+    public static int HighOf(int seed) { return (int)((Hash(seed) >> 9) & 1u); }
+    public static int Ground => GroundOf(Seed);
+    public static int High => HighOf(Seed);
+    static uint Hash(int seed)
+    {
+        uint h = (uint)seed * 2654435761u + 0x9E3779B9u;
+        h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16;
+        return h;
+    }
+    public static int VariantFor(int band, int seed)
+    {
+        band = Mathf.Clamp(band, 0, ClimbTuning.Bands - 1);
+        if (band == 0) return GroundOf(seed) == 0 ? 1 : 4;
+        if (band == 1) return 2;
+        return HighOf(seed) == 0 ? 3 : 5;
+    }
+    public static int VariantFor(int band) { return VariantFor(band, Seed); }
+
+    // THE TETHER RING reads the climb it belongs to (its cloud gaps look down on the ground the run started on, and its sky
+    // darkens toward the storm when the Conductor Gallery is next): a tint on the band's haze / weather veils (grade.json is
+    // the base), never a repaint.
+    public static Color TetherGround(int ground) { return ground == 0 ? new Color(1.12f, .96f, .80f, 1f) : new Color(.84f, .94f, 1.14f, 1f); }
+    public const float StormExposure = .84f;   // the Conductor climb's Tether Ring: its air is this much darker (cooler)
+    public static Color ShadeTether(Color baseColour)
+    {
+        if (!Active) return baseColour;
+        var g = TetherGround(Ground);
+        var c = new Color(Mathf.Clamp01(baseColour.r * g.r), Mathf.Clamp01(baseColour.g * g.g), Mathf.Clamp01(baseColour.b * g.b), 1f);
+        if (High == 1)
+        {
+            c = new Color(c.r * StormExposure * .92f, c.g * StormExposure * .96f, c.b * StormExposure, 1f);
+        }
+        return c;
+    }
 }
 
 // What the world says to the climb each frame (AltitudeChange fills it from the AltitudeInput).

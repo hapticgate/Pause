@@ -220,6 +220,7 @@ public class BossImpact : MonoBehaviour
 
     static int KeyIndex(string key)
     {
+        if (key == "Spire") key = "Storm";   // (the tower's cobalt-white sparks read as Storm's arcs until its own strip)
         for (int i = 0; i < Keys.Length; i++) if (Keys[i] == key) return i;
         return 3;   // unknown boss: Ember's embers read as a neutral impact
     }

@@ -38,7 +38,8 @@ public static class RailMineArt
     public const int OriginalWorlds = 4;   // the rows of the original atlas
     public const string StormAtlasPath = "Enemies/Mines/rail_mines_neon_storm";
     public const string DesertAtlasPath = "Enemies/Mines/rail_mines_neon_desert";
-    public const int Worlds = 7;           // Space, Frost, Verdant, Ember (original atlas), Tide (second atlas), Storm (third atlas), Desert (fourth atlas)
+    public const string SpireAtlasPath = "Enemies/Mines/rail_mines_neon_spire";   // (one row, 1254 x 314: a brass-banded cobalt beacon sphere on a rail clamp)
+    public const int Worlds = 8;           // Space, Frost, Verdant, Ember (original atlas), Tide (second atlas), Storm (third atlas), Desert (fourth atlas)
     public const int TideAtlasHeight = 314;
     public const int Dormant = 0, Waking = 1, Charging = 2, Burst = 3;
     public const int Columns = 4;
@@ -62,7 +63,8 @@ public static class RailMineArt
     // The Mirage Mine's clamp sits 127.5 px (0.332 u) from the pivot, like the other rows', so it is ClampReach; kept as its
     // own constant for ClampReachFor.
     public const float DesertClampReach = ClampReach;
-    public static float ClampReachFor(int world) { return world == DesertWorld ? DesertClampReach : ClampReach; }
+    public const float SpireClampReach = ClampReach + 6.5f / 384f;   // (its pivots sit 140 px into each panel with the clamp 6 px in: 134 px, Desert's is 127.5)
+    public static float ClampReachFor(int world) { return world == SpireWorld ? SpireClampReach : world == DesertWorld ? DesertClampReach : ClampReach; }
     public static float MountX(float railInnerEdge, int world) { return railInnerEdge + ClampBite - ClampReachFor(world); }
 
     // Atlas size and per-frame rects in image pixels, top-left origin
@@ -84,6 +86,8 @@ public static class RailMineArt
         new RectInt(0, 0, 265, 314), new RectInt(265, 0, 265, 314), new RectInt(530, 0, 304, 314), new RectInt(834, 0, 420, 314),
         // Desert (the fourth atlas, one row)
         new RectInt(0, 0, 265, 314), new RectInt(265, 0, 265, 314), new RectInt(530, 0, 305, 314), new RectInt(835, 0, 419, 314),
+        // Spire (the fifth atlas, one row): re-laid onto Desert's cuts (each panel's clamp 6 px into its rect, the sphere's lens 134 px on)
+        new RectInt(0, 0, 265, 314), new RectInt(265, 0, 265, 314), new RectInt(530, 0, 305, 314), new RectInt(835, 0, 419, 314),
     };
 
     // Each frame's pivot in image pixels (top-left origin): where the rail is. Space .. Storm: the dormant drawing's centre (its
@@ -101,6 +105,8 @@ public static class RailMineArt
         new Vector2(133.5f, 157f), new Vector2(398.5f, 157f), new Vector2(663.5f, 157f), new Vector2(967.5f, 157f),
         // Desert: 127.5 px
         new Vector2(133.5f, 157.5f), new Vector2(398.5f, 157.5f), new Vector2(663.5f, 157.5f), new Vector2(968.5f, 157.5f),
+        // Spire: the lens centre of each sphere (the clamp's solid left edge sits 134 px left of it)
+        new Vector2(140f, 157f), new Vector2(405f, 157f), new Vector2(670f, 157f), new Vector2(975f, 157f),
     };
 
     // The core: where the mine's laser leaves it (RailMineLaser.MuzzleOf).
@@ -119,6 +125,7 @@ public static class RailMineArt
         new Vector2(42f, 7.5f),      // Tide: the eye
         new Vector2(23.9f, -1.1f),   // Storm: the coil (the white-hot point at its centre, the same top-25 rule as the others)
         new Vector2(32.2f, 1.9f),    // Desert: the sun-glint focal point at the dark lens's centre
+        new Vector2(0f, 0f),         // Spire: the pivot IS the lens, the cobalt core lights at its centre
     };
 
     // The core's offset from the mine's centre in world units (unscaled,
@@ -132,7 +139,7 @@ public static class RailMineArt
     // detonation, RailBombAnimator.Burst) is the burst.
     public static readonly int[] FlipbookColumns = { Dormant, Waking, Dormant, Dormant, Waking, Charging, Burst };
 
-    static Texture2D atlas, tideAtlas, stormAtlas, desertAtlas, litAtlas;
+    static Texture2D atlas, tideAtlas, stormAtlas, desertAtlas, spireAtlas, litAtlas;
     static Sprite[] sprites;   // [world * Columns + column]
     static readonly Sprite[] litSprites = new Sprite[Columns];
 
@@ -172,12 +179,17 @@ public static class RailMineArt
 
     // The atlas file a world's mine is drawn from.
     public static string AtlasPathFor(int world) =>
-        world < OriginalWorlds ? AtlasPath : world == DesertWorld ? DesertAtlasPath : world == StormWorld ? StormAtlasPath : TideAtlasPath;
-    public const int StormWorld = 5, DesertWorld = 6;
+        world < OriginalWorlds ? AtlasPath : world == SpireWorld ? SpireAtlasPath : world == DesertWorld ? DesertAtlasPath : world == StormWorld ? StormAtlasPath : TideAtlasPath;
+    public const int StormWorld = 5, DesertWorld = 6, SpireWorld = 7;
 
     public static Texture2D AtlasFor(int world)
     {
         if (world < OriginalWorlds) return Atlas;
+        if (world == SpireWorld)
+        {
+            if (spireAtlas == null) spireAtlas = Resources.Load<Texture2D>(SpireAtlasPath);
+            return spireAtlas;
+        }
         if (world == DesertWorld)
         {
             if (desertAtlas == null) desertAtlas = Resources.Load<Texture2D>(DesertAtlasPath);

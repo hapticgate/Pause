@@ -54,6 +54,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     int freeAtomCount, freeAtomNext;
 
     BossActor actor;
+    BossTwin twin;   // the Hollow Warden (Spire): a second body on the same health pool
     BossProjectilePool pool;
     BossIntroUI ui;
     Transform player;
@@ -422,6 +423,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         freeAtomCount = BossFreeShotAtoms.RollPlan(remaining, freeAtomTimes, freeAtomKinds);
         freeAtomNext = 0;
         actor.BeginFight();
+        if (BossTwinTuning.AppliesTo(boss) && twin == null) twin = BossTwin.Create(boss, pool);
         if (TouchInput.IsPressed) freePress = false;
     }
 
@@ -433,6 +435,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         if (hitWindow > 0f) hitWindow = Mathf.Max(0f, hitWindow - dt);
         if (ramCooldown > 0f) ramCooldown = Mathf.Max(0f, ramCooldown - dt);
         actor.StepFight(dt, realDt, PlayerPosition(), PhaseProgress01, pool);
+        if (twin != null) twin.Step(dt, realDt, fightClock, PlayerPosition(), pool);
 
         // Whichever comes first: hit points (DESTROYED) or the clock
         // (SURVIVED). Both on the same frame: BeginOutro sees hp <= 0 and
@@ -472,17 +475,36 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     public bool RamReady => ramCooldown <= 1e-4f;
     public void StartRamCooldown(float seconds) { ramCooldown = Mathf.Max(ramCooldown, seconds); }
 
-    public enum HitResult { Blocked, Banked, Landed }
+    public enum HitResult { Blocked, Banked, Landed, Duplicate }
     public float HitWindowLeft => hitWindow;
     public bool Invulnerable => hitWindow > 0f;
 
     // Every positive player hit lands immediately; physical ram cadence is handled by the caller.
-    public HitResult TakePlayerHit(float weight, Vector3 at, bool discrete = false)
+    public HitResult TakePlayerHit(float weight, Vector3 at, bool discrete = false, bool twinBody = false, bool area = false)
     {
         if (state != Phase.Fight || weight <= 0f) return HitResult.Blocked;
+        if (area && TwinAreaHit(weight, twinBody)) return HitResult.Duplicate;
         ApplyHit(weight, at, true);
+        if (twinBody && twin != null) twin.Flash();
         return HitResult.Landed;
     }
+
+    // ONE POOL, TWO BODIES: an AREA attack (the nuke, the screen-clear volley: callers pass area = true) touches both bodies in the
+    // same instant with the same weight; the second body's copy is not a second hit. Every other hit (shots, drones, beams,
+    // rams) is never deduped, so two independent hits in one frame both count.
+    float lastBodyHitAt = -99f, lastBodyHitWeight;
+    bool lastBodyWasTwin, lastBodyHitSet;
+    bool TwinAreaHit(float weight, bool twinBody)
+    {
+        if (twin == null) return false;
+        float now = BossImpact.ClockNow;
+        bool dup = lastBodyHitSet && lastBodyWasTwin != twinBody && Mathf.Abs(now - lastBodyHitAt) < 1e-4f
+                   && Mathf.Abs(weight - lastBodyHitWeight) < 1e-4f;
+        lastBodyHitSet = !dup;   // a duplicate is consumed: the next hit starts a fresh pair
+        lastBodyHitAt = now; lastBodyHitWeight = weight; lastBodyWasTwin = twinBody;
+        return dup;
+    }
+    public BossTwin Twin => twin;
     public void OnShipAttackHit(float weight)
     {
         OnShipAttackHit(weight, actor != null ? actor.transform.position + Vector3.down : Vector3.zero);
@@ -578,6 +600,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         if (explode && RunLevel.Active) { DustDrops.OnBossDestroyed(at); DroneChestPickup.OnBossDestroyed(at); }   // DUST LEVEL-UPS: its dust and its vault
         else if (explode) ShotAtomDrops.OnBossDestroyed(at);   // a destroyed boss always drops a shot atom
         actor.BeginOutro(explode);
+        if (twin != null) twin.BeginOutro(explode);   // both die together: the twin's death chains a beat behind
     }
 
     void TickOutro(float dt)
@@ -585,6 +608,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         moveBackGround.speed = BossConfig.FightSpeed;
         outroClock += dt;
         actor.StepOutro(dt, ShipId.Equipped());
+        if (twin != null) twin.StepOutro(dt);
         if (outroClock >= BossConfig.OutroSeconds) Finish();
     }
 
@@ -612,7 +636,11 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     void Teardown()
     {
         if (actor != null) BossUtil.Kill(actor.gameObject);
-        actor = null;        if (pool != null) pool.Dispose();
+        actor = null;
+        if (twin != null) BossUtil.Kill(twin.gameObject);
+        twin = null;
+        lastBodyHitSet = false;
+        if (pool != null) pool.Dispose();
         pool = null;
         if (shockwave != null) shockwave.Dispose();
         shockwave = null;

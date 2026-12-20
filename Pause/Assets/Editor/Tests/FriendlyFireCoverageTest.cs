@@ -524,7 +524,7 @@ public static class FriendlyFireCoverageTest
                 string name = ms[i].Groups[1].Value;
                 string body = src.Substring(ms[i].Index, (i + 1 < ms.Count ? ms[i + 1].Index : src.Length) - ms[i].Index);
                 if (!triggers.IsMatch(body)) continue;
-                if (name == "EliteShip" || name == "BossActor" || name == "BossHitbox") continue;   // bodies / the factory: targets, not weapons
+                if (name == "EliteShip" || name == "BossActor" || name == "BossTwin" || name == "BossHitbox") continue;   // bodies / the factory: targets, not weapons
                 weapons.Add(name);
                 if (!reg.Contains(name)) unregistered.Add(name + " (" + Path.GetFileName(path) + ")");
             }

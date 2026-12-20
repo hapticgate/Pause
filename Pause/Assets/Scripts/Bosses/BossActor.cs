@@ -1168,7 +1168,7 @@ public class BossTarget : MonoBehaviour, IBossAttackTarget
     {
         var boss = target != null ? target.GetComponent<BossTarget>() : null;
         if (boss == null) return false;
-        boss.TakeShipAttack(ship, 1f, target.transform.position);
+        boss.Strike(ship, 1f, target.transform.position, false, true);   // (an area hit: it may touch both bodies, BossEncounter.TwinAreaHit)
         return true;
     }
 
@@ -1180,7 +1180,7 @@ public class BossTarget : MonoBehaviour, IBossAttackTarget
     {
         var encounter = BossEncounter.Instance;
         if (encounter == null || encounter.State != BossEncounter.Phase.Fight || encounter.Destroyed) return true;
-        return Strike(ship, weight, at);
+        return Strike(ship, weight, at, false, true);   // (an area hit, as the screen-clear volley's)
     }
 
     // True when the hit effects may play (and then starts the gap). Heavy hits (weight >= .5) always do.
@@ -1193,15 +1193,20 @@ public class BossTarget : MonoBehaviour, IBossAttackTarget
         return true;
     }
 
+    // The Hollow Warden's body (BossTwin): its hits go into the same pool as the front body's.
+    public bool IsTwin;
+
     // A player attack on the boss. True when it counted (landed or banked); false when
     // the hit window blocked it: a small spark and flash, no sound, no shake, no hit-stop,
     // no heart effect, so it never looks like the shot passed through.
-    public bool Strike(int ship, float weight, Vector3 at, bool discrete = false)
+
+    public bool Strike(int ship, float weight, Vector3 at, bool discrete = false, bool area = false)
     {
         var encounter = BossEncounter.Instance;
         var actor = GetComponentInParent<BossActor>();
         var kind = actor != null ? actor.ExplosionKind : TargetExplosion.Kind.Metal;
-        var result = encounter != null ? encounter.TakePlayerHit(weight * ShipAttackHits.BossScale, at, discrete) : BossEncounter.HitResult.Blocked;
+        var result = encounter != null ? encounter.TakePlayerHit(weight * ShipAttackHits.BossScale, at, discrete, IsTwin, area) : BossEncounter.HitResult.Blocked;
+        if (result == BossEncounter.HitResult.Duplicate) return true;   // the other body's copy of an area hit: it counted once already (no second cap tally, no second effect)
         if (result == BossEncounter.HitResult.Blocked)
         {
             ShowBlocked(ship, at);

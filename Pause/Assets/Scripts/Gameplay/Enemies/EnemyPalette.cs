@@ -88,7 +88,10 @@ public static class EnemyPalette
                 return new Theme { world = "storm", hull = Graphite, hullShadow = GraphiteSh, hullHighlight = GraphiteHi,
                                        accent = SlateTeal, light = StormWhite, lightDim = GraphiteHi, ink = Ink, bone = Bone,
                                        explosion = TargetExplosion.Kind.Metal };   // iron and sparks: no Storm row (Metal reads right for graphite machinery)
-            case 7: // Spire: Desert's palette until its own (cobalt) one lands with the roster art
+            case 7: // Spire: gunmetal plating, brass trim, cobalt-lit machinery (metal sparks)
+                return new Theme { world = "spire", hull = Graphite, hullShadow = GraphiteSh, hullHighlight = GraphiteHi,
+                                       accent = Brass, light = ArcBlue, lightDim = SlateTeal, ink = Ink, bone = Bone,
+                                       explosion = TargetExplosion.Kind.Metal };
             case 6: // Desert: bone-gold sand (pale, never star-dust amber), dusty indigo shadow, matte oxidised copper, sun-white light
                 return new Theme { world = "desert", hull = DuneSand, hullShadow = DuneSandSh, hullHighlight = DuneSandHi,
                                        accent = DuneCopper, light = SunWhite, lightDim = DuneOchre, ink = Ink, bone = Bone,

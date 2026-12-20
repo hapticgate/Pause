@@ -128,7 +128,7 @@ public static class ShotSkinTest
             seen.Add(def.world);
         }
         Check("every roster shooter's ShotStyle carries its enemy's world, so the skin follows it (" + shooters + " shooters, " + bad + " wrong; worlds " + seen.Count + ")",
-              shooters >= 12 && bad == 0 && seen.Count == WorldManager.LiveWorldCount);
+              shooters >= 12 && bad == 0 && seen.Count >= WorldManager.LiveWorldCount);
         var gunship = new EliteDef { key = "x", shotSize = .2f }; gunship.Resolve();
         Check("a def without a world falls back to Space's skins", ShotSkins.WorldOf(gunship) == 0 && ShotSkins.WorldOf(null) == 0);
         // an actual shot fired by a Frost roster enemy knows its skin's world

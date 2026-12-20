@@ -201,17 +201,19 @@ public static class EnemyBehaviourTest
 
         bool rocksInert = true, envelopes = true;
         var signatures = new HashSet<string>();
+        var sigOwner = new Dictionary<string, string>();
+        var twins = new List<string>();
         foreach (var def in EnemyRoster.All)
         {
             var b = EnemyBehaviours.For(def.key);
             if (b == null) continue;
             if (def.role == EnemyRole.Rock) rocksInert &= b.attack == EnemyAttack.None;
             envelopes &= b.bandX >= 0f && b.Up >= 0f && b.Down >= 0f && b.bandX <= 1.3f && b.Up <= 2f && b.Down <= 2.1f;
-            signatures.Add(Signature(b));
+            if (!signatures.Add(Signature(b))) twins.Add(def.key + "=" + sigOwner[Signature(b)]); else sigOwner[Signature(b)] = def.key;
         }
         Check("rocks are inert: none of them attacks", rocksInert);
         Check("every envelope is bounded (band <= 1.3, up <= 2, down <= 2.1)", envelopes);
-        Check("no two enemies share the same combination of primitives and numbers (" + signatures.Count + " distinct)",
+        Check("no two enemies share the same combination of primitives and numbers (" + signatures.Count + " distinct" + (twins.Count > 0 ? "; same as: " + string.Join(", ", twins) : "") + ")",
               signatures.Count == EnemyRoster.All.Length);
     }
 
@@ -228,7 +230,7 @@ public static class EnemyBehaviourTest
     static string Signature(EnemyBehaviour b)
     {
         return string.Join("|", b.lateral, b.bandX, b.lateralSpeed, b.lateralPeriod, b.vertical, b.rise, b.sink, b.verticalPeriod,
-                           b.attack, b.shotKind, b.shotCount, b.shotSpread, b.lungeDive, b.chaser, b.spin, b.tilt);
+                           b.attack, b.shotKind, b.shotCount, b.shotSpread, b.lungeDive, b.chaser, b.chaseSeconds, b.chaseSpeed, b.wanderSpeed, b.wanderRadius, b.spin, b.tilt);
     }
 
     // ---- 2 -------------------------------------------------------------------
@@ -934,7 +936,7 @@ public static class EnemyBehaviourTest
         }
         Check("every roster key is a hazard or a pilot: rocks and rail mines ride the board (" + hazards + "), fighters, heavies, chasers and " +
               "aliens fly (" + pilots + "), and the factory builds them so (" + string.Join(",", wrong) + ")",
-              wrong.Count == 0 && hazards + pilots == EnemyRoster.All.Length && pilots == 7 * WorldManager.LiveWorldCount + System.Linq.Enumerable.Count(EnemyRoster.All, EnemyRoster.IsHelicopter));
+              wrong.Count == 0 && hazards + pilots == EnemyRoster.All.Length && pilots == 7 * WorldManager.Worlds.Length + System.Linq.Enumerable.Count(EnemyRoster.All, EnemyRoster.IsHelicopter));
 
         EnemyBrain.PilotsEnabled = false;
         var off = EnemyFactory.Create(EnemyRoster.Fighter(0, 2), new Vector3(0f, 40f, 0f), Quaternion.identity);
@@ -1062,7 +1064,7 @@ public static class EnemyBehaviourTest
         }
         Check(flown + " pilots flown at HUD 5 and at HUD 40: each enters from the top, keeps to its column and the lane, starts every " +
               "windup on station in view above the pilot, and leaves by the top or the bottom as its script says (" + string.Join(", ", bad) + ")",
-              bad.Count == 0 && flown == 6 * WorldManager.LiveWorldCount + System.Linq.Enumerable.Count(EnemyRoster.All, EnemyRoster.IsHelicopter));
+              bad.Count == 0 && flown == 6 * WorldManager.Worlds.Length + System.Linq.Enumerable.Count(EnemyRoster.All, EnemyRoster.IsHelicopter));
         Check("a pilot's time on screen does not depend on the scroll speed (worst difference HUD 5 vs 40: " + worstSpread.ToString("F2") + " s)",
               worstSpread <= .25f);
         // (13 s before HostileReach: a heavy holding in the player's reach climbs

@@ -52,7 +52,7 @@ public static class CodexBackdrops
         new[] { "Open Sea", "Rig Field", "Drowned City", "Night Currents" },                        // Tide
         new[] { "Banded Deck", "Thunderhead Field", "Night Side", "Gust Front" },                         // Storm
         new[] { "Day Dunes", "Canyon and Ruins", "Salt Flat", "Night Dunes" },                      // Desert
-        new[] { "The Roots", "Cloud City", "The Crown" },                                           // Spire (three altitude bands, ClimbTuning)
+        new[] { "Anchor Ward", "Tether Ring", "Listening Deck", "Ballast Basin", "Conductor Gallery" },   // Spire (five ground sets: two grounds, the Tether Ring, two highs; ClimbBands)
     };
 
     static List<CodexBackdrop> all;

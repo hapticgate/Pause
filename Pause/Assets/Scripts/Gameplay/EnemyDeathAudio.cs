@@ -92,9 +92,12 @@ public static class EnemyDeathAudio
         new[] { "desert_chaser", Screech, "1.3" }, new[] { "desert_alien", Alien, "1.45" }, new[] { "desert_big", Roar, ".85" }, new[] { "desert_mine", Whine, "1.3" },
         new[] { "desert_elite_dune_stalker", Human, "1.0" }, new[] { "desert_elite_caravan_hauler", Whine, ".6" }, new[] { "desert_elite_lens_matriarch", Roar, "1.05" },
         new[] { "desert_elite_glass_cannon", Whine, ".75" }, new[] { "desert_elite_scorpion_walker", Roar, ".9" }, new[] { "desert_elite_mirror_bastion", Whine, ".7" },
+        // Spire (the tower's drones and gunships are machines, the rook is the one living thing)
+        new[] { "spire_fighter_1", Whine, "1.3" }, new[] { "spire_fighter_2", Human, ".95" }, new[] { "spire_fighter_3", Human, "1.05" }, new[] { "spire_fighter_4", Whine, ".8" },
+        new[] { "spire_chaser", Whine, "1.15" }, new[] { "spire_alien", Screech, "1.2" }, new[] { "spire_big", Roar, ".7" }, new[] { "spire_mine", Whine, "1.25" },
         // Bosses: the big roar, pitched down by how huge each hull is
         new[] { "boss_space", Roar, ".65" }, new[] { "boss_frost", Roar, ".7" }, new[] { "boss_verdant", Roar, ".85" },
-        new[] { "boss_ember", Roar, ".75" }, new[] { "boss_tide", Roar, ".78" }, new[] { "boss_storm", Roar, ".6" }, new[] { "boss_desert", Roar, ".55" },
+        new[] { "boss_ember", Roar, ".75" }, new[] { "boss_tide", Roar, ".78" }, new[] { "boss_storm", Roar, ".6" }, new[] { "boss_desert", Roar, ".55" }, new[] { "boss_spire", Roar, ".5" },
     };
     // ---- own clips (approved per-enemy screams) --------------------------------
 
@@ -186,6 +189,11 @@ public static class EnemyDeathAudio
         new[] { "desert_rock_spire",  "frost_rock_shard",       "1.00" },   // fused glass: brittle snap
         new[] { "desert_rock_husk",   "ember_rock_obsidian",    "0.90" },   // fulgurite tube: glassy crack
         new[] { "desert_rock_slab",   "ember_rock_islet",       "0.88" },   // floating crust slab: a dull crumble
+        // Spire rocks: donor rock clips, NO layer
+        new[] { "spire_rock_a",       "frost_rock_chunk",       "0.80" },   // girder chunk: a heavy metallic crunch, slower
+        new[] { "spire_rock_b",       "frost_rock_shard",       "0.92" },   // cable spool: a ringing snap
+        new[] { "spire_rock_c",       "frost_rock_chunk",       "1.05" },   // smog-ice block: brittle ice
+        new[] { "spire_rock_d",       "ember_rock_islet",       "0.84" },   // gondola wreck: a dull crumple
     };
     public const string WetLayer = "tide_wet_";       // under every aliased Tide rock
     public const string StormLayer = "storm_crack_";  // under every aliased Storm rock (thunder crack, rumble, sizzle)
@@ -193,7 +201,7 @@ public static class EnemyDeathAudio
     public static float StormVolume = .55f;
     // The authored layer prefix a key's aliased death wears.
     // Desert rocks wear no layer ("").
-    public static string LayerOf(string key) { return IsDesert(key) ? "" : key.StartsWith("storm_") ? StormLayer : WetLayer; }
+    public static string LayerOf(string key) { return IsDesert(key) || (key != null && key.StartsWith("spire_")) ? "" : key.StartsWith("storm_") ? StormLayer : WetLayer; }
     public static bool IsDesert(string key) { return key != null && (key.StartsWith("desert_") || key == "boss_desert"); }
     static float LayerVolume(string key) { return key.StartsWith("storm_") ? StormVolume : WetVolume; }
     public static string DonorOf(string key)

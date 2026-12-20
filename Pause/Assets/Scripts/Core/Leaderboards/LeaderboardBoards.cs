@@ -226,15 +226,14 @@ public static class LeaderboardBoards
         return (v / 100) + "." + Math.Abs(v % 100).ToString("00");
     }
 
-    // Worlds in one full pass (Space, Frost, Verdant, Ember, Tide, Storm,
-    // Desert). Fixed here, NOT read from WorldManager, so a stored value keeps
-    // its meaning if a world is added later (LeaderboardTest pins it to the
-    // live world count).
-    public const int WorldsPerLoop = 7;
+    // Worlds in one full pass: Space, Frost, Verdant, Ember, Tide, Storm, Desert = 7, and Spire = 8 from Season 3, when it
+    // goes live (WorldManager.SpireLive; user 2026-12-20: Spire counts as world 8). Switching to 8 is a deliberate step
+    // taken with the Season 3 board reset: a stored count keeps its meaning inside its season (LeaderboardTest pins it to
+    // the live world count).
+    public static int WorldsPerLoop { get { return WorldManager.SpireFlipped ? 8 : 7; } }
 
-    // The loop a run that cleared `worlds` worlds is on: 1 for 0..7, 2 for 8..14,
-    // 3 for 15..21. Clearing the 7th world still reads LOOP 1; the loop number
-    // goes up with the 8th clear.
+    // The loop a run that cleared `worlds` worlds is on: with 7 worlds a pass, 1 for 0..7, 2 for 8..14, 3 for 15..21
+    // (clearing the 7th still reads LOOP 1); with Spire live 1 for 0..8, 2 for 9..16, 3 for 17..24.
     public static int LoopOfWorlds(long worlds)
     {
         if (worlds <= WorldsPerLoop) return 1;

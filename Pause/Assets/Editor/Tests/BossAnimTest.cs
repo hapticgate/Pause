@@ -29,11 +29,11 @@ public static class BossAnimTest
         try
         {
             FrameTable();
-            for (int w = 0; w < BossCatalog.All.Length; w++) AtlasComplete(BossCatalog.All[w]);
-            for (int w = 0; w < BossCatalog.All.Length; w++) EveryAttackHasASequence(BossCatalog.All[w], w);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) AtlasComplete(BossCatalog.LiveBosses[w]);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) EveryAttackHasASequence(BossCatalog.LiveBosses[w], w);
             OwnPoses();
-            for (int w = 0; w < BossCatalog.All.Length; w++) NoPinkOutsideSpace(BossCatalog.All[w]);
-            for (int w = 0; w < BossCatalog.All.Length; w++) MovesReallyMove(BossCatalog.All[w]);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) NoPinkOutsideSpace(BossCatalog.LiveBosses[w]);
+            for (int w = 0; w < BossCatalog.LiveBosses.Length; w++) MovesReallyMove(BossCatalog.LiveBosses[w]);
             StepsAllocateNothing();
             for (int w = 0; w < 7; w++) FightPlaysTheSequences(w);
             for (int w = 0; w < 7; w++) DamageRidesTheAnimation(w);
@@ -224,7 +224,7 @@ public static class BossAnimTest
 
     static void StepsAllocateNothing()
     {
-        var b = BossCatalog.All[0];
+        var b = BossCatalog.LiveBosses[0];
         if (!BossAnim.Has(b)) { Check("allocation: no atlas", false); return; }
         long control;
         if (!TestHarness.AllocMeterWorks(out control)) { Check("the allocation meter sees allocations", false, "control " + control); return; }

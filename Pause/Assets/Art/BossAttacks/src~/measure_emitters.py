@@ -91,6 +91,13 @@ PARTS = {
     ],
     # The flying Dune-Eater is measured on every cell of its expanded 35-cell atlas, seeded in the first idle drawing (cell 20):
     # the maw's throat (grit fan, pincer, wave walls), the mine in the crane's claw (mines, burrower strike), the crown lens (beam, sandstorm wall).
+    # The Crown Warden (Spire): the antenna crown's centre mast (the sweeping lightning beam), the lift cage's grille (the dropped
+    # counterweights) and the beacon eye (aimed cobalt bolts), seeded in the first idle drawing (cell 0, 384 px).
+    "Spire": [
+        ("Crown", 0, (192, 58), 22, (0, -10)),
+        ("Cage", 0, (192, 318), 26, (0, 8)),
+        ("Eye", 0, (192, 192), 30, (0, 0)),
+    ],
     "Desert": [
         ("Maw", 20, (190, 249), 26, (0, 6)),
         ("Boom", 20, (323, 146), 20, (0, 6)),
@@ -116,7 +123,8 @@ BAND = {"Space": (96, 282, 0, 384), "Frost": (112, 292, 0, 384),
         "Verdant": (40, 262, 0, 384), "Ember": (100, 290, 128, 256),
         "Tide": (56, 250, 112, 272),
         "Storm": (110, 200, 0, 384),
-        "Desert": (150, 215, 130, 254)}
+        "Desert": (150, 215, 130, 254),
+        "Spire": (100, 300, 60, 330)}
 
 SCALES = [0.86 + 0.02 * i for i in range(18)]   # 0.86 .. 1.20
 
@@ -643,7 +651,7 @@ def main():
         os.makedirs(out_dir, exist_ok=True)
     results = {}
     rich = {}
-    for world in ["Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert"]:
+    for world in ["Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert", "Spire"]:
         frames, table = measure(world)
         apply_overrides(world, table, frames)
         results[world] = table

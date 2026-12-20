@@ -552,7 +552,7 @@ public static class HostileFireTest
     {
         var classes = Classes();
         // the bodies themselves (an elite's hull, the boss's body) are targets, not weapons
-        var bodies = new HashSet<string> { "EliteShip", "BossActor", "BossHitbox" };
+        var bodies = new HashSet<string> { "EliteShip", "BossActor", "BossTwin", "BossHitbox" };
         var weapons = new List<string>();
         foreach (var kv in classes)
         {

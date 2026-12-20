@@ -31,6 +31,7 @@ public static class ClimbPassTest
         using var sandbox = new TestHarness.Sandbox();
         float savedSpeed = moveBackGround.speed;
         bool savedEnabled = AltitudeTuning.Enabled, savedSpeedHold = AltitudeSpeed.Enabled;
+        ClimbBands.SeedOverride = 5;   // ground A (Anchor Ward) + high A (the Listening Deck): the sets the live checks below expect
         try
         {
             Tuning();
@@ -43,6 +44,7 @@ public static class ClimbPassTest
         }
         finally
         {
+            ClimbBands.SeedOverride = -1;
             AltitudeChange.InputOverride = null;
             AltitudeChange.BannerOverride = null;
             AltitudeChange.PlayOverride = false;
@@ -84,8 +86,8 @@ public static class ClimbPassTest
         Check("the swap and its cross-fade both end inside the punch's cloud, the whiteout's peak between",
               swapSeconds + WorldBackdrop.CrossfadeSeconds <= ClimbTuning.PunchSeconds && ClimbTuning.SwapAt < AltitudeClouds.PunchAt && swapSeconds + WorldBackdrop.CrossfadeSeconds > AltitudeClouds.PunchAt * ClimbTuning.PunchSeconds);
         Check("every band has a name and ground set 1..3; Spire's spec has three variant sets",
-              ClimbTuning.BandNames.Length == ClimbTuning.Bands && ClimbTuning.VariantOf(0) == 1 && ClimbTuning.VariantOf(2) == 3 &&
-              BackdropCatalog.For("Spire").world == "Spire" && BackdropCatalog.For("Spire").variantSets == ClimbTuning.Bands);
+              ClimbTuning.BandNames.Length == ClimbTuning.Bands && ClimbBands.VariantFor(0, 5) == 1 && ClimbBands.VariantFor(1, 5) == 2 && ClimbBands.VariantFor(2, 5) == 3 &&
+              BackdropCatalog.For("Spire").world == "Spire" && BackdropCatalog.For("Spire").variantSets == ClimbTuning.Variants);
         Check("the roster mix: dense rocks in the roots, fighters in the city, clean lanes at the crown",
               ClimbRoster.Of(0).rockShare > ClimbRoster.Of(1).rockShare && ClimbRoster.Of(1).rockShare > ClimbRoster.Of(2).rockShare &&
               ClimbRoster.Of(2).tierShift >= ClimbRoster.Of(1).tierShift && ClimbRoster.Of(2).heliChance > ClimbRoster.Of(0).heliChance);

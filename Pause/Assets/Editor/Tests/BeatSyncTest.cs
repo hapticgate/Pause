@@ -25,6 +25,7 @@ public static class BeatSyncTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     static readonly string[] Names = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert" };
+    static readonly string[] MapNames = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert", "Spire" };
 
     public static int Execute()
     {
@@ -59,8 +60,11 @@ public static class BeatSyncTest
     // ---- 1 ----
     static void Maps()
     {
-        Check("seven boss maps loaded", BeatMaps.Count == 7);
-        foreach (var n in Names)
+        Check("eight boss maps loaded (seven live worlds + Spire's Regal Glitch)", BeatMaps.Count == 8);
+        var sp = BeatMaps.For("Spire");
+        Check("Spire (Regal Glitch): steady 150 bpm, 130 whole bars, clip WorldMusic/Boss_Spire",
+              sp != null && sp.steady && Near(sp.bpm, 150f, .1) && Near(sp.BeatsInLoop(sp.duration), 520, 8) && sp.clip == "WorldMusic/Boss_Spire");
+        foreach (var n in MapNames)
         {
             var m = BeatMaps.For(n);
             Check(n + ": has a map", m != null);

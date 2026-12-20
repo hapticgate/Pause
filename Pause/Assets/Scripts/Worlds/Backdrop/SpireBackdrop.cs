@@ -16,12 +16,15 @@ using UnityEngine;
 // The art agent writes into .claude/spire/art/; nothing is installed here until it passes its verifier.
 public static class SpireStandIn
 {
+    // Per ground set (index = variant, 0 none): the bands are painted lit, so none is dimmed or treated as a night scene.
+    public static readonly float[] VariantBrightness = { 1f, 1f, 1f, 1f, 1f, 1f };
+    public static readonly bool[] Night = { false, false, false, false, false, false };
     // The world whose art Spire borrows.
     public const string ArtWorld = "Desert";
     public const string ArtKey = "desert";
     // Where the backdrop and the planetfall art are read from. Switch these two to "Worlds/Spire/..." when the art is installed (the
     // folder names are the add-world skill's).
-    public const string BackdropFolder = "Worlds/Desert/Backdrop3/";
+    public const string BackdropFolder = "Worlds/Spire/Backdrop3/";   // INSTALLED: three GPT-painted 896 x 4096 story loops (v1 roots, v2 cloud city, v3 crown)
     public const string PlanetfallFolder = "Worlds/Spire/Planetfall/";   // INSTALLED (art fix pass 2)
     // The paths the art installs to (not read yet).
     public const string OwnBackdropFolder = "Worlds/Spire/Backdrop3/";
@@ -37,7 +40,6 @@ public static class SpireStandIn
 // Spire's tuning that is not the climb's (ClimbTuning): its band sets' titles (Codex backdrops) and the roster mix of each band.
 public static class SpireTuning
 {
-    public static readonly string[] BandTitles = { "The Roots", "Cloud City", "The Crown" };
 }
 
 // What each band fields (the roster mix; read by enmiesOnBoard.ChooseExtraDef while a climb runs):

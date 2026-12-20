@@ -40,6 +40,7 @@ public class BossHearts : HeartOrbit
             case "Tide": return Around(0f, .09f, 1.57f, 1.66f);
             case "Storm": return Around(0f, -.01f, 1.4f, 1.51f);
             case "Desert": return Around(0f, .06f, 1.71f, 1.76f);
+            case "Spire": return Around(0f, .03f, 1.5f, 1.7f);
             default:
                 float h = BossConfig.BossWorldSize * .5f * 1.42f;
                 return Around(0f, 0f, h, h);

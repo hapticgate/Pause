@@ -231,7 +231,7 @@ public static class BossDamageTest
 
     static void OnlyKeyedBossesHaveDamage()
     {
-        var all = BossCatalog.All;
+        var all = BossCatalog.LiveBosses;
         bool ok = true;
         foreach (var b in all)
         {
@@ -278,7 +278,7 @@ public static class BossDamageTest
         var fr = BossCatalog.ForWorld(1);
         float saved = fr.smokeStrength;
         bool shared = true;
-        foreach (var b in BossCatalog.All) shared &= b.smokeStrength == 1f;
+        foreach (var b in BossCatalog.LiveBosses) shared &= b.smokeStrength == 1f;
         for (int st = 0; st <= 4; st++) shared &= BossArt.SmokeAlpha(fr, st) == BossArt.SmokeAlpha(st);
         fr.smokeStrength = .5f;
         bool half = Mathf.Abs(BossArt.SmokeAlpha(fr, 4) - .5f) < 1e-4f && Mathf.Abs(BossArt.SmokeAlpha(fr, 2) - .175f) < 1e-4f &&
@@ -421,9 +421,9 @@ public static class BossDamageTest
 
     static void OtherBossesUnchangedInAFight()
     {
-        for (int w = 0; w < BossCatalog.All.Length; w++)
+        for (int w = 0; w < BossCatalog.LiveBosses.Length; w++)
         {
-            if (BossArt.HasDamageArt(BossCatalog.All[w])) continue;
+            if (BossArt.HasDamageArt(BossCatalog.LiveBosses[w])) continue;
             var e = StartFight(w);
             var a = e.Actor;
             var body = Body(a);
@@ -546,7 +546,7 @@ public static class BossDamageTest
     static void DamageFxCellsAreClean()
     {
         var reworked = new HashSet<string> { "Frost", "Verdant", "Storm", "Desert" };
-        foreach (var boss in BossCatalog.All)
+        foreach (var boss in BossCatalog.LiveBosses)
         {
             if (!BossArt.HasDamageArt(boss)) continue;
             int cell = Cell(boss);
@@ -713,7 +713,7 @@ public static class BossDamageTest
 
     static void DamagedAttackPosesAreOneFrame()
     {
-        foreach (var boss in BossCatalog.All)
+        foreach (var boss in BossCatalog.LiveBosses)
         {
             if (!BossArt.HasDamageArt(boss)) continue;
             var poses = BossArt.AttackDamagePoses(boss);
@@ -906,9 +906,9 @@ public static class BossDamageTest
         md.AppendLine("| boss | cell px | layout | hearts left | stage | states seen | max body drawings | max overlays | ghost px | stale poses | result |");
         md.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
         string firstFail = null;
-        for (int w = 0; w < BossCatalog.All.Length; w++)
+        for (int w = 0; w < BossCatalog.LiveBosses.Length; w++)
         {
-            var boss = BossCatalog.All[w];
+            var boss = BossCatalog.LiveBosses[w];
             FreshScene(w);
             var actor = BossActor.Spawn(boss);
             var pool = new BossProjectilePool(BossConfig.ProjectilePoolMax, BossConfig.BeamPoolMax);
@@ -1182,19 +1182,19 @@ public static class BossDamageTest
 
     static void EveryBossHasDeathArt()
     {
-        bool ok = BossCatalog.All.Length >= 5;
+        bool ok = BossCatalog.LiveBosses.Length >= 5;
         string miss = "";
-        foreach (var b in BossCatalog.All)
+        foreach (var b in BossCatalog.LiveBosses)
         {
             bool has = !string.IsNullOrEmpty(b.deathKey) && BossArt.HasDeathArt(b);
             if (!has) miss += b.artKey + " ";
             ok &= has;
         }
-        Check("EVERY boss in BossCatalog.All has a death strip (missing: " + miss.Trim() + ")", ok);
+        Check("EVERY boss in BossCatalog.LiveBosses has a death strip (missing: " + miss.Trim() + ")", ok);
         // importer settings of each death strip match Ember's reference
         var refImp = UnityEditor.AssetImporter.GetAtPath("Assets/Art/Resources/Bosses/Ember_death.png") as UnityEditor.TextureImporter;
         bool same = refImp != null;
-        foreach (var b in BossCatalog.All)
+        foreach (var b in BossCatalog.LiveBosses)
         {
             var imp = UnityEditor.AssetImporter.GetAtPath("Assets/Art/Resources/Bosses/" + b.deathKey + "_death.png") as UnityEditor.TextureImporter;
             same &= imp != null && refImp != null && imp.textureType == refImp.textureType &&

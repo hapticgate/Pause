@@ -25,7 +25,7 @@ public static class BossEmitterTable
         new[] { "Beak", "LeftA", "LeftB", "RightA", "RightB" },
         new[] { "Core", "Rods", "CoilL", "CoilR" },
         new[] { "Maw", "Boom", "Lens" },
-        new string[0],   // Spire (the Crown Warden flies the Dune-Eater's art until its own: BossEmitters.World reads the artKey)
+        new[] { "Crown", "Cage", "Eye" },
     };
 
     public static readonly short[][][] Points =
@@ -86,7 +86,12 @@ public static class BossEmitterTable
             new short[] { 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297, 306, 297 },   // Boom
             new short[] { 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131, 192, 131 },   // Lens
         },
-        new short[0][],   // Spire
+        new[]   // Spire
+        {
+            new short[] { 194, 39, 192, 33, 192, 35, 192, 47, 188, 47, 195, 51, 206, 57, 192, 29, 206, 52, 186, 40, 194, 35, 187, 39 },   // Crown
+            new short[] { 192, 326, 192, 322, 192, 320, 192, 330, 194, 334, 191, 327, 192, 332, 192, 330, 192, 330, 192, 328, 192, 324, 192, 328 },   // Cage
+            new short[] { 192, 192, 194, 180, 194, 184, 194, 192, 191, 192, 191, 199, 184, 188, 192, 187, 192, 188, 184, 184, 192, 189, 188, 184 },   // Eye
+        },
     };
 
     // The rich animation (Resources/Bosses/Anim/<Key>, BossRichAnim): the attacks in the packer's order, and each part's muzzle on
@@ -100,6 +105,7 @@ public static class BossEmitterTable
         new[] { "beak_jet", "port_cluster", "starboard_cluster", "surf_wave", "thunder_strike" },
         new[] { "chain_sweep", "coil_lightning", "crown_hail", "crown_lane_strike", "eye_beam" },
         new[] { "burrower_strike", "dune_lob", "grit_fan", "lens_beam", "sandstorm_wall" },
+        new string[0] {  },
     };
 
     public static readonly short[][][] RichPoints =
@@ -159,6 +165,12 @@ public static class BossEmitterTable
             new short[] { 174, 243, 174, 243, 174, 243, 174, 243, 174, 243 },   // Maw
             new short[] { 269, 250, 273, 256, 272, 256, 269, 254, 272, 256 },   // Boom
             new short[] { 174, 114, 174, 114, 174, 114, 174, 114, 174, 114 },   // Lens
+        },
+        new[]   // Spire
+        {
+            new short[] {  },   // Crown
+            new short[] {  },   // Cage
+            new short[] {  },   // Eye
         },
     };
 }

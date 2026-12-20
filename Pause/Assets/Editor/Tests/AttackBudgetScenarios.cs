@@ -17,12 +17,13 @@ public static class AttackBudgetScenarios
     {
         foreach (var def in EnemyRoster.All)
         {
+            if (def.world > WorldManager.LastLiveWorld) continue;   // a world whose switch is off is pinned when it goes live
             var b = EnemyBehaviours.For(def.key);
             if (b == null || !b.Attacks || def.role == EnemyRole.Chaser) continue;
             yield return "roster:" + def.key;
         }
         foreach (var d in EliteCatalog.All) yield return "elite:" + d.key;
-        for (int w = 0; w < BossCatalog.All.Length; w++)
+        for (int w = 0; w < BossCatalog.LiveBosses.Length; w++)
         {
             var boss = BossCatalog.ForWorld(w);
             foreach (var a in boss.DefaultAttacks) yield return "boss:" + boss.artKey + ":" + a.name;   // (today's table, whether or not the boss fights with its themed one)
