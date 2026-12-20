@@ -612,6 +612,23 @@ public static class LevelPlayProviderTest
                     && am.Contains("name=\"" + AdsIosPods.AdMobAdapterPod + "\" version=\"" + AdsIosPods.AdMobAdapterPodVersion + "\"")
                     && AdsIosPods.Podfile().Contains("pod '" + AdsIosPods.AdMobAdapterPod + "', '" + AdsIosPods.AdMobAdapterPodVersion + "'"));
             }
+            // The LevelPlay AdMob adapter (>= 5.10) is built on Google's Next-Gen SDK (ads-mobile-sdk);
+            // the legacy play-services-ads has the same classes, so Gradle's checkReleaseDuplicateClasses
+            // fails if both are present. The GMA Unity plugin must be on its Next-Gen option instead.
+            bool nextGen = gradle.Contains("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:");
+            bool legacy = Regex.IsMatch(gradle, "com\\.google\\.android\\.gms:play-services-ads(-lite)?:");
+            Check("Android gradle: exactly one Google Mobile Ads SDK (Next-Gen, never beside legacy play-services-ads)", nextGen && !legacy);
+            bool legacyInXml = false;
+            var depFiles = new List<string>(Directory.GetFiles(Application.dataPath, "*Dependencies.xml", SearchOption.AllDirectories));
+            depFiles.Add(Path.Combine(project, "ProjectSettings/AndroidResolverDependencies.xml")); // what EDM4U last resolved
+            foreach (var xml in depFiles)
+                if (File.Exists(xml) && Regex.IsMatch(File.ReadAllText(xml), "com\\.google\\.android\\.gms:play-services-ads(-lite)?:")) legacyInXml = true;
+            Check("EDM4U dependency files: none asks for legacy play-services-ads (the resolver would put it back)", !legacyInXml);
+            string gma = File.ReadAllText(Path.Combine(Application.dataPath, "GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset"));
+            Check("GMA plugin settings: Android SDK is overridden to Next-Gen (the build pre-processor would otherwise swap it back)",
+                Regex.IsMatch(gma, @"^\s*overrideDefaultGmaAndroidSdk: 1\s*$", RegexOptions.Multiline)
+                && Regex.IsMatch(gma, @"^\s*selectedGmaAndroidSdk: 1\s*$", RegexOptions.Multiline)
+                && File.Exists(Path.Combine(Application.dataPath, "Plugins/Android/GoogleMobileAdsPlugin.androidlib/next_gen_exclusions.gradle")));
             Check("Android gradle: the kotlin-bom line and the androidx.fragment 1.6.2 force stay",
                 gradle.Contains("implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')")
                 && File.ReadAllText(Path.Combine(Application.dataPath, "Editor/AndroidxFragmentDependencies.xml")).Contains("androidx.fragment:fragment:1.6.2"));

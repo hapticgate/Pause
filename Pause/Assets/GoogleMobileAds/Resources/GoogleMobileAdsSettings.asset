@@ -21,8 +21,8 @@ MonoBehaviour:
   userTrackingUsageDescription: This lets Pause show you ads that are more relevant
     to you. You can say no and still play.
   userLanguage: en
-  overrideDefaultGmaAndroidSdk: 0
-  selectedGmaAndroidSdk: 0
+  overrideDefaultGmaAndroidSdk: 1
+  selectedGmaAndroidSdk: 1
   enableExternalDependencyManager: 0
   edmPackageDetected: 0
   addedEdmVersion: 
