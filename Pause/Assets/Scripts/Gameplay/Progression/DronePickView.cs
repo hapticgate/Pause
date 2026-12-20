@@ -325,7 +325,7 @@ public sealed class DronePickView : MonoBehaviour
     public static Sprite IconFor(PickCard c)
     {
         if (c.kind == PickKind.Dust) return StarDustArt.Get(DustSize.Large);
-        if (c.kind == PickKind.Recruit) return Resources.Load<Sprite>(DroneTypes.IconRoot + "recruit");
+        if (c.kind == PickKind.Recruit) return Resources.Load<Sprite>(DroneArt + "recruit");
         if (DronePickDeck.CategoryOf(c) == DronePickDeck.Category.Drone && c.kind != PickKind.Combo)
         {
             var own = Resources.Load<Sprite>(DroneArt + DroneTypes.Key(c.type) + "_L" + ArtLevel(c.to));
