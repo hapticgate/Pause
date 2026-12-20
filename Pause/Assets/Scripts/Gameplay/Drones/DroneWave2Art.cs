@@ -19,7 +19,7 @@ public static class DroneWave2Art
     public static readonly Color32 PlateGold = new Color32(255, 196, 64, 255);
     public static readonly Color32 PlateAmber = new Color32(214, 120, 30, 255);
     public static readonly Color32 PlateDeep = new Color32(120, 58, 18, 255);
-    public static readonly Color32 NovaPink = new Color32(255, 110, 230, 255);
+    public static readonly Color32 NovaPink = new Color32(255, 200, 160, 255);   // (peach: no pink outside Space; = DroneLooks.FamilyColour)
     public static readonly Color32 NovaViolet = new Color32(150, 70, 255, 255);
     public static readonly Color32 CoilBlue = new Color32(120, 200, 255, 255);
     public static readonly Color32 MineRed = new Color32(255, 70, 70, 255);
@@ -29,7 +29,7 @@ public static class DroneWave2Art
     public static readonly Color32 Ice = new Color32(170, 236, 255, 255);
     public static readonly Color32 Grav = new Color32(176, 110, 255, 255);
     public static readonly Color32 Medic = new Color32(90, 255, 140, 255);
-    public static readonly Color32 Magnet = new Color32(255, 64, 160, 255);   // (rose: clear of the mine layer's red)
+    public static readonly Color32 Magnet = new Color32(110, 127, 149, 255);   // (steel: no pink outside Space; = DroneLooks.FamilyColour)
     public static readonly Color32 Echo = new Color32(200, 180, 255, 255);
     public static readonly Color32 Shard = new Color32(120, 255, 236, 255);
 
@@ -456,26 +456,7 @@ public static class DroneWave2Art
     }
 
     // The colour a type's drone body takes (its own, so no two read alike).
-    public static Color BodyColour(DroneType t)
-    {
-        switch (t)
-        {
-            case DroneType.Sentry: return new Color(1f, .85f, .35f);
-            case DroneType.NovaPulse: case DroneType.GlacierPulse: return t == DroneType.GlacierPulse ? (Color)Ice : (Color)NovaPink;
-            case DroneType.MissilePod: case DroneType.ClusterSwarm: return new Color(1f, .45f, .35f);
-            case DroneType.Lance: case DroneType.Railgun: return new Color(.75f, 1f, 1f);
-            case DroneType.TeslaCoil: case DroneType.StormCrown: return CoilBlue;
-            case DroneType.MineLayer: case DroneType.NapalmField: return new Color(1f, .35f, .3f);
-            case DroneType.Magnet: return Magnet;
-            case DroneType.Medic: return Medic;
-            case DroneType.FrostRounds: return Ice;
-            case DroneType.Burn: return Flame;
-            case DroneType.Gravity: return Grav;
-            case DroneType.TimeShard: case DroneType.ChronoLoop: return Shard;
-            case DroneType.Echo: return Echo;
-        }
-        return Color.white;
-    }
+    public static Color BodyColour(DroneType t) { return DroneLooks.FamilyColour(t); }   // (the one palette: DroneLooks, no two families read alike)
 
     // The tint a type's bullets fly in (Color.clear: the squad's usual).
     public static Color BulletColour(DroneType t)
@@ -485,7 +466,7 @@ public static class DroneWave2Art
             case DroneType.FrostRounds: return new Color(.6f, .95f, 1f);
             case DroneType.Burn: return new Color(1f, .55f, .15f);
             case DroneType.Gravity: return new Color(.7f, .45f, 1f);
-            case DroneType.Magnet: return new Color(1f, .45f, .5f);
+            case DroneType.Magnet: return new Color(.65f, .78f, .95f);
             case DroneType.Medic: return new Color(.45f, 1f, .6f);
             case DroneType.Sentry: return new Color(1f, .85f, .35f);
             case DroneType.TimeShard: case DroneType.ChronoLoop: return new Color(.5f, 1f, .95f);

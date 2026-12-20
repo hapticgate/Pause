@@ -300,6 +300,16 @@ A Mastery (level 6) bolt is drawn x1.22 with a glowing trim, the drone's aura an
 (5 of 5 notches; the strip shows 5 gold pips, the star and "M"). With the flag off none of this is used.
 
 
+### Modules change how a drone looks, and every family has its own colour
+
+`DroneModuleLooks` (an overlay on each drone, like the notch arc) draws a thin pixel detail for every module that changes what the drone's shots do:
+FROST an icy rim + frost-blue core spark, BURN two flame vents + ember core spark, GRAVITY a dark dashed ring, ECHO two faint ghost copies trailing the
+drone, PIERCE a needle barrel that grows with the level, TWIN a second barrel, SPLIT a forked tip, CRIT a twinkling gold glint, ARC a blue-white
+flicker fleck, RICOCHET a teal bounce fleck. It reads `MaskOf(slot)` (the per-drone shot atoms + the drone's own type), shows the first 4 in priority
+order (GRAVITY, FROST, BURN, ECHO, PIERCE, TWIN, SPLIT, CRIT, ARC, RICOCHET), each in its own place, one core spark only, no pink, alpha <= 0.92,
+pooled renderers, no per-frame allocation. The parts are GENERATED pixel art (Assets/Art/Resources/ModuleParts, 64 px, packed at startup into one atlas so they batch; the code-drawn flecks are only a fallback when a sprite is missing). Echo reuses the drone\'s own drawing as its ghosts. `DroneLooks.FamilyColour` is the one palette: every family at least `MinFamilyDistance` (16) apart in
+CIE-Lab (test: `DroneModuleLooksTest`); a fusion wears its main part's colour.
+
 ## Elite chest and boss vault
 
 `DroneChestPickup`, both in the Bastion vault art (`Resources/DronePicks/chest`, `vault`).
