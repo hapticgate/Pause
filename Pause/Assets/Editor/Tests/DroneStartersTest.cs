@@ -52,6 +52,9 @@ public static class DroneStartersTest
             NoOffer();
             Legacy();
             Dock();
+            Honest();
+            Codex_();
+            TypedSlot();
         }
         finally
         {
@@ -85,7 +88,8 @@ public static class DroneStartersTest
         bool shortLines = true;
         foreach (var e in DroneStarters.Table) shortLines &= (e.v3Name.Length + 2 + e.line.Length) <= 30;
         Check("every row has a name, a short flavour and a wave-1 fallback", words);
-        Check("name + line fit the card's one 11-unit line (30 characters)", shortLines);
+        foreach (var e in DroneStarters.Table) shortLines &= e.fallbackLine.Length > 0 && (DroneTypes.Name(e.fallback).Length + 2 + e.fallbackLine.Length) <= 30;
+        Check("name + line (and the fallback's name + line) fit the card's one 11-unit line (30 characters)", shortLines);
         Check("an unknown ship id falls back to Neon Comet's row", DroneStarters.For(999).ship == "NeonComet" && DroneStarters.For(0).ship == "NeonComet");
     }
 
@@ -207,6 +211,7 @@ public static class DroneStartersTest
         var anchor = new GameObject("~Anchor").transform;
         var popup = DockPopup.Create(null, font, null);
         popup.safeView = new Rect(-50f, -50f, 100f, 100f);
+        LevelUps(true); DroneWave2.ForceForTests = true;
         bool names = true, lines = true, icons = true, owned = true;
         foreach (int ship in ShipId.All)
         {
@@ -218,11 +223,77 @@ public static class DroneStartersTest
             popup.Show(ship, anchor, .3f, true, false, 0f, 0f);
             owned &= popup.StarterNameText == e.v3Name;
         }
-        Check("the dock card names every ship's starter drone, bought or not", names && owned);
+        Check("the dock card names every ship's starter drone, bought or not (drone_wave2 on: the v3 drone)", names && owned);
         Check("...with its one line", lines);
         Check("...and its picture", icons);
+        DroneWave2.ForceForTests = false; DroneWave2.ForceOffForTests = true;
         popup.Show(1, anchor, .3f, false, false, 0f, 0f);
         Check("the card makes room for the row (preview " + DockPopup.PreviewHeight + " tall, row at " + DockPopup.StarterRowTop + ")", DockPopup.PreviewHeight >= DockPopup.StarterRowTop + DockPopup.StarterRowHeight);
         Object.DestroyImmediate(popup.gameObject);
+    }
+
+    // The card shows what will really fly, never a drone the run will not have.
+    static void Honest()
+    {
+        LevelUps(true);
+        DroneWave2.ForceForTests = false; DroneWave2.ForceOffForTests = true;
+        bool ok = true, icons = true;
+        string why = "";
+        foreach (int ship in ShipId.All)
+        {
+            var e = DroneStarters.For(ship);
+            var flies = DroneStarters.TypeFor(ship);
+            var shown = DroneStarters.Display(ship);
+            bool want = flies == e.type ? shown.name == e.v3Name && shown.line == e.line : shown.name == DroneTypes.Name(flies) && shown.line == e.fallbackLine;
+            icons &= shown.icon != null;
+            if (!want) why += " " + e.ship;
+            ok &= want;
+        }
+        Check("drone_wave2 OFF: the card names the drone that flies (Saboteur: CRIT, Volt Viper: ARC, Paragon: SPLIT; Neon Comet keeps PICKET)" + why,
+              ok && DroneStarters.Display(ShipId.FromKey("Saboteur")).name == "CRIT" && DroneStarters.Display(ShipId.FromKey("VoltViper")).name == "ARC" &&
+              DroneStarters.Display(ShipId.FromKey("Paragon")).name == "SPLIT" && DroneStarters.Display(1).name == "PICKET");
+        Check("...with that drone's picture", icons);
+        DroneWave2.ForceForTests = true; DroneWave2.ForceOffForTests = false;
+        Check("drone_wave2 ON: the card names the v3 drone again", DroneStarters.Display(ShipId.FromKey("Saboteur")).name == "MINELAYER");
+        LevelUps(false);
+        Check("without the dust level-ups every ship flies the plain STRAIGHT gun and the card says so", DroneStarters.Display(ShipId.FromKey("Paragon")).name == "GUNNER" && DroneStarters.Display(ShipId.FromKey("Paragon")).line == "STRAIGHT SHOTS");
+        DroneWave2.ForceForTests = false;
+    }
+
+    // The starter was the only drone core a dust level-up run could catch: lighting it still discovers the Codex core entry.
+    static void Codex_()
+    {
+        LevelUps(true); DroneWave2.ForceForTests = false; DroneWave2.ForceOffForTests = false;
+        DeveloperUnlocks.SetEnabled(false);
+        PlayerPrefs.DeleteKey(Codex.PrefsKey);
+        Codex.Reload();
+        string id = CodexCatalogue.DroneCoreId(DroneSquad.StarterMode);
+        bool before = Codex.IsDiscovered(id);
+        ShotAtoms.BeginRun(3);
+        DroneSquad.LightStarterNow(1);
+        Check("lighting the starter discovers the STRAIGHT core's Codex entry (it is still reachable)", !before && Codex.IsDiscovered(id));
+        PlayerPrefs.DeleteKey(Codex.PrefsKey);
+        Codex.Reload();
+    }
+
+    // A slot a pick already typed is never written over by the starter.
+    static void TypedSlot()
+    {
+        LevelUps(true); DroneWave2.ForceForTests = true;
+        ShotAtoms.BeginRun(3);
+        DroneBuild.SetType(0, DroneType.Sentry, 3);
+        DroneSquad.LightStarterNow(ShipId.FromKey("Saboteur"));
+        Check("a drone typed before the starter lit keeps its type and level (Sentry L3), the starter takes the next open slot (MINELAYER)",
+              DroneBuild.TypeOf(0) == DroneType.Sentry && DroneBuild.LevelOf(0) == 3 && DroneBuild.TypeOf(1) == DroneType.MineLayer && DroneBuild.LevelOf(1) == 1);
+        ShotAtoms.BeginRun(1);
+        DroneBuild.SetType(0, DroneType.Hunter, 2);
+        int core = DroneSquad.CoreLevel(0);
+        DroneSquad.LightStarterNow(1);
+        Check("with no room the squad is left exactly as the pick made it", DroneBuild.TypeOf(0) == DroneType.Hunter && DroneBuild.LevelOf(0) == 2 && DroneSquad.CoreLevel(0) == core && DroneSquad.Slots == 1);
+        ShotAtoms.BeginRun(3);
+        DroneBuild.SetType(0, DroneType.Gunner, 1);
+        DroneSquad.LightStarterNow(1);
+        Check("the starter's own type already held on drone 1: no duplicate, nothing overwritten", DroneBuild.TypeOf(0) == DroneType.Gunner && DroneBuild.SlotOf(DroneType.Gunner) == 0 && DroneBuild.IsEmpty(1));
+        DroneWave2.ForceForTests = false;
     }
 }

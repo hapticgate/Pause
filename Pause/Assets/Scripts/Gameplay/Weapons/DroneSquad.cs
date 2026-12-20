@@ -166,11 +166,15 @@ public static class DroneSquad
         StarterLit = true;
         if (RunLevel.Active)
         {
-            // (a slot some other path already lit is an open Gunner by now: DroneBuild.Sync, and SetType retypes it)
-            if (!DroneBuild.SetType(0, DroneStarters.TypeFor(ship), 1)) { SetBuild(0, StarterMode, 1); DroneBuild.Sync(); }
+            // Drone 1, unless a pick already typed it (a slot some other path lit is an open Gunner by now, which SetType retypes):
+            // then the first open slot. A typed slot is never written over (the build and the squad would disagree); with no room,
+            // or the type already held, the run keeps the build it has.
+            int slot = DroneBuild.IsOpen(0) ? 0 : DroneBuild.OpenSlot();
+            if (slot >= 0) DroneBuild.SetType(slot, DroneStarters.TypeFor(ship), 1);
         }
-        else SetBuild(0, StarterMode, 1);
-        Select(0);
+        else if (!IsActive(0)) { SetBuild(0, StarterMode, 1); Select(0); }
+        // The starter used to be the one drone core a dust level-up run could catch, which discovered its Codex entry: still does.
+        Codex.Discover(CodexCatalogue.DroneCoreId(StarterMode));
         Version++;
         return true;
     }

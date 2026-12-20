@@ -58,11 +58,11 @@ public partial class DockPopup
     void ShowStarter(int ship)
     {
         if (starterRow == null) return;
-        var sprite = DroneStarters.Icon(ship);
-        if (sprite == null) sprite = DockLoadoutArt.Drone;
+        var shown = DroneStarters.Display(ship);   // what will really fly (drone_wave2 / dust level-ups off: the fallback)
+        var sprite = shown.icon != null ? shown.icon : DockLoadoutArt.Drone;
         starterIcon.sprite = sprite; starterIcon.enabled = sprite != null;
-        starterName.text = DroneStarters.NameFor(ship);
-        starterLine.text = DroneStarters.LineFor(ship);
+        starterName.text = shown.name;
+        starterLine.text = shown.line;
         float h = StarterRowHeight, x = h + 4f, nameW = Mathf.Ceil(starterName.preferredWidth) + 1f;
         Place(starterName.rectTransform, new Vector2(0f, .5f), new Vector2(x, 0f), new Vector2(nameW, h), new Vector2(0f, .5f));
         Place(starterLine.rectTransform, new Vector2(0f, .5f), new Vector2(x + nameW + 8f, 0f), new Vector2(PanelWidth - 2f * Pad - x - nameW - 8f, h), new Vector2(0f, .5f));
