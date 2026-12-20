@@ -118,7 +118,7 @@ public static class FeatureFlagsTest
         Check("each flag has its own PlayerPrefs key under " + FeatureFlags.KeyPrefix, FeatureFlags.Ads.Key == "featureFlag.ads");
         Check("the ads kill-switches are there: ads, admob", FeatureFlags.Find("ads") != null && FeatureFlags.Find("admob") != null);
         int live = FeatureFlags.All.Count;
-        Check("small and trustworthy: " + live + " flags, at most 4 (the two ads switches, dust_levelup's kill-switch, drone_wave2 in progress)", live <= 4);
+        Check("small and trustworthy: " + live + " flags, at most 6 (the two ads switches, dust_levelup's kill-switch, drone_wave2 and the two enemy health-bar stages in progress)", live <= 6);
         Check("drone_wave2 (work in progress) is registered OFF by default in the 1.5.0 group, a PULL flag",
               FeatureFlags.DroneWave2 == FeatureFlags.Find("drone_wave2") && !FeatureFlags.DroneWave2.Default && !FeatureFlags.DroneWave2.Pushed &&
               FeatureFlags.DroneWave2.Group == FeatureFlags.Group150);
@@ -173,6 +173,8 @@ public static class FeatureFlagsTest
     static bool? Probe(FeatureFlags.Flag f)
     {
         if (f == FeatureFlags.Ads) return AdsConfig.Enabled;
+        if (f == FeatureFlags.EnemyHpBars) return EnemyHp.Bars;
+        if (f == FeatureFlags.EnemyHpCurve) return FeatureFlags.On(f);   // (EnemyHp.Curve also needs the bars)
         if (f == FeatureFlags.AdMob)
         {
             AdProviderChoice.RemoteSource = () => null;

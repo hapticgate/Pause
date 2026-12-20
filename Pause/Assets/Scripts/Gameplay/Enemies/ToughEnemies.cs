@@ -42,9 +42,12 @@ public static class Toughness
         if (def.IsHazard) return;   // hazards (rocks, mines) die in one player hit
         if (go.GetComponent<EnemyHearts>() == null)
         {
-            int health = LoopDifficulty.EnemyHearts(HeartsFor(def), RunLoop.Index);   // later loops: exponential, capped
+            // (enemy_hp_curve: the one growth curve replaces the loop multiplier and the power shell: EnemyHp)
+            int baseHearts = HeartsFor(def);
+            bool curve = EnemyHp.Curve;
+            int health = curve ? baseHearts : LoopDifficulty.EnemyHearts(baseHearts, RunLoop.Index);   // later loops: exponential, capped
             var hearts = go.AddComponent<EnemyHearts>();
-            hearts.Init(health);   // (HeartTiers: blue / crystal bars in front of the red hearts, from the pilot's power at this spawn)
+            hearts.Init(health, curve ? EnemyHp.OrdinaryHpNow(baseHearts) : 0f);   // (HeartTiers: blue / crystal bars in front of the red hearts, from the pilot's power at this spawn)
             if (hearts.HasCrystal && go.TryGetComponent(out EnemyBrain brain)) brain.SetTier(hearts.Tier);   // (EnemyTierThreat: only a crystal hull gets its extra shot; the fire rate is the shared PlayerPower.ThreatScale)
             DroneHunters.MaybeMake(go, def);   // (DroneHunters: at high power some spawns hunt the drones)
             EnemyArmour.Mark(go, health);
@@ -97,7 +100,7 @@ public static class Toughness
 }
 
 // An ordinary enemy's hearts.
-public class EnemyHearts : MonoBehaviour
+public class EnemyHearts : MonoBehaviour, IHpBarSource
 {
     public int Max { get; private set; }
     int quarters;
@@ -123,14 +126,36 @@ public class EnemyHearts : MonoBehaviour
     bool impactPending;
     Vector3 impactAt;
 
-    public void Init(int hearts)
+    // ---- health bar mode (flag enemy_hp_bars, EnemyHp): HP in quarters of 25, damage exact with its fraction carried in hpBank ----
+    public bool BarMode { get; private set; }
+    int maxQuarters;
+    float hpBank;
+    public float MaxHp => maxQuarters * EnemyHp.PerQuarter;
+    public float HpLeft => Mathf.Max(0f, TotalQuarters * EnemyHp.PerQuarter - hpBank);
+    public EnemyHpBar Bar { get; private set; }
+    public bool BarAlive => this != null && isActiveAndEnabled && Hearts > 0;
+    public void ReadHp(out float red, out float blue, out float crystal, out float max)
+    {
+        EnemyHp.Read(quarters, Shell, hpBank, maxQuarters, out red, out blue, out crystal, out max);
+    }
+
+    // `curveHp` > 0 (enemy_hp_curve): the spawn HP from the curve; the base hearts stay red and the rest is armour.
+    public void Init(int hearts, float curveHp = 0f)
     {
         Max = Mathf.Max(1, hearts);
         quarters = Max * HeartDamage.PerHeart;
-        Shell = HeartTierRun.Plan(HeartTierKind.Enemy, Max);
+        Shell = curveHp > 0f ? EnemyHp.ShellFor(Max, curveHp) : HeartTierRun.Plan(HeartTierKind.Enemy, Max);
+        maxQuarters = quarters + Shell.QuartersLeft;
+        hpBank = 0f;
+        BarMode = EnemyHp.Bars;
         HeartCodex.Meet(Shell);   // the codex's heart entries: red from the first enemy, blue / crystal when first carried
         lastHit = -999f;
-        if (EnemyHeartsView.Live < Toughness.MaxHeartViews && GetComponent<SpriteRenderer>() != null)
+        if (BarMode)
+        {
+            // the health bar replaces the orbiting hearts: it shows once the enemy is hurt (EnemyHpBar)
+            Bar = EnemyHpBar.Attach(gameObject, this, HpBarKind.Ordinary, WorldManager.CurrentIndex);
+        }
+        else if (EnemyHeartsView.Live < Toughness.MaxHeartViews && GetComponent<SpriteRenderer>() != null)
         {
             View = gameObject.AddComponent<EnemyHeartsView>();
             View.Bind(this);
@@ -144,7 +169,7 @@ public class EnemyHearts : MonoBehaviour
         float now = Toughness.Now;
         lastHit = now;
         Strikes++;
-        int units = HeartDamage.Units(amount);
+        int units = BarMode ? EnemyHp.Spend(amount * EnemyHp.PerHeart, ref hpBank) : HeartDamage.Units(amount);
         if (Shell.Any)
         {
             int broken;
@@ -155,6 +180,7 @@ public class EnemyHearts : MonoBehaviour
         impactPending = true;
         impactAt = from;
         if (View != null) View.Refresh();
+        if (Bar != null) Bar.Refresh();   // (health bar: drawn on a hit only)
         if (Hearts <= 0) return Toughness.Result.Lethal;
         Toughness.Hurts++;
         float r = ClearTarget.MeasureRadius(gameObject);

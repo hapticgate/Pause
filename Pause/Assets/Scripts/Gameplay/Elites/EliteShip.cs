@@ -93,7 +93,7 @@ public enum EliteState { Parked, LiftOff, Join, Follow, Attack, Dead, Retreat, H
 public enum EliteDamage { PlayerWeapon, Teleport, ShieldRam, PlayerContact, Crash, Rail, FriendlyFire, Domino, Combo, ShoveCrash }   // Combo: a DEATH COMBO link (DeathCombo), one heart, respects grace; ShoveCrash: a body the shield shockwave shoved crashed into it (ShoveCrash), one heart, respects grace
 
 [DisallowMultipleComponent]
-public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, ISpawnShadow
+public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFootprint, ISpawnShadow, IHpBarSource
 {
     public static readonly List<EliteShip> Live = new List<EliteShip>(8);
 
@@ -419,7 +419,9 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         def = def.Instance();
         Def = def;
         Hearts = def.MaxHearts;
-        Shell = HeartTierRun.Plan(HeartTierKind.Elite, def.MaxHearts);
+        // (enemy_hp_curve: its spawn HP from the one curve, the authored hearts red and the rest armour: EnemyHp)
+        Shell = EnemyHp.Curve ? EnemyHp.ShellFor(def.MaxHearts, EnemyHp.EliteHpNow(def.MaxHearts)) : HeartTierRun.Plan(HeartTierKind.Elite, def.MaxHearts);
+        InitHpBar();
         Brain = EliteBrains.Create(def.brain);
         Attack = EliteAttacks.Create(def.attack);
         Script = new EliteScriptRunner(this, def);
@@ -582,7 +584,8 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         if (EliteEvasion.Enabled) velocity = Vector2.ClampMagnitude(velocity, Def.speed);
         footprint = SpawnFootprint.Attach(gameObject, new Vector2(Def.hullRadius, Def.hullRadius));
         SpawnFootprint.Bind(gameObject, this);
-        if (heartsView == null)
+        if (barMode) AttachHpBar();   // (enemy_hp_bars: a persistent health bar over the hull instead of orbiting hearts)
+        else if (heartsView == null)
         {
             heartsView = gameObject.AddComponent<EliteHearts>();
             heartsView.Bind(this);
