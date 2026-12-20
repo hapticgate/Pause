@@ -87,8 +87,8 @@ public static class PickPopupTest
     // ---- 2 ----
     static void Reveal()
     {
-        Check("the reveal runs DealStart " + DronePicks.DealStart + " + 2 x ReelGap + ReelSeconds = " + DronePicks.RevealSeconds + " s, under 1.5 s",
-              Mathf.Abs(DronePicks.RevealSeconds - (DronePicks.DealStart + 2f * DronePicks.ReelGap + DronePicks.ReelSeconds)) < 1e-4f && DronePicks.RevealSeconds < 1.5f &&
+        Check("the reveal runs DealStart " + DronePicks.DealStart + " + 2 x ReelGap + ReelSeconds + FaceIn = " + DronePicks.RevealSeconds + " s, under 1.5 s",
+              Mathf.Abs(DronePicks.RevealSeconds - (DronePicks.DealStart + 2f * DronePicks.ReelGap + DronePicks.ReelSeconds + DronePicks.FaceInSeconds)) < 1e-4f && DronePicks.RevealSeconds < 1.5f &&
               DronePickView.Landed(DronePicks.RevealSeconds) && !DronePickView.Landed(DronePicks.RevealSeconds - .05f));
         Open(12);
         var cards = (PickCard[])DronePicks.Cards.Clone();
@@ -96,6 +96,22 @@ public static class PickPopupTest
         // a finger held from before the pick opens: lifting it is not a tap
         DronePicks.TickFinger(false);
         Check("a lifted finger that began before the pick does not skip the reveal", !DronePicks.RevealSkipped);
+        // the flight finger is already DOWN when the pick opens (the runner is made lazily: TickFinger has never seen it)
+        bool held = true;
+        TouchInput.PressedOverride = () => held;
+        try
+        {
+            Open(17);
+            DronePicks.TickFinger(true);    // the runner's first frame: the same finger
+            held = false;
+            DronePicks.TickFinger(false);   // the pilot lifts it
+            Check("a finger held from before the pick opens, lifted during the reveal, does NOT skip it", DronePicks.IsOpen && !DronePicks.RevealSkipped && DronePicks.Skips == 0 && DronePicks.Taken == 0);
+        }
+        finally { TouchInput.PressedOverride = null; }
+        Open(12);
+        Check("the reveal includes the last face sliding in (" + DronePicks.FaceInSeconds + " s): no tap counts until it is still",
+              DronePicks.RevealSeconds == DronePicks.DealStart + 2f * DronePicks.ReelGap + DronePicks.ReelSeconds + DronePicks.FaceInSeconds &&
+              !DronePickView.Landed(DronePicks.DealStart + 2f * DronePicks.ReelGap + DronePicks.ReelSeconds + .1f) && DronePickView.Landed(DronePicks.RevealSeconds));
         DronePicks.TickFinger(true);
         bool pressing = !DronePicks.RevealSkipped;
         DronePicks.TickFinger(false);
@@ -128,18 +144,44 @@ public static class PickPopupTest
         for (int i = 0; i < 5; i++) DronePicks.TickFinger(false);
         Check("frames with the finger up resume nothing", DronePicks.AwaitingResume && score.pauseCounter == 2);
         DronePicks.TickFinger(true);
-        bool freeHeld = DronePicks.FreePress && DronePicks.AwaitingResume;
+        bool freeHeld = DronePicks.FreePress && !DronePicks.AwaitingResume && !DronePicks.WaitingForPress;
+        Check("pressing resumes: the prompt is gone and the world runs while the finger is down, the press still free", freeHeld);
         DronePicks.TickFinger(false);
-        Check("the press that flies on is free; once it ends the pick is over and presses cost a pause again", freeHeld && !DronePicks.AwaitingResume && !DronePicks.FreePress && score.pauseCounter == 2);
+        Check("the press that flies on is free; once it ends the pick is over and presses cost a pause again", !DronePicks.AwaitingResume && !DronePicks.FreePress && score.pauseCounter == 2);
         Open(15);
         score.pauseCounter = 0;
         DronePicks.Choose(0);
+        for (int i = 0; i < 5; i++) DronePicks.TickFinger(false);
+        Check("the LAST pause spent (a reroll): the world still waits, frozen, for the press -- time never runs under the flying card",
+              DronePicks.AwaitingResume && DronePicks.WaitingForPress && File.ReadAllText("Assets/Scripts/Gameplay/moveBackGround.cs").Contains("DronePicks.WaitingForPress"));
+        DronePicks.TickFinger(true);
+        Check("... and its press ends the wait (free, no pause to spend)", !DronePicks.WaitingForPress && !DronePicks.AwaitingResume && DronePicks.FreePress);
         DronePicks.TickFinger(false);
-        Check("no pause left: time runs without a finger, so there is no hold to wait for", !DronePicks.AwaitingResume);
+        Check("... a lifted finger is then an ordinary run", !DronePicks.FreePress && !DronePicks.WaitingForPress);
         Open(16);
         Check("a new pick while one is flying clears the old wait", DronePicks.IsOpen && !DronePicks.AwaitingResume);
-        string run = File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs");
-        Check("the next pick of a vault waits for the last card's flight (" + DronePicks.ResolveGap + " s)", DronePicks.ResolveGap >= DronePickView.FlySeconds && run.Contains("view.BeginFly(on"));
+        // a vault: the second pick refuses to open until the first card has flown, then opens
+        ShotFeelTest.FreshScene();
+        RunLevel.ForceForTests = true;
+        ShotAtoms.BeginRun(3);
+        DroneSquad.CollectCore(DroneMode.Straight);
+        DronePicks.BeginRun();
+        float clock = 100f;
+        DronePicks.ResolveClock = () => clock;
+        try
+        {
+            DronePicks.Roll = Seeded(18);
+            DronePicks.Queue(PickSource.LevelUp); DronePicks.Queue(PickSource.LevelUp);
+            bool first = DronePicks.OpenNext();
+            DronePicks.Choose(0);
+            bool heldAtOnce = DronePicks.ResolveHeld && !DronePicks.TryOpen();
+            clock += DronePicks.ResolveGap - .05f;
+            bool heldLater = DronePicks.ResolveHeld && !DronePicks.TryOpen();
+            clock += .1f;
+            Check("a vault's next pick waits " + DronePicks.ResolveGap + " s for the last card's flight: TryOpen refuses at once and just before, and the hold is lifted after",
+                  first && heldAtOnce && heldLater && !DronePicks.ResolveHeld && DronePicks.ResolveGap >= DronePickView.FlySeconds && DronePicks.PendingCount == 1);
+        }
+        finally { DronePicks.ResolveClock = null; }
     }
 
     // ---- 4 ----
@@ -206,7 +248,7 @@ public static class PickPopupTest
         float landed0 = DronePicks.DealStart + DronePicks.ReelSeconds + .06f;
         view.Animate(2f, landed0);
         float f0 = FaceAlpha(view, 0), f1 = FaceAlpha(view, 1), f2 = FaceAlpha(view, 2);
-        Check("the first card lands before the second, the second before the third (left to right in time): " + f0.ToString("0.00") + " / " + f1.ToString("0.00") + " / " + f2.ToString("0.00"), f0 > 0f && f1 == 0f && f2 == 0f);
+        Check("the first card lands before the second, the second before the third (the rows land top to bottom, each face slides in from the left): " + f0.ToString("0.00") + " / " + f1.ToString("0.00") + " / " + f2.ToString("0.00"), f0 > 0f && f1 == 0f && f2 == 0f);
         view.Animate(2f, DronePicks.RevealSeconds + 1f);
         Check("every card lands on its own icon at the end", icon0.sprite == view.FaceSprite(0) && FaceAlpha(view, 0) == 1f && FaceAlpha(view, 1) == 1f && FaceAlpha(view, 2) == 1f);
         Check("each card is tagged DRONE or MODULE with its rarity-coloured plate", view.Cat(0).text == "DRONE" && view.Cat(1).text == "MODULE" && view.Cat(2).text == "MODULE" &&
@@ -285,6 +327,15 @@ public static class PickPopupTest
                     if (view.Cat(i).fontSize < DronePickView.MinType) why = device.id + ": the tag is under " + DronePickView.MinType;
                 }
                 if (view.Stamp.fontSize < DronePickView.MinType) why = device.id + ": the stamp type is tiny";
+                // the slam's first frames: the stamp is big and fully drawn at 30 ms; the pause bars and the word stay on the screen
+                view.Animate(.03f, .03f);
+                Rect bars = rig.PixelRect(view.StampBars.rectTransform), word = rig.PixelRect(view.Stamp.rectTransform);
+                foreach (Rect r in new[] { bars, word })
+                    if (r.xMin < safe.xMin - 1f || r.xMax > safe.xMax + 1f) why = device.id + ": the stamp leaves the screen at 30 ms of its slam (" + r + " in " + safe + ")";
+                view.Animate(PauseSlam.SlamIn + .01f, PauseSlam.SlamIn + .01f);
+                bars = rig.PixelRect(view.StampBars.rectTransform);
+                if (bars.xMin < safe.xMin - 1f) why = device.id + ": the stamp's bars leave the screen at the impact";
+                view.Snap();
             };
             var shot = ScreenFitRunner.Run(PopupScreen(), device, null, 0);
             ScreenFitRunner.Inspect = null;

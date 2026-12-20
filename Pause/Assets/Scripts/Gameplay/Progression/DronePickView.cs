@@ -48,7 +48,7 @@ public sealed class DronePickView : MonoBehaviour
     public const int SortingOrder = 640;   // over the HUD and the pause label, under a first-time hint chip (645)
     public const float RowMax = 176f, RowMin = 132f, RowGap = 12f, RowWidthMax = 720f, SideMargin = 16f;
     public const float StampHeight = 68f, HeadHeight = 104f + StampHeight, FootHeight = 168f, RerollWidth = 460f, RerollHeight = ThemedButton.ReferenceHeight;
-    public const float FlashSeconds = .3f, FaceInSeconds = .18f, FaceSlide = 36f;
+    public const float FlashSeconds = .3f, FaceInSeconds = DronePicks.FaceInSeconds, FaceSlide = 36f;
     public const int HeadSize = 44, SubSize = 22, NameSize = 30, LevelSize = 24, BodySize = 20, MetaSize = 18, HintSize = 16, ButtonSize = 28;
     public const int StampSize = 60, TagSize = 16;
     public const int MinType = 16;
@@ -74,6 +74,7 @@ public sealed class DronePickView : MonoBehaviour
     readonly Sprite[] faceSprites = new Sprite[DronePickDeck.Cards];
     readonly Vector2[] iconRest = new Vector2[DronePickDeck.Cards];
     Vector2 rootCentre;
+    float stampMaxScale = 1f;   // the slam's biggest scale that still keeps the pause bars and the word inside the safe area
     float lastKick = -1f;
     int shownFortune = -1;
     // the flight
@@ -112,6 +113,8 @@ public sealed class DronePickView : MonoBehaviour
     public Image RerollPauseIcon { get { return rerollPauseIcon; } }
     public Text Head { get { return head; } }
     public Text Stamp { get { return stamp; } }
+    public Image StampBars { get { return stampBars; } }
+    public float StampMaxScale { get { return stampMaxScale; } }
     public Text PromptLabel { get { return promptLabel; } }
     public Text Cat(int i) { return cats[i]; }
     public Image Chip(int i) { return chips[i]; }
@@ -393,6 +396,7 @@ public sealed class DronePickView : MonoBehaviour
         CodexUi.Place(stampBox, new Rect(-rowWidth * .5f, top - 2f - stampH, rowWidth, stampH));
         CodexUi.Place(stampBars.rectTransform, new Rect(-groupW * .5f, -barsS * .5f, barsS, barsS));
         CodexUi.Place(stamp.rectTransform, new Rect(-groupW * .5f + barsS + 10f, -stampH * .5f, stampW, stampH));
+        stampMaxScale = Mathf.Max(1f, (safe.width - 2f * SideMargin) / Mathf.Max(1f, groupW * fit));
         const float pip = 8f, pipGap = 6f;
         int pipCount = shownFortune > 0 ? shownFortune / 100 : 0;
         float pipX = -(pipCount * pip + Mathf.Max(0, pipCount - 1) * pipGap) * .5f;
@@ -467,7 +471,7 @@ public sealed class DronePickView : MonoBehaviour
         float st = Mathf.Min(since, PauseSlam.Settled);
         float sc = PauseSlam.BodyScale(st);
         Vector2 sq = PauseSlam.Squash(st);
-        var scale = new Vector3(sc * sq.x, sc * sq.y, 1f);
+        var scale = new Vector3(Mathf.Min(sc * sq.x, stampMaxScale), Mathf.Min(sc * sq.y, stampMaxScale), 1f);   // (never wider than the screen: a narrow phone's slam is smaller)
         if (stampBox.localScale != scale) stampBox.localScale = scale;
         float sa = since <= 0f ? 0f : Mathf.Clamp01(since / .03f);
         if (stampGroup.alpha != sa) stampGroup.alpha = sa;
@@ -680,9 +684,8 @@ public sealed class DronePickRunner : MonoBehaviour
         var cam = Camera.main;
         var battery = FloatieBattery.Current;
         if (cam == null || battery == null) return new Vector2(Screen.width * .5f, Screen.height * .25f);
-        Vector3 world = battery.transform.position;
-        var companion = battery.Extra(slot);
-        if (companion != null && companion.Shown) world = companion.transform.position;
+        // the squad's slot (0 = the ship's own barrel, 1.. = the extra drones): BodyAt knows both; no drone (a reward) = the ship
+        Vector3 world = slot >= 0 ? battery.BodyAt(slot) : battery.transform.position;
         return cam.WorldToScreenPoint(world);
     }
 }

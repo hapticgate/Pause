@@ -43,8 +43,9 @@ public static class DronePicks
     // THE REVEAL (the PAUSED! popup): the cards deal as three reels, one after another. The rarity colour is on the plate from the
     // start, the face lands after; only what was ALREADY rolled is shown (the reel shows the three dealt cards' icons, never an
     // invented one). One tap during it skips to the end WITHOUT picking (SkipReveal).
-    public const float DealStart = .32f, ReelGap = .2f, ReelSeconds = .38f;
-    public const float RevealSeconds = DealStart + ReelGap * (DronePickDeck.Cards - 1) + ReelSeconds;
+    // (the last face slides in for FaceInSeconds after its reel stops: taps and the skip count only once it is all still)
+    public const float DealStart = .32f, ReelGap = .2f, ReelSeconds = .38f, FaceInSeconds = .18f;
+    public const float RevealSeconds = DealStart + ReelGap * (DronePickDeck.Cards - 1) + ReelSeconds + FaceInSeconds;
     public static bool RevealSkipped { get; private set; }
     public static int Skips { get; private set; }
     // Seconds into the reveal (a skipped one is over).
@@ -59,6 +60,9 @@ public static class DronePicks
     // After a pick closes, the next one waits this long (unscaled): the card's flight into its drone plays out first.
     public const float ResolveGap = .6f;
     static float closedUnscaled = -100f;
+    // The last pick's card is still flying: the next one waits (in play, or when a test gives the clock).
+    public static bool ResolveHeld { get { return (Application.isPlaying || ResolveClock != null) && (ResolveClock != null ? ResolveClock() : Time.unscaledTime) - closedUnscaled < ResolveGap; } }
+    public static System.Func<float> ResolveClock;   // tests (null: Time.unscaledTime, and only in play: edit-mode time does not advance)
 
     // THE FORTUNE METER (docs/drone-v3-design.md 5.3): the deck has no pity yet, so it reads 0 of 0 and the popup draws nothing.
     // The deck's pity PR sets FortuneMax (14) and FortunePips; the popup already draws one pip per count.
@@ -153,7 +157,7 @@ public static class DronePicks
     public static bool TryOpen()
     {
         if (IsOpen || queue.Count == 0 || !CanOpen) return false;
-        if (Application.isPlaying && Time.unscaledTime - closedUnscaled < ResolveGap) return false;   // (the last card is still flying into its drone)
+        if (ResolveHeld) return false;   // (the last card is still flying into its drone)
         if (IntroDue)
         {
             var hints = FirstTimeHints.Runner;
@@ -174,7 +178,7 @@ public static class DronePicks
         Cards = DronePickDeck.Fill(Rarities, R);
         IsOpen = true; Opened++; OpenedAt = StampedAt = Time.unscaledTime;
         RevealSkipped = false; revealPress = false;
-        cardPress = TouchInput.IsPressed;   // the finger that was flying is not a tap on a card, and never steers under it
+        cardPress = fingerWasDown = TouchInput.IsPressed;   // (one input sample for both: a finger already down is not a NEW press when the runner first sees it)   // the finger that was flying is not a tap on a card, and never steers under it
         Version++;
         return true;
     }
@@ -196,7 +200,7 @@ public static class DronePicks
         }
         IsOpen = false; Cards = null;
         lastClosedAt = Clock;
-        closedUnscaled = Time.unscaledTime;
+        closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;
         awaitingResume = true;
         Version++;
         Celebrate(card, result);
@@ -277,13 +281,16 @@ public static class DronePicks
 
     // The pick is chosen and the world waits for the pilot's finger: the popup shows HOLD TO FLY. It is a resume exactly like a
     // pause's -- the press that flies on is free (FreePress) and spends no pause -- and nothing restarts under a finger: it waits for the press.
-    public static bool AwaitingResume { get { return awaitingResume && !IsOpen; } }
+    public static bool AwaitingResume { get { return awaitingResume && !IsOpen; } }   // (false from the press that flies on: the prompt is gone while the pilot flies)
 
     // The world is held frozen: a pick is on screen.
     // (... or a chest / vault is splitting open, just before its pick: DroneChestOpening)
     public static bool HoldsWorld { get { return IsOpen || (DroneChestOpening.Playing > 0 && RunLevel.Active); } }
     // A press right now never spends a pause: any press while a pick is up, and the one that flies on after it.
-    public static bool FreePress { get { return HoldsWorld || cardPress || awaitingResume; } }
+    public static bool FreePress { get { return HoldsWorld || cardPress || awaitingResume || resumeHeld; } }
+    // The pick is taken and the pilot has not pressed yet: the world stays frozen however many pauses are left (with none,
+    // time would otherwise run under the flying card). The press that ends it is the resume.
+    public static bool WaitingForPress { get { return awaitingResume && !IsOpen && !resumeHeld; } }
     // The press that is down belongs to the pick (it began while it was up): the ship stays where it is.
     public static bool PressOnCard { get { return cardPress || (IsOpen && TouchInput.IsPressed); } }
 
@@ -293,15 +300,13 @@ public static class DronePicks
         bool began = pressed && !fingerWasDown, ended = !pressed && fingerWasDown;
         fingerWasDown = pressed;
         if (IsOpen && began) { cardPress = true; if (!RevealDone(Time.unscaledTime)) revealPress = true; }
-        else if (!IsOpen && began && awaitingResume && !cardPress) resumeHeld = true;
+        else if (!IsOpen && began && awaitingResume && !cardPress) { resumeHeld = true; awaitingResume = false; }
         // a tap that began AND ended while the cards were still dealing skips the reveal; it never picks
         if (ended && revealPress) { revealPress = false; if (IsOpen) SkipReveal(); }
         if (ended)
         {
             if (cardPress) cardPress = false;
-            else if (resumeHeld) { resumeHeld = false; awaitingResume = false; }
+            else if (resumeHeld) resumeHeld = false;   // (the free press ends with the finger)
         }
-        // no pause left: time runs without the finger, so there is no resume press to wait for
-        if (awaitingResume && !IsOpen && !pressed && !cardPress && score.pauseCounter <= 0) awaitingResume = false;
     }
 }
