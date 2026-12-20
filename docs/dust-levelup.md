@@ -174,8 +174,8 @@ freezes as on a pause, for free; three cards land one after another; the player 
 |---|---|
 | Common | +1 level, or a new type at L1 |
 | Rare | +2 levels, or a new type at L2; Recruit (a new drone) appears from Rare up |
-| Epic | +3 levels, or a new type at L3; a ready fusion is always one of the cards |
-| Legendary | a Mastery (a sixth level) for a type at L5; with nothing at L5, straight to L5; a fusion early |
+| Epic | +3 levels, or a new type at L3; a ready fusion (both parts at L7) is always one of the cards |
+| Legendary | a Mastery (one past the max) for a type at L7; with nothing at L7, straight to L7; a ready fusion |
 
 Each card rolls its own rarity; nothing in the run changes the odds.
 
@@ -224,7 +224,7 @@ change the `type` column. The Space Dock card shows the starter (icon, name, lin
 
 ### One type per drone
 
-`DroneBuild`: each drone holds exactly one type, to L5. A slot is empty (a dock slot not lit), open (a fresh Gunner:
+`DroneBuild`: each drone holds exactly one type, to `DroneTypes.MaxLevel` (L7 since 1.5.0; the Mastery is one more: [three-drone-start.md](three-drone-start.md) has the level ladder). A slot is empty (a dock slot not lit), open (a fresh Gunner:
 a recruit, a drone a fusion freed) or typed. The run's FIRST drone is never open: it is the ship's signature drone,
 typed from the first frame (below). A new type needs an empty or open slot and a type the squad
 does not hold. A full squad only gets level-ups. Room comes back through **Recruit** (to `DroneSquad.RunCap`) or a
@@ -428,3 +428,9 @@ card with TAKE / SKIP (never automatic, never skipped by SKIP ALL).
 
 One table sets the counts (`BoxGifts`): base chest 1, vault 3; tier bonus NORMAL +0, RARE +1, ELITE +2, LEGENDARY +3; tier odds 70 / 22 /
 6 / 2 percent. `DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).
+
+## The start of the run: three armed drones (1.5.0)
+
+Every run starts with 3 drones (4 / 5 after a limit break's drone steps): the ship's signature drone plus one PAUSED! pick
+per other berth, three new L1 drones a card, before the first enemy, for free (`PickSource.RunStart`, `StartPicks`). Level-up
+picks then level what you fly. Full flow, the rebalance numbers and the L1 -> L7 ladder: [three-drone-start.md](three-drone-start.md).

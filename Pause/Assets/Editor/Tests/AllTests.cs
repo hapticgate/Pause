@@ -379,6 +379,7 @@ public static class AllTests
         ("DroneWave2Test", DroneWave2Test.Execute),
         ("PreviewVideoTest", PreviewVideoTest.Execute),
         ("DroneStartersTest", DroneStartersTest.Execute),
+        ("ThreeDroneStartTest", ThreeDroneStartTest.Execute),
         ("DustLingerTest", DustLingerTest.Execute),
         ("DockDroneProgressionTest", DockDroneProgressionTest.Execute),
         ("HeartQuarterFramesTest", HeartQuarterFramesTest.Execute),

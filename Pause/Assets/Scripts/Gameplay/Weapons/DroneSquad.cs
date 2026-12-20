@@ -165,6 +165,8 @@ public static class DroneSquad
         if (!LightStarterNow(ShipId.Equipped())) return;
         var battery = FloatieBattery.Current;
         if (battery != null) { battery.Refresh(); battery.NotifyUpgrade(0); }
+        // RUNS START ARMED (StartPicks): one PAUSED! pick per berth after the signature drone, before the first enemy
+        DronePicks.QueueStart(StartPicks.CountFor(Slots));
     }
 
     // Lights drone 1 as `ship`'s signature drone (tests and tools call it directly). False when it was lit already.

@@ -1063,9 +1063,9 @@ public static class DustLevelUpTest
         On(2);
         DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
-        DroneBuild.SetType(1, DroneType.Siphon, DroneTypes.FromOld(2)); DroneBuild.SetType(0, DroneType.LuckyStar, DroneTypes.FromOld(3));
-        Check("SIPHON L2 +40% drone-kill dust, LUCKY STAR L3 26% of 1s as 3s (Lucky Star no longer touches how often anything drops)",
-              Mathf.Approximately(DroneBuild.SiphonBonus, .40f) && Mathf.Approximately(DroneBuild.LuckyChance, .26f));
+        DroneBuild.SetType(1, DroneType.Siphon, 4); DroneBuild.SetType(0, DroneType.LuckyStar, DroneTypes.MaxLevel);
+        Check("SIPHON L4 (the old L3) +55% drone-kill dust, LUCKY STAR L7 (the old L5) 42% of 1s as 3s (Lucky Star no longer touches how often anything drops)",
+              Mathf.Approximately(DroneBuild.SiphonBonus, .55f) && Mathf.Approximately(DroneBuild.LuckyChance, .42f));
         // enemies get tougher with the squad: the build feeds PlayerPower (hearts) and ShotAtoms.PowerLevel (spawn pressure)
         On(3);
         HeartTierRun.BeginRun();
