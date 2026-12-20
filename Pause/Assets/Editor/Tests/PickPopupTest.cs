@@ -524,6 +524,97 @@ public static class PickPopupTest
         Object.DestroyImmediate(view.Ui.gameObject);
     }
 
+
+    // ---- stills: the popup as a player sees it (PAUSE_PICKPOPUP_STILLS=<dir>; batch: -executeMethod PickPopupTest.RunStills) ----
+    public static void RunStills()
+    {
+        string dir = System.Environment.GetEnvironmentVariable("PAUSE_PICKPOPUP_STILLS");
+        if (string.IsNullOrEmpty(dir)) dir = "/tmp/pause-pickpopup-stills";
+        using var sandbox = new TestHarness.Sandbox();
+        try { Stills(dir); }
+        finally { RunLevel.ForceForTests = false; DronePicks.FortuneMax = 0; DronePicks.FortunePips = 0; }
+        TestHarness.Exit(0);
+    }
+
+    static FitScreen StillScreen(string id, System.Action<DronePickView, ScreenFitRig> act, bool box = false)
+    {
+        var paused = ScreenFitScreens.Find("game-paused");
+        return new FitScreen
+        {
+            id = id, scene = paused.scene, title = id, gameplayView = true, fullBleed = true,
+            stage = rig =>
+            {
+                paused.stage(rig);
+                var mark = SceneUtil.FindAny("paused");
+                if (mark != null) mark.SetActive(false);
+                Canvas.ForceUpdateCanvases();
+                var view = DronePickView.Build();
+                rig.Sync();
+                score.pauseCounter = 3;
+                act(view, rig);
+                rig.Sync(); view.Layout(); rig.Sync();
+            },
+        };
+    }
+
+    static PickCard[] ThreeCards()
+    {
+        return new[]
+        {
+            new PickCard { rarity = PickRarity.Rare, kind = PickKind.NewType, type = DroneType.Hunter, slot = 1, from = 0, to = 2 },
+            new PickCard { rarity = PickRarity.Epic, kind = PickKind.LevelUp, type = DroneType.Gunner, slot = 0, from = 2, to = 5 },
+            new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 2, from = 2, to = 3 },
+        };
+    }
+
+    static void Stills(string dir)
+    {
+        System.IO.Directory.CreateDirectory(dir);
+        FitDevice device = null;
+        foreach (var d in FitDevice.All) if (d.w == 1080 && d.h == 2400) { device = d; break; }
+        if (device == null) device = FitDevice.Find("pixel-8") ?? FitDevice.All[0];
+        RunLevel.ForceForTests = true;
+        var cards = ThreeCards();
+        // 1. the popup, settled
+        ScreenFitRunner.Run(StillScreen("popup", (v, rig) => { v.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 120f, 3); v.Snap(); }), device, System.IO.Path.Combine(dir, "1-levelup-popup-3-cards.png"), 1600);
+        // 1b. after the pick: the card has flown into its drone, HOLD TO FLY waits
+        ScreenFitRunner.Run(StillScreen("hold", (v, rig) =>
+        {
+            v.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 120f, 3); v.Snap();
+            v.BeginFly(1, new Vector2(device.w * .5f, device.h * .3f), 10f);
+            v.AnimateResolve(10f + DronePickView.FlySeconds + .08f, true);
+        }), device, System.IO.Path.Combine(dir, "2-after-pick-hold-to-fly.png"), 1600);
+        // 2. the entrance: the stamp slams, then the reels land one after another
+        float[] times = { .03f, .09f, .2f, .5f, .75f, .95f, 1.2f, 1.5f };
+        for (int k = 0; k < times.Length; k++)
+        {
+            float t = times[k];
+            ScreenFitRunner.Run(StillScreen("seq" + k, (v, rig) => { v.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 120f, 3); v.Animate(t, t); }), device,
+                System.IO.Path.Combine(dir, "seq-" + (k + 1).ToString("00") + "-t" + Mathf.RoundToInt(t * 1000f) + "ms.png"), 1600);
+        }
+        // 3. a loot box: the crate opens (the tiered crate, frame 5 of 9) under the stamp; then its upgrade card; then the evolution
+        var gift = new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 3 };
+        ScreenFitRunner.Run(StillScreen("crate", (v, rig) =>
+        {
+            var frames = DroneChestOpening.Baked("elite", DroneChestOpening.TintFor(0));
+            if (frames != null)
+            {
+                var go = new GameObject("~stillCrate");
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = frames[5]; sr.sortingOrder = 21;
+                go.transform.position = new Vector3(rig.WorldView.center.x, rig.WorldView.center.y + 1f, 0f);
+                go.transform.localScale = Vector3.one * (1.6f / sr.sprite.bounds.size.x);
+            }
+            v.ShowStamp(.5f);
+        }), device, System.IO.Path.Combine(dir, "3a-loot-box-opening-paused-stamp.png"), 1600);
+        ScreenFitRunner.Run(StillScreen("gift", (v, rig) => { v.SetGift(true, 1, false, true); v.Show(new[] { gift }, PickSource.BossVault, 1, 3, 4, 1, false, 15, 0f, 3); v.Snap(); }), device,
+            System.IO.Path.Combine(dir, "3b-loot-box-upgrade-card-1-of-3.png"), 1600);
+        var combo = DroneTypes.ActiveCombos[0];
+        var evo = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = combo.type, slot = 0, otherSlot = 1, partA = combo.a, partB = combo.b, to = DroneTypes.MaxLevel };
+        ScreenFitRunner.Run(StillScreen("evo", (v, rig) => { v.SetGift(false, 1, true, false); v.Show(new[] { evo }, PickSource.BossVault, 2, 3, 4, 1, false, 15, 0f, 3); v.Snap(); }), device,
+            System.IO.Path.Combine(dir, "3c-evolution-take-or-skip.png"), 1600);
+        Debug.Log("[PICKPOPUP] stills written to " + dir);
+    }
+
     // ---- 7: every device ----
     static void Layout()
     {

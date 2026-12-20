@@ -47,7 +47,7 @@ public sealed class DronePickView : MonoBehaviour
     public const string CanvasName = "~DronePick";
     public const int SortingOrder = 640;   // over the HUD and the pause label, under a first-time hint chip (645)
     public const float RowMax = 176f, RowMin = 132f, RowGap = 12f, RowWidthMax = 720f, SideMargin = 16f;
-    public const float StampHeight = 92f, HeadHeight = 104f + StampHeight, FootHeight = 168f, RerollWidth = 460f, RerollHeight = ThemedButton.ReferenceHeight;
+    public const float StampHeight = 116f, HeadHeight = 104f + StampHeight, FootHeight = 168f, RerollWidth = 460f, RerollHeight = ThemedButton.ReferenceHeight;
     public const float FlashSeconds = .3f, FaceInSeconds = DronePicks.FaceInSeconds, FaceSlide = 36f;
     public const int HeadSize = 44, SubSize = 22, NameSize = 30, LevelSize = 24, BodySize = 20, MetaSize = 18, HintSize = 16, ButtonSize = 28;
     public const int StampSize = 60, TagSize = 16;
@@ -590,7 +590,7 @@ public sealed class DronePickView : MonoBehaviour
         CodexUi.Place(rerollNote.rectTransform, new Rect(-rowWidth * .5f, -total * .5f, rowWidth, 24f));
         // HOLD TO FLY: low on the safe area, over the frozen world (the canvas, not the pick: it is not scaled with the cards)
         float pw = Mathf.Min(420f, safe.width - 2f * SideMargin), ph = RerollHeight;
-        CodexUi.Place(promptBox, new Rect(safe.center.x - pw * .5f, safe.yMin + safe.height * .2f - ph * .5f, pw, ph));
+        CodexUi.Place(promptBox, new Rect(safe.center.x - pw * .5f, safe.yMin + safe.height * .3f - ph * .5f, pw, ph));
         CodexUi.Place(promptLabel.rectTransform, new Rect(-pw * .5f + 18f, -ph * .5f + 10f, pw - 36f, ph - 20f));
         ThemedButton.FitBorder(promptPlate, ph);
     }
