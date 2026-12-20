@@ -52,7 +52,7 @@ public static class DronePickDeck
         new[] { 0f, 0f, 90f, 10f },
     };
     // Levels a level-up card adds / the level a new type starts at.
-    public static readonly int[] Step = { 1, 2, 3, 5 };
+    public static readonly int[] Step = { 1, 2, 3, DroneTypes.MaxLevel };   // (a Legendary jumps straight to the max level)
     // (A maxed squad's star dust cards: MaxedReward.)
 
     // THE ELITE CHEST: how often a killed elite drops one (EliteChestPickup), and its promise.
@@ -249,7 +249,7 @@ public static class DronePickDeck
     }
 
     // The player took `card`.
-    public static Result Apply(PickCard card)
+    public static Result Apply(PickCard card, bool counts = true)
     {
         var r = new Result { slot = -1, otherSlot = -1, bonusSlot = -1 };
         switch (card.kind)
@@ -267,7 +267,7 @@ public static class DronePickDeck
                 r.ok = true;
                 break;
         }
-        if (!r.ok) return r;
+        if (!r.ok || !counts) return r;   // (counts false: a run's free start pick, no pick counted, no overcharge)
         DroneBuild.NotePick();
         // LIMIT BREAK overcharge (ShipLimitBreak): every OverchargeEvery-th pick also lifts the lowest drone one level
         int every = ShotAtoms.OverchargeEvery;

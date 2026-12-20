@@ -42,6 +42,8 @@ docs/limit-break.md), but a drone step now buys one more armed drone at the very
 
 ## Rebalance: three drones from second 1
 
+(These heart numbers are the **legacy / kill-switch** path, enemy_hp_bars off. The shipped default has the bars and the HP curve ON: its numbers are in the next section.)
+
 Three drones from second 1 triple the opening firepower, so the early pressure follows the existing power scaling instead of
 a new system (all numbers in `HeartTierTuning`): enemy hearts = red x G^P and the threat factor T^P, with P the pilot's power.
 
@@ -108,7 +110,7 @@ L5 was; `DroneSquad.RunRateStep`).
 **Evolutions need both drones at L7** (`DroneTypes.ComboPartLevel` = `MaxLevel`, was L3; the Legendary "fuse early" shortcut is gone):
 an Epic or Legendary pick offers the fusion once both parts are L7. The deck's Legendary Mastery card needs a drone at L7.
 
-**Art** (generated, never drawn in code): the 18 drones x L1..L7 sprites ship with #662 as `Resources/PickDrones/<key>_L1..L7` (L1 / L4 / L7 are the big looks; `DroneTypes.ArtLevel` maps a level onto them). This PR adds no art of its own.
+**Art** (generated, never drawn in code): the 11 drone sprite sets x L1..L7 (plus the fusion and Recruit sprites) ship with #662 as `Resources/PickDrones/<key>_L1..L7` (L1 / L4 / L7 are the big looks; `DroneTypes.ArtLevel` maps a level onto them). This PR adds no art of its own.
 
 Note for docs/drone-v3-design.md (when it lands): its level tables are L1..L5; with this PR read them as the L1 / L4 / L7
 power steps above, with the stretch table for the levels between.

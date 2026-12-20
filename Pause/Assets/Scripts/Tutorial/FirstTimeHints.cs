@@ -84,7 +84,7 @@ public static class FirstTimeHints
         new HintDef(HintId.MineLaser,   "minelaser",   "a rail mine's warning line is first on screen", HintIcon.None,
                     "*Rail mine*: get off the line", SelfPauseSeconds),
         new HintDef(HintId.Elite,       "elite",       "the first elite joins the fight",      HintIcon.None,
-                    "*Elite*: a blink hits for 2 hearts, not a kill", SelfPauseSeconds, true),
+                    "*Elite*: a blink hits it hard, not a kill", SelfPauseSeconds, true),
         new HintDef(HintId.BossWarning, "bosswarning", "the first BOSS INCOMING",              HintIcon.None,
                     "A *boss* is coming. Dodge its fire"),
         new HintDef(HintId.Codex,       "codex",       "the first Atlas Log entry",                HintIcon.None,

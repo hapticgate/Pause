@@ -216,7 +216,7 @@ public static class FirstTimeHintsTest
               FirstTimeHints.Def(HintId.PauseLimit).line.Contains("Red atoms give one back"));
         Check("the blink line names the two moves, short", FirstTimeHints.Def(HintId.Blink).line == "*Let go* to stop time. *Tap* to blink");
         Check("\"a heart and 5 speed\" is the hit slowdown", FirstTimeHints.Def(HintId.FirstHit).line.Contains("*" + HitSlowdown.HitLossHud + " speed*"));
-        Check("\"a blink hits for 2 hearts\" is what a pause jump costs an elite", FirstTimeHints.Def(HintId.Elite).line.Contains("for " + EliteShip.TeleportHearts + " hearts"));
+        Check("the elite hint says a blink hits an elite hard but is not a kill (true with hearts or with the bars)", FirstTimeHints.Def(HintId.Elite).line.Contains("a blink hits it hard"));
         Check("no hint names pink: only Space may, and a hint can fire in any world", NoPink());
         Object.DestroyImmediate(probe.gameObject);
 

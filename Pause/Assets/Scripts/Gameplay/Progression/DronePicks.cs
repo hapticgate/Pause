@@ -286,7 +286,7 @@ public static class DronePicks
     {
         if (!IsOpen || IsGift || IsOffer || Cards == null || i < 0 || i >= Cards.Length) return default(DronePickDeck.Result);
         var card = Cards[i];
-        var result = DronePickDeck.Apply(card);
+        var result = DronePickDeck.Apply(card, Source != PickSource.RunStart);   // (a start pick is free: it never counts toward the limit-break overcharge)
         if (!result.ok) return result;
         LastTaken = card; LastResult = result; Taken++;
         if (Source == PickSource.RunStart) StartTaken++;
@@ -459,7 +459,8 @@ public static class DronePicks
         bool began = pressed && !fingerWasDown, ended = !pressed && fingerWasDown;
         fingerWasDown = pressed;
         if (IsOpen && began) { cardPress = true; if (!RevealDone(Time.unscaledTime)) revealPress = true; }
-        else if (!IsOpen && began && awaitingResume && !cardPress) { resumeHeld = true; awaitingResume = false; }
+        // (the run's START PICKS hold the world until the last one is taken: a press between two of them never resumes the flight)
+        else if (!IsOpen && began && awaitingResume && !cardPress && StartPending == 0) { resumeHeld = true; awaitingResume = false; }
         // a tap that began AND ended while the cards were still dealing skips the reveal; it never picks
         if (ended && revealPress) { revealPress = false; if (IsOpen) SkipReveal(); }
         if (ended)

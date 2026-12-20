@@ -37,12 +37,19 @@ public static class DroneSquad
     public static bool IsActive(int slot) => slot >= 0 && slot < Slots && modes[slot] != DroneMode.Dormant;
     public static DroneMode Mode(int slot) => slot >= 0 && slot < Slots ? modes[slot] : DroneMode.Dormant;
     public static int CoreLevel(int slot) => slot >= 0 && slot < Slots ? coreLevels[slot] : 0;
-    public static float RateBonus(int slot) => RateBonusAt(CoreLevel(slot));
+    // A drone with a FIXED core (Missile Pod, Sentry, Cluster Swarm: DroneTypes.CoreLevelOf) keeps the old +25% a core level in a run too;
+    // a form drone whose core is its level takes the run step.
+    public static float RateBonus(int slot)
+    {
+        if (RunLevel.Active && !DroneTypes.CoreIsLevel(DroneBuild.TypeOf(slot))) return Mathf.Max(0, CoreLevel(slot) - 1) * LegacyRateStep;
+        return RateBonusAt(CoreLevel(slot));
+    }
     // +25% fire rate a core level past 1; in a dust level-up run (L1..L7) a level is worth a third less (RunRateStep: L7 = +100%, what L5 was)
     public const float LegacyRateStep = .25f, RunRateStep = LegacyRateStep * 4f / (DroneTypes.MaxLevel - 1);
     // The run step regardless of the flag: what the Atlas Log lines and the pick cards say (a real run is always on it)
-    public static float RunRateBonusAt(int level) => Mathf.Max(0, level - 1) * RunRateStep;
-    public static float RateBonusAt(int coreLevel) => Mathf.Max(0, coreLevel - 1) * (RunLevel.Active ? RunRateStep : LegacyRateStep);
+    public static float RunRateBonusAt(int level) => level >= DroneTypes.MasteryLevel ? MasteryRateBonus : Mathf.Max(0, level - 1) * RunRateStep;
+    public const float MasteryRateBonus = 1.25f;   // the Mastery keeps the old +125%
+    public static float RateBonusAt(int coreLevel) => RunLevel.Active ? RunRateBonusAt(coreLevel) : Mathf.Max(0, coreLevel - 1) * LegacyRateStep;
     public static void BeginRun(int startingSlots = -1)
     {
         // an explicit count (tests, tools) may ask for the limit-break starting cap; the flown ship's is StartingFor

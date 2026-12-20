@@ -644,7 +644,7 @@ public class DroneForms : MonoBehaviour
         if (coil[s] == null) coil[s] = new EntryTracker(32);
         float r = DroneWave2Tuning.CoilRing[l] + (storm ? coilGrow[s] : 0f);
         int chains = storm ? DroneWave2Tuning.StormChains : DroneWave2Tuning.CoilChains[l];
-        float damage = DroneWave2Tuning.CoilDamage[storm ? 6 : l];
+        float damage = DroneWave2Tuning.CoilDamage[storm ? DroneTypes.MasteryLevel : l];
         if (running)
         {
             var tr = coil[s];

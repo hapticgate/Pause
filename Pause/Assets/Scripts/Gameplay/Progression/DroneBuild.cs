@@ -65,7 +65,8 @@ public static class DroneTypes
         if (level >= MasteryLevel) return LegacyMax + 1;
         return 1 + Mathf.FloorToInt((Mathf.Min(level, MaxLevel) - 1) * (LegacyMax - 1) / (float)(MaxLevel - 1) + 1e-4f);
     }
-    // A legacy ladder (index 0 = none, 1..5 = L1..L5, 6 = the Mastery) as a MaxLevel ladder (index 0..MasteryLevel).
+    // A legacy ladder (index 0 = none, 1..5 = L1..L5, 6 = the Mastery) as a MaxLevel ladder (index 0..MasteryLevel). Smooth stats are
+    // interpolated; a screen-wide sentinel (a reach of 50 or more) is never blended into a stat: it starts at the level it did before.
     public static float[] Spread(float[] old)
     {
         var r = new float[MasteryLevel + 1];
@@ -74,19 +75,21 @@ public static class DroneTypes
         {
             float pos = 1f + (n - 1) * (LegacyMax - 1) / (float)(MaxLevel - 1);
             int i = Mathf.Min(LegacyMax, Mathf.FloorToInt(pos + 1e-4f));
-            r[n] = i >= LegacyMax ? old[LegacyMax] : Mathf.Lerp(old[i], old[i + 1], pos - i);
+            if (i >= LegacyMax) r[n] = old[LegacyMax];
+            else if (old[i + 1] >= 50f && old[i] < 50f) r[n] = old[i];
+            else r[n] = Mathf.Lerp(old[i], old[i + 1], pos - i);
         }
         r[MasteryLevel] = old[LegacyMax + 1];
         return r;
     }
-    // ... a whole-number ladder (a count): rounded, so it never steps back.
+    // ... a whole-number ladder (a count, a threshold): a STEP, not a blend, so a second blade or turret appears at the level the old ladder
+    // gave it (L7 for the old L5), never a level early. Level n plays as the old level ToOld(n).
     public static int[] SpreadInts(int[] old)
     {
-        var f = new float[old.Length];
-        for (int i = 0; i < old.Length; i++) f[i] = old[i];
-        var s = Spread(f);
-        var r = new int[s.Length];
-        for (int i = 0; i < s.Length; i++) r[i] = Mathf.RoundToInt(s[i]);
+        var r = new int[MasteryLevel + 1];
+        r[0] = old[0];
+        for (int n = 1; n <= MaxLevel; n++) r[n] = old[ToOld(n)];
+        r[MasteryLevel] = old[LegacyMax + 1];
         return r;
     }
 
@@ -241,6 +244,12 @@ public static class DroneTypes
 
     // The core level the build writes for a drone (its fire-rate step; PlayerPower counts it). A form's level, except where
     // the plan's ladder gives the gun fewer rate steps (MISSILE POD: +25% at L2 only; SENTRY: faster at L3 and the Mastery).
+    // Whether the core level IS the drone's level (a plain form: Gunner, Sweeper, Hunter and the wave-2 forms) rather than a fixed rate step.
+    public static bool CoreIsLevel(DroneType t)
+    {
+        return ClassOf(t) == DroneClass.Form && t != DroneType.MissilePod && t != DroneType.Sentry && t != DroneType.ClusterSwarm && t != DroneType.ChronoLoop;
+    }
+
     public static int CoreLevelOf(DroneType t, int level, int partA)
     {
         switch (t)

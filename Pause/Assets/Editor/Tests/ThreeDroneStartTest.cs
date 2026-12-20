@@ -34,6 +34,7 @@ public static class ThreeDroneStartTest
             AfterStart();
             Levels();
             Rebalance();
+            Review();
             Bars();
         }
         finally
@@ -308,6 +309,58 @@ public static class ThreeDroneStartTest
               OptionsLayout.SwitchRows[OptionsLayout.SwitchRows.Length - 1] == DamageNumbersOptions.RowName && Mathf.Approximately(OptionsLayout.UltimateY - OptionsLayout.DamageNumbersY, OptionsLayout.RowPitch));
     }
 
+    // ---- 10: the Codex review's findings ----
+    static void Review()
+    {
+        LevelUps(true); DroneWave2.ForceForTests = true; DroneWave2.ForceOffForTests = false;
+        // the world stays held between start picks: a press never resumes the flight until the last one is taken
+        ShotAtoms.BeginRun(3);
+        DroneSquad.LightStarterNow(ShipId.FromKey("NeonComet"));
+        DronePicks.QueueStart(2);
+        DronePicks.Roll = Seeded(5);
+        TouchInput.PressedOverride = () => false;
+        DronePicks.OpenNext(); DronePicks.Choose(0);
+        DronePicks.TickFinger(false); DronePicks.TickFinger(true);   // a press between the two start picks
+        bool held = DronePicks.AwaitingResume && DronePicks.WaitingForPress && DronePicks.StartPending == 1;
+        DronePicks.TickFinger(false);
+        DronePicks.OpenNext(); DronePicks.Choose(0);
+        DronePicks.TickFinger(false); DronePicks.TickFinger(true);   // the press after the last one flies on
+        Check("the world stays held between the start picks (a press never resumes it) and flies on after the last one", held && !DronePicks.AwaitingResume);
+        TouchInput.PressedOverride = null;
+        // a free start pick never counts toward the limit-break overcharge
+        ShotAtoms.BeginRun(5);
+        ShotAtoms.OverchargeEvery = 2;
+        DroneSquad.LightStarterNow(ShipId.FromKey("Paragon"));
+        DronePicks.QueueStart(4);
+        DronePicks.Roll = Seeded(6);
+        while (DronePicks.OpenNext()) DronePicks.Choose(0);
+        bool allOne = true;
+        for (int s = 0; s < 5; s++) allOne &= DroneBuild.LevelOf(s) == 1;
+        Check("a limit-broken start (overcharge every 2nd pick) arms five drones all at L1: the free picks never overcharge", allOne && DroneBuild.Picks == 0);
+        ShotAtoms.OverchargeEvery = 0;
+        // a Legendary jumps straight to the max level, also into an open berth
+        ShotAtoms.BeginRun(4);
+        DroneSquad.LightStarterNow(ShipId.FromKey("NeonComet"));
+        bool legendary = DronePickDeck.Step[(int)PickRarity.Legendary] == DroneTypes.MaxLevel;
+        var legRoll = Seeded(8);
+        for (int i = 0; i < 200; i++)
+            foreach (var c in DronePickDeck.Fill(new[] { PickRarity.Legendary, PickRarity.Legendary, PickRarity.Legendary }, legRoll))
+                if (c.kind == PickKind.NewType) legendary &= c.to == DroneTypes.MaxLevel;
+        Check("a Legendary new-type card starts at the max level (never the old literal 5)", legendary);
+        // discrete counts step at the level the old ladder gave them; the screen-wide pull is L7 only
+        Check("the second blade, plate and turret arrive at L7 (not L6); Magnet's screen-wide pull is L7 only; the Storm Crown reads the Mastery",
+              DroneWave2Tuning.BladeCount[6] == 1 && DroneWave2Tuning.BladeCount[7] == 2 && DroneWave2Tuning.PlateCount[6] == 1 && DroneWave2Tuning.PlateCount[7] == 2 &&
+              DroneWave2Tuning.SentryCount[6] == 1 && DroneWave2Tuning.SentryCount[7] == 2 && DroneWave2Tuning.MagnetReach[6] < 5f && DroneWave2Tuning.MagnetReach[7] >= 50f &&
+              Mathf.Approximately(DroneWave2Tuning.CoilDamage[DroneTypes.MasteryLevel], 1f));
+        // fixed-rate drones keep +25% a core level, a form takes the run step, the Mastery keeps +125%
+        ShotAtoms.BeginRun(3);
+        DroneSquad.LightStarterNow(ShipId.FromKey("NeonComet"));
+        DroneBuild.SetType(1, DroneType.MissilePod, DroneTypes.FromOld(2));
+        DroneBuild.SetType(2, DroneType.Sweeper, 2);
+        Check("Missile Pod's L3 card keeps +25% fire rate, a Sweeper L2 the run step, the Mastery +125%",
+              Mathf.Approximately(DroneSquad.RateBonus(1), .25f) && Mathf.Approximately(DroneSquad.RateBonus(2), DroneSquad.RunRateStep) && Mathf.Approximately(DroneSquad.RunRateBonusAt(DroneTypes.MasteryLevel), 1.25f));
+    }
+
     // ---- 7 ----
     static void Rebalance()
     {
@@ -328,9 +381,14 @@ public static class ThreeDroneStartTest
         for (int i = 0; i < types.Length; i++) DroneBuild.SetType(DroneBuild.OpenSlot(), types[i], 1);
         var rig = ShotFeelTest.MakeShip(1, 0, 5, true);
         rig.battery.Refresh();
+        TouchInput.PressedOverride = () => true;   // the finger is down: the squad really fires (a frozen pause would skip the firing loop)
+        Time.timeScale = 1f;
         for (int i = 0; i < 400; i++) { rig.battery.Step(1f / 60f); if (i % 20 == 0) FloatieBullets.ReleaseAll(); }
-        long bytes = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 600; i++) rig.battery.Step(1f / 60f); });
-        Check("five drones from the first second: 600 frames of the squad allocate nothing per frame (" + bytes + " bytes)", bytes == 0 && DroneSquad.ActiveCount == 5);
+        int shotsBefore = 0; for (int i = 0; i < rig.battery.Shots.Length; i++) shotsBefore += rig.battery.Shots[i];
+        long bytes = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 600; i++) { rig.battery.Step(1f / 60f); if (i % 20 == 0) FloatieBullets.ReleaseAll(); } });
+        int shotsAfter = 0; for (int i = 0; i < rig.battery.Shots.Length; i++) shotsAfter += rig.battery.Shots[i];
+        TouchInput.PressedOverride = null;
+        Check("five drones from the first second: 600 firing frames of the squad allocate nothing per frame (" + bytes + " bytes, " + (shotsAfter - shotsBefore) + " volleys)", bytes == 0 && DroneSquad.ActiveCount == 5 && shotsAfter > shotsBefore);
         ShotFeelTest.Teardown(rig);
     }
 }
