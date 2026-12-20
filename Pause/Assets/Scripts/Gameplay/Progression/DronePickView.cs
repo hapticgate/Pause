@@ -61,12 +61,18 @@ public sealed class DronePickView : MonoBehaviour
     public const string StampWord = "PAUSED!", PromptWord = "HOLD TO FLY", ModuleChips = "PickChips/", DroneArt = "PickDrones/";
 
     Canvas canvas;
-    RectTransform root, chrome, stampBox, promptBox;
-    CanvasGroup chromeGroup, stampGroup, promptGroup;
+    RectTransform root, chrome, body, foot, stampBox, promptBox;
+    CanvasGroup chromeGroup, bodyGroup, footGroup, stampGroup, promptGroup;
     Image dim, kick, stampBars, promptPlate;
     Text stamp, promptLabel;
     readonly Image[] pips = new Image[DronePicks.FortuneCap];
-    readonly Image[] bits = new Image[BurstBits];
+    readonly Image[] bits = new Image[BurstBits * DronePickDeck.Cards];   // BurstBits per flying card
+    readonly Vector2[] flyFrom = new Vector2[DronePickDeck.Cards], flyTo = new Vector2[DronePickDeck.Cards];
+    readonly bool[] flies = new bool[DronePickDeck.Cards];
+    readonly float[] flyDelay = new float[DronePickDeck.Cards];
+    float flyDuration;
+    bool giftMode;
+    int cardCount = DronePickDeck.Cards;
     readonly RectTransform[] faces = new RectTransform[DronePickDeck.Cards];
     readonly CanvasGroup[] faceGroups = new CanvasGroup[DronePickDeck.Cards];
     readonly Image[] catPlates = new Image[DronePickDeck.Cards], chips = new Image[DronePickDeck.Cards];
@@ -79,9 +85,7 @@ public sealed class DronePickView : MonoBehaviour
     int shownFortune = -1;
     // the flight
     bool resolving;
-    int flyRow = -1;
     float flyStart;
-    Vector2 flyFrom, flyTo;
     float dimBase = .86f;
     Text head, sub, banishLine, rerollLabel, rerollCost, rerollPauses, rerollNote;
     Image rerollPlate, rerollIcon, rerollPauseIcon;
@@ -112,6 +116,7 @@ public sealed class DronePickView : MonoBehaviour
     public Text RerollPauses { get { return rerollPauses; } }
     public Image RerollPauseIcon { get { return rerollPauseIcon; } }
     public Text Head { get { return head; } }
+    public Text Sub { get { return sub; } }
     public Text Stamp { get { return stamp; } }
     public Image StampBars { get { return stampBars; } }
     public float StampMaxScale { get { return stampMaxScale; } }
@@ -120,7 +125,7 @@ public sealed class DronePickView : MonoBehaviour
     public Image Chip(int i) { return chips[i]; }
     public Sprite FaceSprite(int i) { return faceSprites[i]; }
     public bool Resolving { get { return resolving; } }
-    public bool FlyActive(float now) { return resolving && now - flyStart < FlySeconds + BurstSeconds; }
+    public bool FlyActive(float now) { return resolving && now - flyStart < flyDuration; }
     public Text Name(int i) { return names[i]; }
     public Text Body(int i) { return bodies[i]; }
     public float RowHeight { get { return rowHeight; } }
@@ -174,6 +179,15 @@ public sealed class DronePickView : MonoBehaviour
         chrome.anchoredPosition = Vector2.zero; chrome.sizeDelta = Vector2.zero;
         chromeGroup = chrome.gameObject.AddComponent<CanvasGroup>();
         chromeGroup.blocksRaycasts = false;
+        // the heading and the Fortune pips (body) and the banish / reroll footer (foot) fade on their own: a stamp alone, a gift (no footer)
+        body = CodexUi.NewRect("Body", chrome); foot = CodexUi.NewRect("Foot", chrome);
+        foreach (var grp in new[] { body, foot })
+        {
+            grp.anchorMin = grp.anchorMax = grp.pivot = new Vector2(.5f, .5f);
+            grp.anchoredPosition = Vector2.zero; grp.sizeDelta = Vector2.zero;
+        }
+        bodyGroup = body.gameObject.AddComponent<CanvasGroup>(); bodyGroup.blocksRaycasts = false;
+        footGroup = foot.gameObject.AddComponent<CanvasGroup>(); footGroup.blocksRaycasts = false;
         stampBox = CodexUi.NewRect("Stamp", chrome);
         stampGroup = stampBox.gameObject.AddComponent<CanvasGroup>();
         stampGroup.blocksRaycasts = false;
@@ -184,12 +198,12 @@ public sealed class DronePickView : MonoBehaviour
         stamp.text = StampWord;
         for (int i = 0; i < pips.Length; i++)
         {
-            pips[i] = CodexUi.NewImage("Pip" + i, chrome, null, TagPalette.Muted);   // the Fortune meter (a hook until the deck has pity)
+            pips[i] = CodexUi.NewImage("Pip" + i, body, null, TagPalette.Muted);   // the Fortune meter (a hook until the deck has pity)
             pips[i].raycastTarget = false;
             pips[i].gameObject.SetActive(false);
         }
-        head = Line("Head", chrome, HeadSize, TagPalette.Reward, TextAnchor.MiddleCenter, HeadInk);
-        sub = Line("Sub", chrome, SubSize, AkiraPalette.Bone, TextAnchor.MiddleCenter);
+        head = Line("Head", body, HeadSize, TagPalette.Reward, TextAnchor.MiddleCenter, HeadInk);
+        sub = Line("Sub", body, SubSize, AkiraPalette.Bone, TextAnchor.MiddleCenter);
         sub.text = SubLine;
         for (int i = 0; i < rows.Length; i++)
         {
@@ -223,8 +237,8 @@ public sealed class DronePickView : MonoBehaviour
             bits[i].raycastTarget = false;
             bits[i].enabled = false;
         }
-        banishLine = Line("Banish", chrome, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
-        rerollBox = CodexUi.NewRect("Reroll", chrome);
+        banishLine = Line("Banish", foot, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
+        rerollBox = CodexUi.NewRect("Reroll", foot);
         rerollPlate = ThemedButton.NewPlate("Plate", rerollBox, TagPalette.Info);
         rerollLabel = Line("Label", rerollBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         rerollLabel.text = RerollWord;
@@ -237,7 +251,7 @@ public sealed class DronePickView : MonoBehaviour
         rerollIcon = CodexUi.NewImage("Dust", rerollBox, StarDustArt.Get(DustSize.Large), Color.white);
         rerollIcon.preserveAspect = true;
         rerollCost = Line("Cost", rerollBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
-        rerollNote = Line("RerollNote", chrome, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
+        rerollNote = Line("RerollNote", foot, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
         // HOLD TO FLY: the last word, under the flown card, until the finger goes down
         promptBox = CodexUi.NewRect("Prompt", canvas.transform);
         promptGroup = promptBox.gameObject.AddComponent<CanvasGroup>();
@@ -249,7 +263,19 @@ public sealed class DronePickView : MonoBehaviour
         canvas.gameObject.SetActive(false);
     }
 
-    public const string SubLine = "PICK ONE UPGRADE", RerollWord = "REROLL";
+    public const string SubLine = "PICK ONE UPGRADE", GiftLine = "A GIFT: NOTHING TO PICK", RerollWord = "REROLL";
+    public bool GiftMode { get { return giftMode; } }
+    public int CardCount { get { return cardCount; } }
+    // A gift (a box that hands items out, DronePicks.OpenGift): no banish, no reroll, `count` rows. Set before Show.
+    public void SetGift(bool on, int count)
+    {
+        count = Mathf.Clamp(count, 1, DronePickDeck.Cards);
+        if (giftMode == on && cardCount == count) return;
+        giftMode = on; cardCount = on ? count : DronePickDeck.Cards;
+        shownVersion = -1;   // (words are redone)
+        float a = on ? 0f : 1f;
+        if (footGroup.alpha != a) footGroup.alpha = a;
+    }
 
     // The card's art: a drone's own generated sprite for its level (L1 / L3 / L5) where it has one, else the pick icon.
     public static Sprite IconFor(PickCard c)
@@ -300,12 +326,19 @@ public sealed class DronePickView : MonoBehaviour
     public void Show(PickCard[] cards, PickSource source, int vaultIndex, int vaultOf, int level, int version, bool canReroll, int rerollCostNow, float runDust, int pauses)
     {
         if (!canvas.gameObject.activeSelf) canvas.gameObject.SetActive(true);
+        if (stampOnly)
+        {
+            stampOnly = false;   // (the opening is over: the cards take the stamp's place, its slam already played)
+            bodyGroup.alpha = 1f; footGroup.alpha = giftMode ? 0f : 1f;
+            dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase); dim.raycastTarget = true;
+        }
         if (version != shownVersion)
         {
             shownVersion = version;
             layoutDirty = true;
             if (resolving) ClearResolve();   // (a vault's next pick opens while the last card's flight or prompt is up)
             head.text = HeadFor(source, vaultIndex, vaultOf, level);
+            sub.text = giftMode ? GiftLine : SubLine;
             for (int i = 0; i < rows.Length && i < cards.Length; i++)
             {
                 var c = cards[i];
@@ -368,6 +401,8 @@ public sealed class DronePickView : MonoBehaviour
     {
         if (canvas != null && canvas.gameObject.activeSelf) canvas.gameObject.SetActive(false);
         if (resolving) ClearResolve();
+        giftMode = false; cardCount = DronePickDeck.Cards; stampOnly = false;
+        if (footGroup != null) { footGroup.alpha = 1f; bodyGroup.alpha = 1f; dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase); dim.raycastTarget = true; }
         shownVersion = -1;
         shownBanishes = shownCost = shownPauses = shownDust = shownCanReroll = shownFortune = -1;
         layoutDirty = true;
@@ -490,7 +525,7 @@ public sealed class DronePickView : MonoBehaviour
             // the reel: slides in a beat before it spins, spins through the three REAL cards, lands, and the face follows
             float t = (dealSince - DronePicks.DealStart - i * DronePicks.ReelGap) / DronePicks.ReelSeconds;
             float k = CodexUi.EaseOutCubic((t + .35f) / .35f);
-            float alpha = t <= -.35f ? 0f : Mathf.Clamp01(k * 1.4f);
+            float alpha = t <= -.35f || i >= cardCount ? 0f : Mathf.Clamp01(k * 1.4f);
             if (groups[i].alpha != alpha) groups[i].alpha = alpha;
             Vector2 slide = rest[i] + new Vector2((1f - k) * 60f, 0f);
             if (rows[i].anchoredPosition != slide) rows[i].anchoredPosition = slide;
@@ -522,46 +557,72 @@ public sealed class DronePickView : MonoBehaviour
     public void BeginFly(int row, Vector2 targetScreen, float now)
     {
         if (row < 0 || row >= rows.Length) return;
-        resolving = true; flyRow = row; flyStart = now;
-        flyFrom = rest[row];
-        Vector2 local;
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(root, targetScreen, null, out local)) local = flyFrom + new Vector2(0f, -rowHeight);
-        flyTo = local;
+        StartFly(now);
+        SetFly(row, targetScreen, 0f);
+        flyDuration = FlySeconds + BurstSeconds;
+    }
+
+    // A gift is handed over: every row flies to its own target, one after another (`targets`: screen pixels, one per row).
+    public void BeginFlyAll(Vector2[] targets, int count, float now)
+    {
+        StartFly(now);
+        count = Mathf.Min(count, Mathf.Min(targets.Length, rows.Length));
+        for (int i = 0; i < count; i++) SetFly(i, targets[i], i * GiftFlyGap);
+        flyDuration = FlySeconds + BurstSeconds + Mathf.Max(0, count - 1) * GiftFlyGap;
+    }
+    public const float GiftFlyGap = .14f;
+
+    void StartFly(float now)
+    {
+        resolving = true; flyStart = now;
         dim.raycastTarget = false;   // the world under it is the pause's again (its Home / Replay take taps)
-        for (int i = 0; i < bits.Length; i++) bits[i].color = AkiraPalette.WithAlpha(i % 2 == 0 ? rarityColours[row] : AkiraPalette.Bone, 1f);
+        for (int i = 0; i < flies.Length; i++) { flies[i] = false; flyDelay[i] = 0f; }
+    }
+
+    void SetFly(int row, Vector2 targetScreen, float delay)
+    {
+        flies[row] = true; flyDelay[row] = delay;
+        flyFrom[row] = rest[row];
+        Vector2 local;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(root, targetScreen, null, out local)) local = rest[row] + new Vector2(0f, -rowHeight);
+        flyTo[row] = local;
+        for (int b = 0; b < BurstBits; b++) bits[row * BurstBits + b].color = AkiraPalette.WithAlpha(b % 2 == 0 ? rarityColours[row] : AkiraPalette.Bone, 1f);
     }
 
     // One frame of the flight and the prompt after it. `prompt`: the world still waits for the finger (HOLD TO FLY).
     public void AnimateResolve(float now, bool prompt)
     {
         if (!resolving) return;
-        float t = now - flyStart, k = Mathf.Clamp01(t / FlySeconds), ease = k * k * (3f - 2f * k);
-        var d = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase * (prompt ? Mathf.Lerp(1f, .25f, k) : 1f - k));
+        float t = now - flyStart, kAll = Mathf.Clamp01(t / Mathf.Max(.01f, flyDuration - BurstSeconds));
+        var d = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase * (prompt ? Mathf.Lerp(1f, .25f, kAll) : 1f - kAll));
         if (dim.color != d) dim.color = d;
-        chromeGroup.alpha = 1f - Mathf.Clamp01(k * 3f);
+        chromeGroup.alpha = 1f - Mathf.Clamp01(kAll * 3f);
         if (kick.enabled) kick.enabled = false;
         for (int i = 0; i < rows.Length; i++)
         {
-            if (i != flyRow) { groups[i].alpha = 1f - Mathf.Clamp01(k * 2.5f); continue; }
-            Vector2 p = Vector2.Lerp(flyFrom, flyTo, ease);
+            float ti = t - flyDelay[i];
+            if (!flies[i]) { groups[i].alpha = i >= cardCount ? 0f : 1f - Mathf.Clamp01(kAll * 2.5f); continue; }
+            float k = Mathf.Clamp01(ti / FlySeconds), ease = k * k * (3f - 2f * k);
+            Vector2 p = Vector2.Lerp(flyFrom[i], flyTo[i], ease);
             p.y += Mathf.Sin(k * Mathf.PI) * 70f;   // a short arc, not a straight line
             rows[i].anchoredPosition = p;
             float s2 = Mathf.Lerp(1f, .16f, ease);
             rows[i].localScale = new Vector3(s2, s2, 1f);
             groups[i].alpha = 1f - Mathf.Clamp01((k - .8f) / .2f);
+            // the burst: thin bone and rarity-coloured squares, out and gone
+            float bt = (ti - FlySeconds) / BurstSeconds;
+            for (int b = 0; b < BurstBits; b++)
+            {
+                var bit = bits[i * BurstBits + b];
+                bool on = bt >= 0f && bt < 1f;
+                if (bit.enabled != on) bit.enabled = on;
+                if (!on) continue;
+                float ang = (b + .5f) / BurstBits * Mathf.PI * 2f, r = BurstRadius * CodexUi.EaseOutCubic(bt) * (b % 2 == 0 ? 1f : .62f);
+                CodexUi.Place(bit.rectTransform, new Rect(flyTo[i].x + Mathf.Cos(ang) * r - BurstBit * .5f, flyTo[i].y + Mathf.Sin(ang) * r - BurstBit * .5f, BurstBit, BurstBit));
+                var c = bit.color; c.a = 1f - bt; bit.color = c;
+            }
         }
-        // the burst: thin bone and rarity-coloured squares, out and gone
-        float bt = (t - FlySeconds) / BurstSeconds;
-        for (int i = 0; i < bits.Length; i++)
-        {
-            bool on = bt >= 0f && bt < 1f;
-            if (bits[i].enabled != on) bits[i].enabled = on;
-            if (!on) continue;
-            float ang = (i + .5f) / bits.Length * Mathf.PI * 2f, r = BurstRadius * CodexUi.EaseOutCubic(bt) * (i % 2 == 0 ? 1f : .62f);
-            CodexUi.Place(bits[i].rectTransform, new Rect(flyTo.x + Mathf.Cos(ang) * r - BurstBit * .5f, flyTo.y + Mathf.Sin(ang) * r - BurstBit * .5f, BurstBit, BurstBit));
-            var c = bits[i].color; c.a = 1f - bt; bits[i].color = c;
-        }
-        bool showPrompt = prompt && t > FlySeconds * .6f;
+        bool showPrompt = prompt && t > flyDuration - BurstSeconds - FlySeconds * .4f;
         if (promptBox.gameObject.activeSelf != showPrompt) promptBox.gameObject.SetActive(showPrompt);
         if (showPrompt) promptGroup.alpha = .72f + .28f * Mathf.Sin(now * 6f);
     }
@@ -569,14 +630,33 @@ public sealed class DronePickView : MonoBehaviour
     // Back to a clean pick (the next card of a vault opens; the popup hides).
     void ClearResolve()
     {
-        resolving = false; flyRow = -1;
+        resolving = false;
         dim.raycastTarget = true;
         dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase);
         chromeGroup.alpha = 1f;
-        for (int i = 0; i < rows.Length; i++) { rows[i].localScale = Vector3.one; groups[i].alpha = 1f; }
+        bodyGroup.alpha = 1f;
+        for (int i = 0; i < rows.Length; i++) { rows[i].localScale = Vector3.one; groups[i].alpha = 1f; flies[i] = false; }
         for (int i = 0; i < bits.Length; i++) bits[i].enabled = false;
         if (promptBox.gameObject.activeSelf) promptBox.gameObject.SetActive(false);
     }
+
+    // THE BOX IS OPENING (DroneChestOpening holds the world): the PAUSED! stamp alone, over the box -- no dim, no cards yet.
+    // `since`: seconds since the opening began. Hide() when the opening is over.
+    public void ShowStamp(float since)
+    {
+        if (!canvas.gameObject.activeSelf) { canvas.gameObject.SetActive(true); layoutDirty = true; }
+        Rect safe = CodexUi.SafeAreaUnits(canvas);
+        if (layoutDirty || safe != laidOutSafe || canvas.scaleFactor != laidOutScale) Layout();
+        if (bodyGroup.alpha != 0f) bodyGroup.alpha = 0f;
+        if (footGroup.alpha != 0f) footGroup.alpha = 0f;
+        var clear = AkiraPalette.WithAlpha(AkiraPalette.Night0, 0f);
+        if (dim.color != clear) dim.color = clear;
+        if (dim.raycastTarget) dim.raycastTarget = false;
+        stampOnly = true;
+        Animate(since, -10f);
+    }
+    bool stampOnly;
+    public bool StampOnly { get { return stampOnly; } }
 
     // Everything landed (stills, tests).
     public void Snap() { Animate(60f, 60f); }
@@ -619,10 +699,13 @@ public sealed class DronePickRunner : MonoBehaviour
     {
         bool pressed = TouchInput.IsPressed;
         Vector2 at = TouchInput.Position;
+        if (DroneChestOpening.Playing == 0) stamping = false;
         if (DronePicks.TryOpen())
         {
-            ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch);   // the one sound: the PAUSED! stamp's slam
-            Haptics.Play(Haptics.Pulse.Medium);
+            // the one sound: the PAUSED! stamp's slam (a box's opening already played it over the box)
+            if (!DronePicks.StampCarried) { ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch); Haptics.Play(Haptics.Pulse.Medium); }
+            else Haptics.Play(Haptics.Pulse.Light);
+            stamping = false;
             landedTicks = 0;
             downOn = -1;
         }
@@ -630,6 +713,7 @@ public sealed class DronePickRunner : MonoBehaviour
         if (DronePicks.IsOpen)
         {
             if (view == null) view = DronePickView.Build();
+            view.SetGift(DronePicks.IsGift, DronePicks.Cards.Length);
             view.Show(DronePicks.Cards, DronePicks.Source, DronePicks.VaultIndex, DronePicks.VaultOf, RunLevel.Level, DronePicks.Version, DronePicks.CanReroll, DronePicks.RerollCost, score.RunDust, score.pauseCounter);
             float now = Time.unscaledTime, dealt = DronePicks.RevealSince(now);
             view.Animate(now - DronePicks.StampedAt, dealt);
@@ -638,7 +722,19 @@ public sealed class DronePickRunner : MonoBehaviour
             if (DronePicks.RevealSkipped) landedTicks = landed;
             while (landedTicks < landed) { landedTicks++; IntroAudio.PlayTick(); }
             // (taps count once the cards are down; a tap while they deal is the skip, read in DronePicks.TickFinger, and never a pick)
-            if (DronePickView.Landed(dealt)) Finger(pressed, at);
+            if (DronePicks.IsGift)
+            {
+                // a gift has nothing to choose: once the reveal is over (a tap skips it) the items are handed over and fly home
+                if (dealt >= DronePicks.RevealSeconds + (DronePicks.RevealSkipped ? 0f : DronePicks.GiftHoldSeconds)) HandOverGift();
+            }
+            else if (DronePickView.Landed(dealt)) Finger(pressed, at);
+        }
+        else if (DroneChestOpening.Playing > 0 && RunLevel.Active && !buttonClicks.playerDied)
+        {
+            // THE BOX IS OPENING: PAUSED! slams over it (the world is already held for free), one sound, then its cards / gift
+            if (view == null) view = DronePickView.Build();
+            if (!stamping) { stamping = true; ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch); Haptics.Play(Haptics.Pulse.Medium); }
+            view.ShowStamp(Time.unscaledTime - DroneChestOpening.StampAt);
         }
         else if (view != null && view.Shown)
         {
@@ -650,6 +746,18 @@ public sealed class DronePickRunner : MonoBehaviour
         wasDown = pressed;
         if (pressed) lastAt = at;
         DronePicks.TickFinger(pressed);
+    }
+
+    bool stamping;
+    static readonly Vector2[] giftTargets = new Vector2[DronePickDeck.Cards];
+
+    void HandOverGift()
+    {
+        int n = DronePicks.CollectGift();
+        if (n == 0) return;
+        Haptics.Play(Haptics.Pulse.Firm);
+        for (int i = 0; i < n; i++) giftTargets[i] = DroneScreenPoint(DronePicks.GiftResults[i].slot);
+        view.BeginFlyAll(giftTargets, n, Time.unscaledTime);
     }
 
     void Finger(bool pressed, Vector2 at)
@@ -683,9 +791,10 @@ public sealed class DronePickRunner : MonoBehaviour
     {
         var cam = Camera.main;
         var battery = FloatieBattery.Current;
+        if (slot < 0) return new Vector2(Screen.width * .5f, Screen.height * .9f);   // star dust and the like: up to the score board
         if (cam == null || battery == null) return new Vector2(Screen.width * .5f, Screen.height * .25f);
         // the squad's slot (0 = the ship's own barrel, 1.. = the extra drones): BodyAt knows both; no drone (a reward) = the ship
-        Vector3 world = slot >= 0 ? battery.BodyAt(slot) : battery.transform.position;
+        Vector3 world = battery.BodyAt(slot);
         return cam.WorldToScreenPoint(world);
     }
 }

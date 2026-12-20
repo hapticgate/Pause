@@ -56,6 +56,7 @@ public static class PickPopupTest
             Words();
             Popup();
             Fortune();
+            Gift();
             Layout();
         }
         finally
@@ -275,6 +276,62 @@ public static class PickPopupTest
 
     static float FaceAlpha(DronePickView v, int i) { return v.Row(i).GetComponentsInChildren<CanvasGroup>(true)[1].alpha; }
 
+    // ---- 5b: a box that GIFTS ----
+    static void Gift()
+    {
+        Open(21);
+        var cards = (PickCard[])DronePicks.Cards.Clone();
+        DronePicks.Choose(0);     // (close the pick the helper opened)
+        DronePicks.BeginRun();
+        score.pauseCounter = 3;
+        DronePicks.QueueGift(PickSource.EliteChest, cards);
+        bool opened = DronePicks.OpenNext();
+        Check("a gift opens like a pick: frozen for free, no pause spent", opened && DronePicks.IsOpen && DronePicks.IsGift && DronePicks.HoldsWorld && DronePicks.FreePress && score.pauseCounter == 3 && DronePicks.Gifts == 1);
+        Check("... with NOTHING to choose: no card can be taken, no reroll, no banish",
+              !DronePicks.Choose(0).ok && !DronePicks.CanReroll && !DronePicks.Banish(0) && DronePicks.IsOpen && DronePicks.Taken == 0);
+        DronePicks.TickFinger(true); DronePicks.TickFinger(false);
+        Check("a tap skips the gift's reveal and takes nothing yet", DronePicks.RevealSkipped && DronePicks.IsOpen && DronePicks.Taken == 0);
+        int n = DronePicks.CollectGift();
+        int okCount = 0;
+        for (int i = 0; i < n; i++) if (DronePicks.GiftResults[i].ok) okCount++;
+        Check("the gift is handed over: every item applied (" + okCount + " of " + n + "), the pick closed, still no pause spent", n == cards.Length && okCount == DronePicks.Taken && !DronePicks.IsOpen && !DronePicks.IsGift && score.pauseCounter == 3);
+        Check("the world waits for the pilot after a gift, exactly as after a pick (HOLD TO FLY)", DronePicks.AwaitingResume && DronePicks.WaitingForPress && DronePicks.FreePress);
+        for (int i = 0; i < 4; i++) DronePicks.TickFinger(false);
+        Check("frames with the finger up resume nothing", DronePicks.WaitingForPress);
+        DronePicks.TickFinger(true);
+        bool free = DronePicks.FreePress && !DronePicks.WaitingForPress && !DronePicks.AwaitingResume;
+        DronePicks.TickFinger(false);
+        Check("the press that flies on is free and ends the wait; no pause was ever spent", free && !DronePicks.FreePress && score.pauseCounter == 3);
+        Check("a gift can only be queued in a run", DronePicks.PendingCount == 0);
+
+        // the popup: gift mode (no footer, fewer rows), the fly-all, and the stamp over an opening box
+        var view = DronePickView.Build();
+        view.SetGift(true, 2);
+        view.Show(cards, PickSource.EliteChest, 0, 0, 4, 1, false, 15, 0f, 3);
+        view.Snap();
+        Check("gift popup: it says it is a gift, hides the reroll footer and the unused row",
+              view.GiftMode && view.CardCount == 2 && view.Sub.text == DronePickView.GiftLine && view.Row(2).GetComponent<CanvasGroup>().alpha == 0f && view.Row(1).GetComponent<CanvasGroup>().alpha == 1f &&
+              view.RerollBox.GetComponentInParent<CanvasGroup>().alpha == 0f);
+        var targets = new[] { new Vector2(Screen.width * .3f, Screen.height * .3f), new Vector2(Screen.width * .6f, Screen.height * .3f) };
+        view.BeginFlyAll(targets, 2, 20f);
+        view.AnimateResolve(20.05f, true);
+        float s0 = view.Row(0).localScale.x, s1 = view.Row(1).localScale.x;
+        Check("the items fly home one after another: the first is on its way (x" + s0.ToString("0.00") + ") while the second still waits (x" + s1.ToString("0.00") + ")", s0 < 1f && s1 == 1f);
+        float end = 20f + DronePickView.FlySeconds + DronePickView.BurstSeconds + DronePickView.GiftFlyGap;
+        view.AnimateResolve(end - .01f, true);
+        Check("both have flown and burst, then HOLD TO FLY", view.FlyActive(end - .01f) && !view.FlyActive(end + .02f) && view.Row(0).GetComponent<CanvasGroup>().alpha < .01f && view.Row(1).GetComponent<CanvasGroup>().alpha < .01f && view.PromptLabel.gameObject.activeInHierarchy);
+        view.Hide();
+        // the box opening: the stamp alone, over the world
+        view.ShowStamp(PauseSlam.SlamIn + .02f);
+        Check("a box opening slams PAUSED! over it: the stamp is up, no cards, no dim, no heading",
+              view.StampOnly && view.Shown && view.Stamp.transform.parent.GetComponent<CanvasGroup>().alpha == 1f && view.Row(0).GetComponent<CanvasGroup>().alpha == 0f && view.Head.GetComponentInParent<CanvasGroup>().alpha == 0f);
+        view.Show(cards, PickSource.EliteChest, 0, 0, 4, 2, true, 15, 100f, 3);
+        Check("the cards that come out of the box take the stamp's place: heading back, nothing else slams", !view.StampOnly && view.Head.GetComponentInParent<CanvasGroup>().alpha == 1f);
+        Object.DestroyImmediate(view.Ui.gameObject);
+        string src = File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs");
+        Check("the opening's stamp is carried by the pick that follows (one slam, one sound per box)", src.Contains("if (!DronePicks.StampCarried)") && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePicks.cs").Contains("StampedAt = DroneChestOpening.StampAt"));
+    }
+
     // ---- 6 ----
     static void Fortune()
     {
@@ -336,6 +393,11 @@ public static class PickPopupTest
                 bars = rig.PixelRect(view.StampBars.rectTransform);
                 if (bars.xMin < safe.xMin - 1f) why = device.id + ": the stamp's bars leave the screen at the impact";
                 view.Snap();
+                // a box opening: the stamp alone, mid-slam, inside the screen as well
+                view.ShowStamp(.03f);
+                Rect obars = rig.PixelRect(view.StampBars.rectTransform), oword = rig.PixelRect(view.Stamp.rectTransform);
+                foreach (Rect r in new[] { obars, oword })
+                    if (r.xMin < safe.xMin - 1f || r.xMax > safe.xMax + 1f) why = device.id + ": the opening's stamp leaves the screen (" + r + ")";
             };
             var shot = ScreenFitRunner.Run(PopupScreen(), device, null, 0);
             ScreenFitRunner.Inspect = null;

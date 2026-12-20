@@ -130,6 +130,7 @@ public sealed class DroneChestOpening : MonoBehaviour
     static readonly Color BeamColour = Color.Lerp(AkiraPalette.Magenta, AkiraPalette.Bone, .45f), CoreColour = AkiraPalette.Bone, DarkColour = AkiraPalette.Night0;
     static readonly Color32 BoltHot = AkiraPalette.Bone, BoltMagenta = AkiraPalette.Magenta, BoltCyan = AkiraPalette.Cyan;
 
+    public static float StampAt { get; private set; } = -1f;   // when the last opening began (its PAUSED! slam; the pick after it carries it)
     public static int Playing { get; private set; }   // openings on screen (DronePicks waits; the world is held)
 
     SpriteRenderer left, right, beam, mid, core, dark, glow, rimLeft, rimRight, fx, flash;
@@ -456,7 +457,7 @@ public sealed class DroneChestOpening : MonoBehaviour
         var o = Build(source, at, units);
         if (o == null) { if (done != null) done(); return null; }
         o.done = done;
-        o.startedAt = Time.unscaledTime;
+        o.startedAt = StampAt = Time.unscaledTime;
         o.counted = true;
         o.wasDown = TouchInput.IsPressed;
         Playing++;
@@ -496,5 +497,5 @@ public sealed class DroneChestOpening : MonoBehaviour
         Playing = Mathf.Max(0, Playing - 1);
     }
 
-    public static void ResetForRun() { Playing = 0; }
+    public static void ResetForRun() { Playing = 0; StampAt = -1f; }
 }

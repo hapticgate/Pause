@@ -18,10 +18,17 @@ using UnityEngine;
 // Nothing here is ever sold: rerolls cost a pause and the run's own dust, chests and vaults come from kills.
 public static class DronePicks
 {
-    struct Pending { public PickSource source; public int index, of; }
+    struct Pending { public PickSource source; public int index, of; public PickCard[] gift; }
     static readonly List<Pending> queue = new List<Pending>();
 
     public static bool IsOpen { get; private set; }
+    // A GIFT is open (a box that hands items out, nothing to choose): the same frozen PAUSED! popup, the items revealed one after
+    // another and then flown into their drones (CollectGift) by the runner. Where a box gives a CHOICE, it is a pick (cards).
+    public static bool IsGift { get; private set; }
+    public static int Gifts { get; private set; }
+    public static bool StampCarried { get; private set; }   // the box's opening already slammed PAUSED!: the pick that follows does not slam again
+    public const float GiftHoldSeconds = .45f;              // the revealed gift is held this long before it flies (a tap skips it)
+    public static readonly DronePickDeck.Result[] GiftResults = new DronePickDeck.Result[DronePickDeck.Cards];
     public static PickSource Source { get; private set; }
     public static PickCard[] Cards { get; private set; }
     public static PickRarity[] Rarities { get; private set; }
@@ -77,6 +84,7 @@ public static class DronePicks
     public static void BeginRun()
     {
         queue.Clear();
+        IsGift = false; Gifts = 0; StampCarried = false;
         IsOpen = false; Cards = null; Rarities = null; VaultIndex = VaultOf = 0;
         lastClosedAt = -1f;
         Opened = Taken = Rerolls = Banishes = 0;
@@ -91,6 +99,16 @@ public static class DronePicks
     {
         if (!RunLevel.Active) return;
         queue.Add(new Pending { source = source });
+        DronePickRunner.Ensure();
+    }
+
+    // A box that GIFTS `items` (up to three; DronePickDeck cards describe them): nothing to choose. Opens like a pick, in order.
+    public static void QueueGift(PickSource source, PickCard[] items)
+    {
+        if (!RunLevel.Active || items == null || items.Length == 0) return;
+        var gift = new PickCard[Mathf.Min(items.Length, DronePickDeck.Cards)];
+        System.Array.Copy(items, gift, gift.Length);
+        queue.Add(new Pending { source = source, gift = gift });
         DronePickRunner.Ensure();
     }
 
@@ -174,9 +192,17 @@ public static class DronePicks
         var p = queue[0];
         queue.RemoveAt(0);
         Source = p.source; VaultIndex = p.index; VaultOf = p.of;
-        Rarities = DronePickDeck.RollRarities(p.source, R);
-        Cards = DronePickDeck.Fill(Rarities, R);
+        IsGift = p.gift != null;
+        if (IsGift) { Rarities = null; Cards = p.gift; Gifts++; }
+        else
+        {
+            Rarities = DronePickDeck.RollRarities(p.source, R);
+            Cards = DronePickDeck.Fill(Rarities, R);
+        }
         IsOpen = true; Opened++; OpenedAt = StampedAt = Time.unscaledTime;
+        // a box's opening already slammed PAUSED! over the box: the cards that come out of it carry that stamp, settled
+        StampCarried = p.source != PickSource.LevelUp && DroneChestOpening.StampAt >= 0f;
+        if (StampCarried) StampedAt = DroneChestOpening.StampAt;
         RevealSkipped = false; revealPress = false;
         cardPress = fingerWasDown = TouchInput.IsPressed;   // (one input sample for both: a finger already down is not a NEW press when the runner first sees it)   // the finger that was flying is not a tap on a card, and never steers under it
         Version++;
@@ -186,7 +212,7 @@ public static class DronePicks
     // The player took card `i`.
     public static DronePickDeck.Result Choose(int i)
     {
-        if (!IsOpen || Cards == null || i < 0 || i >= Cards.Length) return default(DronePickDeck.Result);
+        if (!IsOpen || IsGift || Cards == null || i < 0 || i >= Cards.Length) return default(DronePickDeck.Result);
         var card = Cards[i];
         var result = DronePickDeck.Apply(card);
         if (!result.ok) return result;
@@ -205,6 +231,27 @@ public static class DronePicks
         Version++;
         Celebrate(card, result);
         return result;
+    }
+
+    // The gift is handed over: every item is applied to the squad (GiftResults, one per item), the popup closes and the world waits for
+    // the pilot's press exactly as after a pick. Returns how many items. A gift never costs a pause.
+    public static int CollectGift()
+    {
+        if (!IsOpen || !IsGift || Cards == null) return 0;
+        int n = Cards.Length;
+        var items = Cards;
+        for (int i = 0; i < n; i++)
+        {
+            GiftResults[i] = DronePickDeck.Apply(items[i]);
+            if (GiftResults[i].ok) { Taken++; LevelUpAchievements.OnCardTaken(items[i], Source); }
+        }
+        IsOpen = false; IsGift = false; Cards = null;
+        lastClosedAt = Clock;
+        closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;
+        awaitingResume = true;
+        Version++;
+        for (int i = 0; i < n; i++) if (GiftResults[i].ok) Celebrate(items[i], GiftResults[i]);
+        return n;
     }
 
     // REROLL COSTS ONE PAUSE AND THE RUN'S OWN STAR DUST (user, 2026-12-14: "reroll should cost a pause + stardust and the
@@ -231,7 +278,7 @@ public static class DronePicks
 
     public static bool RerollHasPause { get { return score.pauseCounter >= RerollPauseCost; } }
     public static bool RerollHasDust { get { return score.RunDust + 1e-4f >= RerollCost; } }
-    public static bool CanReroll { get { return IsOpen && RerollHasPause && RerollHasDust; } }
+    public static bool CanReroll { get { return IsOpen && !IsGift && RerollHasPause && RerollHasDust; } }
 
     // Spend a pause and the dust, deal the same rarities again.
     public static bool Reroll()
@@ -254,7 +301,7 @@ public static class DronePicks
     // Banish card `i`'s type for the run; the card is dealt again at the same rarity.
     public static bool Banish(int i)
     {
-        if (!IsOpen || Cards == null || i < 0 || i >= Cards.Length || !Cards[i].Banishable) return false;
+        if (!IsOpen || IsGift || Cards == null || i < 0 || i >= Cards.Length || !Cards[i].Banishable) return false;
         if (!DroneBuild.Banish(Cards[i].type)) return false;
         Banishes++;
         LevelUpAchievements.OnBanish();
