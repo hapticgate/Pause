@@ -272,7 +272,8 @@ public class FloatieBattery : MonoBehaviour
         FloatieBullets.Prebuild(FloatieTuning.PoolSize);
         FloatieFx.Prebuild();
         GunImpactFeedback.Prewarm();   // the three hit clips and their voices, built now, not on the first hit of a fight
-        DroneLooks.Prewarm();          // every type's bolts and the looks' effect sprites, now, not on a drone's first shot
+        if (RunLevel.Active) DroneLooks.Prewarm();   // (bolts are also built on first use, so a run that turns it on later still works)
+        // every type's bolts and the looks' effect sprites, now, not on a drone's first shot
         DroneUpgradeMarks.Attach(this);   // each drone's core notches and upgrade badges, round it in the world
         forms = DroneForms.Attach(this, shipId);   // DRONE PICKS WAVE 2: the blades, plates, novas ... (idle with the flag off)
         Refresh();
@@ -602,8 +603,8 @@ public class FloatieBattery : MonoBehaviour
         // its LOOK (DroneLooks): the type draws the bolt, the muzzle and the hit cues; the sparks take its colour
         DroneType lookType = build ? DroneLooks.LookOf(index) : DroneType.None;
         var look = DroneLooks.For(lookType);
-        // a wave-2 type draws its own bolt and colour (DroneWave2Art, below); the looks table covers the first 16 types
-        bool ownLook = build && !DroneTypes.IsWave2(lookType);
+        // a type with a registered row (DroneLooks.Set) draws its look; one without (the wave-2 types) draws its own bolt and colour (DroneWave2Art, below)
+        bool ownLook = build && DroneLooks.Has(lookType);
         bool mastery = build && DroneLooks.IsMastery(index);
         bool hot = build && DroneLooks.HyperHeld && DroneLooks.Heat >= DroneLooks.HotFrom;
         Color shotTint = ownLook ? ShotColour(look.colour) : tint;
@@ -772,7 +773,7 @@ public class FloatieBattery : MonoBehaviour
             }
             // DUST LEVEL-UPS: the drone wears its TYPE's colour (its card's), hotter with OVERCLOCK's ramp (DroneLooks)
             // (a wave-2 type keeps its own colour above: DroneWave2Art draws it)
-            if (RunLevel.Active && DroneSquad.IsActive(i) && !DroneTypes.IsWave2(DroneLooks.LookOf(i))) colour = LookColour(i);
+            if (RunLevel.Active && DroneSquad.IsActive(i) && DroneLooks.Has(DroneLooks.LookOf(i))) colour = LookColour(i);
             float highlight = upgradeGlow[i] > 0f ? .5f + .5f * Mathf.Sin(upgradeGlow[i] * 32f) : (previewSlot == i && Time.unscaledTime < previewUntil ? .35f : 0f);
             // a MASTERY drone breathes a little light
             if (highlight <= 0f && RunLevel.Active && DroneLooks.IsMastery(i)) highlight = .12f + .12f * Mathf.Sin(Time.time * 5f + i);

@@ -107,7 +107,8 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         {
             var sr = slot < battery.Count ? battery.DroneRenderer(slot) : null;
             bool want = !gone && sr != null && sr.enabled && sr.gameObject.activeInHierarchy && sr.sprite != null &&
-                        DroneSquad.IsActive(slot) && !(slot == 0 && battery.MainDroneBusy);
+                        DroneSquad.IsActive(slot) && !(slot == 0 && battery.MainDroneBusy) &&
+                        !(DroneWave2.Active && DroneForms.OutOfFlow(slot));   // (a deployed sentry / orbiting blade: its body is hidden, so are its marks)
             if (!want)
             {
                 if (marks[slot] != null && marks[slot].shown) { marks[slot].root.SetActive(false); marks[slot].shown = false; }
@@ -209,7 +210,9 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
             m.atomsVersion = ShotAtoms.Version; m.squadVersion = DroneSquad.Version; m.buildVersion = card ? DroneBuild.Version : -1;
             if (card)
             {
-                var icon = CardSprite(DroneLooks.LookOf(slot));
+                var cardType = DroneLooks.LookOf(slot);
+                // a wave-2 type with a badge of its own (DroneForms draws it on the drone's chin) keeps that one: never two
+                var icon = DroneWave2.Active && DroneTypes.IsWave2(cardType) && DroneWave2Art.Badge(cardType) != null ? null : CardSprite(cardType);
                 m.badgeCount = icon != null ? 1 : 0;
                 if (icon != null) { m.badges[0].sprite = icon; m.fits[0] = Mathf.Max(icon.bounds.size.x, icon.bounds.size.y); }
             }

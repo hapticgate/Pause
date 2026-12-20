@@ -1024,8 +1024,9 @@ public partial class ScoreHud : MonoBehaviour
     {
         p.apart = true;
         p.seq = ++popupSeq;
-        p.halfW = Mathf.Max(8f, p.text.preferredWidth * .5f);
-        p.halfH = p.text.fontSize * .6f;
+        // the box of its first drawing (PopOvershoot times bigger), so two neighbours never touch while it pops
+        p.halfW = Mathf.Max(8f, p.text.preferredWidth * .5f * PopOvershoot);
+        p.halfH = p.text.fontSize * .6f * PopOvershoot;
     }
 
     static bool Overlaps(Vector2 a, float aw, float ah, Vector2 b, float bw, float bh)
@@ -1038,7 +1039,9 @@ public partial class ScoreHud : MonoBehaviour
     {
         bool fusion = fusionAge >= 0f && fusionRoot != null && fusionRoot.gameObject.activeSelf;
         Vector2 fc = fusion ? fusionRoot.anchoredPosition : Vector2.zero;
-        for (int pass = 0; pass < 2; pass++)
+        Rect safe = SafeUnits();
+        // (a pass per word: four coincident words settle on the first frame, each stepping off every older one)
+        for (int pass = 0; pass < popups.Length; pass++)
             for (int i = 0; i < popups.Length; i++)
             {
                 var p = popups[i];
@@ -1057,6 +1060,9 @@ public partial class ScoreHud : MonoBehaviour
                     if (Overlaps(at, p.halfW, p.halfH, qa, q.halfW, q.halfH))
                         lift = Mathf.Max(lift, qa.y + q.halfH + WordGap - (at.y - p.halfH));
                 }
+                if (lift <= 0f) continue;
+                // never raised past the safe area's top (the notch): its whole rise has to stay inside
+                lift = Mathf.Min(lift, safe.yMax - 12f - p.halfH - Mathf.Max(0f, p.rise) - p.from.y);
                 if (lift <= 0f) continue;
                 p.from.y += lift;
                 rt.anchoredPosition = at + new Vector2(0f, lift);

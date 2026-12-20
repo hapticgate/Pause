@@ -169,9 +169,10 @@ public static class DroneLooks
         for (int i = 1; i < has.Length; i++)
         {
             if (!has[i]) continue;
+            // (every variant, hot ones too: OVERCLOCK / HYPERDRIVE's ramp turns any type's bolt white-hot in mid-fight)
             Bolt((DroneType)i, false, false); Bolt((DroneType)i, true, false);
+            Bolt((DroneType)i, false, true); Bolt((DroneType)i, true, true);
         }
-        Bolt(DroneType.Hyperdrive, false, true); Bolt(DroneType.Hyperdrive, true, true);
         CritBolt(false); CritBolt(true);
         DroneLookFx.Prewarm();
     }
@@ -501,7 +502,7 @@ public static class DroneLooks
             }
         if (mastery)
         {
-            Color trim = Color.Lerp(colour, Color.white, .35f);
+            Color trim = MasteryGold;   // the gold of the drone's Mastery star, whatever the bolt's own colour
             var t32 = new Color32((byte)(trim.r * 255f), (byte)(trim.g * 255f), (byte)(trim.b * 255f), 150);
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)

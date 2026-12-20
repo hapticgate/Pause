@@ -222,7 +222,7 @@ public partial class ShotAtomHud : MonoBehaviour
     Canvas canvas;
     CanvasGroup group;
     Font font;
-    int shownVersion = -1, shownSquadVersion = -1, shownLines;
+    int shownVersion = -1, shownSquadVersion = -1, shownBuildVersion = -1, shownLines;
     int frame;
     float clock;
     bool refreshed;
@@ -451,9 +451,9 @@ public partial class ShotAtomHud : MonoBehaviour
         if (canvas == null) return;
 
         Tick(Time.unscaledDeltaTime);   // (before a refresh: a change seen this frame starts its pulse at full)
-        if (!refreshed || shownVersion != ShotAtoms.Version || shownSquadVersion != DroneSquad.Version)
+        if (!refreshed || shownVersion != ShotAtoms.Version || shownSquadVersion != DroneSquad.Version || shownBuildVersion != DroneBuild.Version)
         {
-            shownVersion = ShotAtoms.Version; shownSquadVersion = DroneSquad.Version;
+            shownVersion = ShotAtoms.Version; shownSquadVersion = DroneSquad.Version; shownBuildVersion = DroneBuild.Version;
             Refresh();
         }
 
@@ -478,6 +478,7 @@ public partial class ShotAtomHud : MonoBehaviour
             var l = lines[row];
             if (l.isRapid) { l.picture.sprite = Frame(ShotAtom.Rapid); continue; }
             l.picture.sprite = UltimateGun.CompanionSprite(ship, l.drone);
+            if (RunLevel.Active) continue;   // a build row's chip is its drone card's icon (set in Refresh), not an atom coin
             for (int c = 0; c < l.chips; c++) l.coins[c].sprite = Frame(l.atoms[c]);
         }
     }

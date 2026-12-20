@@ -114,10 +114,12 @@ public static class DroneLookFx
         if (battery == null || slot < 0) return;
         SiphonPours++;
         Vector3 to = battery.BodyAt(slot);
+        var sr = battery.DroneRenderer(slot);
+        Transform chase = sr != null ? sr.transform : null;   // the motes follow the drone as it moves
         for (int k = 0; k < 6; k++)
         {
             float a = k * 60f * Mathf.Deg2Rad;
-            FloatieFx.Seek(from, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 2.2f, to, .55f + k * .04f, k % 2 == 0 ? DroneLooks.DustGold : Color.Lerp(DroneLooks.DustGold, Color.white, .5f));
+            FloatieFx.Seek(from, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 2.2f, to, .55f + k * .04f, k % 2 == 0 ? DroneLooks.DustGold : Color.Lerp(DroneLooks.DustGold, Color.white, .5f), chase);
         }
     }
 
@@ -142,7 +144,7 @@ public static class DroneLookFx
             if (sr == null) { items[i].on = false; continue; }
             var it = items[i];
             it.age += dt;
-            bool lost = !ReferenceEquals(it.follow, null) && !it.follow;   // the target it followed is gone (killed)
+            bool lost = !ReferenceEquals(it.follow, null) && (!it.follow || !it.follow.gameObject.activeInHierarchy);   // the target it followed is gone (killed, or pooled away)
             if (it.age >= it.life || lost)
             {
                 items[i].on = false; sr.gameObject.SetActive(false); continue;

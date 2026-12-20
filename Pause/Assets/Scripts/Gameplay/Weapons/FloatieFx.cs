@@ -31,6 +31,7 @@ public static class FloatieFx
         public Color color;
         public bool seek;          // flies INTO `to` (STARDUST SIPHON's motes), whatever its start velocity
         public Vector2 to;
+        public Transform chase;    // when set, `to` is re-read from it every tick (a drone that moves while the motes fly)
     }
     struct Push { public Transform t; public Vector2 vel; public float age; }
 
@@ -95,12 +96,12 @@ public static class FloatieFx
     }
 
     // One pixel that curves from `at` into `to` over `life` (it leaves along `vel`).
-    public static void Seek(Vector3 at, Vector2 vel, Vector3 to, float life, Color c)
+    public static void Seek(Vector3 at, Vector2 vel, Vector3 to, float life, Color c, Transform chase = null)
     {
         if (root == null) Prebuild();
         int i = Free();
         if (i < 0 || renderers[i] == null) return;
-        parts[i] = new Particle { on = true, pos = at, vel = vel, age = 0f, life = life, drag = 0f, color = c, seek = true, to = to };
+        parts[i] = new Particle { on = true, pos = at, vel = vel, age = 0f, life = life, drag = 0f, color = c, seek = true, to = to, chase = chase };
         Show(i, at, c);
     }
 
@@ -257,6 +258,7 @@ public static class FloatieFx
             if (parts[i].seek)
             {
                 // the start velocity fades out as the pull toward the target takes over (lands exactly on it at the end)
+                if (parts[i].chase != null) parts[i].to = parts[i].chase.position;
                 Vector2 drift = parts[i].vel * (1f - k);
                 parts[i].pos += drift * dt;
                 parts[i].pos = Vector2.Lerp(parts[i].pos, parts[i].to, k * k);

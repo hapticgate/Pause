@@ -292,7 +292,7 @@ public class FloatieBullet : MonoBehaviour
         {
             // the colours are baked into the bolt; `tint` is the look's colour (the sparks), or OVERCLOCK's heat over it
             body.sprite = mods.crit ? DroneLooks.CritBolt(mods.mastery) : DroneLooks.Bolt(mods.look, mods.mastery, mods.hot);
-            body.color = Color.white;
+            body.color = mods.echo ? new Color(tint.r, tint.g, tint.b, .55f) : Color.white;   // an ECHO's copy is the faint ghost
             fx = tint;
         }
         else

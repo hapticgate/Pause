@@ -84,6 +84,9 @@ public static class DroneLooksTest
         var plain = DroneLooks.Bolt(DroneType.Gunner, false, false);
         var mastery = DroneLooks.Bolt(DroneType.Gunner, true, false);
         Check("a mastery bolt is drawn bigger, with a trim round the ink", mastery.rect.width > plain.rect.width && Opaque(mastery) > Opaque(plain));
+        bool gold = false;
+        foreach (var px in mastery.texture.GetPixels32()) if (px.a == 150 && px.r > 240 && px.b < 120) { gold = true; break; }
+        Check("a mastery bolt's trim is the Mastery gold (not the bolt's own colour)", gold);
         Check("bolts are cached (the same sprite every call)", DroneLooks.Bolt(DroneType.Gunner, false, false) == plain && DroneLooks.CritBolt(false) == DroneLooks.CritBolt(false));
         var hot = DroneLooks.Bolt(DroneType.Hyperdrive, false, true).texture.GetPixels32();
         var cold = DroneLooks.Bolt(DroneType.Hyperdrive, false, false).texture.GetPixels32();
