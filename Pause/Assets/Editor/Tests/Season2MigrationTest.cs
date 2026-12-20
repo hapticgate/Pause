@@ -238,7 +238,7 @@ public static class Season2MigrationTest
             highestWorld = 1, hasDoneTut = true,
             leaderboardSeason = season >= SeasonConfig.CurrentSeason ? SeasonConfig.LeaderboardGeneration : 2,
             refundedSeason = refunded ? SeasonConfig.CurrentSeason : 0,
-            iapResetSeason = season >= SeasonConfig.CurrentSeason ? SeasonConfig.CurrentSeason : 0,
+            iapResetSeason = season >= SeasonConfig.CurrentSeason && refunded ? SeasonConfig.CurrentSeason : 0,
             lastVersionCode = season >= SeasonConfig.CurrentSeason ? SeasonConfig.Season3VersionCode : 0,
         };
     }
