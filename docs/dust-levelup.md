@@ -172,10 +172,39 @@ Each card rolls its own rarity; nothing in the run changes the odds.
 - **Banish**: swipe a new-type card sideways; that type is out for the run (3 a run) and the card is redrawn.
 - Nothing here is sold.
 
+### Every ship starts with its own drone
+
+Like a Vampire Survivors character's starting weapon, each ship's first drone is its own type, lit at level 1 the moment the
+run is flying (`DroneSquad.LightStarter`; there is no starter coin and no plain Gunner to replace). It levels up through
+the normal picks. The extra dock drones (a ship's colours, a limit break) start as before: empty berths the first picks fill.
+One table, `DroneStarters.Table`: ship id key -> type flying today, wave-1 fallback (used while a wave-2 type is behind
+`drone_wave2`), v3 key (the roster in `docs/drone-v3-design.md`, also the dock art), name and flavour line. When v3 lands,
+change the `type` column. The Space Dock card shows the starter (icon, name, line). Nothing is saved: a run starts clean.
+
+| Ship | Starter (v3) | Flies today | Wave-1 fallback |
+|---|---|---|---|
+| Neon Comet | Picket | Gunner | Gunner |
+| Volt Viper | Thunderhead | Tesla Coil | Arc |
+| Solar Fang | Solar Mortar | Burn | Big Shot |
+| Crimson Halo | Lancer | Lance | Pierce |
+| Ion Lancer | Prism Ring | Lance | Pierce |
+| Jade Phantom | Cryo Caster | Frost Rounds | Twin |
+| Gold Warden | Sentry | Sentry | Hunter |
+| Lightning | Falcon | Hunter | Hunter |
+| Ligher | Corona | Nova Pulse | Arc |
+| Paranoid | Singularity | Gravity | Hunter |
+| Ninja | Saw Moon | Orbit Blade | Sweeper |
+| Saboteur | Minelayer | Mine Layer | Crit |
+| UFO | Scavenger | Magnet | Gunner |
+| Dove | Tailgunner | Sweeper | Sweeper |
+| Turtle | Pinball | Ricochet | Ricochet |
+| Paragon | Missile Pod | Missile Pod | Split |
+
 ### One type per drone
 
 `DroneBuild`: each drone holds exactly one type, to L5. A slot is empty (a dock slot not lit), open (a fresh Gunner:
-the starter, a recruit, a drone a fusion freed) or typed. A new type needs an empty or open slot and a type the squad
+a recruit, a drone a fusion freed) or typed. The run's FIRST drone is never open: it is the ship's signature drone,
+typed from the first frame (below). A new type needs an empty or open slot and a type the squad
 does not hold. A full squad only gets level-ups. Room comes back through **Recruit** (to `DroneSquad.RunCap`) or a
 **fusion**. With everything at L5 and no room, cards pay star dust and a Legendary offers a Mastery. A knocked-out drone
 sits out its 14 s and returns with its type and level.

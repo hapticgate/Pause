@@ -147,7 +147,7 @@ public class spawnGoodStuff : MonoBehaviour {
         // plus the occasional fusion partner after a catch (AtomSpawnBias)
         AtomSpawnBias.Tick(dt);
         // A coin earned by a killed elite or boss that was waiting for the spacing gap (ShotAtomDrops).
-        DroneSquad.OfferStarter();
+        DroneSquad.LightStarter();   // drone 1, the ship's signature drone (DroneStarters)
         ShotAtomDrops.Pump();
         // DUST LEVEL-UPS: no dust trails, star dust drops only from enemy deaths (DustDrops)
         bool trails = !RunLevel.Active;
