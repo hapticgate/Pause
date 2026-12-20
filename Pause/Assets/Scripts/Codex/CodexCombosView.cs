@@ -34,6 +34,10 @@ public sealed class CodexCombosView
     }
 
     readonly Font font;
+    CodexStripSwitch switchButton;
+    // The strip's DRONES button (CodexPanel.ShowDrones).
+    public System.Action onSwitch;
+    public CodexStripSwitch Switch { get { return switchButton; } }
     RectTransform root;
     public float TopEdge { get { return root.anchoredPosition.y + root.sizeDelta.y * .5f; } }
     CanvasGroup rootGroup;
@@ -94,6 +98,7 @@ public sealed class CodexCombosView
         CodexUi.Stretch(edge.rectTransform);
         stripCount = Label("Count", strip, 30, 16, CodexUi.Title, TextAnchor.MiddleLeft, 2f);
         stripLine = Label("Line", strip, 18, 11, CodexUi.Body, TextAnchor.MiddleLeft, 1.5f);
+        switchButton = new CodexStripSwitch(strip, font, CodexStripSwitch.DronesLabel, () => { if (onSwitch != null) onSwitch(); });
 
         var go = new GameObject("Grid", typeof(RectTransform), typeof(ScrollRect));
         go.transform.SetParent(root, false);
@@ -202,10 +207,8 @@ public sealed class CodexCombosView
         var stripRect = new Rect(-w * .5f, h * .5f - StripHeight, w, StripHeight);
         listRect = Rect.MinMaxRect(-w * .5f, -h * .5f, w * .5f, stripRect.yMin - StripGap);
         CodexUi.Place(strip, stripRect);
-        float textW = w - InsetX * 2f;
-        float lineH = StripHeight * .5f - InsetY - 2f;
-        CodexUi.Place(stripCount.rectTransform, new Rect(-w * .5f + InsetX, 2f, textW, lineH));
-        CodexUi.Place(stripLine.rectTransform, new Rect(-w * .5f + InsetX, -2f - lineH, textW, lineH));
+        switchButton.Place(w, InsetX);
+        CodexStripSwitch.LayoutHeader(w, stripCount, stripLine);
         CodexUi.Place(grid, listRect);
         LayoutRows();
     }

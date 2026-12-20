@@ -2,7 +2,10 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// No gameplay video ships (user, 2026-10-12). The game-media merge had added a
+// No gameplay video ships (user, 2026-10-12) -- one exception, asked for by the user for 1.5: the PREVIEW CLIPS (the dock's ship
+// previews and the codex's drone videos, Scripts/Preview, docs/preview-videos.md). They live only in
+// StreamingAssets/PreviewVideos, play only through PreviewVideoPlayer, and no scene carries a video component.
+// (Earlier:) The game-media merge had added a
 // recorded Space loop behind the title menu (TitleVideo, title_loop.mp4) and a
 // "HOW TO PLAY" loop on the Options screen (HowToPlayClip, tutorial_demo.mp4),
 // both played by LoopingClip from StreamingAssets/Video. The user rejected both:
@@ -34,8 +37,9 @@ public static class GameMediaTest
     {
         int clips = 0;
         foreach (string ext in new[] { "*.mp4", "*.webm", "*.mov", "*.m4v" })
-            clips += Directory.GetFiles("Assets", ext, SearchOption.AllDirectories).Length;
-        Check("no video files under Assets (" + clips + " found)", clips == 0);
+            foreach (string f in Directory.GetFiles("Assets", ext, SearchOption.AllDirectories))
+                if (!f.Replace('\\', '/').StartsWith("Assets/StreamingAssets/PreviewVideos/")) clips++;
+        Check("no video files under Assets outside StreamingAssets/PreviewVideos (" + clips + " found)", clips == 0);
         Check("no StreamingAssets/Video folder", !Directory.Exists("Assets/StreamingAssets/Video"));
     }
 
@@ -51,6 +55,7 @@ public static class GameMediaTest
         int users = 0;
         foreach (string f in Directory.GetFiles("Assets/Scripts", "*.cs", SearchOption.AllDirectories))
         {
+            if (f.Replace('\\', '/').Contains("/Scripts/Preview/")) continue;   // the preview clips' own player
             string text = File.ReadAllText(f);
             if (text.Contains("VideoPlayer") || text.Contains("UnityEngine.Video"))
             {
@@ -58,7 +63,7 @@ public static class GameMediaTest
                 Debug.Log("[MEDIA]   video use in " + f);
             }
         }
-        Check("no game script plays video", users == 0);
+        Check("no game script plays video outside Scripts/Preview", users == 0);
         Check("the home screen rolls the in-game backdrop (MenuBackdrop)", MenuBackdropSelection.IsMenuScene("startS4"));
     }
 

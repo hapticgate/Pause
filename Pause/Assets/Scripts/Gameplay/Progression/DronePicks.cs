@@ -157,6 +157,12 @@ public static class DronePicks
         if (!result.ok) return result;
         LastTaken = card; LastResult = result; Taken++;
         LevelUpAchievements.OnCardTaken(card, Source);
+        if (Achievements.Real)   // a developer-mode run never writes the real Codex's discoveries
+        {
+            DroneDiscoveryStore.OnCardTaken(card);
+            // LIMIT BREAK: the overcharge also raised another drone, which counts as reaching that level
+            if (result.overcharged) DroneDiscoveryStore.Note(DroneBuild.TypeOf(result.bonusSlot), result.bonusLevel);
+        }
         IsOpen = false; Cards = null;
         lastClosedAt = Clock;
         awaitingResume = true;

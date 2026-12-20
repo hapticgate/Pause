@@ -149,6 +149,7 @@ public static class ProgressMerge
             codexKilled = DamageLog.MergeMax(local.codexKilled, cloud.codexKilled),
             codexHurt = DamageLog.MergeMax(local.codexHurt, cloud.codexHurt),
             fusionLog = FusionDiscoveryStore.Merge(local.fusionLog, cloud.fusionLog),
+            droneLog = DroneDiscoveryStore.Merge(local.droneLog, cloud.droneLog),
             adFree = local.adFree || cloud.adFree,
             playTimeSeconds = PlayTime.Merge(local.playTimeSeconds, cloud.playTimeSeconds),
             boostDustBought = Math.Max(local.boostDustBought, cloud.boostDustBought),
