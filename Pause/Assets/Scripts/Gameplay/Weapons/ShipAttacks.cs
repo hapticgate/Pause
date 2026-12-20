@@ -426,7 +426,7 @@ public partial class ShipAttackRunner : MonoBehaviour
             Vector3 to = t.transform.position;
             VoltArcs.Begin(run.hops == 0 ? Nose : run.point, to);   // ship -> first target, then target -> next target
             UltimateAudio.Hit(ship, "chain_hop");
-            AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, to, Vector3.one * .5f, 0f,
+            AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, to, Vector3.one * .8f, 0f,
                 ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 71);
             var tgo = t.gameObject;   // read before the hit: a kill can destroy the object on the spot (edit-mode tests)
             run.hit.Add(tgo);
@@ -835,6 +835,7 @@ public class AttackSprite : MonoBehaviour
     bool reversed;
 
     public bool Active { get; private set; }
+    public int Generation { get; private set; }   // bumped by every Play: tells a recycled sprite from the one a caller started
     public float StartedAt { get; private set; }
     public int Frame { get; private set; }
     public AttackRun Run { get; set; }
@@ -875,6 +876,7 @@ public class AttackSprite : MonoBehaviour
         baseScale = scale;
         alphaMul = AlphaFor(src);
         StartedAt = Time.unscaledTime;
+        Generation++;
         sr.sortingOrder = order;
         sr.color = Shown(tint);
         transform.position = follow != null ? follow.position + offset : at;

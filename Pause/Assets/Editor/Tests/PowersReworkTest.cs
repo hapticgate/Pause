@@ -62,6 +62,9 @@ public static class PowersReworkTest
         ThunderclapKills();
         DecoyRedirectsAim();
         TimeBubbleIsADome();
+        TimeBubbleDomeIsVisible();
+        PowerCuesArePooledAndReadable();
+        NukeRingThinsAsItGrows();
         BlinkDashFiresEarlyAndDodgesSafely();
         BlackHoleAtThree();
         TractorPullKillsAndDrops();
@@ -853,6 +856,125 @@ public static class PowersReworkTest
         Check("no dome after", !dome.Active);
         Check("the hand goes with the dome", s.BubbleHand == null || !s.BubbleHand.gameObject.activeSelf);
         Teardown(paranoid);
+    }
+
+    // Regression: the dome never drew because paranoid_time_dome.png was imported as a Default texture (spriteMode
+    // Multiple, no sprites), so Resources.Load<Sprite> returned null and the renderer had nothing to show. The art must
+    // load as a Sprite and the live dome must be active, enabled, tinted, sized and sorted to be seen.
+    static void TimeBubbleDomeIsVisible()
+    {
+        const string path = "Assets/Art/Resources/PowerFx/paranoid_time_dome.png";
+        var imp = UnityEditor.AssetImporter.GetAtPath(path) as UnityEditor.TextureImporter;
+        Check("the dome art is imported as a Sprite", imp != null && imp.textureType == UnityEditor.TextureImporterType.Sprite && imp.spriteImportMode == UnityEditor.SpriteImportMode.Single);
+        Check("the dome art loads as a Sprite", Resources.Load<Sprite>("PowerFx/paranoid_time_dome") != null);
+        Check("ShipFxArt.Dome is not null", ShipFxArt.Dome != null);
+        FreshScene();
+        var paranoid = Ship(10);
+        var s = paranoid.Secret;
+        s.SetMeter(SecretPowerController.Full);
+        s.Fire();
+        var dome = s.BubbleFx;
+        var sr = dome != null ? dome.Renderer : null;
+        Check("dome object active in the hierarchy", dome != null && dome.gameObject.activeInHierarchy);
+        Check("dome renderer enabled with a sprite", sr != null && sr.enabled && sr.sprite != null);
+        Check("dome has non-zero alpha", sr != null && sr.color.a > .1f);
+        Check("dome has non-zero scale", dome != null && dome.transform.localScale.x > 1f && dome.transform.localScale.y > 1f);
+        Check("dome sorts above the backdrop and below the HUD cues", sr != null && sr.sortingOrder > 2 && sr.sortingOrder < PowerCue.Order);
+        // its drawn size is the bubble's diameter (the sprite is one unit across at scale 1)
+        Check("dome draws as wide as the bubble", sr != null && Mathf.Abs(sr.bounds.size.x - s.bubbleRadius * 2f) < .3f);
+        // a hazard inside is displaced out of the dome
+        var at = paranoid.transform.position;
+        var inside = Hazard(at.x + .3f, at.y + .5f);
+        s.Step(.02f);
+        for (int i = 0; i < 40; i++) EnemyShove.Step(.02f);
+        float d = ((Vector2)(inside.transform.position - at)).magnitude;
+        Check("a hazard inside is displaced to the rim (" + d.ToString("F2") + ")", d >= s.bubbleRadius - .05f);
+        Object.DestroyImmediate(inside);
+        Teardown(paranoid);
+    }
+
+    // The new readable cues: Ion Battery's pause glyphs, Gold Magnet's ring and streaks, Dove's feathers, the decoy's
+    // throw, the dash's afterimages. All pooled, none cover the hull.
+    static void PowerCuesArePooledAndReadable()
+    {
+        FreshScene();
+        var ion = Ship(ShipId.FromKey("IonLancer"));
+        var si = ion.Secret;
+        si.SetMeter(SecretPowerController.Full);
+        si.Fire();
+        Check("ion battery pops two pause glyphs", PowerCue.ActiveCount(PowerCue.Kind.PauseGlyph) == 2);
+        PowerCue.StepAll(PowerCue.GlyphDelay + .2f);
+        Check("the glyphs leave the hull and move on", PowerCue.ActiveCount(PowerCue.Kind.PauseGlyph) == 2);
+        PowerCue.StepAll(1f);
+        Check("the glyphs are gone after arriving", PowerCue.ActiveCount(PowerCue.Kind.PauseGlyph) == 0);
+        Teardown(ion);
+
+        FreshScene();
+        var gold = Ship(ShipId.FromKey("GoldWarden"));
+        var sg = gold.Secret;
+        sg.SetMeter(SecretPowerController.Full);
+        sg.Fire();
+        FxLinks.StopAll();
+        sg.Step(.02f);
+        Check("gold magnet closes a hairline ring on the ship", PowerCue.ActiveCount(PowerCue.Kind.RingIn) >= 1);
+        Check("the ring art is thin, one unit across", PowerCue.RingArt != null && Mathf.Abs(PowerCue.RingArt.bounds.size.x - 1f) < .02f);
+        Teardown(gold);
+
+        FreshScene();
+        var dove = Ship(ShipId.FromKey("Dove"));
+        collisionDetection.lifeCounter = 1;
+        var sd = dove.Secret;
+        sd.SetMeter(SecretPowerController.Full);
+        FxLinks.StopAll();
+        sd.Fire();
+        Check("mending sends feather streaks off the hull", FxLinks.ActiveOf(LinkKind.PowerStreak) >= 4);
+        Check("they are thin", FxLinks.Pool.Count > 0 && FxLinks.Pool[0].Width <= .1f);
+        Teardown(dove);
+
+        FreshScene();
+        var lig = Ship(ShipId.FromKey("Ligher"));
+        var sl = lig.Secret;
+        sl.SetMeter(SecretPowerController.Full);
+        FxLinks.StopAll();
+        sl.Fire();
+        Check("the flare's throw is drawn", FxLinks.ActiveOf(LinkKind.PowerStreak) >= 1);
+        sl.Step(.5f);
+        Check("a lure ring pulses at the flare", PowerCue.ActiveCount(PowerCue.Kind.RingOut) >= 1);
+        Teardown(lig);
+
+        FreshScene();
+        var nin = Ship(ShipId.FromKey("Ninja"));
+        var sn = nin.Secret;
+        nin.GetComponent<SpriteRenderer>().sprite = PowerCue.Glyph;   // the test hull has no art: the afterimages copy it
+        sn.SetMeter(SecretPowerController.Full);
+        FxLinks.StopAll();
+        sn.Fire();
+        Check("blink dash leaves afterimages", PowerTrailSprite.GhostsActive >= 1);
+        Check("and a sweep streak", FxLinks.ActiveOf(LinkKind.PowerStreak) >= 1);
+        Teardown(nin);
+    }
+
+    static void NukeRingThinsAsItGrows()
+    {
+        Check("the nuke ring starts at full strength", Mathf.Approximately(ShipAttackRunner.NukeRingAlpha(0f), 1f));
+        Check("and is capped thin at the full radius", ShipAttackRunner.NukeRingAlpha(1f) <= .31f && ShipAttackRunner.NukeRingAlpha(1f) > 0f);
+        Check("the ion beam is drawn thicker than before", ShipAttackRunner.IonBeamDrawThick > .9f);
+        // sentries deploy closer but acquire from where they used to (reach up the screen unchanged)
+        for (int n = 1; n <= 4; n++)
+            for (int i = 0; i < n; i++)
+            {
+                var near = ShipAttackRunner.SentryPoint(i, n, Vector3.zero, new Rect(-20f, -20f, 40f, 40f));
+                float k = i - (n - 1) * .5f;
+                float edge = 1f - Mathf.Abs(k) / Mathf.Max(1f, (n - 1) * .5f);
+                float old = 3.4f + 1.4f * edge;
+                Check("sentry " + i + "/" + n + " keeps its old acquisition height", Mathf.Abs(near.y + ShipAttackRunner.SentryAcquireLift(i, n) - old) < .001f);
+            }
+        // a recycled sprite is told apart by its generation
+        var sprite = AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, 1, Vector3.zero, Vector3.one, 0f, ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 1);
+        int gen = sprite.Generation;
+        sprite.Play(AttackSprite.Source.AttackBurst, 1, Vector3.zero, Vector3.one, 0f, ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 1);
+        Check("a replayed sprite has a new generation", sprite.Generation != gen);
+        sprite.Stop();
     }
 
     // ---- 11 Blink Dash ---------------------------------------------------

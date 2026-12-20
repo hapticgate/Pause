@@ -16,7 +16,7 @@ public sealed class SentryTurret
     public const float FireCone = 10f;                            // it only fires once the head is this close to the aim
     public const float IdleSweep = 25f, IdleRate = 1.3f;          // no target: the head sweeps +-25 deg about straight up
     public const int BaseOrder = 68, HeadOrder = 69;
-    public const float SentryScaleForTests = .9f;   // the size the sentries deploy at (ShipAttackRunner.SentryTurretSize)
+    public const float SentryScaleForTests = 1.25f;   // the size the sentries deploy at (ShipAttackRunner.SentryTurretSize)
     public const float HurtSeconds = .14f, HurtKick = .06f;      // a hit: a short jolt away from the blow and a warm flash
     static readonly Color HurtTint = new Color(1f, .62f, .5f, 1f);
 

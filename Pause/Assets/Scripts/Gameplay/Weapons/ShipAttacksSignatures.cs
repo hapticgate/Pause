@@ -88,7 +88,7 @@ public partial class ShipAttackRunner
         var b = run.disc.Body;
         b.position = nose + (Vector3)(d * len * .5f);
         b.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-        b.localScale = new Vector3(len / .6f, .9f * ShipSignatures.IonCrossThickness, 1f);
+        b.localScale = new Vector3(len / .6f, ShipAttackRunner.IonBeamDrawThick * ShipSignatures.IonCrossThickness, 1f);
     }
 
     // Frames the crossing beam has swept since load (tests).

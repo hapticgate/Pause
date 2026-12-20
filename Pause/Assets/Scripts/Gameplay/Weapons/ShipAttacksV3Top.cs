@@ -141,6 +141,8 @@ public partial class ShipAttackRunner
     // is hit once per pass: a burst at the contact. Upgrades: a longer sweep, a second pass back.
 
     public const float IonBeamHalfWidth = .2f;
+    // The beam drawing's thickness (the art strip's height scale; hits use IonBeamHalfWidth): 1.5 reads on a phone, .9 did not.
+    public const float IonBeamDrawThick = 1.5f;   // (.9 -> 1.5 is 1.67x)
     public const float IonQuickShare = .6f;   // a free shot sweeps in this share of the time, one pass
 
     public int IonPasses(AttackRun run) { return run.quick ? 1 : Mathf.Max(1, run.loadout.shots); }
@@ -169,7 +171,7 @@ public partial class ShipAttackRunner
         }
         run.hops = left > right ? -1 : 1;
         run.fired = 0;
-        run.visual = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, nose, new Vector3(1f, .9f, 1f), 90f,
+        run.visual = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, nose, new Vector3(1f, IonBeamDrawThick, 1f), 90f,
             ShipFxArt.LoopTicks, true, 0f, null, Vector3.zero, 69).Owned(run);
         AttackPool.Sprite().Play(AttackSprite.Source.AttackBurst, ship, nose, Vector3.one * .45f, 0f,
             ShipFxArt.BurstTicks, false, 0f, transform, Vector3.up * noseOffset, 71);
@@ -226,7 +228,7 @@ public partial class ShipAttackRunner
             var b = run.visual.Body;
             b.position = nose + (Vector3)(d * len * .5f);
             b.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-            b.localScale = new Vector3(len / .6f, .9f, 1f);
+            b.localScale = new Vector3(len / .6f, IonBeamDrawThick, 1f);
         }
     }
 
@@ -540,6 +542,7 @@ public partial class ShipAttackRunner
         public AttackRun run;
         public AttackSprite sprite;
         public Vector3 from, to;
+        public float acquireLift;     // how much higher the old deploy point sat: targets are still acquired from there (range unchanged)
         public float t, delay, fireClock, life, rate, weight, reach;
         public int boltsLeft;         // bolts it may still fire this deployment (ShipLoadoutTable.WardenBoltsPerSentry)
         public int pierce;            // enemies a bolt carries on to (ShipSignatures2.SentryPierce)
@@ -579,6 +582,15 @@ public partial class ShipAttackRunner
     public bool SentryDowned(int i) { return sentries != null && sentries[i].on && sentries[i].downed; }
 
     // Where sentry i of n hovers: spread across the screen, 3-5 u above the ship, centre ones higher.
+    // The pods deploy closer than they used to (2.4 + 1 u above the ship, was 3.4 + 1.4); they keep acquiring targets from
+    // the old point so their reach up the screen is unchanged.
+    public static float SentryAcquireLift(int i, int n)
+    {
+        float k = i - (n - 1) * .5f;
+        float edge = 1f - Mathf.Abs(k) / Mathf.Max(1f, (n - 1) * .5f);
+        return 1f + .4f * edge;
+    }
+
     public static Vector3 SentryPoint(int i, int n, Vector3 shipPos, Rect view)
     {
         float k = i - (n - 1) * .5f;
@@ -586,7 +598,7 @@ public partial class ShipAttackRunner
         float cx = view.width > 1e4f ? shipPos.x : view.center.x;
         float x = Mathf.Clamp(cx + k * spacing, view.xMin + .8f, view.xMax - .8f);
         float edge = 1f - Mathf.Abs(k) / Mathf.Max(1f, (n - 1) * .5f);   // 1 centre, 0 outermost
-        float y = Mathf.Min(shipPos.y + 3.4f + 1.4f * edge, view.yMax - 1.2f);
+        float y = Mathf.Min(shipPos.y + 2.4f + 1f * edge, view.yMax - 1.2f);   // close enough to read as the ship's own (was 3.4 + 1.4)
         return new Vector3(x, y, 0f);
     }
 
@@ -616,6 +628,7 @@ public partial class ShipAttackRunner
             s.sprite = null;
             s.from = nose;
             s.to = SentryPoint(made, n, transform.position, view);
+            s.acquireLift = SentryAcquireLift(made, n);
             s.t = 0f;
             s.delay = made * SentryStagger;
             s.fireClock = .5f / rate;   // the first bolt half a gap after it opens (ShipLoadoutTable.WardenBoltsPerSentry)
@@ -801,7 +814,7 @@ public partial class ShipAttackRunner
 
     public const float SentryBurstAlphaK = .5f;   // a sentry bolt's impact burst is half as opaque (they fire all the time)
 
-    public const float SentryTurretSize = .9f;
+    public const float SentryTurretSize = 1.25f;   // (.9 -> 1.25 is 1.39x)   // was .9: a small pod far from the ship did not read on a phone
 
     void DestroyTurrets()
     {
@@ -847,7 +860,7 @@ public partial class ShipAttackRunner
     // The mark: the nearest real body in reach of the sentry (never backdrop rocks); the head turns toward it.
     void AimSentry(Sentry s, float dt)
     {
-        s.aim = ShipTargets.NearestHoming(s.to + Vector3.up * .35f, s.reach, null, true);
+        s.aim = ShipTargets.NearestHoming(s.to + Vector3.up * (.35f + s.acquireLift), s.reach, null, true);
         s.turret.Aim(s.aim != null ? s.aim.transform.position : (Vector3?)null, dt);
     }
 
@@ -969,6 +982,9 @@ public partial class ShipAttackRunner
         return Mathf.Lerp(ShockRadius[a], ShockRadius[b], f - a);
     }
 
+    public const float NukeRingAlphaAtEdge = .3f;
+    public static float NukeRingAlpha(float frac) { return Mathf.Lerp(1f, NukeRingAlphaAtEdge, Mathf.Clamp01(frac)); }
+
     public static float ShockSeconds { get { return WeaponArt.Seconds(ShockTicks); } }
 
     class Warhead
@@ -977,6 +993,7 @@ public partial class ShipAttackRunner
         public int stage;   // 0 waiting, 1 flying, 2 fuse, 3 shockwave
         public AttackRun run;
         public AttackSprite sprite, ring, mush;
+        public int ringGen, mushGen;   // AttackSprite.Generation at detonation: a recycled sprite is not ours any more
         public LinkLine trail, spark;   // the faint path behind the falling warhead, the flicker at its impact point
         public float bow;
         public Vector3 from, to, center;
@@ -1229,6 +1246,7 @@ public partial class ShipAttackRunner
             ShipFxArt.BurstTicks, false, 0f, null, Vector3.zero, 71);
         w.ring = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, w.center, Vector3.one * scale, 0f,
             ShockTicks, false, 0f, null, Vector3.zero, 70).Strip("attack_shockwave", 0, true);
+        w.ringGen = w.ring.Generation;
         w.mush = null;
         if (!w.mini)
         {
@@ -1238,6 +1256,7 @@ public partial class ShipAttackRunner
             w.mush = AttackPool.Sprite().Play(AttackSprite.Source.AttackLoop, ship, w.center + Vector3.up * MushroomSize * blast * .5f,
                 Vector3.one * MushroomSize * blast, 0f, ShockTicks, false, 0f, null, Vector3.zero, 1)
                 .Strip("attack_mushroom", 0, false).Alpha(MushroomAlpha);
+            w.mushGen = w.mush.Generation;
         }
         if (w.mini) MiniDetonations++;
         else
@@ -1251,7 +1270,10 @@ public partial class ShipAttackRunner
     {
         float r = w.maxRadius * ShockFrac(w.t);
         if (!w.mini) HostileShots.ClearWithin(w.center, r);
-        if (w.mush != null && w.mush.Active)
+        // The shockwave drawing is a ring with a hot fill: at full radius it covers the whole frame. It thins as it
+        // grows (NukeRingAlphaAtEdge of its strength at the full radius) so the screen stays readable.
+        if (!w.mini && w.ring != null && w.ring.Active && w.ring.Generation == w.ringGen) w.ring.SetColor(new Color(1f, 1f, 1f, NukeRingAlpha(ShockFrac(w.t))));
+        if (w.mush != null && w.mush.Active && w.mush.Generation == w.mushGen)
         {
             int cell = Mathf.Min(ShockTicks.Length - 1, (int)(w.t / WeaponArt.Tick));
             float k = Mathf.Clamp01((ShockTicks.Length - cell) / (float)(MushroomFadeCells + 1));
@@ -1275,8 +1297,8 @@ public partial class ShipAttackRunner
             HitOnce(w.hit, t.gameObject, w.weight);
         }
         if (w.t < ShockSeconds) return;
-        if (w.ring != null && w.ring.Active) w.ring.Stop();
-        if (w.mush != null && w.mush.Active) w.mush.Stop();
+        if (w.ring != null && w.ring.Active && w.ring.Generation == w.ringGen) w.ring.Stop();
+        if (w.mush != null && w.mush.Active && w.mush.Generation == w.mushGen) w.mush.Stop();
         w.ring = w.mush = null;
         w.on = false;
     }

@@ -36,7 +36,7 @@ public static class VoltArcs
     public const int Segments = 8;               // points of the polyline
     public const float LinkLife = .22f;          // how long a chain link stays up, fading (0.15-0.25 s)
     public const float JagEvery = .045f;         // re-jag interval: the flicker
-    public const float CoreWidth = .06f, OuterWidth = .16f, StarSize = .2f, StarWidth = .035f;
+    public const float CoreWidth = .08f, OuterWidth = .24f, StarSize = .32f, StarWidth = .05f;   // were .06 / .16 / .2 / .035: the chain read small on a phone
     public const float OuterAlpha = .3f;
 
     // sodium-white core, teal outer, sodium orange contact stars (the Volt Viper palette in WeaponStyleTable)
