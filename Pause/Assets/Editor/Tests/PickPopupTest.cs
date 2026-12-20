@@ -231,9 +231,9 @@ public static class PickPopupTest
         Check("the frame follows the card: rarity (Epic = elite), a gift's own frame, the dust frame",
               DronePickView.FrameFor(common, false).name == "common" && DronePickView.FrameFor(epic, false).name == "elite" && DronePickView.FrameFor(epic, true).name == "gift" && DronePickView.FrameFor(dust, false).name == "dust");
         Check("the generated PAUSED! stamp loads", Resources.Load<Sprite>(DronePickView.CardArt + "paused_stamp") != null);
-        bool box = true;
-        foreach (string n in new[] { "normal", "rare", "elite", "legendary", "boss" }) box &= DroneChestOpening.FramesFor(n) != null && DroneChestOpening.FramesFor(n).Length == DroneChestOpening.BoxFrameCount;
-        Check("the five loot boxes' 9-frame opening animations load (normal, rare, elite, legendary, boss)", box);
+        // (the brass loot boxes were set aside: every chest follows the shipped Space boxes, DronePicks/chest and vault; their tiered
+        // replacements come as PickLootbox/<box>_0..8 and play automatically when present -- until then the opening is the drawn one)
+        Check("without PickLootbox frames the opening is the shipped box's own (no frames loaded)", DroneChestOpening.FramesFor("normal") == null);
         Check("a chest opens as its tier's art, a vault as the boss box",
               DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Normal) == "normal" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Legendary) == "legendary" &&
               DroneChestOpening.ArtName(PickSource.BossVault, BoxTier.Rare) == "boss" && DroneChestOpening.ArtName(PickSource.EliteChest, BoxTier.Elite) == "elite");
@@ -246,8 +246,7 @@ public static class PickPopupTest
         // the art has no pink (pink is the Space world's alone)
         bool pink = false;
         foreach (string n in new[] { "common", "rare", "elite", "legendary", "gift", "dust", "paused_stamp" }) pink |= HasPink(Resources.Load<Sprite>(DronePickView.CardArt + n));
-        foreach (string n in new[] { "normal", "rare", "elite", "legendary", "boss" }) foreach (var f in DroneChestOpening.FramesFor(n)) pink |= HasPink(f);
-        Check("none of the generated card or loot box art has a pink pixel", !pink);
+        Check("none of the generated card art has a pink pixel", !pink);
     }
 
     static bool HasPink(Sprite sp)
