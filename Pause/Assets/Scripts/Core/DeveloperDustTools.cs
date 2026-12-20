@@ -108,6 +108,7 @@ public static class DeveloperDustTools
         PlayerPrefs.DeleteKey(FusionDiscoveryStore.PrefsKey);
         PlayerPrefs.DeleteKey(FusionDiscoveryStore.UnseenKey);
         KillCamArchive.Clear();
+        DroneDiscoveryStore.Clear();
 
         // Boosters and the dust-offer streak.
         foreach (string key in Boosters.AllKeys) PlayerPrefs.DeleteKey(key);

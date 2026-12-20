@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+
+public enum DroneCategory { Weapon, Module, Evolution, Atom }
+
+// One clip of a drone entry: shown from `level` on (the level the pilot has reached, DroneDiscoveryStore), labelled on its tab.
+public struct DroneStep
+{
+    public string label;   // "L1", "L3", "L5", "EVOLVED"
+    public int level;      // unlocked once the entry's reached level is at least this
+    public string clip;    // PreviewClips id
+    public string effect;  // what the entry does at this step ("" = the entry's own effect line)
+    public DroneStep(string label, int level, string clip, string effect = "") { this.label = label; this.level = level; this.clip = clip; this.effect = effect; }
+}
+
+// THE ONE DEFINITION OF A CODEX DRONE ENTRY. The Codex's DRONES page, its locked / unlocked logic and its clip lookup read
+// nothing but these fields, so a new roster is data only: write DroneEntry rows (DroneRoster.Build below is today's) and set
+// them with DroneRoster.Use(...). Nothing else in the page names a drone.
+public sealed class DroneEntry
+{
+    public string id;                   // unique, stable: also the save key (DroneDiscoveryStore.Level(id)) unless unlockKey is set
+    public string name;                 // "ORBIT BLADE"
+    public DroneCategory category;
+    public string story;                // why it does what it does: shown when found ("" shows the effect line instead)
+    public string effect;               // one-line effect, shown when found and no story is written
+    public string howTo;                // how to unlock it, shown while it is locked
+    public string[] recipe = new string[0];   // evolutions: the ids of the entries it is made from (shown even while locked)
+    public DroneStep[] steps = new DroneStep[0];   // the clip per level, first to last
+    public bool wave2;                  // listed only while DroneWave2.On
+    public bool hidden;                 // never listed (a removed drone: its save and clips stay)
+    public bool startsFound;            // the pilot has it from the first run (the starter Gunner)
+    public string unlockKey;            // save key when it is not the id
+    public DroneType legacyType;        // the old roster's type behind it (its lifetime achievement flags count as progress)
+    public string icon;                 // Resources sprite path of its picture ("DronePicks/orbit_blade"); atoms use their glyph
+    public FusionId atom = (FusionId)(-1);   // Atom entries: the atom fusion that unlocks them
+    public bool IsAtom { get { return (int)atom >= 0; } }
+    public string SaveKey { get { return string.IsNullOrEmpty(unlockKey) ? id : unlockKey; } }
+}
+
+public static class DroneRoster
+{
+    static List<DroneEntry> entries;
+
+    public static List<DroneEntry> All { get { if (entries == null) entries = Build(); return entries; } }
+
+    // The new roster (or a test's): replace every entry. Use(null) goes back to today's.
+    public static void Use(List<DroneEntry> roster) { entries = roster; DroneClipCatalog.Invalidate(); }
+
+    public static DroneEntry Find(string id)
+    {
+        foreach (var e in All) if (e.id == id) return e;
+        return null;
+    }
+
+    // Removed from the game's roster: still defined (their saves and clips stay) but never listed.
+    static bool Removed(DroneType t)
+    {
+        return t == DroneType.Medic || t == DroneType.ShieldWarden || t == DroneType.Aegis;
+    }
+
+    static string Stem(DroneType t, string prefix) { return prefix + "-" + t.ToString().ToLowerInvariant(); }
+
+    // TODAY'S ROSTER, written out as data: forms and shots are weapons (L1 and Mastery clips), perks are modules, drone
+    // fusions are evolutions (two ids and one clip), atom fusions are their own category (one clip each).
+    public static List<DroneEntry> Build()
+    {
+        var list = new List<DroneEntry>();
+        foreach (var t in DroneTypes.FullPool)
+        {
+            var cls = DroneTypes.ClassOf(t);
+            string prefix = cls == DroneClass.Form ? "form" : cls == DroneClass.Shot ? "shot" : "perk";
+            string stem = Stem(t, prefix);
+            string how = (cls == DroneClass.Form ? "A FORM" : cls == DroneClass.Shot ? "A SHOT" : "A PERK") + " DRONE. FIND IT ON A LEVEL-UP CARD IN A RUN.";
+            list.Add(new DroneEntry
+            {
+                id = DroneTypes.Key(t), name = DroneTypes.Name(t), icon = DroneTypes.IconRoot + DroneTypes.Key(t), category = cls == DroneClass.Perk ? DroneCategory.Module : DroneCategory.Weapon,
+                effect = DroneTypes.Line(t, 1), howTo = how, wave2 = DroneTypes.IsWave2(t), hidden = Removed(t), legacyType = t, startsFound = t == DroneType.Gunner,
+                steps = new[] { new DroneStep("L1", 1, stem + "-l1", DroneTypes.Line(t, 1)), new DroneStep("MASTERY", DroneTypes.MasteryLevel, stem + "-mastery", DroneTypes.Line(t, DroneTypes.MasteryLevel)) },
+            });
+        }
+        foreach (var c in DroneTypes.AllCombos)
+        {
+            string recipe = DroneTypes.Name(c.a) + " + " + DroneTypes.Name(c.b);
+            list.Add(new DroneEntry
+            {
+                id = DroneTypes.Key(c.type), name = DroneTypes.Name(c.type), icon = DroneTypes.IconRoot + DroneTypes.Key(c.type), category = DroneCategory.Evolution,
+                effect = DroneTypes.Line(c.type, 1), recipe = new[] { DroneTypes.Key(c.a), DroneTypes.Key(c.b) },
+                howTo = "FUSE " + recipe + ": AN EPIC PICK NEEDS BOTH AT LEVEL " + DroneTypes.ComboPartLevel + "; A LEGENDARY PICK FUSES THEM AT ANY LEVEL.",
+                wave2 = DroneTypes.IsWave2(c.type), hidden = Removed(c.type) || Removed(c.a) || Removed(c.b), legacyType = c.type,
+                steps = new[] { new DroneStep("FUSED", 1, Stem(c.type, "fusion")) },
+            });
+        }
+        foreach (var def in AtomFusionTable.All)
+            list.Add(new DroneEntry
+            {
+                id = "atom_" + def.key, name = def.name, category = DroneCategory.Atom, atom = def.id,
+                effect = def.description, howTo = def.hint, recipe = new string[0], story = "",
+                steps = new[] { new DroneStep("FUSED", 1, "atomfusion-" + def.id.ToString().ToLowerInvariant()) },
+            });
+        return list;
+    }
+
+    // An evolution's recipe as words ("ORBIT BLADE + RICOCHET"); an id the roster does not know is shown as it is.
+    public static string RecipeText(DroneEntry e)
+    {
+        if (e.recipe == null || e.recipe.Length == 0) return "";
+        var parts = new List<string>();
+        foreach (string id in e.recipe)
+        {
+            var part = Find(id);
+            parts.Add(part != null ? part.name : id.Replace('_', ' ').ToUpperInvariant());
+        }
+        return string.Join(" + ", parts);
+    }
+}

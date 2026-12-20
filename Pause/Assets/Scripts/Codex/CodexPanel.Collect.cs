@@ -259,6 +259,7 @@ public partial class CodexPanel
         if (string.IsNullOrEmpty(id) || inDetail) return;
         if (id.StartsWith(CodexPayout.FusionPrefix, System.StringComparison.Ordinal))
         {
+            if (dronesOpen) ShowAtoms();
             if (!combosOpen) ShowTab(CombosTab);
             combos.GlideToCombo(id);
             return;

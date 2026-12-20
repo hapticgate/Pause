@@ -1,0 +1,356 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+// The preview videos (docs/preview-videos.md): the clip registry and its ids, the view's fallback while a clip is missing or not
+// yet decoding, the dock card's ULT / ULT MAX / POWER tabs, the Codex DRONES page's roster-as-data (hidden Medic and Shield Warden, the
+// wave-2 flag, locked / unlocked steps, the recipe) and its layout on tall, wide, short and square bodies. No decoder runs here:
+// PreviewVideoPlayer.Suppressed stands in, and a view is told "first frame in" by hand.
+public static class PreviewVideoTest
+{
+    static int fails;
+    static void Check(string what, bool ok)
+    {
+        Debug.Log((ok ? "[PVID] PASS  " : "[PVID] FAIL  ") + what);
+        if (!ok) fails++;
+    }
+
+    public static void Run() { TestHarness.Exit(Execute()); }
+
+    public static int Execute()
+    {
+        fails = 0;
+        using var sandbox = new TestHarness.Sandbox();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PreviewVideoPlayer.Suppressed = true;
+        try
+        {
+            Registry();
+            ViewFallback();
+            DockTabs();
+            Roster();
+            Unlocking();
+            Store();
+            DronesViewLayout();
+        }
+        finally
+        {
+            PreviewVideoPlayer.Suppressed = false;
+            PreviewClips.Reload();
+            DroneRoster.Use(null);
+            DroneDiscoveryStore.Clear();
+        }
+        Debug.Log("[PVID] failures: " + fails);
+        return fails;
+    }
+
+    static void Registry()
+    {
+        Check("ship clip ids use the ShipId key: ult-neoncomet-stock / -full, power-neoncomet",
+              PreviewClips.ShipUltimate(1, false) == "ult-neoncomet-stock" && PreviewClips.ShipUltimate(1, true) == "ult-neoncomet-full" &&
+              PreviewClips.ShipPower(1) == "power-neoncomet");
+        Check("no id for the none slot or a ship past the roster", PreviewClips.ShipPower(0) == null && PreviewClips.ShipUltimate(99, false) == null);
+        var seen = new HashSet<string>();
+        bool all = true;
+        foreach (int ship in ShipId.All)
+        {
+            all &= seen.Add(PreviewClips.ShipUltimate(ship, false)) & seen.Add(PreviewClips.ShipUltimate(ship, true)) & seen.Add(PreviewClips.ShipPower(ship));
+        }
+        Check("every ship (" + ShipId.Count + ") has three distinct clip ids", all && seen.Count == ShipId.Count * 3);
+
+        // the index asset itself (the Editor also scans the folder, which would hide an empty index): every id, with its exact file
+        var asset = Resources.Load<TextAsset>(PreviewClips.IndexResource);
+        var built = new Dictionary<string, string>();
+        if (asset != null) PreviewClips.Parse(asset.text, built);
+        bool shipped = asset != null;
+        foreach (int ship in ShipId.All)
+            foreach (string id in new[] { PreviewClips.ShipUltimate(ship, false), PreviewClips.ShipUltimate(ship, true), PreviewClips.ShipPower(ship) })
+            {
+                string file;
+                bool ok = built.TryGetValue(id, out file) && System.IO.File.Exists(System.IO.Path.Combine(Application.dataPath, "StreamingAssets/" + PreviewClips.Folder + "/" + file));
+                shipped &= ok;
+                if (!ok) Debug.Log("[PVID] missing ship clip " + id);
+            }
+        Check("every ship's three clips are in the shipped index asset and on disk (" + built.Count + " indexed)", shipped);
+        PreviewClips.Reload();
+        PreviewClips.SetIndex("# comment\nult-neoncomet-stock=ult-NeonComet-stock.mp4\n\nform-orbitblade-l1.mp4\n  power-dove = power-Dove.mp4  \n=bad\n");
+        Check("the index parses id=file, bare file names and comments", PreviewClips.Count == 3);
+        Check("ids match case-insensitively", PreviewClips.Has("ULT-NeonComet-STOCK") && PreviewClips.Has("form-orbitblade-l1") && PreviewClips.Has("power-dove"));
+        Check("a clip that is not shipped is missing", !PreviewClips.Has("ult-neoncomet-full") && !PreviewClips.Has(null) && !PreviewClips.Has(""));
+        string url = PreviewClips.UrlOf("ult-neoncomet-stock");
+        Check("the url is StreamingAssets/PreviewVideos/<the file as shipped>", url != null && url.EndsWith("/PreviewVideos/ult-NeonComet-stock.mp4") && PreviewClips.UrlOf("nope") == null);
+        PreviewClips.SetIndex("");
+        Check("an empty index has no clips", PreviewClips.Count == 0 && !PreviewClips.Has("ult-neoncomet-stock"));
+        Check("the shipped index resource exists", Resources.Load<TextAsset>(PreviewClips.IndexResource) != null);
+    }
+
+    static GameObject Holder(string name)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        return go;
+    }
+
+    static void ViewFallback()
+    {
+        PreviewClips.SetIndex("ult-neoncomet-stock=ult-neoncomet-stock.mp4");
+        var parent = Holder("~pv-parent");
+        var still = new GameObject("still", typeof(RectTransform));
+        still.transform.SetParent(parent.transform, false);
+        var view = PreviewVideoView.Create(parent.transform, "video", still);
+        view.SetClip("ult-neoncomet-full");
+        Check("a missing clip shows the fallback and plays nothing", view.Current == PreviewVideoView.Status.NoClip && view.ShowsFallback && !view.Raw.enabled && !view.HasClip);
+        view.SetClip("ult-neoncomet-stock");
+        Check("a shipped clip with no decoder (suppressed) keeps the fallback", view.HasClip && view.ShowsFallback && !view.Playing);
+        view.OnReady(Texture2D.whiteTexture);
+        Check("the first video frame swaps the fallback for the video", view.Playing && !view.ShowsFallback && view.Raw.enabled && view.Raw.texture == Texture2D.whiteTexture);
+        view.OnFailed("boom");
+        Check("a decode error brings the fallback back", view.Current == PreviewVideoView.Status.Failed && view.ShowsFallback && !view.Raw.enabled && view.LastError == "boom");
+        view.OnReady(Texture2D.whiteTexture);
+        parent.SetActive(false);
+        Check("hiding the panel stops it and shows the fallback again", !view.Playing && view.Current == PreviewVideoView.Status.NoClip);
+        parent.SetActive(true);
+        Check("showing it again starts from the clip id", view.ClipId == "ult-neoncomet-stock");
+        view.SetClip(null);
+        Check("no clip id: the fallback, not an error", view.ShowsFallback && !view.HasClip);
+        Object.DestroyImmediate(parent);
+    }
+
+    static void DockTabs()
+    {
+        PreviewClips.SetIndex("ult-crimsonhalo-stock=a.mp4\nult-crimsonhalo-full=b.mp4\npower-crimsonhalo=c.mp4");
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var anchor = new GameObject("~pv-anchor").transform;
+        var popup = DockPopup.Create(null, font, null);
+        popup.safeView = new Rect(-50f, -50f, 100f, 100f);
+        popup.SetDensity(.0132f);
+        popup.Show(4, anchor, .3f, false, false, 3200f, 0f);
+        Check("the card has three tabs and opens on ULT", DockPopup.TabCount == 3 && popup.PreviewTab == DockPopup.TabUltimate);
+        Check("ULT plays the stock ultimate's clip", popup.PreviewClipId == "ult-crimsonhalo-stock");
+        popup.TapPreviewTab(DockPopup.TabMaxed);
+        Check("ULT MAX plays the fully upgraded clip", popup.PreviewTab == DockPopup.TabMaxed && popup.PreviewClipId == "ult-crimsonhalo-full" && !popup.PreviewShowsPower);
+        Check("ULT MAX's text lists every upgrade, with the drone bonuses of each step",
+              popup.PreviewLine.StartsWith("ALL " + ShipWeaponUpgrades.MaxLevel + " UPGRADES") && popup.PreviewLine == DockPopup.MaxedLine(4) &&
+              popup.PreviewLine.Contains(ShipWeaponUpgrades.StepText(4, ShipWeaponUpgrades.MaxLevel)));
+        string ninja = DockPopup.MaxedLine(11);
+        Check("a step that only adds a star still lists its cooldown cut (Ninja)", ninja.Contains("-15% COOLDOWN") && ninja.Contains("-20% COOLDOWN"));
+        popup.TapPreviewTab(DockPopup.TabPower);
+        Check("POWER plays the secret power's clip with its own text", popup.PreviewShowsPower && popup.PreviewClipId == "power-crimsonhalo" &&
+              popup.PreviewName == PowerPreview.Name(4, true) && popup.PreviewLine == PowerPreview.Line(4, true) && popup.TriggerText.StartsWith("POWER FIRES"));
+        Check("a tab tap stops the auto-alternation", !popup.PreviewAutoAlternates);
+        PreviewClips.SetIndex("");
+        popup.Show(5, anchor, .3f, false, false, 3200f, 0f);
+        Check("another ship restarts on ULT, alternating, and with no clip shows the flipbook still",
+              popup.PreviewTab == DockPopup.TabUltimate && popup.PreviewAutoAlternates && popup.PreviewClipView.ShowsFallback && popup.PreviewSprite != null);
+        Check("the card's ultimate and power texts are kept for every tab", popup.AttackNameText == PowerPreview.Name(5, false) && popup.PowerNameText == PowerPreview.Name(5, true));
+        Check("the preview frame has the clip's portrait shape",
+              Mathf.Abs(DockPopup.PreviewFrameW / DockPopup.PreviewFrameH - PreviewClips.Aspect) < .03f);
+        popup.Hide();
+        Check("hiding the card releases the clip", !popup.PreviewClipView.isActiveAndEnabled);
+        Object.DestroyImmediate(popup.gameObject);
+        Object.DestroyImmediate(anchor.gameObject);
+    }
+
+    static bool Listed(List<DroneEntry> list, string id)
+    {
+        foreach (var e in list) if (e.id == id) return true;
+        return false;
+    }
+
+    static void Roster()
+    {
+        DroneRoster.Use(null);
+        var w1 = DroneClipCatalog.Entries(false);
+        var w2 = DroneClipCatalog.Entries(true);
+        Check("Medic, Shield Warden and Aegis are hidden", !Listed(w2, "medic") && !Listed(w2, "shield_warden") && !Listed(w2, "aegis") && DroneRoster.Find("medic") != null && DroneRoster.Find("medic").hidden);
+        Check("wave-2 entries are listed only with the flag", !Listed(w1, "orbit_blade") && Listed(w2, "orbit_blade") && Listed(w1, "gunner") && Listed(w1, "deadeye") && w2.Count > w1.Count);
+        var blade = DroneRoster.Find("orbit_blade");
+        Check("a weapon has an L1 and a Mastery clip with the drone review names",
+              blade.category == DroneCategory.Weapon && blade.steps.Length == 2 && blade.steps[0].clip == "form-orbitblade-l1" && blade.steps[1].clip == "form-orbitblade-mastery");
+        Check("a Mastery tab shows the Mastery's numbers, not the first step's",
+              DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 1).Contains("30%") && DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 1) != DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 0) &&
+              DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 1).Contains("130%"));
+        Check("a fusion's hint states both the Epic and the Legendary rule", DroneRoster.Find("deadeye").howTo.Contains("EPIC") && DroneRoster.Find("deadeye").howTo.Contains("LEGENDARY"));
+        Check("shots and perks are named shot-<type> / perk-<type>",
+              DroneRoster.Find("burn").steps[0].clip == "shot-burn-l1" && DroneRoster.Find("echo").steps[0].clip == "perk-echo-l1" &&
+              DroneRoster.Find("echo").category == DroneCategory.Module && DroneRoster.Find("big_shot").steps[1].clip == "shot-bigshot-mastery");
+        var halo = DroneRoster.Find("buzzsaw_halo");
+        Check("an evolution is one clip and shows its recipe", halo.category == DroneCategory.Evolution && halo.steps.Length == 1 && halo.steps[0].clip == "fusion-buzzsawhalo" &&
+              DroneRoster.RecipeText(halo) == "ORBIT BLADE + RICOCHET");
+        Check("atom fusions are listed with atomfusion-<name> clips",
+              DroneRoster.Find("atom_bloom") != null && DroneRoster.Find("atom_bloom").steps[0].clip == "atomfusion-bloom" && DroneRoster.Find("atom_bloom").category == DroneCategory.Atom);
+        bool unique = true;
+        var ids = new HashSet<string>();
+        foreach (var e in DroneRoster.All) unique &= ids.Add(e.id) && e.steps.Length > 0 && e.name.Length > 0 && e.howTo.Length > 0;
+        Check("every entry has a unique id, a name, how to unlock it and at least one clip", unique);
+
+        // a new roster is data only
+        var custom = new List<DroneEntry>
+        {
+            new DroneEntry { id = "lance_a", name = "LANCE", category = DroneCategory.Weapon, howTo = "A", steps = new[] { new DroneStep("L1", 1, "c-l1"), new DroneStep("L3", 3, "c-l3"), new DroneStep("L5", 5, "c-l5") } },
+            new DroneEntry { id = "evo_a", name = "EVO", category = DroneCategory.Evolution, howTo = "B", recipe = new[] { "lance_a", "mod_x" }, story = "A STORY.",
+                             steps = new[] { new DroneStep("EVOLVED", 1, "c-evo") } },
+        };
+        DroneRoster.Use(custom);
+        Check("DroneRoster.Use swaps the whole list", DroneClipCatalog.Current.Count == 2 && Listed(DroneClipCatalog.Current, "evo_a") && !Listed(DroneClipCatalog.Current, "gunner"));
+        Check("a recipe names known entries and writes unknown ids as words", DroneRoster.RecipeText(custom[1]) == "LANCE + MOD X");
+        Check("a story replaces the effect line", DroneClipCatalog.Line(custom[1]) == "A STORY.");
+        DroneRoster.Use(null);
+    }
+
+    static void Unlocking()
+    {
+        DroneRoster.Use(null);
+        PlayerPrefs.DeleteKey(DroneDiscoveryStore.PrefsKey);
+        PlayerPrefs.DeleteKey(DroneDiscoveryStore.UnseenKey);
+        PlayerPrefs.DeleteKey(FusionDiscoveryStore.PrefsKey);
+        foreach (string flag in LevelUpAchievements.FlagKeys()) PlayerPrefs.DeleteKey(flag);   // a profile that mastered something must not unlock these
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        DroneDiscoveryStore.Reload();
+        var gunner = DroneRoster.Find("gunner");
+        var blade = DroneRoster.Find("orbit_blade");
+        var halo = DroneRoster.Find("buzzsaw_halo");
+        Check("the starter Gunner is found from the first run", DroneClipCatalog.IsFound(gunner) && DroneClipCatalog.ClipIfUnlocked(gunner, 0) == "form-gunner-l1" && DroneClipCatalog.ClipIfUnlocked(gunner, 1) == null);
+        Check("an unfound drone plays nothing and says how to unlock it", !DroneClipCatalog.IsFound(blade) && DroneClipCatalog.ClipIfUnlocked(blade, 0) == null &&
+              DroneClipCatalog.LockedLine(blade, 0) == blade.howTo && DroneClipCatalog.BestStep(blade) == -1);
+        Check("a locked evolution still shows its recipe", DroneRoster.RecipeText(halo).Length > 0 && !DroneClipCatalog.IsFound(halo));
+        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.Gunner, from = 0, to = 1 });
+        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.Medic, from = 0, to = 1 });
+        Check("the starter Gunner and a hidden drone never raise the NEW dot", !DroneDiscoveryStore.HasUnseen);
+        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.Pierce, from = 0, to = 1 });
+        Check("a first pick of a listed drone does", DroneDiscoveryStore.HasUnseen);
+        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.OrbitBlade, from = 0, to = 1 });
+        Check("taking its card finds it: the L1 clip unlocks, the Mastery stays locked",
+              DroneClipCatalog.IsFound(blade) && DroneClipCatalog.ClipIfUnlocked(blade, 0) == "form-orbitblade-l1" && DroneClipCatalog.ClipIfUnlocked(blade, 1) == null &&
+              DroneClipCatalog.LockedLine(blade, 1).Contains("MASTERY") && DroneDiscoveryStore.HasUnseen);
+        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.Mastery, type = DroneType.OrbitBlade, from = 5, to = 6 });
+        Check("its Mastery card unlocks the Mastery clip", DroneClipCatalog.ClipIfUnlocked(blade, 1) == "form-orbitblade-mastery" && DroneClipCatalog.BestStep(blade) == 1);
+        DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.Combo, type = DroneType.BuzzsawHalo, partA = DroneType.OrbitBlade, partB = DroneType.Ricochet, to = 1 });
+        Check("a fusion card finds the evolution", DroneClipCatalog.ClipIfUnlocked(halo, 0) == "fusion-buzzsawhalo");
+        DroneDiscoveryStore.MarkSeen();
+        Check("the NEW dot clears when the page is seen", !DroneDiscoveryStore.HasUnseen);
+        PlayerPrefs.SetInt(LevelUpAchievements.MasteryFlagKey(DroneType.Burn), 1);
+        Check("an older save's Mastery flag counts", DroneClipCatalog.ClipIfUnlocked(DroneRoster.Find("burn"), 1) == "shot-burn-mastery");
+        var bloom = DroneRoster.Find("atom_bloom");
+        FusionDiscoveryStore.Reload();
+        Check("an undiscovered atom fusion is locked and shows its hint", !DroneClipCatalog.IsFound(bloom) && DroneClipCatalog.LockedLine(bloom, 0) == bloom.howTo);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
+        bool dev = DeveloperUnlocks.Enabled;
+        Check("developer mode finds every entry at every step (when available)", !dev || (DroneClipCatalog.IsFound(bloom) && DroneClipCatalog.ClipIfUnlocked(DroneRoster.Find("echo"), 1) == "perk-echo-mastery"));
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.DeleteKey(LevelUpAchievements.MasteryFlagKey(DroneType.Burn));
+    }
+
+    static void Store()
+    {
+        var m = new Dictionary<string, int>();
+        DroneDiscoveryStore.Parse("orbit_blade:5,ricochet:6,bad,x:0,:3,orbit_blade:2", m);
+        Check("the log parses (best level per key, junk dropped)", m.Count == 2 && m["orbit_blade"] == 5 && m["ricochet"] == 6);
+        Check("serialising is sorted and round-trips", DroneDiscoveryStore.Serialize(m) == "orbit_blade:5,ricochet:6");
+        Check("merging keeps the best level of each key", DroneDiscoveryStore.Merge("a:1,b:4", "a:3,c:2") == "a:3,b:4,c:2");
+        DroneDiscoveryStore.Clear();
+        DroneDiscoveryStore.Note("zeta", 3);
+        DroneDiscoveryStore.Note("zeta", 2);
+        Check("a lower level never overwrites, and it is saved", DroneDiscoveryStore.Level("zeta") == 3 && PlayerPrefs.GetString(DroneDiscoveryStore.PrefsKey, "").Contains("zeta:3"));
+        DroneDiscoveryStore.Clear();
+    }
+
+    // ---- the DRONES page on tall, wide, short and square bodies ----
+
+    static Rect Local(RectTransform rt)
+    {
+        var size = rt.sizeDelta;
+        return new Rect(rt.anchoredPosition - size * .5f, size);
+    }
+
+    static bool Inside(Rect outer, Rect inner) { return inner.xMin >= outer.xMin - .5f && inner.xMax <= outer.xMax + .5f && inner.yMin >= outer.yMin - .5f && inner.yMax <= outer.yMax + .5f; }
+
+    static bool Scrolled(CodexDronesView view, float w, float h)
+    {
+        view.ApplyLayout(new Rect(-w * .5f, -h * .5f, w, h));
+        return view.Scrolled;
+    }
+
+    static void DronesViewLayout()
+    {
+        DroneRoster.Use(null);
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.DeleteKey(DroneDiscoveryStore.PrefsKey);
+        DroneDiscoveryStore.Reload();
+        PreviewClips.SetIndex("");
+        var canvasGo = new GameObject("~pv-canvas", typeof(RectTransform), typeof(Canvas));
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var view = new CodexDronesView((RectTransform)canvasGo.transform, font);
+        var bodies = new[]
+        {
+            new Vector2(716f, 1100f), new Vector2(716f, 760f), new Vector2(900f, 700f), new Vector2(1500f, 640f), new Vector2(2300f, 900f), new Vector2(560f, 900f),
+            new Vector2(322f, 760f), new Vector2(322f, 500f), new Vector2(640f, 420f),
+        };
+        bool fits = true, aspect = true, disjoint = true, rowsOk = true, texts = true;
+        view.ApplyLayout(new Rect(-bodies[0].x * .5f, -bodies[0].y * .5f, bodies[0].x, bodies[0].y));
+        view.Show();
+        Check("the page lists the roster (no hidden entries) and opens on the first found one",
+              view.RowCount == DroneClipCatalog.Current.Count && view.Selected >= 0 && view.SelectedEntry == DroneRoster.Find("gunner"));
+        foreach (var size in bodies)
+        {
+            var body = new Rect(-size.x * .5f, -size.y * .5f, size.x, size.y);
+            view.ApplyLayout(body);
+            var local = new Rect(-size.x * .5f, -size.y * .5f, size.x, size.y);
+            // a scrolled body (narrow or short) carries the card at the top of its column: it only has to fit the width
+            if (view.Scrolled) fits &= view.CardBounds.width <= size.x + .5f && Inside(local, view.ListBounds);
+            else
+            {
+                fits &= Inside(local, view.CardBounds) && Inside(local, view.ListBounds);
+                disjoint &= !view.CardBounds.Overlaps(view.ListBounds);
+            }
+            texts &= view.StripCount.rectTransform.sizeDelta.x >= 80f && view.StripCount.rectTransform.sizeDelta.y >= 24f &&
+                     view.CardLine.rectTransform.sizeDelta.x >= 100f && view.CardLine.rectTransform.sizeDelta.y >= 40f;
+            var card = view.CardBounds;
+            var vid = Local(view.VideoFrame);
+            var cardLocal = new Rect(-card.width * .5f, -card.height * .5f, card.width, card.height);
+            fits &= Inside(cardLocal, vid);
+            aspect &= Mathf.Abs(vid.width / vid.height - PreviewClips.Aspect) < .02f && vid.width > 40f;
+            rowsOk &= view.RowCount > 0 && Inside(new Rect(-view.ListBounds.width * .5f, -2000f, view.ListBounds.width, 4000f), Local(view.RowRect(0)));
+        }
+        Check("the card and the list stay inside the body and never overlap on every shape", fits && disjoint);
+        Check("the header count and the card's text keep a readable box on every shape (narrow cover included)", texts);
+        Check("a narrow body scrolls the card with the list", Scrolled(view, 322f, 760f) && !Scrolled(view, 716f, 1100f));
+        Check("the clip frame keeps the clip's portrait shape and fits its card on every shape", aspect);
+        Check("rows span the list's width", rowsOk);
+        view.ApplyLayout(new Rect(-358f, -550f, 716f, 1100f));
+        Check("a tall body stacks the card over the list, a wide one puts them side by side", view.HorizontalCard);
+        view.ApplyLayout(new Rect(-750f, -320f, 1500f, 640f));
+        Check("...wide: card left of the list", !view.HorizontalCard && view.CardBounds.xMax <= view.ListBounds.xMin);
+        view.ApplyLayout(new Rect(-358f, -550f, 716f, 1100f));
+
+        // a locked entry: silhouette, "???", how to unlock; no clip asked for
+        int locked = -1;
+        for (int i = 0; i < view.RowCount; i++) if (!DroneClipCatalog.IsFound(view.RowEntry(i))) { locked = i; break; }
+        Check("the roster has locked entries to check", locked >= 0);
+        if (locked >= 0)
+        {
+            view.Select(locked);
+            var e = view.SelectedEntry;
+            Check("a locked entry shows ??? and how to unlock it", view.CardName.text == CodexDronesView.LockedName && view.CardLine.text == e.howTo);
+            Check("a locked entry's art is the ink silhouette and no clip is asked for", CodexUi.IsSilhouette(view.Still) && view.Video.ClipId == null);
+            Check("its row reads ??? too", view.RowTitle(locked).text == CodexDronesView.LockedName);
+            if (e.recipe.Length > 0) Check("a locked evolution still shows its recipe", view.CardTag.text.Contains(DroneRoster.RecipeText(e)) && view.RowTag(locked).text.Contains(DroneRoster.RecipeText(e)));
+        }
+        // an unlocked one: its clip id goes to the view, and the step tabs pick L1 / MASTERY
+        DroneDiscoveryStore.Note("pierce", 6);
+        view.Paint();
+        int blade = -1;
+        for (int i = 0; i < view.RowCount; i++) if (view.RowEntry(i).id == "pierce") blade = i;
+        PreviewClips.SetIndex("shot-pierce-l1=a.mp4\nshot-pierce-mastery=b.mp4");
+        if (blade >= 0)
+        {
+            view.Select(blade);
+            Check("the pierce row exists (a wave-1 shot)", blade >= 0);
+        Check("an unlocked entry opens on its best step and asks for that clip", view.Step == 1 && view.Video.ClipId == "shot-pierce-mastery" && view.TabCount == 2 && !CodexUi.IsSilhouette(view.Still));
+            view.SelectStep(0);
+            Check("the L1 tab asks for the L1 clip", view.Video.ClipId == "shot-pierce-l1" && view.TabLabel(0).text == "L1");
+        }
+        view.Hide();
+        Check("hiding the page releases the clip (its view is disabled)", !view.Video.isActiveAndEnabled);
+        Object.DestroyImmediate(canvasGo);
+    }
+}

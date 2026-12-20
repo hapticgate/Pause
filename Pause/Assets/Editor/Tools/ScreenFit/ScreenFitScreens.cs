@@ -87,6 +87,7 @@ public static class ScreenFitScreens
         new FitScreen { id = "codex-grid", fullBleed = true, scene = "startS4", title = "Codex / pilot's log: list", stage = r => CodexScreen(r, false) },
         new FitScreen { id = "codex-detail", fullBleed = true, scene = "startS4", title = "Codex / pilot's log: entry", stage = r => CodexScreen(r, true) },
         new FitScreen { id = "codex-music", fullBleed = true, scene = "startS4", title = "Codex / music tab", stage = r => CodexMusicScreen(r) },
+        new FitScreen { id = "codex-drones", fullBleed = true, scene = "startS4", title = "Codex / combos tab: DRONES page (clip card + list)", stage = r => CodexDronesScreen(r) },
         new FitScreen { id = "codex-world-detail", fullBleed = true, scene = "startS4", title = "Codex / world detail (INFO | BACKDROPS)", stage = r => CodexBackdropsScreen(r, false, false) },
         new FitScreen { id = "codex-backdrops", fullBleed = true, scene = "startS4", title = "Codex / world detail: backdrops sub-tab", stage = r => CodexBackdropsScreen(r, false, true) },
         new FitScreen { id = "codex-backdrop-viewer", fullBleed = true, scene = "startS4", title = "Codex / backdrop viewer", stage = r => CodexBackdropsScreen(r, true, false) },
@@ -502,6 +503,25 @@ public static class ScreenFitScreens
         // the "more below" chevron's finger strip is a tap target too (it must clear every buy plate)
         panel.Hint.Snap();
         if (panel.Hint.Shown) rig.AddTap("shop scroll hint", rig.PixelRect(panel.Hint.TapStrip));
+    }
+
+    // The COMBOS tab's DRONES page with everything found (the fullest list; no clip is shipped, so the card shows its still).
+    static void CodexDronesScreen(ScreenFitRig rig)
+    {
+        HomeBase(rig);
+        DeveloperUnlocks.SetEnabled(true);
+        Codex.Reload();
+        var panel = CodexPanel.Open(null);
+        rig.Sync();
+        panel.Refresh();
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        panel.ShowTab(CodexPanel.CombosTab);
+        panel.ShowDrones();
+        panel.SkipAnimations();
+        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        panel.SkipAnimations();
+        Canvas.ForceUpdateCanvases();
+        rig.Ignore("MainMenuCanvas");
     }
 
     // The MUSIC tab with every track unlocked (the longest list); the rig checks its text for truncation.

@@ -254,7 +254,7 @@ public static class DockPopupScaleTest
         Check("the one scale constant is 0.85", Mathf.Approximately(DockPopup.PopupScale, .85f));
         Check("layout constants are the originals (width 300, locked 126, owned 224: the weapon row is two lines tall)",
               DockPopup.PanelWidth == OldWidth && DockPopup.BaseHeight == OldLockedHeight && DockPopup.OwnedHeight == OldOwnedHeight);
-        Check("the preview is 171 units tall (art frame plus both weapons and the trigger)", DockPopup.PreviewHeight == 171f);
+        Check("the preview is 140 units tall (the clip frame beside the tabs and the shown tab's text)", DockPopup.PreviewHeight == 140f);
         PreviewChecks(popup, anchor);
         PlayerPrefs.SetString(ShipId.OwnedKey(2), "True");
         foreach (float wpp in new[] { .0066f, .0092f, .0132f, .0200f })   // world units per point: small to large phones

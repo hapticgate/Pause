@@ -62,6 +62,9 @@ public partial class CodexPanel
         ach = new CodexAchievementsView(this, panel, font);
         music = new CodexMusicView(this, panel, font);
         combos = new CodexCombosView(panel, font);
+        drones = new CodexDronesView(panel, font);
+        combos.onSwitch = ShowDrones;
+        drones.onSwitch = ShowAtoms;
         BuildDetail();
         BuildBack();
     }
@@ -333,7 +336,7 @@ public partial class CodexPanel
 
     public static bool TabHasReward(int i)
     {
-        return i == MusicTab ? Codex.PendingMusicCount > 0 : i == CombosTab ? FusionDiscoveryStore.HasUnseen || Codex.PendingComboCount > 0 : i == AchievementsTab ? AchievementStore.ClaimableCount > 0 : Codex.PendingIn(CodexPanel.CategoryOfTab(i)) > 0;
+        return i == MusicTab ? Codex.PendingMusicCount > 0 : i == CombosTab ? FusionDiscoveryStore.HasUnseen || DroneDiscoveryStore.HasUnseen || Codex.PendingComboCount > 0 : i == AchievementsTab ? AchievementStore.ClaimableCount > 0 : Codex.PendingIn(CodexPanel.CategoryOfTab(i)) > 0;
     }
 
     void BuildDetail()

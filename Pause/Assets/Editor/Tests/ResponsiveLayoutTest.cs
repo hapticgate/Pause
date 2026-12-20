@@ -47,7 +47,7 @@ public static class ResponsiveLayoutTest
     // Follow-up queue: Shop, death / leaderboard / options, home, pause / toasts / dialogs, then the Codex.
     public static readonly string[] WideKnown =
     {
-        "home", "codex-grid", "codex-detail", "shop", "options", "options-start-world", "leaderboard", "leaderboard-settings",
+        "home", "codex-grid", "codex-detail", "codex-drones", "shop", "options", "options-start-world", "leaderboard", "leaderboard-settings",
         "credits", "game-paused", "game-death", "coldopen-hold", "coldopen-tap", "coldopen-pause",
     };
 
@@ -59,7 +59,7 @@ public static class ResponsiveLayoutTest
     // Screens whose layout is a function of the screen's shape.
     static readonly string[] Screens =
     {
-        "home", "home-signin", "codex-grid", "codex-detail", "shop", "options", "options-start-world", "leaderboard", "leaderboard-settings",
+        "home", "home-signin", "codex-grid", "codex-detail", "codex-drones", "shop", "options", "options-start-world", "leaderboard", "leaderboard-settings",
         "developer-menu", "developer-menu-end",
         "credits", "dock", "dock-popup-owned", "dock-popup-limit-cue", "game-paused", "game-death",
         // the first flight (ColdOpen over the home intro, then the portal into the run) replaced the tutorial scene

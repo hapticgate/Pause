@@ -443,6 +443,8 @@ public partial class CodexPanel : MonoBehaviour
     CodexAchievementsView ach;
     CodexMusicView music;
     CodexCombosView combos;
+    CodexDronesView drones;                 // the DRONES page inside the COMBOS tab (combosOpen stays true while it shows)
+    bool dronesOpen;
     CodexBackdropsView backdrops;           // the gallery inside a world's detail (BACKDROPS sub-tab)
     RectTransform infoRoot;                 // the detail's art / name / lore (hidden while the gallery shows)
     Image[] subFrames;
@@ -629,6 +631,7 @@ public partial class CodexPanel : MonoBehaviour
         ach.ApplyLayout(layout.body, layout);
         music.ApplyLayout(layout.catBody, layout);   // below the COLLECT ALL bar, never under it
         combos.ApplyLayout(layout.catBody);
+        drones.ApplyLayout(layout.catBody);
         LayoutSubTabs();
     }
 
@@ -872,7 +875,7 @@ public partial class CodexPanel : MonoBehaviour
     public void ShowCombos()
     {
         if (inDetail) ShowGrid();
-        if (combosOpen) return;
+        if (combosOpen) { if (dronesOpen) ShowAtoms(); return; }
         if (achievementsOpen) HideAchievements();
         HideMusic();
         combosOpen = true;
@@ -890,6 +893,7 @@ public partial class CodexPanel : MonoBehaviour
     {
         if (!combosOpen) return;
         combosOpen = false;
+        if (dronesOpen) { dronesOpen = false; drones.Hide(); }
         combos.Hide();
         grid.gameObject.SetActive(true);
         chipsRoot.gameObject.SetActive(sectioned);
@@ -1132,7 +1136,7 @@ public partial class CodexPanel : MonoBehaviour
         RefreshCounter();
         if (achievementsOpen) { ach.Show(true); PaintNewDots(); return; }   // the other tabs' dots stay current
         if (musicOpen) { music.Paint(); PaintNewDots(); return; }
-        if (combosOpen) { combos.Paint(); PaintNewDots(); return; }
+        if (combosOpen) { if (dronesOpen) drones.Paint(); else combos.Paint(); PaintNewDots(); return; }
         var open = inDetail ? detailEntry : null;
         int tab = detailTab;
         Populate(category, true);
@@ -1151,6 +1155,8 @@ public partial class CodexPanel : MonoBehaviour
         if (Time.unscaledTime < feedbackUntil && !musicOpen && !achievementsOpen && !combosOpen) { counter.text = feedbackText; return; }
         counter.text = musicOpen
             ? CodexMusic.UnlockedCount + " / " + CodexMusic.ListedCount + "  HEARD"
+            : combosOpen && dronesOpen
+            ? DroneClipCatalog.FoundCount(DroneWave2.On) + " / " + DroneClipCatalog.Current.Count + "  FOUND"
             : combosOpen
             ? FusionDiscoveryStore.DiscoveredCount + " / " + FusionDiscoveryStore.Total + "  FOUND"
             : achievementsOpen
@@ -1178,7 +1184,7 @@ public partial class CodexPanel : MonoBehaviour
         UpdatePulse();
         if (achievementsOpen) ach.Tick(Time.unscaledTime);
         if (musicOpen) music.Tick();
-        if (combosOpen) combos.Tick();
+        if (combosOpen && !dronesOpen) combos.Tick();
         if (phase != Phase.Hidden) TickAnimations(Time.unscaledDeltaTime);
     }
 
@@ -1299,6 +1305,7 @@ public partial class CodexPanel : MonoBehaviour
         if (achievementsOpen) ach.SetFade(tab);
         if (musicOpen) music.SetFade(tab);
         if (combosOpen) combos.SetFade(tab);
+        if (dronesOpen) drones.SetFade(tab);
         grid.anchoredPosition = gridRect.center + new Vector2(-d * 48f, (1f - tab) * -18f);
         chipsGroup.alpha = OtherViewOpen ? 0f : (1f - d) * tab;
         chipsGroup.interactable = !inDetail && !OtherViewOpen;

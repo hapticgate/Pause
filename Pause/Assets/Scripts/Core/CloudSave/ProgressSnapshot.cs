@@ -102,6 +102,9 @@ public class ProgressSnapshot
     // schema bump: an older blob lacks it (= none) and an older build ignores it. Merged per key (larger count and
     // chain, earlier first day) by FusionDiscoveryStore.Merge.
     public string fusionLog = "";
+    // Drone discoveries (DroneDiscoveryStore.PrefsKey: "key:bestLevel,..."), so they follow the account and never leak to another one on the
+    // same device. Additive, no schema bump. Merged per key by the larger level.
+    public string droneLog = "";
     // The Remove Ads entitlement (AdFree). Additive, no schema bump: an older blob lacks it (false = "not known to be
     // owned", never "revoked"). Merged by OR and never cleared by Apply, so ownership can't be lost.
     public bool adFree;
@@ -263,6 +266,7 @@ public class ProgressSnapshot
         s.codexKilled = DamageLog.MergeMax(PlayerPrefs.GetString(DamageLog.KilledKey, ""), "");
         s.codexHurt = DamageLog.MergeMax(PlayerPrefs.GetString(DamageLog.HurtKey, ""), "");
         s.fusionLog = FusionDiscoveryStore.Normalize(PlayerPrefs.GetString(FusionDiscoveryStore.PrefsKey, ""));
+        s.droneLog = DroneDiscoveryStore.Normalize(PlayerPrefs.GetString(DroneDiscoveryStore.PrefsKey, ""));
         s.adFree = AdFree.IsActive;
         s.playTimeSeconds = PlayTime.WholeSeconds;
         Boosters.Flush();   // the in-memory boosted-play clock, so the snapshot has the latest second
@@ -361,6 +365,9 @@ public class ProgressSnapshot
         WriteTally(DamageLog.HurtKey, DamageLog.MergeMax(PlayerPrefs.GetString(DamageLog.HurtKey, ""), codexHurt));
         WriteTally(FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.Normalize(fusionLog));
         FusionDiscoveryStore.Reload();
+        WriteTally(DroneDiscoveryStore.PrefsKey, DroneDiscoveryStore.Normalize(droneLog));
+        PlayerPrefs.DeleteKey(DroneDiscoveryStore.UnseenKey);
+        DroneDiscoveryStore.Reload();
         if (adFree) PlayerPrefs.SetInt(AdFree.Key, 1);   // never cleared: a snapshot without it (older save, other account) can't take the purchase away
         PlayTime.RestoreAtLeast(playTimeSeconds);   // never lowered: the larger value wins
         SetOrDelete(Boosters.DustBoughtLegacyKey, boostDustBought);
@@ -535,6 +542,7 @@ public class ProgressSnapshot
         snapshot.codexKilled = DamageLog.MergeMax(snapshot.codexKilled, "");
         snapshot.codexHurt = DamageLog.MergeMax(snapshot.codexHurt, "");
         snapshot.fusionLog = FusionDiscoveryStore.Normalize(snapshot.fusionLog);
+        snapshot.droneLog = DroneDiscoveryStore.Normalize(snapshot.droneLog);
         snapshot.iapDustPurchases = IapDustLedger.Normalize(snapshot.iapDustPurchases);
         snapshot.iapLedgerUnknown = json.IndexOf("\"iapDustPurchases\"", StringComparison.Ordinal) < 0;
         snapshot.limitBreakUnknown = json.IndexOf("\"limitHearts\"", StringComparison.Ordinal) < 0;
