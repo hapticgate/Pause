@@ -12,7 +12,7 @@ using UnityEngine;
 //                   power / run-growth shell (LoopDifficulty.EnemyHearts, HeartTierRun.Plan) rather than stacking on them.
 //
 // SPAWN HP, decided once at spawn (a pickup never heals or hardens an enemy already being fought):
-//   ordinary  100 x hearts(def) x 1.12^(w + p) x (1 + 0.15 q)       hearts(def) = 2 (3 veteran, 4 armoured: ToughEnemies.HeartsFor)
+//   ordinary  100 x hearts(def) x Growth(w, p) x (1 + 0.25 q)       hearts(def) = 2 (3 veteran, 4 armoured: ToughEnemies.HeartsFor); Growth = WorldStep table (about 1.10 .. 1.18 a world)
 //   elite     100 x EliteDef.MaxHearts x (1 + min(0.50, 0.06 w + 0.10 q))
 //   boss      100 x BossConfig.HeartsForWorld(world) x (1 + 0.15 q)
 //   w = worlds cleared since the run started (HeartTierTuning.RunStage: a later loop is just more worlds), p = the current world's flight
@@ -24,8 +24,11 @@ public static class EnemyHp
     public const float PerQuarter = PerHeart / HeartDamage.PerHeart;   // 25
 
     // ---- the curve (tunable) ----
-    public const float WorldGrowth = 1.12f;          // ordinary: per world cleared (and per unit of the current world's progress)
-    public const float OrdinaryPowerBonus = .15f;    // ordinary: x (1 + this x q)
+    // TABLE-DRIVEN (tune here; docs/enemy-hp-bars.md has the assumed player DPS each row is built against). Players now level L1 -> L7 with
+    // big jumps at L4 and L7, start with 3 drones and open 1-6 upgrades per box, so they out-scale the old curve faster mid-run: the middle worlds grow
+    // steeper. WorldStep[i] is the growth of ordinary HP going from world i to the next one of a loop; the table repeats each loop (w 7 = world 0 again).
+    public static readonly float[] WorldStep = { 1.10f, 1.12f, 1.15f, 1.17f, 1.18f, 1.18f, 1.18f };
+    public const float OrdinaryPowerBonus = .25f;    // ordinary: x (1 + this x q)
     public const float EliteWorldStep = .06f, ElitePowerStep = .10f, EliteBonusCap = .50f;
     public const float BossPowerBonus = .15f;
 
@@ -52,9 +55,19 @@ public static class EnemyHp
     public static float Power { get { return PowerOverride >= 0f ? Mathf.Clamp01(PowerOverride) : RunPower.Score01; } }
 
     // ---- pure curve (tests) ----
+    // The world growth factor after `w` worlds cleared and `p` of the current one flown: the product of WorldStep over the worlds passed.
+    public static float Growth(float w, float p)
+    {
+        int whole = Mathf.Max(0, Mathf.FloorToInt(w));
+        int n = WorldStep.Length;
+        float g = 1f;
+        for (int i = 0; i < whole; i++) g *= WorldStep[i % n];
+        return g * Mathf.Pow(WorldStep[whole % n], Mathf.Clamp01(p));
+    }
+
     public static float OrdinaryHp(int baseHearts, float w, float p, float q)
     {
-        return PerHeart * Mathf.Max(1, baseHearts) * Mathf.Pow(WorldGrowth, Mathf.Max(0f, w) + Mathf.Clamp01(p)) * (1f + OrdinaryPowerBonus * Mathf.Clamp01(q));
+        return PerHeart * Mathf.Max(1, baseHearts) * Growth(w, p) * (1f + OrdinaryPowerBonus * Mathf.Clamp01(q));
     }
 
     public static float EliteHp(int maxHearts, float w, float q)

@@ -137,13 +137,17 @@ public static class EnemyHpBarsTest
     static void CurveMath()
     {
         Check("ordinary spawn HP: world 0, no power = 200", Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, 0, 0) - 200f) < .01f);
-        Check("the doc's example: world 1 half-way at q 0.3 = about 221 (" + EnemyHp.OrdinaryHp(2, 0, .5f, .3f) + ")", Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, .5f, .3f) - 221.2f) < .5f);
+        float ex = 200f * Mathf.Sqrt(1.10f) * 1.075f;
+        Check("world 0 half-way at q 0.3 = " + ex.ToString("0.0") + " (" + EnemyHp.OrdinaryHp(2, 0, .5f, .3f) + ")", Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, .5f, .3f) - ex) < .5f);
         Check("veterans 300 and armoured 400 at the start", Mathf.Abs(EnemyHp.OrdinaryHp(3, 0, 0, 0) - 300f) < .01f && Mathf.Abs(EnemyHp.OrdinaryHp(4, 0, 0, 0) - 400f) < .01f);
         float prev = 0f; bool rising = true;
         for (int w = 0; w <= 28; w++) { float hp = EnemyHp.OrdinaryHp(2, w, 0, 0); rising &= hp > prev; prev = hp; }
         Check("ordinary HP rises every world, across loops (w 0..28)", rising);
-        Check("each world is x1.12 (w 7 = " + EnemyHp.OrdinaryHp(2, 7, 0, 0) + ")", Mathf.Abs(EnemyHp.OrdinaryHp(2, 7, 0, 0) - 200f * Mathf.Pow(1.12f, 7f)) < .01f);
-        Check("power adds up to +15 % (q 1)", Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, 0, 1) - 230f) < .01f);
+        float prod = 1f; foreach (float step in EnemyHp.WorldStep) prod *= step;
+        Check("table-driven: each world grows by its WorldStep row, the table repeats every loop (w 7 = " + EnemyHp.OrdinaryHp(2, 7, 0, 0) + ")",
+              Mathf.Abs(EnemyHp.OrdinaryHp(2, 7, 0, 0) - 200f * prod) < .1f && Mathf.Abs(EnemyHp.OrdinaryHp(2, 1, 0, 0) - 220f) < .01f && Mathf.Abs(EnemyHp.OrdinaryHp(2, 14, 0, 0) - 200f * prod * prod) < 1f);
+        Check("the middle worlds grow steeper than the first", EnemyHp.WorldStep[4] > EnemyHp.WorldStep[0]);
+        Check("power adds up to +25 % (q 1)", Mathf.Abs(EnemyHp.OrdinaryHp(2, 0, 0, 1) - 250f) < .01f);
         Check("elite: 5 hearts = 500 at the start, +6 % a world and +10 % power, capped at +50 %",
               Mathf.Abs(EnemyHp.EliteHp(5, 0, 0) - 500f) < .01f && Mathf.Abs(EnemyHp.EliteHp(5, 2, 0) - 560f) < .01f && Mathf.Abs(EnemyHp.EliteHp(5, 0, 1) - 550f) < .01f &&
               Mathf.Abs(EnemyHp.EliteHp(5, 50, 1) - 750f) < .01f);
