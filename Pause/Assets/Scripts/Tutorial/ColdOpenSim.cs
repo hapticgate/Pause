@@ -55,9 +55,8 @@ public sealed class ColdOpenSim
     public const float RetryAbovePx = 150f, RetrySpeed = 120f;
     public const float SignHighShare = .46f;      // a finger above this share of the screen sends the sign to the bottom
 
-    // PACE (user, 2026-12-13: "the cold open from logo first time to open the app lets slow it down"): every scripted
-    // beat, sign hold, read time, demonstration loop and transition below is Pace times what it was (was: 1.3 s bars,
-    // 3.2 s snap, ...). Not scaled: the world's own motion (the curtain's fall, the drag, the self-freeze, the ship's
+    // PACE: every scripted beat, sign hold, read time, demonstration loop and transition below is multiplied by Pace.
+    // Not scaled: the world's own motion (the curtain's fall, the drag, the self-freeze, the ship's
     // follow), the pull itself (PullDragSeconds: the demonstration's drag is a pull that fires, at the detector's pace),
     // the band's snap, the shot's flash, the curtain's shatter and the sign's strike flicker (effects, timed to their
     // sounds), and the detector (PullBackDetector, untouched).
@@ -81,8 +80,7 @@ public sealed class ColdOpenSim
     public const float BeamSeconds = .28f;        // the shot is on screen this long
     public const float BossHitAt = .08f, BossHitSeconds = .45f;
     public const float CoachSeconds = 2.2f * Pace;      // a near miss's coaching line stays this long
-    // THE SLINGSHOT (user, 2026-12-13: players in the cold open "kept lifting the finger and tapping again"; the old
-    // demonstration, a ghost ship snapping down, read as a tap). Every PullLoopSeconds a ghost FINGERTIP lands under the
+    // THE SLINGSHOT: every PullLoopSeconds a ghost FINGERTIP lands under the
     // ship and PRESSES (PullPressSeconds: the ring tightens, its dot fills), stays down, then DRAGS PullShowPx straight
     // down over PullDragSeconds at the pace of a pull that fires (110 mock px: ~20 mm on a phone in 0.17 s) on an
     // elastic band from the ship's wings; the ship stretches back with it; then the band SNAPS (PullSnapSeconds: the
@@ -101,8 +99,7 @@ public sealed class ColdOpenSim
     public const float TapSeconds = .3f, TapSlopPx = 14f, TapGapSeconds = 3f;
     public const int TapSpamCount = 2;
     public const float TapHelpEaseSeconds = .3f;
-    // LIFTED (user, 2026-12-13: "when player lifts their finger off during pull back scene have them be reminded to put
-    // the finger back and pull back"): the moment the finger leaves the glass in lesson two the line under PULL BACK says
+    // LIFTED: the moment the finger leaves the glass in lesson two the line under PULL BACK says
     // CoachLift, breathing at LiftPulseHz, until the finger touches again. The tap-spam hint still wins.
     public const float LiftPulseHz = 1.2f;
     // The mock's frame as a phone in the hand (the view sets the real screen's own: SetMmPerUnit).
@@ -628,8 +625,7 @@ public sealed class ColdOpenSim
     }
     public const string PauseSub = "5 A RUN · TOP LEFT";
     // Under PULL BACK: what to do, then (after an attempt that was not a pull) what it lacked.
-    // (1.3.0: a relaxed straight pull fires now, PullBackDetector's tug, so the words no longer ask for speed: "FAST" and
-    // "LIKE A TRIGGER" taught the hard flick the device test showed players don't make)
+    // (a relaxed straight pull fires, PullBackDetector's tug, so the words don't ask for speed)
     public const string PullSub = "SWIPE DOWN TO FIRE", PullChargingSub = "ULTIMATE CHARGING";
     public const string CoachFaster = "A LITTLE QUICKER", CoachFarther = "A LITTLE FARTHER", CoachStraight = "STRAIGHT DOWN", CoachSteady = "HOLD STILL, THEN PULL";
     // The tap-spam hint (tapHelp): what the taps were missing, said plainly.

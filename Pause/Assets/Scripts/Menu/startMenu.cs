@@ -72,11 +72,10 @@ public class startMenu : MonoBehaviour {
     // Shop row), so every row keeps its ~68-unit touch height.
     public static float HomeColumnUnits(int rows) { return 330f + Mathf.Max(0, rows - 5) * 70f; }
 
-    // Tall phones (Galaxy Z Flip7 21:9, 19.5:9 and up) have a lot of room above the logo, and a column hung
-    // from the middle of the screen sat in the bottom half. The logo and the column both rise by a share of
-    // the screen height that grows with how tall the screen is: nothing at 16:9 and shorter (tablets, the
-    // foldable's cover display), the full amount from about 21:9. The column rises a little more than the
-    // logo (the logo's gap to Play was generous) so the group reads as centred.
+    // Tall phones (Galaxy Z Flip7 21:9, 19.5:9 and up) have a lot of room above the logo, so the logo and the column both
+    // rise by a share of the screen height that grows with how tall the screen is: nothing at 16:9 and shorter (tablets,
+    // the foldable's cover display), the full amount from about 21:9. The column rises a little more than the logo so
+    // the group reads as centred.
     public const float TallStart = 1.85f, TallFull = 2.33f;       // screen height / width
     public const float LogoLiftFraction = .13f, ColumnExtraFraction = .012f;   // of the screen height
 
@@ -294,11 +293,8 @@ public class startMenu : MonoBehaviour {
         layoutCamSize = cam.orthographicSize;
     }
 
-    // Every row of the main menu gets the same share of the panel (the
-    // Options row used to come out ~20% shorter than the rest: its label's
-    // preferred height was smaller), and each button's hit area reaches
-    // across half the gap to its neighbours, so the whole column is
-    // tappable without bigger art -- 48 dp rows on a 16:9 1080p phone.
+    // Every row of the main menu gets the same share of the panel, and each button's hit area reaches across half the
+    // gap to its neighbours, so the whole column is tappable without bigger art -- 48 dp rows on a 16:9 1080p phone.
     static void EvenOutRows(Transform panel, float spacing)
     {
         int rows = 0;
@@ -317,9 +313,8 @@ public class startMenu : MonoBehaviour {
         }
     }
 
-    // The PRIVACY POLICY link (moved here from Options, 2026-10-12): a copy of
-    // the Quit button (same art, label style and press) that opens the policy
-    // in the browser. Menu buttons have no click sound, so neither does this.
+    // The PRIVACY POLICY link: a copy of the Quit button (same art, label style and press) that opens the policy in the
+    // browser. Menu buttons have no click sound, so neither does this.
     public const string PrivacyButtonName = "PrivacyButton";
     public const string PrivacyCaption = "Privacy Policy";
     public const float FooterRowUnits = 56f, FooterGap = 16f, FooterSideGap = 24f, PrivacyWidth = 300f;
@@ -378,7 +373,7 @@ public class startMenu : MonoBehaviour {
         }
     }
 
-    // The Options button (the scene still calls it by its old name).
+    // The Options button (the scene calls it by this name).
     public void achivements()
     {
         MenuNav.Load("leaderboardS3");

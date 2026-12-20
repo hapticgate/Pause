@@ -25,9 +25,9 @@ using UnityEngine;
 // so everything still plays, only quicker. Taps in the first TapLockout real seconds are dropped (a stray tap
 // carried over from the launch). On the first launch (noRush) every tap before TAP TO START is dropped.
 //
-// Sound (HomeIntro / IntroAudio play it): each ripple is a soft synthesised thump; the user's HapticGate clip
-// starts at GateSoundAt so its latch hit (GateHit seconds into the clip) lands on the fold; a tap that folds the
-// mark early starts it, or moves it, to the hit. It fades at the surge, where the home music starts.
+// Sound (HomeIntro / IntroAudio play it): each ripple is a soft synthesised thump; the HapticGate clip starts at
+// GateSoundAt so its latch hit (GateHit seconds into the clip) lands on the fold; a tap that folds the mark early starts
+// it, or moves it, to the hit. It fades at the surge, where the home music starts.
 public sealed class IntroSim
 {
     public enum Stage { Closed, Open, Ready, HandOff, Done }
@@ -110,8 +110,8 @@ public sealed class IntroSim
     // from Options): the prompt, the moon and its glow still leave, but nothing wipes, docks or rolls in, and the
     // hand-off never finishes by itself (the cold open ends by loading the run).
     public bool toPlay;
-    // The first launch (HomeIntro.FirstLaunch, user 2026-12-13: "folks cannot skip it"): a tap before TAP TO START is
-    // dropped: it neither folds the mark early nor speeds the intro up. TAP TO START itself still starts.
+    // The first launch (HomeIntro.FirstLaunch): a tap before TAP TO START is dropped: it neither folds the mark early nor
+    // speeds the intro up. TAP TO START itself still starts.
     public bool noRush;
     public float Speed { get { return Speeds[speedIndex]; } }
     public float Open { get { return time - OpenAt; } }

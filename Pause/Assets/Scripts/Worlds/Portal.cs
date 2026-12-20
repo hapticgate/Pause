@@ -44,8 +44,7 @@ public class Portal : MonoBehaviour
     // Flight seconds since it appeared.
     public float SecondsOpen { get { return clock; } }
 
-    // Just above the visible top on every screen (it was max(7, top + 1.2): 7
-    // only mattered for the authored 10 u view, whose top is +5).
+    // Just above the visible top on every screen.
     public static float SpawnAboveTop = 1.2f;
     public static float SpawnY { get { return CameraFit.ViewTop + SpawnAboveTop; } }
     public static float StationY { get { return Mathf.Lerp(CameraFit.ViewBottom, CameraFit.ViewTop, StationHeight); } }

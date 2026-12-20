@@ -3,17 +3,13 @@ using UnityEngine.SceneManagement;
 
 // Scene changes made from the menu screens (home, Options, Credits, Space Dock).
 //
-// SceneManager.LoadScene is synchronous: the whole destination scene is read, awakened and
-// integrated inside the frame of the tap, so the button press, the backdrop scroll and the music
-// UI all freeze for the length of the load -- the "slight hiccup" on the way into the dock or
-// Options. LoadSceneAsync reads and integrates the scene over several frames (the menu keeps
-// drawing and scrolling while it loads) and activates it when ready; nothing else about the
-// destination changes. Only the work that cannot be time-sliced (Awake/Start) remains in one frame.
+// SceneManager.LoadScene is synchronous: the whole destination scene is read and awakened inside the frame of the tap, so the
+// button press, backdrop scroll and music UI freeze for the length of the load. LoadSceneAsync does it over several frames
+// (the menu keeps drawing) and activates the scene when ready; only Awake/Start remain in one frame.
 //
-// Only scenes left FROM a menu screen go async: a run (gameS1, tutorial) keeps simulating while an
-// async load is pending, so leaving one stays synchronous. A second request while one is pending is
-// ignored (a double tap used to queue two loads). Out of play (edit-mode suites) it is a plain
-// LoadScene.
+// Only scenes left FROM a menu screen go async: a run (gameS1, tutorial) keeps simulating while an async load is pending, so
+// leaving one stays synchronous. A second request while one is pending is ignored. Out of play (edit-mode suites) it is a
+// plain LoadScene.
 public static class MenuNav
 {
     // Test seams: how an async load starts, and which scene is the active one.

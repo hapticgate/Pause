@@ -3,19 +3,13 @@ using UnityEngine.SceneManagement;
 
 // A small exhaust flame that burns the whole time a ship is flying.
 //
-// The ships already carry a big animated boost flame, but it only appears while
-// a blue atom is active -- the rest of the time they hang in space looking
-// inert. This adds a permanent, much smaller version of that same flame so a
-// ship reads as under power. Each ship's flame is its own themed flipbook
-// (ShipExhaustStyle); past full size (the dock launch flare) it switches to
-// that ship's boost drawings.
+// A permanent, much smaller version of the big boost flame that only appears while a blue atom is active, so a ship
+// reads as under power. Each ship's flame is its own themed flipbook (ShipExhaustStyle); past full size (the dock
+// launch flare) it switches to that ship's boost drawings. Lift your finger and the flame dies back to a pilot
+// light, put it down and it flares again.
 //
-// It is also a second channel for the game's core idea: lift your finger and
-// the flame dies back to a pilot light, put it down and it flares again.
-//
-// Ships whose hull changes under it (the title-screen traffic reuses one
-// object for many hulls) are rebuilt for the new hull. A spinner hull (Ninja,
-// UFO) gets its spin drift (ShipSpinDrift) instead of nozzle plumes.
+// Ships whose hull changes under it (the title-screen traffic reuses one object) are rebuilt for the new hull. A
+// spinner hull (Ninja, UFO) gets its spin drift (ShipSpinDrift) instead of nozzle plumes.
 public class ShipThruster : MonoBehaviour
 {
     [Tooltip("Idle flame size as a fraction of the ship's own boost flame.")]

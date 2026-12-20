@@ -2,9 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// THE DRONE STRIP under the score board (user, 2026-12-13: "make drone upgrades much easier to see during a run"). It replaced the old
-// row of tiny 24-unit coins for the selected drone only, and the paused review rows: a pause / loadout screen was ruled out (pausing
-// stops the action), so every drone's build reads live. One compact line per drone, all of them at once, in slot order:
+// THE DRONE STRIP under the score board: every drone's build reads live during a run (a pause / loadout screen was ruled
+// out: pausing stops the action). One compact line per drone, all of them at once, in slot order:
 //
 //   [drone] 2  ||||  (TWIN) x4  (ARC) x2  (PIERCE) x1  +1
 //
@@ -12,7 +11,7 @@ using UnityEngine.UI;
 //            number in the corner (the catch label says "DRONE 2"). Dormant / knocked out: greyed.
 //   PIPS     its core level: DroneSquad.MaxCoreLevel (4) upright pips lit in its MODE colour (DroneSquad.Colour), the rest a dim ghost.
 //            With dust level-ups (RunLevel.Active): its BUILD level, five pips in its type's colour (DroneLooks); a level-6 MASTERY lights
-//            all five gold under a gold star (it used to clamp at 4 and read "4 / 4"). Its one chip is then its CARD's icon and level.
+//            all five gold under a gold star. Its one chip is then its CARD's icon and level.
 //   CHIPS    its top upgrades with levels (DroneUpgradeView.TopUpgrades: StripChips of them, biggest first): the atom's spinning coin and
 //            "x4" beside it, then "+N" for any more it has.
 //   RAPID    shared by every drone: one more line after the drones, "(RAPID) ALL DRONES x3", once it has a level.
@@ -29,9 +28,9 @@ public partial class ShotAtomHud : MonoBehaviour
     public const string HostName = "~ShotAtomHud";
     public const float LineUnits = 30f;        // a line's height: the drone's picture
     public const float PipWidthUnits = 5f, PipHeightUnits = 18f, PipGapUnits = 2f;
-    public const float CoinUnits = 26f;        // an upgrade's coin (the old row's were 24)
+    public const float CoinUnits = 26f;        // an upgrade's coin
     public const float ChipLabelUnits = 24f;   // room for "x10" beside it
-    public const float FontUnits = 14f;        // the levels (the old row's were 11)
+    public const float FontUnits = 14f;        // the levels
     public const float NumberUnits = 10f;      // the slot number on the picture
     public const float CellGapUnits = 4f;
     public const float GapUnits = 3f;          // between two lines, and under the score board's visible frame

@@ -2,39 +2,28 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// When and where elite ships turn up (gameS1 only), and the one place the
-// elite world is stepped from.
+// When and where elite ships turn up (gameS1 only), and the one place the elite world is stepped from.
 //
 // RULES
-//   * ONE elite at a time (MaxAlive; parked, launching, hiding and retreating
-//     ones count): the next one is not even timed until the last is dead or
-//     gone, then the ordinary gap runs (GapSeconds, a little shorter on later
-//     loops: LoopRules -> RunLoop.Index, GapLoopScale; shorter still with the shot atoms' power: PowerCreep.EliteGapScale; never under MinGapSeconds)
-//   * groups are always of size 1 (SpawnGroup still takes a size, capped by MaxAlive)
-//   * none in the first FirstSeconds of flight in a world, none during a
-//     boss (BossEncounter.Running) or in its run-up (SecondsLeftInWorld <
-//     BossLeadSeconds), none while a portal waits, none in the tutorial,
-//     none in a world without elite defs or landing sites
-//   * each one parks on a landing site of the world's backdrop
-//     (LandingSites) -- of the kind its def launches from (launchFrom:
-//     a Space elite's station / planet / big asteroid) when one is free,
-//     else any free one -- at least a few seconds, and its lift-off ends at a
-//     join point at least EliteShip.MinJoinDistance from the pilot, on the
-//     side its brain likes (JoinFrom), and inside the rails
-//   * a few seconds before one is due (HomeLeadSeconds), if none of the kinds its def launches from is on screen, the backdrop is
-//     asked to bring one of those bodies into view (LandingSites.BringHome: Space's drifting docks), and the launch waits up to
-//     HomeWaitSeconds for it, so a launch comes from a recognisable place; past that, any free site
-//   * a boss starting (its warning) destroys every elite: parked / hidden ones quietly, the others through the normal death with
-//     no reward and no escape penalty; none spawn until the boss is over
+//   * ONE elite at a time (MaxAlive; parked, launching, hiding and retreating ones count): the next is not timed until the last is
+//     dead or gone, then the ordinary gap runs (GapSeconds, shorter on later loops: GapLoopScale; shorter with the shot atoms' power:
+//     PowerCreep.EliteGapScale; never under MinGapSeconds). Groups are always of size 1.
+//   * none in the first FirstSeconds of flight in a world, during a boss (BossEncounter.Running) or its run-up
+//     (SecondsLeftInWorld < BossLeadSeconds), while a portal waits, in the tutorial, or in a world without defs or landing sites
+//   * each parks on a landing site of the world's backdrop (LandingSites), of the kind its def launches from (launchFrom) when one is
+//     free, else any free one; its lift-off ends at a join point at least EliteShip.MinJoinDistance from the pilot, on the side its
+//     brain likes (JoinFrom), inside the rails
+//   * HomeLeadSeconds before one is due, if none of its launch kinds is on screen, the backdrop is asked to bring one into view
+//     (LandingSites.BringHome) and the launch waits up to HomeWaitSeconds; past that, any free site
+//   * a boss starting destroys every elite: parked / hidden ones quietly, the others through the normal death with no reward and no
+//     escape penalty; none spawn until the boss is over
 //
-// Stepped on running frames only (moveBackGround's freeze sets timeScale 0
-// and the same "flying" rule every hazard mover uses).
+// Stepped on running frames only (moveBackGround's freeze sets timeScale 0 and the same "flying" rule every hazard mover uses).
 public class EliteDirector : MonoBehaviour
 {
-    public const int MaxAlive = 1;   // one elite fight at a time (was 3)
-    // Ease in (2026-12-14 user: "the first elite comes out too early"): none in a world's first 45 s (was 20), so the
-    // pilot meets the world's ordinary enemies and hazards first; the run's FIRST world waits longer still (RunFirstSeconds,
-    // was the same 20 s). Both + up to FirstJitter. A world is ~190 s with the boss warning 30 s before its end.
+    public const int MaxAlive = 1;   // one elite fight at a time
+    // Ease in: none in a world's first 45 s, so the pilot meets the world's ordinary enemies and hazards first; the run's FIRST
+    // world waits longer still (RunFirstSeconds). Both + up to FirstJitter. A world is ~190 s with the boss warning 30 s before its end.
     public const float FirstSeconds = 45f;
     public const float RunFirstSeconds = 60f;
     public const float FirstJitter = 8f;

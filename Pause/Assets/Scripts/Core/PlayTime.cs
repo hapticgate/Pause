@@ -2,18 +2,13 @@ using UnityEngine;
 
 // Seconds of real play, for the first 15 ad-free minutes (AdPolicy.AdFreePlaySeconds).
 //
-// What counts: frames of a real run (score.paysRealDust: not the menus, not the
-// tutorial or practice) in which the ship is actually flying -- score.StepRunning,
-// which does not run while the world is frozen by a PAUSE and does not run during a
-// world entry or a boss entrance. Frozen PAUSE time deliberately does NOT count:
-// that is the stricter reading, so "15 minutes" is an honest 15 minutes of flying. A
-// backgrounded app runs no Update, and one step is clamped to MaxStep, so a stall
-// or a resume spike cannot add time.
+// What counts: frames of a real run (score.paysRealDust: not menus, tutorial or practice) in which the ship is actually
+// flying (score.StepRunning: not while frozen by a PAUSE, nor during a world entry or boss entrance). Frozen PAUSE time
+// deliberately does NOT count, so "15 minutes" is an honest 15 minutes of flying. One step is clamped to MaxStep, so a stall
+// or resume spike cannot add time.
 //
-// Stored as a float in PlayerPrefs (Key) and as whole seconds in the cloud save
-// (ProgressSnapshot.playTimeSeconds, merged by max), so reinstalling keeps it.
-// Per-frame additions stay in memory and reach PlayerPrefs every FlushEvery
-// seconds, on run end and when the app is paused.
+// Stored as a float in PlayerPrefs (Key) and as whole seconds in the cloud save (ProgressSnapshot.playTimeSeconds, merged by
+// max). Per-frame additions stay in memory and reach PlayerPrefs every FlushEvery seconds, on run end and when the app pauses.
 public static class PlayTime
 {
     public const string Key = "playTimeSeconds";

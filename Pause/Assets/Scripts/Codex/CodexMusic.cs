@@ -20,13 +20,10 @@ public sealed class CodexTrack
 
 // The codex's music list and its unlock rule.
 //
-// A track unlocks the first time it plays in a real run: a world's song when
-// WorldMusic starts it (WorldMusic.Apply), a boss theme when its fight starts
-// (WorldMusic.BeginBoss). The menu theme is the one the player hears on the
-// home screen, so it is always unlocked. Persistence and cloud sync ride on
-// Codex.PrefsKey (Codex.HearTrack / IsTrackHeard); the tutorial never counts
-// and developer mode shows everything (same rules as codex entries).
-// Worlds the loop cannot reach yet are not listed at all.
+// A track unlocks the first time it plays in a real run: a world's song when WorldMusic starts it (WorldMusic.Apply), a boss
+// theme when its fight starts (WorldMusic.BeginBoss). The menu theme is always unlocked. Persistence and cloud sync ride on
+// Codex.PrefsKey (Codex.HearTrack / IsTrackHeard); the tutorial never counts, developer mode shows everything. Worlds the
+// loop cannot reach yet are not listed.
 public static class CodexMusic
 {
     public const string MenuId = "music_menu";
@@ -233,16 +230,11 @@ public static class CodexTheme
 
 // Plays codex tracks and gets the menu music out of the way.
 //
-// While a track plays, the home scene's menu music source is paused; leaving
-// (Stop, the codex closing, a scene change) un-pauses it where it left off.
-// Only a source this class paused is ever resumed, so a muted or absent menu
-// source is left alone.
+// While a track plays, the home scene's menu music source is paused; leaving (Stop, the codex closing, a scene change)
+// un-pauses it. Only a source this class paused is ever resumed.
 //
-// Volume: the track plays at BaseVolume x Gain(), and Gain() is the music bus
-// (SoundSettings.MusicGain: the MUSIC toggle times the music slider). The source
-// is marked as music (SoundSettings.MarkMusic) when it is created, so the
-// effects gain (AudioListener.volume) no longer applies to it; Tick() re-reads
-// Gain every frame, so a slider moved while a track plays takes effect at once.
+// Volume: BaseVolume x Gain(), the music bus (SoundSettings.MusicGain). The source is marked as music
+// (SoundSettings.MarkMusic) so the effects gain does not apply; Tick() re-reads Gain every frame, so a slider takes effect at once.
 public static class CodexMusicPlayer
 {
     public const float BaseVolume = .8f;

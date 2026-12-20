@@ -3,15 +3,11 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The EFFECTS and MUSIC controls of the Options screen (leaderboardS3), side by
-// side in one row: each is a toggle (two lines, "EFFECTS" over "ON" / "OFF")
-// with a volume slider beside it (see SoundSettings). One row, not two, so the
+// The EFFECTS and MUSIC controls of the Options screen (leaderboardS3), side by side in one row: each is a toggle (two
+// lines, "EFFECTS" over "ON" / "OFF") with a volume slider beside it (see SoundSettings). One row, not two, so the
 // Account card above keeps its room on short screens. Built at runtime from the screen's own "Tutorial" button like
-// START WORLD, so the toggles share its font, size and button look; the slider
-// is a neon pixel-art one (Resources/Options, drawn by Assets/Art/UI~/Options/gen_options_icons.py):
-// a speaker (effects) or a beamed note (music) above a chunky track + fill + handle. The icon shows
-// no waves / 1 / 2 / 3 waves (bars for music) as the volume grows, and a slashed, grey one when
-// the volume is 0 or the toggle is off. No outline boxes.
+// START WORLD; the slider is a neon pixel-art one (Resources/Options, drawn by Assets/Art/UI~/Options/
+// gen_options_icons.py) whose icon shows more waves as the volume grows, slashed and grey at 0 or when off. No boxes.
 //
 // The toggles and the sliders are separate groups (OptionsLayout), in every build. Each pair stays inside +-270 canvas
 // units so a curved-edge safe area never clips it.

@@ -2,16 +2,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// "Sign in with Play Games from the leaderboard to save progress to your account":
-// the one launch-time signal that sign-in exists, shown on the home screen
-// when the silent launch sign-in failed -- at most once per install
-// (AccountLink.HintShownKey), never after the player chose SIGN OUT, and
-// never as a permanent home-screen button.
+// "Sign in with Play Games from the leaderboard to save progress to your account": the one launch-time signal that
+// sign-in exists, shown on the home screen when the silent launch sign-in failed -- at most once per install
+// (AccountLink.HintShownKey), never after the player chose SIGN OUT, never as a permanent button.
 //
-// Same plate as the "press back again" toast (BackQuitToast), a little
-// higher and longer-lived. It never blocks input (no raycaster, no raycast
-// targets), steps aside when the quit toast shows, and belongs to the scene
-// it was shown in.
+// Same plate as the "press back again" toast (BackQuitToast), a little higher and longer-lived. It never blocks input,
+// steps aside when the quit toast shows, and belongs to the scene it was shown in.
 public class AccountHintToast : MonoBehaviour
 {
     public const float Width = 620f, Height = 96f;

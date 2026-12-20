@@ -21,9 +21,8 @@ public static class BossDev
 
     public static int RushMode => Mathf.Clamp(PlayerPrefs.GetInt(RushKey, 0), RushOff, RushFinal);
 
-    // DESCENT RUSH wins when both are saved on (a save from before they were made exclusive): it brings each boss itself,
-    // after the pass. With both live they fired on the same second (BossConfig.DevRushAfterSeconds) and the boss cut the
-    // pass short (or the pass never came).
+    // DESCENT RUSH wins when both are saved on: it brings each boss itself, after the pass. With both live they would fire
+    // on the same second (BossConfig.DevRushAfterSeconds) and the boss would cut the pass short (or the pass never come).
     public static bool RushEnabled =>
         DeveloperUnlocks.Enabled && RushMode != RushOff && !DescentDev.RushEnabled;
 

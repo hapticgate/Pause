@@ -31,16 +31,11 @@ public sealed class CodexBackdrop
 
 // The codex's backdrop list and its unlock rule.
 //
-// A backdrop unlocks the first time it is SHOWN IN PLAY: WorldBackdrop.Show
-// builds a world's set (a run starting there, a planetfall, a portal) and the
-// variant that set picked (Space: the run's sky) is marked seen. It is stored as one more
-// id ("bd_frost_2") in the codex's own PrefsKey set, exactly like the MUSIC
-// tab's tracks, so it persists, batches and cloud-syncs the same way. It is
-// NOT a CodexEntry: backdrops never touch Total, DiscoveredCount, NEW dots or
-// Completionist. The menus' backdrop is not play and unlocks nothing; the
-// tutorial is practice and unlocks nothing; developer mode shows every
-// backdrop without writing. A world the loop cannot reach yet (WorldManager.
-// LiveWorldCount) is not listed at all (developer mode lists it).
+// A backdrop unlocks the first time it is SHOWN IN PLAY: WorldBackdrop.Show builds a world's set (a run starting there, a
+// planetfall, a portal) and the variant it picked (Space: the run's sky) is marked seen. It is stored as one more id
+// ("bd_frost_2") in the codex's PrefsKey set, like the MUSIC tracks, and is NOT a CodexEntry (never touches Total,
+// DiscoveredCount, NEW dots or Completionist). The menus' backdrop and the tutorial unlock nothing; developer mode shows every
+// backdrop without writing. A world the loop cannot reach yet (WorldManager.LiveWorldCount) is not listed (developer mode lists it).
 public static class CodexBackdrops
 {
     public const string Prefix = "bd_";
@@ -52,10 +47,10 @@ public static class CodexBackdrops
     {
         new[] { "Violet Drift", "Magenta Veil", "Blue Reach", "Nebula Eye" },                       // Space (sky_01..04)
         new[] { "Frozen Ocean", "Coast and Harbour", "Tundra Industry", "Glacier Night" },          // Frost
-        new[] { "Autumn Canopy", "Swamp Delta", "Ruined City", "Sinkhole Forest" },                    // Verdant (v4 the night side: the Sinkhole Forest, 2026-11-30)
+        new[] { "Autumn Canopy", "Swamp Delta", "Ruined City", "Sinkhole Forest" },                    // Verdant
         new[] { "Caldera Fields", "Forge City", "Ash Ridges", "Cracked Crust" },                    // Ember
         new[] { "Open Sea", "Rig Field", "Drowned City", "Night Currents" },                        // Tide
-        new[] { "Banded Deck", "Thunderhead Field", "Night Side", "Gust Front" },                         // Storm (four ground sets, v3 the night side)
+        new[] { "Banded Deck", "Thunderhead Field", "Night Side", "Gust Front" },                         // Storm
         new[] { "Day Dunes", "Canyon and Ruins", "Salt Flat", "Night Dunes" },                      // Desert
         new[] { "The Roots", "Cloud City", "The Crown" },                                           // Spire (three altitude bands, ClimbTuning)
     };

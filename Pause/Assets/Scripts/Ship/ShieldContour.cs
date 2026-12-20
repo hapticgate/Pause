@@ -3,29 +3,21 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// The blue-atom shield's shape for one hull sprite: the hull's own silhouette
-// grown outwards by a few pixels, traced into an angular outline, plus the
-// mesh template ShipShield paints every frame.
+// The blue-atom shield's shape for one hull sprite: the hull's own silhouette grown outwards by a few pixels, traced
+// into an angular outline, plus the mesh template ShipShield paints every frame.
 //
 //   alpha -> silhouette -> dilate (disk) -> fill holes -> trace outer edge
 //         -> Douglas-Peucker (angular facets) -> resample + offset strips
 //
-// Roster ships: built at most once per ship (ForShip, keyed by ShipId) from
-// the silhouette baked at edit time (ShieldSilhouettes), so no hull pixels are
-// ever read back from the GPU in the game. Every skin, damage state and idle
-// drawing of a ship shares that one contour (skins keep the stock alpha), and
-// ShipShield builds it when the ship spawns, never on a blue-atom pickup.
+// Roster ships: built at most once per ship (ForShip, keyed by ShipId) from the silhouette baked at edit time
+// (ShieldSilhouettes), so no hull pixels are read back from the GPU in the game. Every skin, damage state and idle
+// drawing shares that one contour (skins keep the stock alpha); ShipShield builds it at spawn, never on a pickup.
 //
-// Any other sprite (For): built at most once per sprite (texture + rect) and
-// cached, so a hull nobody baked still gets a fitted shield. Ship textures are
-// imported non-readable, so its pixels are read back once through a
-// RenderTexture (or straight from the PNG in the editor when no GPU is
-// available).
+// Any other sprite (For): built at most once per sprite (texture + rect) and cached. Ship textures are imported
+// non-readable, so its pixels are read back once through a RenderTexture (or from the PNG in the editor with no GPU).
 //
-// All sizes are in "hull units" U = the sprite's longest edge / 30 px. Every
-// hull is normalised to the same world size (shopingShips.ReferenceHullSize),
-// so U is the same on screen for every ship and the shield reads the same
-// thickness on a 20 px Dove as on a 57 px Crimson Halo.
+// Sizes are in "hull units" U = the sprite's longest edge / 30 px. Every hull is normalised to the same world size
+// (shopingShips.ReferenceHullSize), so the shield reads the same thickness on a 20 px Dove as on a 57 px Crimson Halo.
 public sealed class ShieldContour
 {
     public const float RefPixels = 30f;
@@ -440,10 +432,8 @@ public sealed class ShieldContour
         return dst;
     }
 
-    // Exact squared Euclidean distance transform (Felzenszwalb-Huttenlocher):
-    // two separable 1-D lower-envelope passes, O(W * H). It replaced a brute
-    // disk stamp costing ~R^2 per solid pixel (R ~ 34 px on a 243 px hull:
-    // a quarter of a second on the main thread).
+    // Exact squared Euclidean distance transform (Felzenszwalb-Huttenlocher): two separable 1-D lower-envelope passes,
+    // O(W * H). A brute disk stamp would cost ~R^2 per solid pixel (R ~ 34 px on a 243 px hull).
     public static int[] SquaredDistance(bool[] src, int W, int H)
     {
         const int Inf = 1 << 28;

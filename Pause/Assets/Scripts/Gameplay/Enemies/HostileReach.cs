@@ -1,38 +1,23 @@
 using UnityEngine;
 
-// How high an armed, piloted hostile -- a roster pilot (EnemyBrain) or an
-// elite (EliteShip) -- may hover: inside the player's reach, so a pause
-// jump (TeleportFx: the ship lands anywhere in ShipReach's range and erases
-// what is within BlastRadius of the landing) can land on it, and a
-// shielded ship (blue atom / Cloak) can fly into it. The one place those
-// heights are decided; every number is read from the live reach
-// (ShipReach.Top, HullAbove) and the jump (TeleportFx.BlastRadius), never
-// a constant height.
+// How high an armed, piloted hostile -- a roster pilot (EnemyBrain) or an elite (EliteShip) -- may hover: inside the
+// player's reach, so a pause jump (TeleportFx: lands anywhere in ShipReach's range and erases what is within
+// BlastRadius) can land on it, and a shielded ship (blue atom / Cloak) can fly into it. The one place those heights
+// are decided; every number is read from the live reach (ShipReach.Top, HullAbove) and TeleportFx.BlastRadius.
 //
-//   CEILING   the highest a hostile holds while it is not about to fire:
-//             its collider's bottom ContactBite under the top of the
-//             ship's hull with the ship at the top of its reach -- a ship
-//             flown up under it touches it, and a jump landing at the top
-//             of the reach is well inside BlastRadius of it.
-//   STANDOFF  never closer above the ship than this: the ship's hull top
-//             plus the hostile's drawn half plus StandoffGap. With the ship
-//             parked high it wins over the ceiling, so nothing sits on a
-//             parked hull (its body still in jump range: HullAbove +
-//             StandoffGap < BlastRadius).
-//   RISE      the fire rules are unchanged (EnemyBrain.MinFireAbove /
-//             MinFireDistance x view, each elite brain's MinAttackAbove):
-//             when the ship is so close under a hostile that it could not
-//             fire from its reach hold, it climbs for its attack -- a pilot
-//             to the lowest fair firing height (EnemyBrain.HoldY), an elite
-//             to its brain's own attack height plus EliteRiseMargin --
-//             starting RiseLead seconds before it is ready, at most
-//             RiseMaxSeconds if the attack never starts, and drops back
-//             into reach after it. No pilot shot starts inside the fire
-//             clearance; no elite attacks below its brain's own height.
+//   CEILING   the highest a hostile holds while not about to fire: its collider's bottom ContactBite under the top
+//             of the ship's hull with the ship at the top of its reach.
+//   STANDOFF  never closer above the ship than the hull top plus the hostile's drawn half plus StandoffGap. With
+//             the ship parked high it wins over the ceiling (still in jump range: HullAbove + StandoffGap < BlastRadius).
+//   RISE      the fire rules are unchanged (EnemyBrain.MinFireAbove / MinFireDistance x view, each elite brain's
+//             MinAttackAbove): when the ship is so close under a hostile that it could not fire from its reach hold,
+//             it climbs for its attack -- a pilot to the lowest fair firing height (EnemyBrain.HoldY), an elite to
+//             its brain's attack height plus EliteRiseMargin -- starting RiseLead seconds before it is ready, at
+//             most RiseMaxSeconds if the attack never starts, and drops back into reach after it.
 public static class HostileReach
 {
     // ---- tunables ----
-    // false: the old heights (pilots back up to HoldY, elites fly their brain's goal).
+    // false: pilots back up to HoldY, elites fly their brain's goal.
     public static bool Enabled = true;
     // At the ceiling a hostile's collider overlaps the hull of a ship at the top of its reach by this much (u).
     public const float ContactBite = .15f;

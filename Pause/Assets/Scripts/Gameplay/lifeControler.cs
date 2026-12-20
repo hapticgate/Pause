@@ -50,13 +50,9 @@ public class lifeControler : MonoBehaviour {
         currentShipIndex = shipIndex;
         img = shopingShips.DamageSpritesFor(shipIndex);
 
-        // Damage art and fx only mean something for the ship actually being
-        // flown in a live run. GameStateReset.Clear() already zeroes
-        // collisionDetection.lifeCounter (a static, so it otherwise survives
-        // scene changes untouched) on the way out of gameplay; this is the
-        // second, scene-scoped guard so a dock ship reads as fully healed
-        // even if that ordering were ever missed, and so it never gets the
-        // fire/spark ShipDamageFx in the first place.
+        // Damage art and fx only mean something for the ship actually being flown in a live run. GameStateReset.Clear()
+        // already zeroes collisionDetection.lifeCounter (a static) on the way out of gameplay; this is the second,
+        // scene-scoped guard so a dock ship reads as fully healed and never gets the fire/spark ShipDamageFx.
         string sceneName = SceneManager.GetActiveScene().name;
         isLiveGameplay = sceneName == "gameS1";
         hullAnimator = new ShipHullAnimator(shipIndex, transform,
@@ -71,15 +67,9 @@ public class lifeControler : MonoBehaviour {
             gameObject.AddComponent<ShipDamageFx>();
         applyDamageSprite();
 
-        // Ships placed by spawnShips.cs (gameS1) already get normalised to a
-        // consistent on-screen size from their sprite's own bounds. A ship
-        // authored directly into a scene instead -- the tutorial's ship1 is
-        // the one case of this -- never went through that and just kept
-        // whatever scale the 2016 prefab happened to have baked in, which is
-        // why it rendered far smaller than the same ship looks in game.
-        // Applying the identical formula here closes that gap for any ship
-        // placed either way, and is harmless where spawnShips.cs already set
-        // it, since both compute the same value from the same sprite.
+        // Ships placed by spawnShips.cs (gameS1) already get normalised to a consistent on-screen size from their sprite's
+        // own bounds. A ship authored directly into a scene instead (the tutorial's ship1) never went through that, so the
+        // identical formula is applied here; it is harmless where spawnShips.cs already set it.
         if (img != null && img.Length > 0 && img[0] != null)
         {
             // the same factor spawnShips.ApplyHull uses (ShipScale)

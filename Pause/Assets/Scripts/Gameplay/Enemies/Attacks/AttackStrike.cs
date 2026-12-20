@@ -1,22 +1,15 @@
 using UnityEngine;
 
-// THE STRIKE: a telegraphed lane, then a column, then a ground burst (plan phase 1d;
-// docs/world-attacks-design.md: Frost's icicle drop, Ember's eruption column, Tide's thunder strike).
+// THE STRIKE: a telegraphed lane, then a column, then a ground burst (docs/world-attacks-design.md: Frost's icicle drop, Ember's
+// eruption column, Tide's thunder strike).
 //
-//   Tell   (>= .7 s, FR1) a lane glyph blinks on the ground at the lane and the dotted outline of the
-//          column's exact hit rectangle is drawn from the first frame (>= .4 s before it goes live).
-//          The lane is chosen ONCE, when the tell starts ("aim locked at the tell"); the glyph
-//          rides the board with the ground (spec.ride).
-//   Live   the column is harmful for LiveSeconds (<= .25 s, FR3): a rectangle HitHalf either side
-//          of the lane from just under the impact point up to Height above it (0: out of the
-//          top of the view). The body plays its frames at 24 fps (art) or flickers its pink-white
-//          core on two frames (procedural).
-//   After  the ground burst (3 frames) plays; harmless.
+//   Tell   (>= .7 s, FR1) a lane glyph blinks on the ground and the dotted outline of the column's exact hit rectangle shows from the
+//          first frame (>= .4 s before live). The lane is chosen ONCE, when the tell starts; the glyph rides the board (spec.ride).
+//   Live   the column is harmful for LiveSeconds (<= .25 s, FR3): a rectangle HitHalf either side of the lane from just under the
+//          impact point up to Height above it (0: out of the top of the view). After: the ground burst (3 frames); harmless.
 //
-// A pattern of several lanes (the icicle drop's three, the eruption's four) is several strikes armed
-// in the same tell. StrikeLanes.Pick spreads them around the pilot's lane with the columns
-// at least MinLaneSpacing apart centre to centre, so the corridor between two columns is never
-// under 1.4 u (FR4) -- including against a rail.
+// Several lanes are several strikes armed in the same tell; StrikeLanes.Pick spreads them around the pilot's lane, columns at least
+// MinLaneSpacing apart, so the corridor between two columns is never under 1.4 u (FR4), including against a rail.
 //
 // USE: AttackStrike.Arm(StrikeSpec.Standard(world), laneX, impactY, tellSeconds, shooterGameObject)
 // (EnemyBrain does it for EnemyAttack.Strike: one per lane, all ignited at its Release).

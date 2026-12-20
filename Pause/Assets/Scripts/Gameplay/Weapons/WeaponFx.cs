@@ -1,15 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Pools for the ultimate's homing shots and for every flipbook effect a
-// player weapon spawns (weapon impact bursts, target explosions and their
-// tinted flash / shockwave overlays).
-//
-// Both pools grow only up to the peak number in flight at once and are then
-// reused, with hard caps: an over-cap shot lands instantly (its target still
-// dies, it just isn't drawn) and an over-cap flipbook steals the oldest one.
-// Nothing here allocates per frame. The pool lives under a "~WeaponFx" scene
-// object, so a scene load simply starts it over.
+// Pools for the ultimate's homing shots and for every flipbook effect a player weapon spawns (impact bursts, target
+// explosions and their tinted flash / shockwave overlays). Both grow only to the peak in flight at once, with hard
+// caps: an over-cap shot lands instantly (its target still dies, it just isn't drawn) and an over-cap flipbook steals
+// the oldest. Nothing allocates per frame. The pool lives under a "~WeaponFx" scene object, so a scene load restarts it.
 public static class WeaponFx
 {
     public const int MaxShots = 48;

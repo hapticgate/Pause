@@ -11,9 +11,8 @@ public class moveStarsBackground : MonoBehaviour {
     public Button mainMenuB;
     private float speedCap;
 
-    // "Paused" used to be a fixed "PAUSED" wordmark sprite; now a randomly
-    // picked one of two red-glow variants, re-rolled once per pause rather
-    // than every frame it stays visible.
+    // "Paused" is a randomly picked one of two red-glow variants, re-rolled once per pause rather than every frame it
+    // stays visible.
     private Sprite[] pauseGlowSprites;
     private SpriteRenderer pauseRenderer;
     private bool wasShowingPause;
@@ -25,8 +24,7 @@ public class moveStarsBackground : MonoBehaviour {
     void Start()
     {
         speedCap = 1;
-        // A null from any of these used to throw and abort Start(), which took
-        // the whole pause menu down with it.
+        // Null-safe lookups: a missing object must not abort Start() and take the whole pause menu down with it.
         GameObject replayGo = SceneUtil.FindAny("replayWhenPausedButton");
         GameObject menuGo = SceneUtil.FindAny("mainMenuWhenPausedButton");
         replyB = replayGo != null ? replayGo.GetComponent<Button>() : null;
@@ -103,10 +101,8 @@ public class moveStarsBackground : MonoBehaviour {
         pauseRenderer.sprite = pauseGlowSprites[Random.Range(0, pauseGlowSprites.Length)];
     }
 
-    // Shows or hides the paused glow icon only. Replay/menu are handled
-    // entirely in Update() now -- they are a death-only concern, not a
-    // pause-display one, and coupling them here was what made them appear
-    // on every ordinary pause and out-of-pauses stretch, not just death.
+    // Shows or hides the paused glow icon only. Replay/menu are handled entirely in Update(): they are a death-only
+    // concern, not a pause-display one.
     void showPaused(bool show)
     {
         if (buttonClicks.playerDied || pauseText == null) return;

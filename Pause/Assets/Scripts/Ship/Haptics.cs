@@ -1,14 +1,10 @@
 using UnityEngine;
 
-// Short one-shot haptic pulses for moments outside a run (the home intro: the
-// gate seam's heartbeat, the doors, each neon letter, the surge). The death
-// vibration keeps its own pattern in DeathHaptics; this is the small general
-// wrapper beside it. OPTIONS > VIBRATION (DeathHaptics.Enabled) turns both off.
-//
-//   Android  Vibrator + VibrationEffect.createOneShot (API 26+, with amplitude),
-//            else Vibrator.vibrate(ms); the VIBRATE permission is already there
-//            (Plugins/Android/HapticsManifest.androidlib). The vibrator and the
-//            three effects are fetched once and kept.
+// Short one-shot haptic pulses for moments outside a run (the home intro: the gate seam's heartbeat, the doors, each
+// neon letter, the surge). The death vibration keeps its own pattern in DeathHaptics. OPTIONS > VIBRATION
+// (DeathHaptics.Enabled) turns both off.
+//   Android  Vibrator + VibrationEffect.createOneShot (API 26+), else Vibrator.vibrate(ms); the VIBRATE permission is
+//            already there (Plugins/Android/HapticsManifest.androidlib). The vibrator and effects are fetched once.
 //   iOS      Plugins/iOS/PauseHaptics.mm, PauseHapticPulse (UIImpactFeedbackGenerator).
 //   other    no-op (Editor, desktop).
 public static class Haptics

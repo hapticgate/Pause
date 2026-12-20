@@ -3,39 +3,23 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Keeps the home screen's music playing, uninterrupted, across the Options and
-// Credits screens and back.
+// Keeps the home screen's music playing, uninterrupted, across the Options and Credits screens and back.
 //
-// The Codex is an overlay inside the home scene (it never reloads it), but
-// Options (leaderboardS3) and Credits (creditsS7) are their own scenes and Back
-// returns to a freshly loaded home scene, each of which would otherwise cut the
-// music and restart it. So the home scene's "MainMenuMusic" source is adopted the
-// first time home loads (DontDestroyOnLoad) and carried through the menu scenes
-// in CarriedScenes; when home loads again the scene's own duplicate source is
-// destroyed on the spot and the carried one keeps playing from where it was. Any
-// other scene (game, tutorial, store) ends the carried music, so it never leaks
-// into gameplay or the store (which has its own StoreMusic) and the next home
-// arrival starts the track fresh.
+// Options (leaderboardS3) and Credits (creditsS7) are their own scenes and Back reloads home, which would cut and restart
+// the music. So home's "MainMenuMusic" source is adopted the first time home loads (DontDestroyOnLoad) and carried through
+// CarriedScenes; when home loads again the scene's duplicate source is destroyed. Any other scene (game, tutorial, store)
+// ends the carried music, so the next home arrival starts the track fresh.
 //
-// Credits has its own song ("Boom Boom", CreditsSong): arriving there pauses the
-// carried menu music and loops the song; any other scene stops it, and Options
-// or home un-pause the menu music where it left off. The song source is created
-// at runtime (the Credits scene itself ships no AudioSource) and dies with the
-// scene.
+// Credits has its own song ("Boom Boom", CreditsSong): arriving there pauses the carried menu music and loops the song
+// (a runtime-created source that dies with the scene); Options or home un-pause the menu music where it left off.
 //
-// Cold start: the home intro (HomeIntro, docs/intro.md) plays the HapticGate
-// gate first, so the first home load's music is held (stopped before it is
-// heard) while IntroLaunch holds the home screen, and ReleaseIntro starts it
-// once: when the PAUSE sign surges (fully lit), or when the intro goes away
-// without getting there. It never plays under the gate.
+// Cold start: the home intro (HomeIntro, docs/intro.md) plays the HapticGate gate first, so the first home load's music is
+// held while IntroLaunch holds the home screen, and ReleaseIntro starts it once: when the PAUSE sign surges (fully lit),
+// or when the intro goes away without getting there. The cold open (ColdOpen) plays no music: it takes the carried source
+// (HushForTutorial) and fades it out.
 //
-// The first flight (the cold open, ColdOpen) plays no music: when it begins it takes the carried source
-// (HushForTutorial) and fades it out; the run that follows starts its own music as usual.
-//
-// Volume stays under SoundSettings (the source is registered as music there, so
-// the MUSIC toggle/slider keep applying); pausing on app focus loss is the
-// platform's, as before. The Codex MUSIC tab still finds the source by name and
-// pauses/resumes it.
+// Volume stays under SoundSettings (the source is registered as music there). The Codex MUSIC tab still finds the source
+// by name and pauses/resumes it.
 public static class MenuMusic
 {
     public const string SourceName = CodexMusic.MenuSourceName;

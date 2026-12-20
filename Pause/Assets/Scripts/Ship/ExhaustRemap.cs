@@ -1,17 +1,12 @@
 using UnityEngine;
 
-// Puts a ship's skin onto its exhaust renderers without new art: the stock
-// atlas is drawn through Pause/ExhaustRemap (Shaders/Resources/ShipArt/Exhaust),
-// whose per-renderer palette shift (ExhaustRemap.cginc) moves each stock
-// colour to ExhaustColors.For(ship). A stock skin gets the default sprite
-// material and no property block, i.e. exactly what was drawn before.
-// Renderers on another material that knows the remap (the title traffic's
-// TitleTrafficHaze) keep that material and just get the shift.
+// Puts a ship's skin onto its exhaust renderers without new art: the stock atlas is drawn through Pause/ExhaustRemap
+// (Shaders/Resources/ShipArt/Exhaust), whose per-renderer palette shift (ExhaustRemap.cginc) moves each stock colour to
+// ExhaustColors.For(ship). A stock skin gets the default sprite material and no property block. Renderers on another
+// material that knows the remap (the title traffic's TitleTrafficHaze) keep it and just get the shift.
 //
-// Skin changes: ShipSkins.Changed bumps Version; the exhaust components
-// (ShipFlameFlipbook, ShipSpinDrift) compare it each frame, an int compare,
-// and re-apply when it moved. Applying allocates nothing (one shared
-// property block), and only happens on a change.
+// Skin changes: ShipSkins.Changed bumps Version; the exhaust components (ShipFlameFlipbook, ShipSpinDrift) compare it
+// each frame and re-apply when it moved. Applying allocates nothing (one shared property block).
 public static class ExhaustRemap
 {
     public const string ShaderName = "Pause/ExhaustRemap";

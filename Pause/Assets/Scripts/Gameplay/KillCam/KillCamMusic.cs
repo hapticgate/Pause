@@ -1,20 +1,14 @@
 using UnityEngine;
 
-// The song through the kill cam's rewind. The run's music is a STREAMING
-// clip (Audio/Resources/WorldMusic/*.mp3, loadType Streaming), which can be
-// neither read with GetData nor played with a negative pitch (and mobile
-// does not reverse streams), so the reverse is made from what was actually
-// heard: KillCamMusicTap, a filter on the music source, keeps the last
-// couple of seconds of its output in a ring. At the start of the rewind the
-// song is paused where it is, the last second of that ring is reversed into
-// a small clip and played at double pitch (a tape winding back over the
-// rewind's half second); when the slow-motion replay begins the song is
-// un-paused and carries on forward from the exact point it stopped. The
-// replay does not detune the music (the kill cam never touches timeScale or
-// the source's pitch).
+// The song through the kill cam's rewind. The run's music is a STREAMING clip (Audio/Resources/WorldMusic/*.mp3),
+// which can be neither read with GetData nor played with a negative pitch, so the reverse is made from what was
+// actually heard: KillCamMusicTap, a filter on the music source, keeps the last couple of seconds of its output in a
+// ring. At the start of the rewind the song is paused, the last second of that ring is reversed into a small clip
+// and played at double pitch; when the slow-motion replay begins the song is un-paused and carries on from the exact
+// point it stopped. The kill cam never touches timeScale or the source's pitch.
 //
-// Restore() undoes everything on every exit (finish, skip, the 8 s cap, a
-// revive, scene teardown) and is safe to call any number of times.
+// Restore() undoes everything on every exit (finish, skip, the 8 s cap, a revive, scene teardown) and is safe to
+// call any number of times.
 public static class KillCamMusic
 {
     public const float ReverseSeconds = 1f;   // of song, played back at ReversePitch

@@ -5,8 +5,7 @@ using UnityEngine;
 // elites: none of them follows the pilot -- they keep their distance and throw HAZARDS; every attack is telegraphed from the first frame
 // of its tell by the shared thin, faint, gently blinking drawing (EliteMarks rings, EliteTelegraph lanes, the strike glyphs -- Tide's cue
 // colours, never pink) and its aim LOCKS at the tell (the pilot is never hit by what it was not shown). A cast that lays things on the
-// board (foam, mines, nets) lobs each onto a ringed spot that rides the board. Storm and Desert still use the BASE brains and attacks
-// (interceptor / lance_dash ... siege / siege_cannon): nothing below changes them. The first generation of Tide's own ids (surfer /
+// board (foam, mines, nets) lobs each onto a ringed spot that rides the board. The first generation of Tide's own ids (surfer /
 // surf_dash, abyss / depth_charge, netter / net_cast, stormray / thunder_strike, pearler / pearl_curtain) are kept, unused by the five.
 //
 //   Riptide      3  breaker   / foam_wake     (trenchhatch) hurtHide  a WAVE RIDER: a sine wave across the top of the view, a rolling U-turn

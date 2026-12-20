@@ -1,41 +1,25 @@
 using UnityEngine;
 
-// How far the side rails are pushed out toward the screen edges on this
-// screen: the one source every lane width reads its screen-aware part from.
+// How far the side rails are pushed out toward the screen edges on this screen: the one source every lane width
+// reads its screen-aware part from.
 //
-// The gameplay camera is width-fitted (CameraFit.GameplayHalfWidth 3.72): on
-// every phone the view is 7.44 u wide and only its height changes. The
-// reinforced rails were drawn 1.09 u wide (FullRailWidth: 14.7% of that
-// width, art from 2.61 to 3.70); they are now RailWidthScale (80%) of that
-// ("squash the rails down to 80%"): the art itself is squashed horizontally
-// (Art/Worlds/Rails80~), and WorldPainter draws it RailWidth (0.87 u, 11.8%)
-// wide. The outer edge stays where it was (3.70, at the screen's edge); the
-// inner edge moves out by NarrowShift (0.22 u), so the flight lane is that
-// much wider per side -- on EVERY screen, the batch editor's too, since it is
-// the art's own width, not the screen's. Where the screen has room to spare
-// the rails move out by up to MaxShift more per side, so the flight lane is
-// wider still; up to a fifth of the rail's outer art (its outer conduit, not
-// the lamp column) is then cut off by the screen edge (BaseShift and MaxShift
-// are scaled with the rail, so the share cut off is what it was).
+// The gameplay camera is width-fitted (CameraFit.GameplayHalfWidth 3.72): on every phone the view is 7.44 u wide and
+// only its height changes. The reinforced rails are RailWidthScale (80%) of the 1.09 u they were drawn at
+// (FullRailWidth; art from 2.61 to 3.70, squashed horizontally in Art/Worlds/Rails80~), and WorldPainter draws them
+// RailWidth (0.87 u) wide. The outer edge stays at 3.70; the inner edge moves out by NarrowShift (0.22 u), so the
+// lane is wider per side on EVERY screen, the batch editor's too. Where the screen has room to spare the rails move
+// out by up to MaxShift more per side; up to a fifth of the rail's outer art is then cut off by the screen edge
+// (BaseShift and MaxShift scale with the rail).
 //
 // Room to spare, by the screen's height / width ratio r:
-//   tall phones   r from 16:9 (no shift; up to 1.8) to 19.5:9 (full shift)
-//                 and beyond
-//                 -- their view is 16+ u tall, with height to spare;
-//   tablets and foldables' inner screens
-//                 r from 3:2 (no shift) to 4:3 (full shift) and squarer
-//                 -- a physically big screen;
-//   in between (16:9 and 16:10-ish phones and tablets): the authored
-//                 layout plus BaseShift, exactly as before.
-//   wider than a phone's view (a foldable's inner screen, a square or
-//                 landscape window): full room plus LaneMetrics.WideExtra,
-//                 so the rails sit at the screen's edges and the lane
-//                 takes the extra width (LaneMetrics has the rule).
+//   tall phones   r from 16:9 (no shift; up to 1.8) to 19.5:9 (full shift) and beyond
+//   tablets and foldables' inner screens   r from 3:2 (no shift) to 4:3 (full shift) and squarer
+//   in between: the authored layout plus BaseShift.
+//   wider than a phone's view (a foldable's inner screen, a square or landscape window): full room plus
+//   LaneMetrics.WideExtra, so the rails sit at the screen's edges and the lane takes the extra width.
 //
-// Everything that knows the lane -- WorldPainter (the rails themselves, so
-// BossRails.InnerEdge and the HUD inside the rails follow), ShipReach (the
-// ship's sideways reach), SpawnLane (enemy lane), the pickup and atom lanes,
-// the boss slots -- adds Shift (or calls Lane) instead of a constant of its
+// Everything that knows the lane -- WorldPainter (the rails; BossRails.InnerEdge and the HUD follow), ShipReach,
+// SpawnLane, the pickup and atom lanes, the boss slots -- adds Shift (or calls Lane) instead of a constant of its
 // own. A pure function of ScreenInfo: two int reads and a few flops, no state.
 public static class RailInset
 {
@@ -56,8 +40,7 @@ public static class RailInset
     public const float MaxShift = .24f * RailWidthScale;
     // Widen-the-lane knob: extra outward shift on EVERY portrait screen (the
     // 16:9s too), world units per side, on top of the room-based MaxShift.
-    // 0.24 u for the full-width rail, scaled with it (0.192). Set 0 for the
-    // old layout.
+    // 0.24 u for the full-width rail, scaled with it (0.192). Set 0 for none.
     public const float BaseShift = .24f * RailWidthScale;
     // Height / width ratios where the tall-phone ramp starts and is full.
     // (just past 16:9 -- the iPhone SE's 750x1334 is 16:9 to 0.05% -- and

@@ -5,20 +5,15 @@ using System.Collections;
 // This script allows the item/ object to move towards the player in a straight line, when there is a finger on the screen.
 // if pauses are used up, they will freely move towards the player and current speed calcuated in moveBackGround script.
 //
-// Pickup atoms (anything carrying AtomSpin) are the exception: they hand their
-// motion to AtomWander, which floats them down with a playful wander, never
-// above a ceiling inside the ship's reach, and removes them once they are past
-// the bottom of the view. The plain Translate is in local space and AtomSpin
-// turns atoms, which used to fly them in circles back off the top of the
-// screen (see AtomWander).
+// Pickup atoms (anything carrying AtomSpin) are the exception: they hand their motion to AtomWander, which floats them
+// down with a playful wander, never above a ceiling inside the ship's reach, and removes them past the bottom of the
+// view. (The plain Translate is in local space and AtomSpin turns atoms: see AtomWander.)
 //
-// While the HOMING ATOMS booster runs (Boosters.HomingRunning) an atom on
-// screen locks onto the ship once and flies at it instead (AtomHoming); once it
-// has missed (a dodge, a teleport, a timeout) it wanders on as before.
+// While the HOMING ATOMS booster runs (Boosters.HomingRunning) an atom on screen locks onto the ship once and flies at
+// it (AtomHoming); once it has missed (a dodge, a teleport, a timeout) it wanders on as before.
 //
-// As a SpawnSpace pattern it is the plain scroller: its sweep is its body.
-// (Atoms are pickups, which SpawnSpace keeps apart only softly at spawn; it
-// never binds a pattern to them.)
+// As a SpawnSpace pattern it is the plain scroller: its sweep is its body. (SpawnSpace never binds a pattern to atoms,
+// which are pickups it keeps apart only softly at spawn.)
 
 public class moveItemEnmInStrightLine : MonoBehaviour, IMovementFootprint, IPoolReset {
 

@@ -1,27 +1,21 @@
 using UnityEngine;
 
-// PULL BACK: the banked ultimates, loaded on the ship's wings (user, 2026-12-08: the two yellow diamonds over the
-// indicator "seem to not be a good enough indicator that it's ready"; the ultimates should be "a loaded something under
-// each ship's wings, clear as day that they are ready and able to shoot", for every ship; then, seeing them: "have the
-// weapons hover in front of the wings so it can be visible", and the loader at the nose gone).
+// PULL BACK: the banked ultimates, loaded on the ship's wings, for every ship.
 //
 // One munition per bank slot (UltimateSettings.MaxBank, 2): slot 0 ahead of the LEFT wing, slot 1 ahead of the RIGHT,
-// hovering just clear of the wing's leading edge (WingHardpoints, measured off each hull) with a slow HoverPixels bob. Each ship carries its own ultimate's ammunition (WingAmmoArt: Neon
-// Comet's comet canister, Gold Warden's missile, Ninja's shuriken clip, Paragon's warhead ...), drawn at the hull's own
-// pixel density.
+// hovering just clear of the wing's leading edge (WingHardpoints) with a slow HoverPixels bob. Each ship carries its
+// own ultimate's ammunition (WingAmmoArt), drawn at the hull's own pixel density.
 //
-//   LOADED   (a held charge) the munition, its glow ring breathing in the weapon's energy colour (four hard levels) and a
-//            white glint stepping down its body every GlintEvery seconds. It arrives with a pop: two ticks of white
-//            silhouette and a scale punch, so the moment a charge banks reads even mid-dodge.
+//   LOADED   (a held charge) the munition, its glow ring breathing in the weapon's energy colour and a white glint
+//            stepping down its body every GlintEvery seconds; it arrives with a pop (white silhouette, scale punch).
 //   FILLING  (the charge being built) the ghost filling from the bottom up in Steps steps, no glow.
 //   EMPTY    (a slot with nothing coming yet) the ghost, faint.
 //
-// A pull (ShipPowerController.TryPullFire) LAUNCHES the slot it spends (the outer one: the right wing when both are held):
-// the munition slides into the firing slot ahead of the nose, locks there with a white flash -- the ultimate fires at
-// that moment (ShipPowerController.ChamberSeconds) -- and streaks up on a trail of the weapon's own sparks into its
-// muzzle burst, with the trigger effect around the ship (UltimateTriggerFx). Pickup flashes (red atom, capacitor) that
-// the hidden nose indicator used to show play on the munitions (Flash). Nothing here in AUTO:
-// the ultimate fires itself there and nothing is ever held.
+// A pull (ShipPowerController.TryPullFire) LAUNCHES the slot it spends (the outer one: the right wing when both are
+// held): the munition slides into the firing slot ahead of the nose, locks there with a white flash -- the ultimate
+// fires then (ShipPowerController.ChamberSeconds) -- and streaks up into its muzzle burst, with the trigger effect
+// around the ship (UltimateTriggerFx). Pickup flashes (red atom, capacitor) play on the munitions (Flash). Nothing here
+// in AUTO. Gameplay time throughout; built once; nothing allocates per frame.
 //
 // Gameplay time throughout: everything holds while the world is frozen. Built once; nothing allocates per frame.
 public class WingAmmo : MonoBehaviour

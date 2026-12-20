@@ -10,11 +10,9 @@ using UnityEngine;
 // A circle, not an ellipse: most elites turn to face their heading, and a
 // circle about the centre is the same silhouette whatever the drawing's turn.
 //
-// BAKED. The reach is a share of the cell (EliteDef.silhouetteShare), measured from the strips' pixels at edit
-// time by EliteSilhouetteBaker and kept in the def's JSON, so a spawn reads no pixel. It used to be measured
-// on the elite's first appearance: one GPU read-back per drawing of the strip (15-20 of them, 9-12 MB of
-// managed arrays in the spawn's frame). A def with no bake still measures (the safety net, reported to
-// PerfProbe; PerfHitchTest and HeartsInArtTest fail on a missing or a stale bake).
+// BAKED. The reach is a share of the cell (EliteDef.silhouetteShare), measured from the strips' pixels at edit time by
+// EliteSilhouetteBaker and kept in the def's JSON, so a spawn reads no pixel (no GPU read-back). A def with no bake still
+// measures (the safety net, reported to PerfProbe; PerfHitchTest and HeartsInArtTest fail on a missing or a stale bake).
 public static class EliteSilhouette
 {
     static readonly Dictionary<string, float> cache = new Dictionary<string, float>();

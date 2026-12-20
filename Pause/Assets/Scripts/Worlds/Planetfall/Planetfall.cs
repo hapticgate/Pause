@@ -1,43 +1,27 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Planetfall: the way into a planet that has one (PlanetfallCatalog: Space
-// -> Frost), in place of the portal. WorldManager opens it exactly where it
-// would open a portal, and everything the open portal means still holds
-// until the ship commits: the level clock is stopped, PortalPressure
-// escalates the board for as long as the pilot lingers, and the column the
+// Planetfall: the way into a planet that has one (PlanetfallCatalog: Space -> Frost), in place of the portal.
+// WorldManager opens it where it would open a portal, and everything the open portal means still holds until the ship
+// commits: the level clock is stopped, PortalPressure escalates the board while the pilot lingers, and the column the
 // planet hangs in is closed to pilots (Reserves).
 //
-//   APPROACH  the planet drifts down into the upper half of the Space
-//             backdrop, growing as it nears, and holds there, drifting like
-//             the portal. Its pull is the cue: a cyan atmosphere glow
-//             beating faster as the pressure climbs, and a landing reticle
-//             round the zone the ship must fly into (the planet's core).
-//             The pilot flies as normal.
-//   DESCENT   the ship touched the zone: input is taken over and the
-//             sequence plays (PlanetfallTimeline has every moment): the
-//             planet swells to a horizon, the ship dives through its
-//             atmosphere and two cloud decks, and the world changes
-//             (WorldManager.Advance -- music, palette, rails, backdrop,
-//             enemy tables, loop rules, exactly as after a portal) while the
-//             clouds hide the whole view. They break, the new world shows,
-//             the ship settles under the pilot's finger and control returns.
-//             Nothing can hurt the ship (ShieldsShip), nothing spawns
-//             (SuspendsSpawning), the board was cleared at the commit; score,
-//             hearts, pickups and the run carry through untouched.
+//   APPROACH  the planet drifts down into the upper half of the Space backdrop, growing as it nears, and holds there.
+//             Its pull is the cue: a cyan atmosphere glow beating faster as the pressure climbs, and a landing reticle
+//             round the zone the ship must fly into (the planet's core). The pilot flies as normal.
+//   DESCENT   the ship touched the zone: input is taken over and the sequence plays (PlanetfallTimeline has every
+//             moment): the ship dives through the atmosphere and two cloud decks, and the world changes
+//             (WorldManager.Advance: music, palette, rails, backdrop, enemy tables, loop rules) while the clouds hide
+//             the view. They break, the ship settles under the pilot's finger and control returns. Nothing can hurt the
+//             ship (ShieldsShip), nothing spawns (SuspendsSpawning); score, hearts, pickups and the run carry through.
 //
-// Clock: like the portal it moves only while the world is running
-// (WorldManager.Flying), on Time.deltaTime, so a lifted finger freezes it
-// mid-frame and a resume slow-mo slows it; a press during the descent never
-// spends a pause (FreePress: the freeze is the cinematic's, not a tactic).
-// Every renderer is built when the planet appears and reused; a frame
-// allocates nothing.
+// Clock: like the portal it moves only while the world is running (WorldManager.Flying), on Time.deltaTime, so a
+// lifted finger freezes it and a resume slow-mo slows it; a press during the descent never spends a pause (FreePress).
+// Every renderer is built when the planet appears and reused; a frame allocates nothing.
 //
-// Layers: the planet, its glow and its limb sit in the backdrop (between
-// Space's nearest bodies and its dust, so the speed dust streaks over them);
-// the clouds, streaks and grade sit over the rails and the board; the ship's
-// renderers are lifted above all of that for the descent (Raise) and put
-// back after; only the flash covers the ship.
+// Layers: the planet, its glow and its limb sit in the backdrop (between Space's nearest bodies and its dust); the
+// clouds, streaks and grade sit over the rails and the board; the ship's renderers are lifted above all of that for the
+// descent (Raise) and put back after; only the flash covers the ship.
 public class Planetfall : MonoBehaviour
 {
     // ---- tunables: the approach ----
@@ -888,7 +872,7 @@ public class Planetfall : MonoBehaviour
     }
 
     // One build phase of the destination's backdrop (WorldBackdrop.Stage). Never fatal: a set that cannot be staged is
-    // simply built at the switch, as it always was.
+    // simply built at the switch.
     void StageNext()
     {
         try

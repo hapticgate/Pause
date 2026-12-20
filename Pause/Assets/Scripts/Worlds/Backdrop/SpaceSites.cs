@@ -1,35 +1,27 @@
 using UnityEngine;
 
-// Space's story sites (user-approved 2026-11-28, pl/stories/space_v1..v4.md; mock space_props_v<n> r1): one hand-placed site per
-// sky, laid out on that sky's own nebula so the story stays lined up with it --
+// Space's story sites (pl/stories/space_v1..v4.md): one hand-placed site per sky, laid out on that sky's own nebula --
 //
-//   sky_01  The Salvage Line           a broken freighter on the river's dark left bank, a salvage tug tethered to its bow, the
-//                                      tug's tow line of recovered containers ending at a collection buoy, amber warning buoys
-//   sky_02  The Nebula Harvest         a gas rig on its captured asteroid with its scoop boom in the magenta wall, ore barges
-//                                      tethered under it, a relay mast on a split-off fragment
-//   sky_03  The Picket at the Rift     a navy picket with its docked frigate inside the rift's bend, four sensor buoys along the
-//                                      rift's edge, a crashed fighter nose-deep in a rock on the far bank
-//   sky_04  The Maelstrom Observatory  an observatory asteroid on the whirlpool's outer rim, the habitat pod truss tethered behind
-//                                      it, a relay mast further down the rim
+//   sky_01  The Salvage Line           broken freighter, tethered salvage tug, container tow line, warning buoys
+//   sky_02  The Nebula Harvest         gas rig on a captured asteroid, tethered ore barges, a relay mast
+//   sky_03  The Picket at the Rift     navy picket with docked frigate, sensor buoys, a crashed fighter
+//   sky_04  The Maelstrom Observatory  observatory asteroid, tethered habitat pod truss, a relay mast
 //
-// FLOATING. Space has no ground: a site is a group that rides the sky tile itself (its depth: the sky's slow scroll), pinned to
-// its spot of the nebula, so it enters when that part of the sky scrolls in and leaves with it (every copy of the wrapping
-// tile carries it). It is alive but calm: the whole group bobs a couple of sky pixels on slow sines; a part on a tether (the tug,
-// the container chain, the collection buoy, the barges, the mast rock, the habitat truss) swings a degree or two about the
-// tether's end on its parent, so the line stays taut and the chain moves as one; the moored buoys rock and bob on their own;
-// the big hulls turn a fraction of a degree. Lamps fade in and out (beacons blink slowly, work lights breathe); nothing glows
-// beyond the lamps. All of it runs on the director's scaled clock, so a paused game is a still frame.
+// FLOATING. A site is a group that rides the sky tile itself (the sky's slow scroll), pinned to its spot of the nebula,
+// so it enters and leaves with that part of the sky (every copy of the wrapping tile carries it). Alive but calm: the
+// group bobs a couple of sky pixels, tethered parts swing a degree or two so the line stays taut, buoys rock, big
+// hulls turn a fraction of a degree, lamps fade in and out. All on the director's scaled clock: a paused game is a still
+// frame.
 //
-// KEEP-OUT. Every part holds a disc (KeepOutShare x half its drawn size, centred on it) that no drifting body enters while the
-// site is in view: the director's Fits (planets and their companions, stations, planetoids, the launch docks), the debris, and
-// the drifting asteroids (spawn path + steering) all ask StoryFit / StoryClearPath. SpaceSitesTest checks it over seeded runs.
+// KEEP-OUT. Every part holds a disc (KeepOutShare x half its drawn size) that no drifting body enters while the site is
+// in view: the director's Fits (planets, companions, stations, planetoids, launch docks), the debris and the drifting
+// asteroids all ask StoryFit / StoryClearPath. SpaceSitesTest checks it over seeded runs.
 //
-// LANES. Every part hugs a screen edge, outside the lane (20 - 80 % of the width) but for the tips the mock already had; the
-// art is graded dark (the mock's grade), carries no pink and no outline. Drawn between the planets and the cover boulders, so
-// gameplay (boulders, hazards, shots) always draws over a site and the backdrop's sky, stars, nebula and sun stay behind it.
+// LANES. Every part hugs a screen edge, outside the lane (20 - 80 % of the width) but for a few tips; graded dark, no
+// pink, no outline. Drawn between the planets and the cover boulders, so gameplay always draws over a site.
 //
-// Art: Backdrop/sites.png (+ .json), baked by Art/Worlds/Space/src~/sites/build_sites_atlas.py from the approved PixelLab art;
-// the part table below is the one that script prints (--table).
+// Art: Backdrop/sites.png (+ .json), baked by Art/Worlds/Space/src~/sites/build_sites_atlas.py; the part table below is
+// the one that script prints (--table).
 public partial class SpaceDirector
 {
     public struct StoryPart

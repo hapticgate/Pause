@@ -1,32 +1,25 @@
 using UnityEngine;
 
-// THE LOW PASS'S DOGFIGHT (docs/altitude-change.md): while the altitude change's low pass is Hostile, the only air enemies
-// are a few of the world's own ELITES, flown dogfight style on top of the ground cannons.
+// THE LOW PASS'S DOGFIGHT (docs/altitude-change.md): while the low pass is Hostile, the only air enemies are a few of the
+// world's own ELITES, flown dogfight style on top of the ground cannons.
 //
-//   WHO        the world's existing elites, dealt from the EliteDirector's own deck (every elite of the world before any
-//              repeats), each with its own brain and its own attack. An elite already in play when the pass starts joins in.
-//   HOW MANY   MaxOnScreen (2) at once, MaxPerPass (4) in a pass. Two is the most that stays readable next to the cannon
-//              barrage -- and only one of them may be attacking at a time (below). Four over the 40 s lets a pilot who
-//              shoots them down meet a new one about every ten seconds (45 s -> 40 s: 3.6, still four), and keeps the pass's elite score
-//              (4 x 100 x the chain, x1.5) a bonus rather than a farm.
-//   THE FLOW   IN: from a side, from the top or from behind (below the view, up a flank), off the board and untouchable until
-//              it reaches its station; its ground shadow runs in ShadowLead (a beat) before it (EntryShadows).
-//              ENGAGE: its own brain flies it and its own attack fires, as in any elite fight.
-//              BREAK OFF: after its attack (or EngageSeconds without one) it makes a diving pass across the view and out
-//              (EliteShip.BreakOff: untouchable like any hiding elite), loops round out of sight for LoopSeconds, and
-//              RE-ENGAGES from another edge, shadow first.
-//   TURNS      the cannons and the elites take turns: after a volley has landed the cannons wait EliteTurnSeconds while an
-//              elite is in the fight (GroundCannonTuning), so the elites get their attacks in between volleys; and once an
-//              elite has attacked, the next threat is a volley (CannonsTurn), so lingering elite fire never starves the cannons.
-//   FAIRNESS   one committed threat at a time. An elite may START an attack only when no cannon is charging and no shell is
-//              in the air, no other elite is attacking, and BreatherSeconds have passed since the last threat ended
-//              (MayAttack); a cannon may charge only when no elite is attacking and no elite shot or hazard is live
-//              (AllowsCannon). So a cannon volley and an elite's attack never overlap: each is dodged on its own, by its own
-//              telegraph, and they cannot combine into a spot with no way out.
-//   THE DRIP   in the GRAVITY RUN (GravityRun.ElitesHeld) the allowance is no ceiling: past MaxPerPass a new elite drips in
-//              GravityRunTuning.EliteDripSeconds after the last one is gone, at most EliteDripOnScreen on the board (Dripping).
-//   THE END    at the wind-down (and when a low boss world's boss comes out of the ground) every dogfight elite LEAVES
-//              QUIETLY: it breaks off for good -- no escape penalty, no reward.
+//   WHO        the world's existing elites, dealt from the EliteDirector's own deck, each with its own brain and attack. An
+//              elite already in play when the pass starts joins in.
+//   HOW MANY   MaxOnScreen at once, MaxPerPass in a pass: two is the most that stays readable next to the barrage, and the
+//              pass's elite score stays a bonus rather than a farm.
+//   THE FLOW   IN: from a side, the top or behind, untouchable until it reaches its station; its ground shadow runs in
+//              ShadowLead before it (EntryShadows). ENGAGE: its own brain flies it and its own attack fires. BREAK OFF: after
+//              its attack (or EngageSeconds without one) it dives out (EliteShip.BreakOff: untouchable), loops round out of
+//              sight for LoopSeconds, and RE-ENGAGES from another edge, shadow first.
+//   TURNS      after a volley has landed the cannons wait EliteTurnSeconds while an elite is in the fight
+//              (GroundCannonTuning); once an elite has attacked, the next threat is a volley (CannonsTurn).
+//   FAIRNESS   one committed threat at a time. An elite may START an attack only when no cannon is charging, no shell is in
+//              the air, no other elite is attacking, and BreatherSeconds have passed since the last threat (MayAttack); a
+//              cannon may charge only when no elite is attacking and no elite shot or hazard is live (AllowsCannon).
+//   THE DRIP   in the GRAVITY RUN (GravityRun.ElitesHeld) past MaxPerPass a new elite drips in
+//              GravityRunTuning.EliteDripSeconds after the last is gone, at most EliteDripOnScreen on the board (Dripping).
+//   THE END    at the wind-down (and when a low boss comes out of the ground) every dogfight elite LEAVES QUIETLY: it breaks
+//              off for good -- no escape penalty, no reward.
 //
 // Ticked by the EliteDirector (its own spawning stands still for the pass). Scaled time only: a PAUSE holds all of it.
 public static class EliteDogfight
@@ -198,9 +191,8 @@ public static class EliteDogfight
         return true;
     }
 
-    // A LOW BOSS world's denied climb (AltitudeChange, on the lock): the dogfight does not stand down for it any more, so the
-    // pass's allowance starts afresh here -- a new wave comes in for the 15 s down low before the boss, as it did when the
-    // beat used to break the pass off and re-engage it. Those already on the board stay.
+    // A LOW BOSS world's denied climb (AltitudeChange, on the lock): the pass's allowance starts afresh here, so a new wave
+    // comes in for the 15 s down low before the boss. Those already on the board stay.
     public static int SecondWaves { get; private set; }
     public static void SecondWave()
     {

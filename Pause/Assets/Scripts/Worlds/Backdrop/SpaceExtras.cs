@@ -1,26 +1,17 @@
 using UnityEngine;
 
-// Space backdrop redo (feature/space-backdrop): the ambient and landmark art
-// that sits on top of the painted sky tiles, all ADDITIVE and driven by a
-// stream of its own (`xrng`), so the original director's seeded planet /
-// station sequence is untouched. Every atlas is optional: a missing one
-// spawns nothing.
+// Space backdrop: the ambient and landmark art on top of the painted sky tiles, all ADDITIVE and driven by a stream of
+// its own (`xrng`) so the director's seeded planet / station sequence is untouched. Every atlas is optional: a
+// missing one spawns nothing. Nothing here spawns while Planetfall / Lift-off hold the sky quiet.
 //
-//   twinkle  animated four-point stars (4 colours x 8 frames), on the stars layer
-//   nebula   big, faint painted gas clouds drifting on the wisps layer
-//   debris   small cratered rock / scrap fragments drifting past on the deep layer
-//   outposts the two dark moons (a half-built scaffolded sphere, a cratered moon with a domed
-//            outpost): part of the planet art pool (Enter), the far field only. They turn with
-//            the BackdropPlanet shader like the giants and their lamps blink on their own
-//            clocks (shader _BlinkAmount).
-//   lamps    the debris' little lights blink (BackdropBlink shader on a shared material whose
-//            clock is the director's scaled time).
+//   twinkle  animated four-point stars (stars layer)
+//   nebula   big, faint gas clouds (wisps layer)
+//   debris   small rock / scrap fragments drifting past (deep layer)
+//   outposts the two dark moons: part of the planet art pool (Enter), far field only; they turn with the
+//            BackdropPlanet shader and their lamps blink on their own clocks (shader _BlinkAmount)
+//   lamps    the debris' little lights blink (BackdropBlink shader, clock = the director's scaled time)
 //
-// (The random grey derelict hulks that crossed the far layer -- `wrecks`, 8 cells -- retired 2026-11-28: the story sites
-// (SpaceSites: the Salvage Line's broken freighter, the Picket's crashed fighter...) carry the wrecks now, placed by story.)
-//
-// Nothing here spawns while Planetfall / Lift-off hold the sky quiet, so the
-// arriving planet and the interlude stay clean.
+// (The drifting wrecks belong to the story sites: SpaceSites.)
 public partial class SpaceDirector
 {
     public const int TwinkleCount = 10, NebulaCount = 3, DebrisCount = 7;

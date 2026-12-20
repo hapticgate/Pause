@@ -1,31 +1,19 @@
 using UnityEngine;
 
-// Per-hull engine nozzle positions, measured off each ship's own pixel art.
+// Per-hull engine nozzle positions, measured off each ship's own pixel art. A shared rule ("bottom edge of the sprite,
+// plus/minus a fraction of its width for twin engines") misses outboard pods above the bottom edge, twin engines it
+// treats as one, and mounts outside the exhaust legs.
 //
-// Exhaust used to be mounted with one shared rule: "bottom edge of the
-// sprite, plus/minus a fraction of its width for the twin-engine ships".
-// That only works when the engines happen to sit on the bottom edge at that
-// fraction. Paranoid's two engines are outboard pods at the far left and
-// right of the hull, 2px above its bottom edge -- the shared rule put its
-// plumes ~5px inboard of them, under the belly. Crimson Halo, Ion Lancer and
-// Jade Phantom have twin engines the rule treated as one centre nozzle, and
-// Volt Viper's twin mounts landed outside its two exhaust legs.
+// Each entry is in sprite-rect pixels (ShipHullArt's 256 px cells): x from the rect's left edge, y from its bottom
+// edge, at the nozzle's exit (where the plume should begin). The points are the "nozzles" of the ship's own data file
+// (ShipArt/<Key>/<Key>_data.json), measured by the art pipeline (src~/build_restyle.py / build.py), which walks down the
+// nozzle's pixel column to the last painted row and sits the point just inside that lip. ShipNozzlesTest checks every
+// point lies on painted pixels in the lower half of its hull.
 //
-// Each entry is in sprite-rect pixels: x from the rect's left edge, y from
-// its bottom edge, at the nozzle's exit (where the plume should begin). The
-// rects are ShipHullArt's (256 px cells of the hull sheets). The points are
-// the "nozzles" of the ship's own data file (ShipArt/<Key>/<Key>_data.json),
-// measured by the art pipeline (src~/build_restyle.py / build.py): it walks
-// down the nozzle's own pixel column to the last painted row and sits the
-// point just inside that lip. ShipNozzlesTest checks every point lies on
-// painted pixels in the lower half of its hull.
-//
-// The point is measured on the key frame (column 0). The hull bobs and banks
-// inside its sprite rect, so a nozzle moves from frame to frame: `offsets`
-// holds, per hull column (0..8, see ShipHullArt), the nozzle's (dx, dy) shift
-// from its key-frame point in sprite-rect pixels (x right, y up), measured off
-// that column's art. Damage rows share the intact silhouette, so one set of
-// columns serves all three rows. Absent = the nozzle does not move.
+// The point is measured on the key frame (column 0). The hull bobs and banks inside its sprite rect, so `offsets` holds,
+// per hull column (0..8, see ShipHullArt), the nozzle's (dx, dy) shift from its key-frame point in sprite-rect pixels
+// (x right, y up). Damage rows share the intact silhouette, so one set of columns serves all three rows. Absent = the
+// nozzle does not move.
 public static class ShipNozzles
 {
     public struct Nozzle

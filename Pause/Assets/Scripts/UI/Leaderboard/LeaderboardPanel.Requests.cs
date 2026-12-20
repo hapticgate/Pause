@@ -186,8 +186,7 @@ public partial class LeaderboardPanel
     }
 
     // VIEW ALL: the full-screen shared board (LeaderboardFullView) on this tab and sort. It needs only the shared board,
-    // not Play Games / Game Center. (The store's own screen, LeaderboardService.ShowNativeUI, is no longer opened from
-    // here; the platform code is kept.)
+    // not Play Games / Game Center.
     void ViewAll()
     {
         var board = FullViewBoard;

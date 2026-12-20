@@ -1,25 +1,22 @@
 using UnityEngine;
 
-// How the ultimate is fired (1.3.0; Options > ULTIMATE, UltimateOptions; docs/pullback-ultimate.md).
+// How the ultimate is fired (Options > ULTIMATE, UltimateOptions; docs/pullback-ultimate.md).
 //
-//   AUTO       the ultimate fires itself the moment it is charged: the game as it was before 1.3.0, unchanged.
+//   AUTO       the ultimate fires itself the moment it is charged.
 //   PULL BACK  a charged ultimate waits. Up to MaxBank (2) charges bank, and one sudden pull of the finger toward the
 //              bottom of the screen (PullBackDetector) fires one of them, like a trigger.
 //
-// THE DEFAULT, decided once per install (Resolve), the first time anything asks after the update:
-//   an install that has ALREADY finished the tutorial (the real HasDoneTut, under whatever developer mode shows) is
-//   an existing pilot: AUTO, exactly what they know, and OfferKey is set so their next real run offers the pull once
-//   (FirstTimeHints' PullBackOffer chip, the first time their ultimate goes off);
-//   any other install is a new pilot: PULL BACK, which the cold open teaches (its second lesson).
-// The decision is written down (ModeKey), so finishing the tutorial later never flips it. It is asked before the
-// tutorial flag can be set (ColdOpen.Build / MarkDone resolve first).
+// THE DEFAULT, decided once per install (Resolve) the first time anything asks, before the tutorial flag can be set
+// (ColdOpen.Build / MarkDone resolve first): an install that has ALREADY finished the tutorial (the real HasDoneTut) is
+// an existing pilot: AUTO, with OfferKey set so their next real run offers the pull once (FirstTimeHints' PullBackOffer
+// chip). Any other install is a new pilot: PULL BACK, which the cold open teaches. The decision is written down
+// (ModeKey), so finishing the tutorial later never flips it.
 //
-// A pilot who replays the cold open from Options and fires its ultimate with a pull is moved to PULL BACK, unless they
-// chose a mode themselves in Options (ChosenKey): the tutorial never overrides a choice.
+// A pilot who replays the cold open and fires with a pull is moved to PULL BACK, unless they chose a mode in Options
+// (ChosenKey): the tutorial never overrides a choice.
 //
-// Saved in PlayerPrefs through PrefsSaver, and synced with the account like the START WORLD choice
-// (ProgressSnapshot.ultimateMode: ModeKey's value, 0 = a save from before 1.3.0; the newer side wins, and a side
-// that has no value never erases the other's: ProgressMerge).
+// Saved in PlayerPrefs through PrefsSaver and synced like the START WORLD choice (ProgressSnapshot.ultimateMode:
+// ModeKey's value, 0 = no value; the newer side wins, and a side with no value never erases the other's: ProgressMerge).
 public enum UltimateMode { Auto = 1, PullBack = 2 }
 
 public static class UltimateSettings
@@ -81,7 +78,7 @@ public static class UltimateSettings
     // Pure: an existing pilot keeps AUTO, a new one learns PULL BACK.
     public static UltimateMode DefaultFor(bool existingPilot) { return existingPilot ? UltimateMode.Auto : UltimateMode.PullBack; }
 
-    // The save data's answer: the tutorial was finished before this version ever decided.
+    // The save data's answer: the tutorial was already finished.
     public static bool ExistingPilot() { return ProgressSnapshot.RealTutorialDone; }
 
     // Options > ULTIMATE: the pilot's own choice.

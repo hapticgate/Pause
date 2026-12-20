@@ -1,16 +1,12 @@
 using UnityEngine;
 
-// An unshielded, non-fatal ram (collisionDetection): the pilot loses a heart
-// and what was rammed dies like any other kill instead of silently
-// vanishing -- its own blast through the shared path (TargetExplosion.Spawn:
-// a rail mine flashes its burst frame and queues its friendly-fire blast,
-// RailBombAnimator.Burst; anything may split into spinning pieces at the
-// configured rate, EnemySplit). Unpaid, as before: a crash that costs a
-// heart is not a kill (AwardDestroyedTarget is for weapons, powers, blinks
-// and shielded rams). Not for:
+// An unshielded, non-fatal ram (collisionDetection): the pilot loses a heart and what was rammed dies like any other
+// kill instead of silently vanishing -- its own blast through the shared path (TargetExplosion.Spawn: a rail mine
+// flashes its burst frame and queues its friendly-fire blast, RailBombAnimator.Burst; anything may split into spinning
+// pieces at the configured rate, EnemySplit). Unpaid: a crash that costs a heart is not a kill (AwardDestroyedTarget is
+// for weapons, powers, blinks and shielded rams). Not for:
 //   * an elite -- EliteShip.Rammed (a heart, knocked away);
-//   * a hostile shot's hitbox (boss shot / laser, elite shot) or the boss
-//     itself -- the hull just absorbs it, no hazard blast;
+//   * a hostile shot's hitbox (boss shot / laser, elite shot) or the boss itself -- the hull just absorbs it;
 //   * the fatal hit -- DeathCrash owns that one.
 public static class RamKill
 {

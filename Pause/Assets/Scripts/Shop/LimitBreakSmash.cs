@@ -3,33 +3,31 @@ using UnityEngine.UI;
 
 // The LIMIT BREAK purchase, felt: a hammer smash on the dock card every time a step is bought (SpaceDock.BuyLimit).
 //
-//   1 ANTICIPATION  the previewed chip and the card's ship pull back, the ship trembles harder and harder, an electric ring
-//                   implodes onto it, the Storm arc crackle builds (and a light haptic tick).
-//   2 IMPACT        HIT-STOP: everything holds on the impact pose for a few frames under a white flash (the flash fades
-//                   through the break's electric blue), the heavy gate smash + a louder crackle + the shield's release
-//                   whoosh, a firm haptic. Then the camera rattles (a short decaying shake: the dock AND the card, which is a
-//                   world-space canvas), shockwave rings and a spark burst blow out from the ship.
-//   3 PAYOFF        the purchase lands on screen as the freeze ends (SpaceDock's impact handler: badge, chip price, dust
-//                   read-out, the berth's pulse): the header badge (hearts or drones) slams in from big with an overshoot
-//                   and settles, the chip punches; once it has settled the berth's LimitBreakPulse is kicked.
-//                   Over the card's ship, from the impact: the PixelLab ELECTRIC BURST (LimitBreakFxArt.Burst: bolts blow out
-//                   under a white flash) and the CONFETTI (LimitBreakFxArt.Confetti), both at BurstFps / ConfettiFps, whole-number
-//                   scales so they stay crisp; the thunder (LimitBreakSmashAudio.Cue.Thunder, a PixelLab clip) lands on every tier.
+//   1 ANTICIPATION  the previewed chip and the card's ship pull back and tremble harder, an electric ring implodes
+//                   onto it, the Storm arc crackle builds (light haptic tick).
+//   2 IMPACT        HIT-STOP: everything holds on the impact pose for a few frames under a white flash fading through
+//                   the break's electric blue, with the gate smash, louder crackle and shield-release whoosh, a firm
+//                   haptic. Then the camera rattles (dock AND card, a world-space canvas), shockwave rings and sparks.
+//   3 PAYOFF        the purchase lands as the freeze ends (SpaceDock's impact handler: badge, chip price, dust
+//                   read-out, berth pulse): the header badge slams in with an overshoot, the chip punches, then the
+//                   berth's LimitBreakPulse is kicked. Over the card's ship, from the impact: the PixelLab ELECTRIC
+//                   BURST (LimitBreakFxArt.Burst) and CONFETTI (LimitBreakFxArt.Confetti) at BurstFps / ConfettiFps,
+//                   whole-number scales so they stay crisp; the thunder (LimitBreakSmashAudio.Cue.Thunder) lands on
+//                   every tier.
 //
-// Three sizes (Choose): STEP (every later buy: a smaller smash so it stays satisfying, not tiring), FIRST (the ship's first
-// step, the "breaking the limit" moment: the biggest; the LIMIT row CRACKS: crack lines on the freeze frame, then shards fly
-// off it with the gate crack sound and a second haptic thump) and FINALE (the step that maxes a ladder, the 10th heart / the
-// last drone: three rings, a double haptic). A first step that also maxes a ladder plays the finale and
-// still cracks the row.
+// Three sizes (Choose): STEP (every later buy: smaller), FIRST (the ship's first step, the biggest; the LIMIT row
+// CRACKS: crack lines on the freeze frame, then shards fly off with the gate crack sound and a second haptic) and
+// FINALE (the step that maxes a ladder: three rings, a double haptic). A first step that also maxes a ladder plays the
+// finale and still cracks the row.
 //
-// Settings: OPTIONS > EFFECTS off (SoundSettings.SfxGain 0) plays no sound; OPTIONS > VIBRATION off (Haptics' own gate) no
-// haptics; reduce motion (CalmSource: HitFeedback.Enabled, the game's screen-effects / reduced-motion hook) drops the shake,
-// the hit-stop, the tremble, the pull-back and the flying debris (the confetti too) and softens the flash: the rings, the
-// electric burst (dimmed) and the badge punch stay so the purchase still reads. Input is held (a full-screen raycast blocker + SpaceDock's guards) only from the tap to the
-// end of the hit-stop: BlockSeconds, at most .34 s (InputBudget .6). The rest plays under live input.
+// Settings: OPTIONS > EFFECTS off (SoundSettings.SfxGain 0) plays no sound; VIBRATION off (Haptics' gate) no haptics;
+// reduce motion (CalmSource: HitFeedback.Enabled) drops the shake, hit-stop, tremble, pull-back and debris (confetti
+// too) and softens the flash; rings, dimmed electric burst and badge punch stay. Input is held (a full-screen raycast
+// blocker + SpaceDock's guards) only from the tap to the end of the hit-stop: BlockSeconds, at most .34 s (InputBudget
+// .6); the rest plays under live input.
 //
-// Everything is built once (Build); a smash only moves, scales and tints pooled images and the camera: no allocation per
-// frame. Unscaled time; Step(dt) is public so tests drive it without a frame loop.
+// Everything is built once (Build); a smash only moves, scales and tints pooled images and the camera: no allocation
+// per frame. Unscaled time; Step(dt) is public so tests drive it without a frame loop.
 public sealed class LimitBreakSmash : MonoBehaviour
 {
     public enum Tier { Step = 0, First = 1, Finale = 2 }
@@ -391,7 +389,7 @@ public sealed class LimitBreakSmash : MonoBehaviour
             Hit(Haptics.Pulse.Light);
             return;
         }
-        // the PixelLab thunder carries the impact; the old layers sit under it (the sum stays under full scale)
+        // the PixelLab thunder carries the impact; the other layers sit under it (the sum stays under full scale)
         Sound(LimitBreakSmashAudio.Cue.Thunder, Current == Tier.Step ? .7f : .95f, Current == Tier.Step ? 1.08f : 1f);
         Sound(LimitBreakSmashAudio.Cue.Smash, Current == Tier.Step ? .5f : .65f, pitch);
         Sound(LimitBreakSmashAudio.Cue.Arc, .6f, pitch);

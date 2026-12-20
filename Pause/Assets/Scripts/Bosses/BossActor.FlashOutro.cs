@@ -65,7 +65,7 @@ public partial class BossActor
         for (int i = 0; i < MaxParts; i++) { charges[i].enabled = false; rings[i].enabled = false; }
         ClearArmed();   // a hazard of the attack in progress goes with the boss
         HideDamage();
-        AnimFrame = -1;   // the death strip / retreat play the legacy drawings
+        AnimFrame = -1;
         flashLeft = 0f;
         whiteLeft = 0f;
         if (white != null) white.enabled = false;
@@ -90,7 +90,7 @@ public partial class BossActor
             if (f >= BossArt.DeathFrames) { body.enabled = false; mode = Mode.Gone; if (hearts != null) hearts.Hide(); return; }
             SetFrame(BossArt.Death(f));
             if (hasDeathArt) body.sprite = BossArt.DeathStrip(boss, BossArt.DeathStripCell(outroClock));
-            if (legacyBlasts != null) legacyBlasts.Step(dt, transform.position);   // legacy fireballs over the hull, left behind
+            if (legacyBlasts != null) legacyBlasts.Step(dt, transform.position);
             // Cartoon blasts on the hull as it breaks up.
             var at = BlastTimes;
             while (explosionsFired < at.Length && outroClock >= at[explosionsFired])

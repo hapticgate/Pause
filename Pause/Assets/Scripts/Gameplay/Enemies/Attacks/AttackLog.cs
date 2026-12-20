@@ -1,19 +1,16 @@
 using UnityEngine;
 
-// THE THROWN TRUNK (plan section 8.2e; docs/world-attacks-design.md: Verdant's trunk toss, the `Roll` behaviour as a boss hazard).
+// THE THROWN TRUNK (docs/world-attacks-design.md: Verdant's trunk toss, the `Roll` behaviour as a boss hazard).
 //
-// A boss cannot hold a lobbed EliteShot to the hazard contract (a shot has no AttackShape, no preview, no tell the boss waits for),
-// so the trunk is an AttackHazard that rolls with the numbers of EliteShot's Roll (ShotMotions.RollSpeed, RollSeconds: down the board
-// on a diagonal at 1.4 u/s, bouncing off a rail exactly once) and wears its Log body (ShotMotionArt / <w>_attack_log.png).
+// A boss cannot hold a lobbed EliteShot to the hazard contract (no AttackShape, no preview), so the trunk is an AttackHazard rolling
+// with EliteShot's Roll numbers (ShotMotions.RollSpeed, RollSeconds: diagonal at 1.4 u/s, one rail bounce) and wearing its Log body
+// (ShotMotionArt / <w>_attack_log.png).
 //
-//   Tell   (>= .7 s, FR1) the trunk leaves the thrower's petal and arcs over the lane onto the marked spot: a dotted ring at the landing
-//          spot and the dotted outline of its whole rolling track (down the diagonal, off the rail, on) are drawn from the first frame (FR2),
-//          with a ghost trunk resting on the spot and pink-white dashes along the line it will roll. The spot, the heading and the track are
-//          fixed ONCE, when the tell starts ("aim locked at the tell"), so a pilot reads the landing and the roll from the first frame.
-//          The flight is harmless (a lob in the air). It lands exactly when the tell is up.
-//   Live   the trunk rolls: a disc of HitHalf on the centre of the trunk (the drawn trunk is longer than it hits, the doc's 2x rule) moves
-//          along the locked track at Speed u/s; it bounces off a rail once; it ends after RollSeconds or when it has left the bottom of the view.
-//   After  it draws back (a short fade), harmless.
+//   Tell   (>= .7 s, FR1) the trunk leaves the thrower's petal and arcs onto the marked spot: a dotted ring at the landing spot and the
+//          outline of its whole rolling track are drawn from the first frame (FR2), with a ghost trunk and dashes along the roll line.
+//          Spot, heading and track are fixed ONCE when the tell starts. The flight is harmless; it lands exactly when the tell is up.
+//   Live   a disc of HitHalf on the trunk's centre (drawn longer than it hits, the doc's 2x rule) moves along the locked track at Speed
+//          u/s, bounces off a rail once, and ends after RollSeconds or past the bottom of the view. After: a short fade.
 //
 // USE:  AttackLog.Arm(LogSpec.Standard(world), muzzleWorldPos, landingWorldPos, dirX, tellSeconds, shooterGameObject)
 // (BossExecutors' RollExecutor does it, one per trunk; .Follow() keeps the trunk in the thrower's petal until it is thrown).

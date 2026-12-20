@@ -6,18 +6,16 @@ using System.Runtime.InteropServices;
 using AOT;
 #endif
 
-// App Store (StoreKit 2) billing: the iOS counterpart of PlayBilling. Same shape: it loads the products, fills the
-// Price / LaunchFlow of the existing purchase classes (so the Shop rows become buyable by themselves), and feeds
-// every transaction into their Handle methods. All decisions live in AppleStoreRouter (plain C#, unit tested); this
-// MonoBehaviour only owns the native bridge (Plugins/iOS/PauseStoreKit.swift) and moves its messages onto Unity's
-// main thread.
+// App Store (StoreKit 2) billing: the iOS counterpart of PlayBilling. It loads the products, fills the Price / LaunchFlow of
+// the existing purchase classes, and feeds every transaction into their Handle methods. All decisions live in
+// AppleStoreRouter (plain C#, unit tested); this MonoBehaviour only owns the native bridge (Plugins/iOS/PauseStoreKit.swift)
+// and moves its messages onto Unity's main thread.
 //
-//   * Launch: init (starts Transaction.updates, redelivers unfinished transactions, reports the current
-//     entitlements) and load the products. Non-consumables (Paragon, Remove Ads) are re-derived from the current
-//     entitlements every time; consumables (star dust packs) are paid once per transaction id and finished only
-//     after the dust was saved.
-//   * Restore Purchases (RestoreAction) calls AppStore.sync() and re-reads the entitlements. Apple review needs
-//     a visible one; the Shop shows it on iOS only (ShopCatalog.RestoreVisible).
+//   * Launch: init (starts Transaction.updates, redelivers unfinished transactions, reports the current entitlements) and
+//     load the products. Non-consumables (Paragon, Remove Ads) are re-derived from the entitlements every time; consumables
+//     (star dust packs) are paid once per transaction id and finished only after the dust was saved.
+//   * Restore Purchases (RestoreAction) calls AppStore.sync() and re-reads the entitlements (shown on iOS only:
+//     ShopCatalog.RestoreVisible).
 //   * Everywhere else (editor, Android) this component does nothing and Supported is false.
 public class AppStoreBilling : MonoBehaviour
 {

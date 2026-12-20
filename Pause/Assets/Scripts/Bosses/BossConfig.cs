@@ -2,17 +2,11 @@ using UnityEngine;
 
 // How an encounter ends: whichever comes first.
 //
-//   DESTROYED  the boss's HitPoints run out. Every ship attack that lands
-//              adds its weight (one full ultimate hit = 1; a weaker contact
-//              a share of it), and each whole hit takes one point.
-//   SURVIVED   the fight clock (FightSeconds of flying time) runs out first:
-//              the boss retreats.
+//   DESTROYED  the boss's HitPoints run out. Every ship attack that lands adds its weight (one full ultimate hit = 1; a
+//              weaker contact a share of it), and each whole hit takes one point.
+//   SURVIVED   the fight clock (FightSeconds of flying time) runs out first: the boss retreats.
 //
-// The clock is fixed: hits never shave it. The two endings stay clearly
-// apart -- hurting the boss is how you destroy it, outlasting it is how you
-// survive it -- and a fight never ends early in a retreat because the pilot
-// landed blows. If the last hit point goes in the same frame the clock runs
-// out, DESTROYED wins (the hit counts).
+// The clock is fixed: hits never shave it. If the last hit point goes in the same frame the clock runs out, DESTROYED wins.
 public enum BossEndRule { HitPointsOrSurvival }
 
 // Every tunable number for the end-of-level boss encounters, in one table.
@@ -34,19 +28,14 @@ public static class BossConfig
     public static BossEndRule EndRule = BossEndRule.HitPointsOrSurvival;
 
     // ---- intro: the boss's ENTRANCE (real time; BossEntrance) ----
-    // NO WIND-UP LONGER THAN 2 SECONDS (MaxWindUpSeconds; user, 2026-11-28: "no need for more than a 2 second wrap up you can
-    // just go in full guns blazing"): the whole entrance -- rise, landing shockwave, name card, slow motion -- is IntroSeconds
-    // = 2 s, the first wave leaves on the first beat after it (BossDifficulty.beatSyncFromStart) and the first signature
-    // pattern lands BossSpecials.OpenerBars bars later.
+    // NO WIND-UP LONGER THAN 2 SECONDS (MaxWindUpSeconds): the whole entrance -- rise, landing shockwave, name card, slow
+    // motion -- is IntroSeconds = 2 s, the first wave leaves on the first beat after it (BossDifficulty.beatSyncFromStart)
+    // and the first signature pattern lands BossSpecials.OpenerBars bars later.
     public const float MaxWindUpSeconds = 2f;
-    // The world runs in slow motion (EntranceSlowScale) while the finger is
-    // down -- frozen as ever while it is up -- the boss song starts on the
-    // intro's first frame, the boss rises out of the world's backdrop (a
-    // landing site of the backdrop's own set pieces, BossEmergence) and
-    // grows into the play field, lands at LandAt with a shockwave that
-    // clears the board (BossShockwave), and the slow motion eases back to
-    // 1x by IntroSeconds, when the fight begins. The pilot cannot be hurt
-    // from the first frame of the intro to the fight (BossEncounter.ShieldsShip).
+    // The world runs in slow motion (EntranceSlowScale) while the finger is down (frozen while up), the boss song starts on
+    // the intro's first frame, the boss rises out of the backdrop (BossEmergence), grows into the play field, lands at
+    // LandAt with a board-clearing shockwave (BossShockwave), and the slow motion eases back to 1x by IntroSeconds, when
+    // the fight begins. The pilot cannot be hurt from the intro's first frame to the fight (BossEncounter.ShieldsShip).
     public static float IntroSeconds = 2.0f;    // = SlowOutAt + SlowOutSeconds: the fight starts at full speed
     public static float SpeedDrainSeconds = 1.2f; // the run's speed eases to FightSpeed over this
     public static float WarningAt = 0.05f;      // warning slab + screen flash
@@ -79,8 +68,7 @@ public static class BossConfig
     // ---- fight ----
     // moveBackGround.speed for the whole fight: the HUD shows round(x*100) = 20.
     public static float FightSpeed = 0.20f;
-    // How long a boss stays before it escapes: 105 s (the old 2 minutes minus
-    // EscapeSoonerSeconds), for every boss in every world (one rule, one number).
+    // How long a boss stays before it escapes: 105 s (120 s minus EscapeSoonerSeconds), for every boss in every world.
     public const float EscapeSoonerSeconds = 15f;
     public const float EscapeSeconds = 120f - EscapeSoonerSeconds;
     public static float FightSeconds = EscapeSeconds;
@@ -144,19 +132,13 @@ public static class BossConfig
     public static float OutroSeconds = 1.6f;
 
     // ---- the boss ----
-    // Resting height: derived from the view the device shows (it was the
-    // constant 3.15, written for the authored 10 u view whose top is +5; on
-    // a phone the view's top is +6.6 .. +9.1 and the boss rested mid-screen).
-    // The top of its cell, at the top of its sway, sits BossTopMargin under
-    // the HUD's top band (score read-out, home / replay icons, which already
-    // drop below any display cutout), so it is as high as it can be while
-    // fully visible: 3.38 on a 16:9 phone, 3.78 on an iPhone 15, 4.70 on a
-    // 21:9 one. With no band to measure (the editor's authored view, a
-    // landscape window) it keeps the authored share of the view
-    // (AuthoredBossShare: 3.15 in the 10 u view).
+    // Resting height: derived from the view the device shows. The top of its cell, at the top of its sway, sits
+    // BossTopMargin under the HUD's top band (score read-out, home / replay icons, which already drop below any display
+    // cutout), so it is as high as it can be while fully visible. With no band to measure (the editor's authored view, a
+    // landscape window) it keeps the authored share of the view (AuthoredBossShare: 3.15 in the 10 u view).
     public static float BossY => RestYFor(PlayField.Live);
-    // false: the old constants on every screen (rest 3.15, shots at their
-    // authored speed, lobs aimed at y -3.2): for before / after comparisons.
+    // false: the authored constants on every screen (rest 3.15, shots at their authored speed, lobs aimed at y -3.2):
+    // for before / after comparisons.
     public static bool FitToView = true;
     public static float BossTopMargin = .2f;     // world u between the cell's top (top of its sway) and the band
     public const float AuthoredBossY = 3.15f;
@@ -181,12 +163,9 @@ public static class BossConfig
     // The drawn size (world units) of one of `boss`'s shots of `style`.
     public static float ShotWorldSizeFor(BossDef boss, BossShotStyle style) =>
         (style == BossShotStyle.Bolt ? BoltWorldSize : ShardWorldSize) * BulletScaleFor(boss);
-    // Lobbed shots (Frost's hail) split the playfield (the ship's x clamp,
-    // +/-2.4) into this many columns and rain on all but one, aimed to be
-    // over their column by LobTargetY (where the ship usually flies).
-    // (Authored for the phone lane; on a wide screen the columns span the
-    // wider lane and there are more of them, LaneMetrics.Density times as
-    // many, so a column keeps its width and one is still always clear.)
+    // Lobbed shots (Frost's hail) split the playfield (the ship's x clamp, +/-2.4) into this many columns and rain on all
+    // but one, aimed to be over their column by LobTargetY (where the ship usually flies). On a wide screen the columns span
+    // the wider lane and there are more of them (LaneMetrics.Density times as many), so one is still always clear.
     public static int LaneSlots = 5;
     public static float LaneHalfWidth = 2.4f;
     public const int MaxLaneSlots = 16;
@@ -220,14 +199,10 @@ public static class BossConfig
     public static float ChargeMinSize = .3f, ChargeMaxSize = .75f;
 
     // ---- the view (every screen shape) ----
-    // Attacks were tuned in the authored 10 u view: the boss at 3.15, the
-    // ship flying round y -3.2 (LobTargetY), 6.35 u below it. On a phone
-    // that gap is 7.6 u (16:9) to 11 u (22:9), so every attack's speed is
-    // multiplied by ShotScale -- the gap on this screen over the authored
-    // gap -- and a shot, a lob or a growing beam takes the same time to
-    // reach the ship's rows on every screen (EnemyBrain.ViewScale does the
-    // same for pilots). Straight shots scale as a whole (aim and angles are
-    // kept); a lob stretches vertically (its columns stay where they are).
+    // Attacks were tuned in the authored 10 u view (boss at 3.15, ship flying round y -3.2 (LobTargetY), 6.35 u below it).
+    // On a phone that gap is 7.6 u (16:9) to 11 u (22:9), so every attack's speed is multiplied by ShotScale (this screen's
+    // gap over the authored gap) and a shot, lob or growing beam takes the same time to reach the ship's rows on every
+    // screen (EnemyBrain.ViewScale does the same for pilots). Straight shots scale as a whole; a lob stretches vertically.
     public const float ShipRowShare = .18f;            // the ship's usual row: (-3.2 + 5) / 10
     public const float AuthoredShotGap = AuthoredBossY - (-3.2f);
 
@@ -264,17 +239,12 @@ public static class BossConfig
         return Mathf.Max(f.bandBottom - BossTopMargin - TopReach, f.At(.5f));
     }
 
-    // The ship's ceiling while a boss is up (ShipReach.BossCeilingFor):
-    // FightCeilingShare of the view, but never closer to the boss than its
-    // Underside (its lowest muzzle in any drawing, or its body hitbox if
-    // that hangs lower, at the bottom of its sway) + a clear gap + the top
-    // of the ship's hull. The gap is ShipGap in the authored view x
-    // ShotScale (the same time for a shot to cross it on every screen), and
-    // never less than the radius of a muzzle's charge glow, so a tell never
-    // draws onto the hull. On 16:9 phones and the iPhone the boss's own
-    // height binds (60% - 64% of the view, per boss); from 21:9 up it is
-    // 65%. Tested per boss and shape: every muzzle in every drawing stays
-    // this gap above the hull at the ceiling.
+    // The ship's ceiling while a boss is up (ShipReach.BossCeilingFor): FightCeilingShare of the view, but never closer
+    // to the boss than its Underside (its lowest muzzle in any drawing, or its body hitbox if that hangs lower, at the
+    // bottom of its sway) + a clear gap + the top of the ship's hull. The gap is ShipGap in the authored view x ShotScale
+    // (the same time for a shot to cross it on every screen), and never less than the radius of a muzzle's charge glow, so
+    // a tell never draws onto the hull. Tested per boss and shape: every muzzle in every drawing stays this gap above the
+    // hull at the ceiling.
     public static float FightCeilingShare = .65f;
     public static float ShipGap = .3f;
     public static float ShipGapFor(PlayField.Frame f) => Mathf.Max(ShipGap * ShotScaleFor(f), ChargeMaxSize * .5f);

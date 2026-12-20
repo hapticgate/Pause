@@ -7,26 +7,20 @@ using UnityEngine.UI;
 
 // The ship-select space dock (shopS6).
 //
-// Every ship is parked in its own bay of the SPACE PARKING LOT (DockLayout): bays backed in against service walls,
-// facing a drive lane. Phones get horizontal lanes with rows of bays facing each other across them; wide and tablet
-// views get vertical lanes with a bay column on each side and the ships' noses pointing sideways into the lane. The
-// lot scrolls vertically behind opaque header and footer bands, so it never runs under the star dust read-out, the
-// start-world picker or the Back / Lift-off buttons. Parked ships are powered down. Tapping one powers it up and floats its card above (or
-// below) it (LOCK IN if owned, LOCKED IN on the locked-in ship, price + BUY if not); its X, tapping anywhere
-// else or Back dismisses it. LOCK IN makes that ship the player's ship everywhere (ShipId.Equip, saved at once) without
-// flying: the bay's clamps take it with a confirm (LockIn). Buying a ship locks it in too. Tapping or browsing ships
-// changes nothing that flies: LIFT OFF (and PLAY from home, and the tutorial) always flies the locked-in ship.
-// An owned ship's popup also carries its hull-skin swatches: an owned
-// skin equips on tap (saved at once); a locked one previews on the hull with
-// its price and BUY, and Back (or leaving the ship) puts the equipped skin
-// back; a preview is never locked in or flown. LIFT OFF undocks the locked-in ship -- it lifts and pulls straight out of its bay
-// into the lane (forward = its nose), turns nose-up and accelerates up the lane and out of view with its engine flaring
-// -- and the game continues to the same scene the PLAY button always led to.
+// Every ship is parked in its own bay of the SPACE PARKING LOT (DockLayout) facing a drive lane: phones get
+// horizontal lanes, wide and tablet views vertical lanes. The lot scrolls vertically behind opaque header and footer
+// bands, so it never runs under the star dust read-out, the start-world picker or the Back / Lift-off buttons. Parked
+// ships are powered down. Tapping one powers it up and floats its card above (or below) it (LOCK IN if owned, LOCKED
+// IN on the locked-in ship, price + BUY if not); its X, tapping elsewhere or Back dismisses it. LOCK IN makes that
+// ship the player's ship everywhere (ShipId.Equip, saved at once) without flying (LockIn). Buying a ship locks it in
+// too. Browsing changes nothing that flies: LIFT OFF (and PLAY from home, and the tutorial) always flies the
+// locked-in ship. An owned ship's popup also carries its hull-skin swatches: an owned skin equips on tap; a locked
+// one previews on the hull with its price and BUY, and Back (or leaving the ship) restores the equipped skin; a
+// preview is never locked in or flown. LIFT OFF undocks the locked-in ship out of its bay into the lane, turns
+// nose-up and accelerates out of view, then the game continues to the scene PLAY always led to.
 //
-// Berths are laid out cheapest first (BayOrder: price ascending, ties by
-// ShipId), so the starter leads the rack. That is display order only: bays[]
-// and everything else stay indexed by ShipId. Ships not bought yet park as
-// ink silhouettes (DockBay) and are revealed when bought.
+// Berths are laid out cheapest first (BayOrder: price ascending, ties by ShipId). That is display order only: bays[]
+// and everything else stay indexed by ShipId. Ships not bought yet park as ink silhouettes (DockBay).
 //
 // Built entirely from code by ShopSceneExtender when shopS6 loads.
 public class SpaceDock : MonoBehaviour
@@ -71,9 +65,8 @@ public class SpaceDock : MonoBehaviour
     // selection began, so Back can put them back.
     int preSelectShipNumber, preSelectLastShip;
 
-    // Where launching continues to: the same destination the PLAY button has
-    // always had (menuButton.play): the game, or -- when the cold open was never
-    // passed -- the home screen, which plays it first (ColdOpen.Launch).
+    // Where launching continues to: the same destination as the PLAY button (menuButton.play): the game, or -- when the
+    // cold open was never passed -- the home screen, which plays it first (ColdOpen.Launch).
     public static string Destination
     {
         get { return ColdOpen.Done ? "gameS1" : IntroLaunch.HomeScene; }
@@ -971,8 +964,7 @@ public class SpaceDock : MonoBehaviour
                    index == EquippedIndex(), shopingShips.CostFor(index), StarDustLedger.Saved);
         // Skins appear once the ship itself is owned.
         if (IsOwned(index)) popup.ShowSkins(index, ShipSkins.Shown(index), StarDustLedger.Saved);
-        // A ship the player can't afford: no greyed BUY, the action is GET STAR DUST straight away (user, 2026-12-08:
-        // "instead of saying buy and grayed out just show the get star dust button"). The price stays on the card.
+        // A ship the player can't afford: no greyed BUY, the action is GET STAR DUST straight away. The price stays on the card.
         else if (popup.CurrentMode == DockPopup.Mode.Buy && StarDustLedger.Saved < shopingShips.CostFor(index))
             OfferShortLink(index, shopingShips.CostFor(index), false);
     }
@@ -1154,8 +1146,7 @@ public class SpaceDock : MonoBehaviour
     }
 
     // The ship the LIFT-OFF button launches: always the locked-in (equipped) ship. Tapping or browsing a ship never
-    // changes what flies; only LOCK IN (or buying a ship) does. (It used to prefer the ship tapped in the dock, so a
-    // glance at another ship's card changed the ship that took off.)
+    // changes what flies; only LOCK IN (or buying a ship) does.
     public int LiftOffIndex()
     {
         return EquippedIndex();
@@ -1462,7 +1453,7 @@ public class SpaceDock : MonoBehaviour
     // BESIDE the shared BACK (top-left) wherever the safe area has a column that wide to BACK's right: centred on the
     // screen when that clears BACK, else pushed right just enough. Where it has not (a phone in portrait) the header
     // comes down under BACK's band, as on every other page. Either way nothing of it sits under BACK, and on a short
-    // near-square screen (a Z Flip cover) the lot and the ship card keep the height they had before BACK moved up.
+    // near-square screen (a Z Flip cover) the lot and the ship card keep their height.
     const float DustW = 640f, InstructionW = 650f, HeaderSide = 16f;
 
     static void PlaceHeader()

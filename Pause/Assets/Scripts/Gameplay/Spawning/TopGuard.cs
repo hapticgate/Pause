@@ -2,15 +2,11 @@ using UnityEngine;
 
 // Fair spawns for a ship parked at the top of its zone.
 //
-// The ship may now fly up under the score board (ShipReach.TopFor), so the
-// strip between the spawn line (SpawnAboveCamera: just over the view's top)
-// and its hull is only the HUD band deep -- about 2 u on a phone. Scrolling
-// at HUD 35 (10.5 u/s) a hazard born over the ship would reach it in 0.2 s.
-// So a scrolling hazard is not placed in a column a ship up there stands in
-// unless the player would have ReactSeconds to see it coming: the spawner
-// (enmiesOnBoard.TryPlace) skips that spot, tries another column and, with
-// none, defers like any blocked spawn. Pilots are not affected: they hold
-// their own stations and keep the standoff above the ship (HostileReach).
+// The ship may fly up under the score board (ShipReach.TopFor), so the strip between the spawn line (SpawnAboveCamera)
+// and its hull is only the HUD band deep (~2 u on a phone). A scrolling hazard is not placed in a column a ship up
+// there stands in unless the player would have ReactSeconds to see it coming: the spawner (enmiesOnBoard.TryPlace)
+// skips that spot, tries another column and, with none, defers like any blocked spawn. Pilots are not affected: they
+// hold their own stations and keep the standoff above the ship (HostileReach).
 public static class TopGuard
 {
     // Least time a hazard born at the spawn line needs to reach the hull's top (s).

@@ -1,29 +1,20 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The HUD cue for the max-speed streak (ScoreMultiplier): hold the speed cap
-// without losing a heart and the score doubles. It lives on the SCORE row,
-// because it is the score that doubles.
+// The HUD cue for the max-speed streak (ScoreMultiplier): hold the speed cap without losing a heart and the score
+// doubles. It lives on the SCORE row, because it is the score that doubles.
 //
-//   hidden    nothing, until the streak has run CueShowAfterSeconds (2 s), so
-//             it never nags a pilot who is only passing through the cap
-//   charging  a slim cyan bar along the bottom of the SCORE row (the same strip
-//             and meter sprite as the pause bar and the resume spool bar)
-//             fills over the 15 s, in half-second steps
-//   active    a small "x2" plate hugging the right edge of the score figure
-//             ("SCORE  12,345 [x2]"); it follows the figure's rendered width as
-//             digits are added, and pops in on a stepped punch with a one-tick
-//             BONE flash
-//   lost      the plate dims to MUTED and sinks a hair, in three steps, for
-//             LossCueSeconds, then goes -- no sound, no red (red is the pilot)
+//   hidden    nothing, until the streak has run CueShowAfterSeconds (2 s), so it never nags a pilot passing the cap
+//   charging  a slim cyan bar along the bottom of the SCORE row (the same strip and meter sprite as the pause bar and
+//             the resume spool bar) fills over the 15 s, in half-second steps
+//   active    a small "x2" plate hugging the right edge of the score figure; it follows the figure's rendered width
+//             and pops in on a stepped punch with a one-tick BONE flash
+//   lost      the plate dims to MUTED and sinks a hair, in three steps, for LossCueSeconds, then goes -- no sound, no
+//             red (red is the pilot)
 //
-// Everything lives inside the SCORE row's own rect (the plate is clamped to it,
-// left of the kill-chain badge's column), so it cannot touch the hearts, the
-// shield timer, the SPEED row or the quick actions at any screen size, and the
-// panel is already placed inside the safe area (HudStyler). The bar yields to
-// the resume slow-mo spool bar, which uses the same strip. Runs on unscaled
-// time (the HUD lives through a freeze) and allocates nothing per frame (the
-// plate is re-measured only when the score string changes).
+// Everything lives inside the SCORE row's own rect (the plate is clamped to it, left of the kill-chain badge's
+// column), already inside the safe area (HudStyler). The bar yields to the resume slow-mo spool bar, which uses the
+// same strip. Unscaled time; allocates nothing per frame (the plate is re-measured only when the score string changes).
 public class ScoreX2Cue : MonoBehaviour
 {
     public enum CueState { Hidden, Charging, Active, Lost }

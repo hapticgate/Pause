@@ -1,25 +1,17 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The animated, multi-layer parallax background behind gameS1 and the
-// tutorial. Replaces the single scrolling star quad (whose renderer is hidden
-// while a set is up; its moveStarsBackground component keeps running because
-// it also owns the PAUSED glow).
+// The animated, multi-layer parallax background behind gameS1 and the tutorial. The single scrolling star quad's renderer
+// is hidden while a set is up; its moveStarsBackground component keeps running because it also owns the PAUSED glow.
 //
-// Speed coupling
-//   Foreground hazards move at moveBackGround.speed * 30 units/s. Every layer
-//   moves at rate * ScrollVelocity(speed), where ScrollVelocity adds a small
-//   base so the world still drifts at speed 0 (each planet starts there).
-//   Positions are *integrated* (offset += velocity * dt) rather than computed
-//   as time * speed, so a speed change -- an atom's +0.05 kick, a world reset
-//   to 0 -- changes how fast things move, never where they are.
+// Speed coupling: foreground hazards move at moveBackGround.speed * 30 units/s. Every layer moves at
+// rate * ScrollVelocity(speed), which adds a small base so the world still drifts at speed 0. Positions are
+// *integrated* (offset += velocity * dt), so a speed change (an atom's +0.05 kick, a world reset to 0) changes how fast
+// things move, never where they are.
 //
-// Freezing
-//   Everything advances by scaled time only: dt = unscaled frame delta x
-//   Time.timeScale (the same value as Time.deltaTime). moveBackGround sets
-//   timeScale to 0 whenever the world is not running (finger lifted with
-//   pauses left, death), so scroll, flipbooks, twinkles, spawn timers and
-//   cross-fades all stop dead and the paused frame is a still image. Nothing here uses unscaled time for animation.
+// Freezing: everything advances by scaled time only (dt = Time.deltaTime). moveBackGround sets timeScale to 0 whenever
+// the world is not running (finger lifted with pauses left, death), so scroll, flipbooks, twinkles, spawn timers and
+// cross-fades stop dead. Nothing here uses unscaled time for animation.
 public class WorldBackdrop : MonoBehaviour
 {
     public const float BaseSpeed = 0.2f;        // added to moveBackGround.speed

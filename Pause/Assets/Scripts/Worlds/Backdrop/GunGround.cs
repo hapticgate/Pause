@@ -1,13 +1,13 @@
 using UnityEngine;
 
-// A story loop's GUN GROUND: the painted ground its story gives a low pass's ground cannons (GroundCannons), as discs {i, kind, x, y, r} in
-// tile texels of the variant's ground tile (row 0 = the tile image's top; the tile wraps in both axes). Any world's director exposes it
-// (BackdropDirector.Guns); the data lives beside the variant's mask:
-//   * Backdrop3/v<n>/guns.json   {tileW, tileH, guns: [...]}  -- every world (Frost, Verdant, Tide, Desert, Storm), loaded by BackdropDirector.Init
-//   * Backdrop3/v<n>/overlays.json's `guns`                    -- Ember (EmberBaked.Load, with its keep-outs), as it always was
-// Each disc has a one-line story reason in its loop's story.md placement table, and the discs are checked and the low pass's placement is
-// replayed over every travel offset offline (Art/Worlds/src~/story_sketch/gun_ground.py: firm ground only, clear of every prop, overlay
-// and site keep-out, 2+ cannons on every pass) and in AltitudeLowPassTest.GunGround.
+// A story loop's GUN GROUND: the painted ground its story gives a low pass's ground cannons (GroundCannons), as discs
+// {i, kind, x, y, r} in tile texels of the variant's ground tile (row 0 = the tile image's top; the tile wraps in both axes).
+// Any world's director exposes it (BackdropDirector.Guns); the data lives beside the variant's mask:
+//   * Backdrop3/v<n>/guns.json   {tileW, tileH, guns: [...]}  -- every world (Frost, Verdant, Tide, Desert, Storm), loaded by
+//     BackdropDirector.Init
+//   * Backdrop3/v<n>/overlays.json's `guns`                    -- Ember (EmberBaked.Load, with its keep-outs)
+// Each disc has a story reason in its loop's story.md; the discs and the low pass's placement are checked offline
+// (Art/Worlds/src~/story_sketch/gun_ground.py) and in AltitudeLowPassTest.GunGround.
 public sealed class GunGround
 {
     public const string File = "guns";

@@ -2,24 +2,16 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The real-money purchase of the premium Paragon ship (Google Play).
-//
-// Paragon is a non-consumable one-time product, PremiumShips.ParagonProductId.
-// PlayBilling queries its details (the store's own formatted price, localized),
-// launches the billing flow when the player taps buy in the Shop screen (the dock only points there), and feeds
-// every owned or updated purchase to Handle below, which decides what to do:
-//   * Purchased -> PremiumShips.Grant (the same boughtship<id> key the roster
-//     always used, so cloud save, the dock and the spawner pick it up) and
-//     acknowledge the purchase. Play refunds an unacknowledged purchase after 3
-//     days, so an acknowledge that fails is simply retried: every launch and
-//     return to the app queries the owned purchases again (that is also the
-//     restore after a reinstall or on a new device).
+// The real-money purchase of the premium Paragon ship (Google Play): a non-consumable one-time product,
+// PremiumShips.ParagonProductId. PlayBilling queries its details (localized price), launches the billing flow from the
+// Shop screen (the dock only points there), and feeds every owned or updated purchase to Handle below:
+//   * Purchased -> PremiumShips.Grant (the boughtship<id> key, so cloud save, the dock and the spawner pick it up) and
+//     acknowledge. Play refunds an unacknowledged purchase after 3 days, so a failed acknowledge is retried: every launch
+//     and return to the app re-queries the owned purchases (also the restore after a reinstall or on a new device).
 //   * Pending -> wait; nothing is granted until Play says Purchased.
 //   * anything else, or another product -> ignored.
-// Star dust never buys the hull (PremiumShips.DustPurchasable).
-//
-// iOS and the editor never get a price, so Available stays false: the Shop shows
-// the row as unavailable and the dock keeps its COMING SOON berth.
+// Star dust never buys the hull (PremiumShips.DustPurchasable). iOS and the editor never get a price, so Available stays
+// false: the Shop shows the row as unavailable and the dock keeps its COMING SOON berth.
 public static class ParagonPurchase
 {
     public enum Result { Ignored, Pending, Granted, AlreadyOwned }

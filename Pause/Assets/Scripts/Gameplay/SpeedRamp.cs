@@ -3,29 +3,16 @@ using UnityEngine;
 
 // The single owner of the difficulty ramp on moveBackGround.speed.
 //
-// moveBackGround sits on both side walls (leftPipe and rightPipe in gameS1).
-// Each instance used to add speedRampPerSecond * dt to the shared
-// static speed on its own, so the ramp ran once per wall per frame: twice the
-// intended rate. Every instance still calls Tick on its running frames, and
-// the frame guard makes sure only the first call in a frame counts. The ramp
-// therefore runs exactly once per frame, however many walls exist.
-// WorldManager.ApplyDifficulty gives every instance the same ramp, so it
-// doesn't matter which one goes first.
+// moveBackGround sits on both side walls; every instance calls Tick on its running frames and a frame guard counts only
+// the first call per frame, so the ramp runs once per frame (WorldManager.ApplyDifficulty gives every instance it).
 //
-// THE CAP AND THE EASE (2026-10, second pass). Natural speed never passes
-// Cap (HUD 35) in any world, on any loop: 35 is the hard-but-playable final
-// speed. The ramp keeps the world's rate up to EaseKnee and eases into the
-// cap from there: the rate falls as the square root of what is left, so
-// speed follows a parabola that reaches the cap with zero slope in a finite
-// time (2 x (cap - knee) / rate after the knee). No wall and no asymptote.
+// THE CAP AND THE EASE. Natural speed never passes Cap (HUD 35) in any world or loop. The ramp keeps the world's rate
+// up to EaseKnee, then the rate falls as the square root of what is left: a parabola reaching the cap with zero slope.
 // Tick, SpeedAfter, DistanceOver and SecondsToCover all follow that curve.
 //
-// THE LIMIT BREAK. moveBackGround.speed is natural + Boost. Boost is the
-// blue atom's shield boost: the only way the effective speed passes the
-// cap. It rises to its target while the shield is up and settles back to 0
-// when it ends; the ramp keeps running on the natural speed underneath.
-// Distance, score and the level clock read the effective speed, so a boost
-// really does get the ship ahead. (docs/speed-and-loops.md)
+// THE LIMIT BREAK. moveBackGround.speed is natural + Boost, the blue atom's shield boost: the only way effective speed
+// passes the cap. It rises while the shield is up and settles to 0 after. Distance, score and the level clock read the
+// effective speed. (docs/speed-and-loops.md)
 public static class SpeedRamp
 {
     // ---- tunables: the curve ----

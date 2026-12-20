@@ -1,51 +1,25 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// "When the ship is coming off pause and slowly winding back up to current
-// speed, we need an indicator to show that's happening -- a slow motion
-// animation to current speed vibe."
-//
-// The indicator for ResumeSlowMo's window (resume at HUD speed >= 15: 0.6x
-// for 0.5s, then an ease-out back to 1x over 0.4s). Every element is driven
-// by the *actual* time factor ResumeSlowMo is applying this frame, so it is
-// strongest at 0.6x and fades to nothing exactly as the world reaches full
-// speed; nothing here has its own timeline that could drift from the curve.
+// Indicator for ResumeSlowMo's window (resume at HUD speed >= 15: 0.6x for 0.5s, then an ease-out back to 1x over
+// 0.4s). Every element is driven by the actual time factor ResumeSlowMo applies this frame, so nothing has its own
+// timeline that could drift from the curve.
 //
 //   Intensity = (1 - factor) / (1 - 0.6)    1 during the hold, 0 at 1x
 //   Progress  = 1 - Intensity               0 slow .. 1 back up to speed
 //
-// One cohesive "time is thick, now spooling back up" look, in the Akira
-// neon palette (MAGENTA = slowed, CYAN = speed):
-//
-//   World layer (ResumeFxView, sprites under every gameplay renderer):
-//   - a faint, stepped MAGENTA side-edge vignette flecked with CYAN
-//     (a chromatic split). It falls away faster than the rest of the effect,
-//     leaving the motion and HUD to communicate the speed recovery;
-//   - speed streaks in two side lanes that crawl as short dashes while time
-//     is slow and stretch into long fast lines as speed returns ("warp back
-//     up"), fading out on the last few percent;
-//   - three chromatic afterimages of the hull trailing below the ship.
-//   HUD (ResumeSpeedRow, inside the SPEED row of the existing read-out):
-//   - the row reads SLOW-MO and counts the effective speed back up
-//     (HUD speed x factor) in MAGENTA, with a spool bar filling 60% -> 100%;
-//     it punches back to "SPEED n" in CYAN when the wind-up completes.
+// Akira neon palette (MAGENTA = slowed, CYAN = speed):
+//   World layer (ResumeFxView): a faint stepped MAGENTA side-edge vignette flecked with CYAN; speed streaks in two
+//   side lanes; three chromatic afterimages of the hull trailing below the ship.
+//   HUD (ResumeSpeedRow, inside the SPEED row): reads SLOW-MO and counts the speed back up in MAGENTA with a spool
+//   bar filling 60% -> 100%, then punches back to "SPEED n" in CYAN.
 //
 // Placement rules:
-// - The world layer sorts below the hull (order 0), its exhaust, the hearts,
-//   the charge indicator and every enemy, and above the backdrop (-500..),
-//   so it can never draw over a gameplay element. No colliders, no raycast
-//   targets: it cannot take input.
-// - The streak lanes run down the sides inside the rails; the bottom-centre
-//   thumb area and the play field's middle stay clear.
-// - The HUD part lives entirely inside the SPEED row's own rect, so it cannot
-//   overlap the hearts, gun charge, score or quick actions at any screen size.
-// - A re-pause (or death, or the ultimate's cinematic) cancels ResumeSlowMo
-//   on that frame; Intensity reads 0 and everything is hidden on the same
-//   frame (LateUpdate, after moveBackGround's Update decided the time scale).
-// - Animation runs on unscaled time: the effect is about time being slowed,
-//   so it must not slow itself.
-// - Nothing allocates per frame: sprites, renderers and label strings are
-//   built once.
+// - The world layer sorts below the hull (order 0) and every enemy, above the backdrop (-500..). No colliders, no
+//   raycast targets. Streak lanes stay inside the rails; the bottom-centre thumb area stays clear.
+// - A re-pause, death or the ultimate's cinematic cancels ResumeSlowMo; Intensity reads 0 and everything hides on the
+//   same frame (LateUpdate, after moveBackGround's Update decided the time scale).
+// - Runs on unscaled time so it does not slow itself. Nothing allocates per frame.
 public static class ResumeFx
 {
     // ResumeSlowMo's slowest factor; Intensity is 1 there.
@@ -64,9 +38,7 @@ public static class ResumeFx
 
     // ---- tuning (shared with the test) ---------------------------------
 
-    // A peripheral accent, not a danger wash. The HUD and moving streaks are
-    // the primary explanation of the resume ramp; the rails only establish
-    // the slowed state, then recede quickly as normal speed returns.
+    // A peripheral accent, not a danger wash: the HUD and streaks explain the ramp; the rails only set the slowed state.
     public const float VignetteAlpha = 0.24f;
 
     public const int StreaksPerSide = 5;

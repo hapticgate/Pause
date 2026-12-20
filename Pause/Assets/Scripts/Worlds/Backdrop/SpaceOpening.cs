@@ -1,18 +1,14 @@
 using UnityEngine;
 
-// Space's OPENING SKY: which planet (if any) the world starts with. The director's own stream is seeded, so it used to
-// open every run on the same giant at the same spot; now each run rolls its start once:
+// Space's OPENING SKY: which planet (if any) the world starts with, rolled once per run from a stream of its own
+// (never the director's, never gameplay's), so the sky that follows is unaffected.
 //
-//   kind      a weighted pick (OpeningWeights): sometimes no planet at all (nebula and stars only), otherwise the
-//             giant (one of the six world planets) -- Space no longer loads the reference, neon or halo planets, so
-//             those kinds are never available and drop out of the draw (None always stays).
-//   look      the planet's size (OpeningScaleMin..Max), the side it sits on, how far down the view it starts and its
-//             light (one of the planet tints) are rolled too, so a repeat of the same kind still looks different.
+//   kind      a weighted pick (OpeningWeights): sometimes no planet (nebula and stars only), otherwise one of the six
+//             world planets; kinds with no art loaded drop out (None always stays).
+//   look      size (OpeningScaleMin..Max), side, how far down the view it starts and its light are rolled too.
 //
-// Everything is drawn from its own stream (never the director's, never gameplay's), so the sky that follows is the
-// same sky it always was. The planet queue (NextPlanet) is untouched: with no opening planet the first one simply
-// arrives from the top after its usual wait. Edit-mode (tests, previews) keeps the old opening unless a test sets
-// OpeningOverride.
+// The planet queue (NextPlanet) is untouched: with no opening planet the first one arrives from the top after its usual
+// wait. Edit-mode (tests, previews) keeps the legacy opening unless a test sets OpeningOverride.
 public partial class SpaceDirector
 {
     public enum OpeningKind { None = 0, Giant = 1, Reference = 2, Neon = 3, Halo = 4 }

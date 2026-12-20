@@ -1,28 +1,19 @@
 using UnityEngine;
 
-// The blast a hazard makes when a player weapon destroys it -- the
-// ultimate's homing shots and ramming it under the boost shield.
+// The blast a hazard makes when a player weapon destroys it -- the ultimate's homing shots and ramming it under the
+// boost shield.
 //
-// Explosions v2 (Art/Weapons/ExplosionsV2~/src~, Explosions.png): soft,
-// compact neon-pixel bursts with no outlines and no red -- a hot core
-// that swells, breaks into glowing debris and fades. Hostile craft burst
-// magenta-violet with metal plates, asteroids in rock browns with sodium
-// fire, mines bigger and hotter, and the per-world casts (EnemyRoster,
-// elites and bosses by world) their own: ice shatters cold, Verdant's
-// organics burst in spore green, Ember in magma. Under it, a flash and a
-// shockwave ring in the firing weapon's own energy colour (faint) tie the
-// hit to the ship that made it. Three sizes from the target's bounds, and a
-// small camera kick on the bigger two. The v1 comic atlas is kept for
-// rollback in Art/Weapons/ExplosionsV1~.
+// Explosions (Art/Weapons/ExplosionsV2~/src~, Explosions.png): soft, compact neon-pixel bursts with no outlines and no
+// red: a hot core that swells, breaks into glowing debris and fades. Colours are per target kind (hostile craft, rocks,
+// mines) and per-world cast (EnemyRoster; elites and bosses by world). Under it, a faint flash and shockwave ring in
+// the firing weapon's own energy colour tie the hit to its ship. Three sizes from the target's bounds, and a small
+// camera kick on the bigger two.
 //
-// LOUDNESS: one master knob, Intensity (below), scales the world size,
-// hold, camera kick and overlay alpha of every target explosion, the death
-// crash's blasts and the death combo's rings. And when many bursts overlap
-// (death combo / death crash chains) everything past MaxConcurrentBursts
-// plays fainter and without its flash so the screen never walls off.
+// LOUDNESS: one master knob, Intensity, scales world size, hold, camera kick and overlay alpha of every target
+// explosion, the death crash's blasts and the death combo's rings. Past MaxConcurrentBursts, overlapping bursts play
+// fainter and without their flash so the screen never walls off.
 //
-// Runs on gameplay time (Delta): frozen while the world is paused, but kept
-// moving at a readable rate through the ultimate's deep slow motion.
+// Runs on gameplay time (Delta): frozen while paused, but moving at a readable rate through the ultimate's slow motion.
 public static class TargetExplosion
 {
     // Row order in Weapons/Explosions.png (Art/Weapons/src~ EXPLOSION_ROWS).
@@ -30,17 +21,10 @@ public static class TargetExplosion
     public enum Size { Small, Medium, Large }
 
     // ---- loudness -------------------------------------------------------
-    // Master explosion loudness. 1 = the tuned default: the v1 draw sizes
-    // (.85 / 1.25 / 1.8 u cells), but the v2 art fills only ~55-63% of its
-    // cell (v1 ~90%), so the visible burst is ~0.6x v1's diameter (~1/3 the
-    // area); ~0.65-0.8 s; half the old kick; overlays at 0.7 alpha. (Drawn
-    // at 0.72x as first proposed, the bursts came out smaller than the
-    // enemies they replace and vanished on the bright Frost clouds:
-    // ExplosionPreview.) Intensity .72 gives that smaller look.
-    // < 1 shrinks everything proportionally, > 1 grows it: world size,
-    // camera kick and flash/ring alpha scale linearly, the hold by
-    // sqrt(Intensity) (so a quiet blast still reads, a loud one doesn't hang).
-    // Clamped to [0.25, 3].
+    // Master explosion loudness. 1 = the tuned default: draw sizes of .85 / 1.25 / 1.8 u cells, but the art fills only
+    // ~55-63% of its cell, so the visible burst is ~0.6x the cell diameter; ~0.65-0.8 s; overlays at 0.7 alpha.
+    // < 1 shrinks everything proportionally, > 1 grows it: world size, camera kick and flash/ring alpha scale linearly,
+    // the hold by sqrt(Intensity) (so a quiet blast still reads, a loud one doesn't hang). Clamped to [0.25, 3].
     public static float Intensity = 1f;
 
     public const float SizeK = 1f;            // world size vs the v1 tuning (.85/1.25/1.8)

@@ -1,20 +1,17 @@
 using UnityEngine;
 
 // The HOMING ATOMS booster's flight (Boosters.Kind.HomingAtoms, docs/economy.md "Boosters"). While the booster runs
-// (Boosters.HomingRunning), an atom that comes on screen stops its AtomWander drift, locks onto the ship ONCE and flies
-// at it like a slow missile: a fixed speed and a limited turn rate, so it cannot turn on the spot.
+// (Boosters.HomingRunning), an atom that comes on screen stops its AtomWander drift, locks onto the ship ONCE and
+// flies at it like a slow missile: a fixed speed and a limited turn rate.
 //
-//   CATCH    flying into the hull collects it the ordinary way (collisionDetection), so it pays, scores and
-//            counts exactly as if the pilot had flown into it.
-//   DODGE    a quick side-step close in leaves it unable to turn in time: once the ship is more than MissAngle
-//            off its heading it has MISSED.
+//   CATCH    flying into the hull collects it the ordinary way (collisionDetection).
+//   DODGE    once the ship is more than MissAngle off its heading it has MISSED.
 //   TELEPORT a pause-jump (movePlayer -> OnTeleport) breaks every lock at once: each atom missed.
-//   GIVE UP  after MaxSeconds without a catch (an atom circling a ship inside its turn circle) it has missed too.
+//   GIVE UP  after MaxSeconds without a catch it has missed too.
 //
-// A missed atom goes back to its ordinary wander from where it is (falls, wanders, leaves the bottom) and never locks
-// on again. Only atoms move this way (anything moveItemEnmInStrightLine hands to AtomWander): star dust is not pulled.
-// It moves only on the frames the world moves (the mover's Step), so a frozen world freezes it in place, and a magnet
-// pull (MagnetPull) switches the mover off and hauls the atom itself.
+// A missed atom goes back to its ordinary wander and never locks on again. Only atoms move this way (anything
+// moveItemEnmInStrightLine hands to AtomWander): star dust is not pulled. It moves only on frames the world moves
+// (the mover's Step), and a magnet pull (MagnetPull) switches the mover off and hauls the atom itself.
 public class AtomHoming
 {
     // ---- tuning (world units, seconds) ----

@@ -1,16 +1,9 @@
 using UnityEngine;
 
-// The elite fight's hold on the board: while an elite is in play -- from its
-// lift-off through its retreat or death -- the ordinary spawners run thin, so
-// the encounter reads as a duel and not a pile-up. enmiesOnBoard reads
-// SpawnScale (it multiplies the speed its spawn timers run at: enemies,
-// rocks, mines, chasers, rails; bosses, portals, pickups and the world
-// weather do not look at it). The scale drops to ThinScale the moment a fight
-// begins and climbs back to 1 over RampSeconds once it is over.
-//
-// Stepped by EliteSystem.Step, i.e. on running frames only, so a pause
-// freezes the ramp like everything else. Tests set Override / call Step with
-// their own dt.
+// The elite fight's hold on the board: while an elite is in play (lift-off through retreat or death) the ordinary spawners run thin,
+// so the encounter reads as a duel. enmiesOnBoard reads SpawnScale (it multiplies the speed of the enemy, rock, mine, chaser and
+// rail spawn timers; bosses, portals, pickups and weather ignore it): ThinScale when a fight begins, back to 1 over RampSeconds
+// once it is over. Stepped by EliteSystem.Step on running frames only, so a pause freezes the ramp. Tests set Override / call Step.
 public static class EliteFight
 {
     public const float ThinScale = .35f;     // share of the normal spawn rate during a fight (tunable)

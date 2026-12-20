@@ -2,27 +2,20 @@ using UnityEngine;
 
 // Release-rate tuning for the game's pickups (spawnGoodStuff).
 //
-//   Star dust (smStar1 / LargeStar1 clusters): every pickup fills the secret
-//   power meter (SecretPowerController.OnDust) and shortens the ultimate's
-//   timer, so releasing more dust while a boss is up makes powers come round
-//   faster in the fight. The per-pickup value is unchanged -- there is
-//   simply BossStarDustMultiplier times as much dust to catch.
+//   Star dust (smStar1 / LargeStar1 clusters): every pickup fills the secret power meter
+//   (SecretPowerController.OnDust) and shortens the ultimate's timer, so releasing more dust while a boss is up
+//   makes powers come round faster. The per-pickup value is unchanged: BossStarDustMultiplier times as much dust.
 //
-//   Blue shield atoms (atom3a): ShieldAtomRateMultiplier times as often and
-//   ShieldAtomRateMultiplier times the per-planet allowance, all level long
-//   (boss fights included) -- and on top of that the ATOMIC FUSIONS spawn
-//   multipliers (FusionTuning.*SpawnMultiplier, x1.5 for the shield, pause,
-//   capacitor and magnet atoms: more atoms, so combos come up). The green
-//   heal atom is untouched (HealAtomSpawner reads none of this).
+//   Blue shield atoms (atom3a): ShieldAtomRateMultiplier times as often and times the per-planet allowance, all
+//   level long (boss fights included) -- plus the ATOMIC FUSIONS spawn multipliers (FusionTuning.*SpawnMultiplier,
+//   x1.5 for the shield, pause, capacitor and magnet atoms). The green heal atom is untouched (HealAtomSpawner).
 //
 //   Magnetic atoms (magnetAtom): see the magnetic atom block below.
 //
-//   Violet capacitor atoms (cooldownAtom): a fixed CooldownAtomsPerWorld per
-//   planet, the first after CooldownAtomFirstDelay seconds, then one every
-//   CooldownAtomRepeatDelay. Like the red atom it keeps the plain clock --
-//   no boss or shield multiplier: it already shortcuts the weapon charge, so
-//   bunching both of a planet's capacitors into a boss fight would hand out
-//   back-to-back ultimates.
+//   Violet capacitor atoms (cooldownAtom): a fixed CooldownAtomsPerWorld per planet, the first after
+//   CooldownAtomFirstDelay seconds, then one every CooldownAtomRepeatDelay. It keeps the plain clock -- no boss or
+//   shield multiplier: it shortcuts the weapon charge, so bunching a planet's capacitors into a boss fight would
+//   hand out back-to-back ultimates.
 public static class PickupRules
 {
     public const float BossStarDustMultiplier = 3f;
@@ -55,7 +48,7 @@ public static class PickupRules
 
     // ---- red pause atom ----
     // Its inspector allowance (spawnGoodStuff.redAtomsPerWorld, 5) and
-    // delays (15-40 s first, then 50-90 s) are the old ones; the fusion
+    // delays (15-40 s first, then 50-90 s) are unchanged; the fusion
     // multiplier grows the allowance (5 -> 8) and speeds the clock (x1.5).
     public static float PauseAtomRate => FusionTuning.PauseSpawnMultiplier;
     public static int PauseAtomBudget(int baseBudget) { return AtomSpawnBias.Budget(AtomKind.Pause, baseBudget); }
@@ -70,13 +63,9 @@ public static class PickupRules
     public const float CooldownAtomRate = 1f;
 
     // ---- magnetic atom ----
-    // Scarce, like the violet capacitor: a fixed MagnetAtomsPerWorld per planet,
-    // the first after MagnetAtomFirstDelay seconds, then one every
-    // MagnetAtomRepeatDelay. Plain clock, and none are released during a boss
-    // fight (its pull would find a boss that is never dragged, and the
-    // shield bonus alone is already the blue atom's job).
-    // Base 2 a world, first 45-80 s, then 90-130 s; with the fusion
-    // multiplier (x1.5): 3 a world, delays / 1.5.
+    // Scarce, like the violet capacitor: a fixed MagnetAtomsPerWorld per planet, the first after
+    // MagnetAtomFirstDelay seconds, then one every MagnetAtomRepeatDelay. Plain clock, none during a boss fight.
+    // Base 2 a world, first 45-80 s, then 90-130 s; with the fusion multiplier (x1.5): 3 a world, delays / 1.5.
     public const int MagnetAtomsPerWorld = (int)(2 * FusionTuning.MagnetSpawnMultiplier + .5f);
     public const float MagnetAtomFirstDelayMin = 45f / FusionTuning.MagnetSpawnMultiplier, MagnetAtomFirstDelayMax = 80f / FusionTuning.MagnetSpawnMultiplier;
     public const float MagnetAtomRepeatDelayMin = 90f / FusionTuning.MagnetSpawnMultiplier, MagnetAtomRepeatDelayMax = 130f / FusionTuning.MagnetSpawnMultiplier;

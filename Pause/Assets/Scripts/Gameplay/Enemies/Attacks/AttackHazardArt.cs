@@ -79,8 +79,8 @@ public static partial class AttackHazardArt
     enum Kind { Bar, Gap, Glyph, Col, Tip, Burst, Jet, Nozzle, JetTip, Wave, WaveMarker, Link, LTip, Root, Dash, Log }
     static int Key(Kind k, int world, int style, int frame, bool bold) =>
         ((((int)k * 8 + world) * 4 + style) * 8 + frame) * 2 + (bold ? 1 : 0);
-    // The "does the world ship this atlas" flags share `flags`, each family in its own range (key = base - world, world 0..7): they
-    // used to collide (jet / lash both -100, wave / log both -200), so whichever was asked first answered for both (AttackArtFolderTest).
+    // The "does the world ship this atlas" flags share `flags`, each family in its own range (key = base - world, world 0..7), so
+    // no family answers for another (AttackArtFolderTest).
     public const int FlagStrike = -1, FlagLash = -100, FlagLog = -200, FlagJet = -300, FlagWave = -400;
     static bool Cached(int key, out Sprite s) => resolved.TryGetValue(key, out s) && s != null && s.texture != null;
 

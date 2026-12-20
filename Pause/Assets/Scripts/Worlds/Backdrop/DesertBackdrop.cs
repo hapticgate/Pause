@@ -1,49 +1,43 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Desert's backdrop: the ship flies HIGH over the dead strip-mined planet (r1, 2026-11-28: the user-approved .49 altitude, like
-// Frost and Storm), under a thin high haze of dust, looking down on bone-gold dune seas, the red-rock Gorge of Ammar, a rose dusk oasis
-// in the rock and the NIGHT side's purple craters -- and, under the sand, the GIANT WORMS.
+// Desert's backdrop: the ship flies HIGH over the dead strip-mined planet (the .49 altitude, like Frost and Storm), under a thin
+// high haze of dust, looking down on bone-gold dune seas, the red-rock Gorge of Ammar, a rose dusk oasis in the rock and the
+// NIGHT side's purple craters -- and, under the sand, the GIANT WORMS.
 //
-//   GROUND     one of four stitched ground tiles per landing (BackdropVariants; v<n>/mid.png, 896 x 4096: two ground columns side by
-//              side, drawn at DesertTuning.TileZoom of the view, so the ground reads at GroundZoom), quilted from the approved round-5
-//              paintings with their painted features re-scattered: never recoloured (the colour and life come from the props).
-//              v1 khaki dune sea, v3 a golden-hour amber oasis in the rock, v4 the moonlit blue-grey NIGHT side (DesertTuning.Night) --
-//              v3 / v4 the user-approved regrades; each layout's haze and weather tint are DATA (its grade.json). v2 (2026-11-30) is a STORY
-//              LOOP: "The Gorge of Ammar" (Art/Worlds/Desert/backdrop_story_v2~: story.md + the approved layout sketch), one painted loop
-//              of a red-rock canyon with a ruined temple city; its live props are only the story's kinds on the story's plots (its props
-//              atlas carries nothing else; ctx.txt flags only those plots) and its worms swim only the sand (DesertTuning.SandOnly).
-//   PROPS      the living props and the big mountains (DesertProps.cs): PINNED to the mid tile, placed where they make sense
-//              (mask.txt + ctx.txt), each with a keep-out nothing moving enters. They replace the round-1 landmarks, pipes and
-//              ground features, retired with their loops (smoke stacks, lamps, leaks) on 2026-11-28.
-//   WORMS      giant sand worms (atlases worm / worm_giant, drawn at DesertTuning.PieceScale): a surface RIDGE trail crawls across
-//              the sand with a dust wake, now and then the worm ERUPTS (emerge, a held arc, a dive, each in a spray of sand) and the
-//              ridge resumes. Pinned to the ground, behind every piece, enemy and the player, alpha capped (body .85, spray .7), one
-//              at a time with long calm gaps (small and medium often, a giant rare), none at a boss. A worm's whole planned path
-//              keeps out of every claimed footprint (props, sites, wanderers); it never razes anything -- meeting a site or a prop
-//              it dives and fades.
-//   SITES      the elites' launch sites on the same pinned plane (a worm burrow, a crawler bay, a glass pad, a buried silo, a ruin
-//              dock, the launch-strip bunker / hangar / silo / canyon dock), shut until the launch tell opens them.
+//   GROUND     one of four stitched ground tiles per landing (BackdropVariants; v<n>/mid.png, 896 x 4096: two columns drawn at
+//              DesertTuning.TileZoom, so the ground reads at GroundZoom), quilted from painted scenes: never recoloured (colour
+//              and life come from the props). v1 khaki dune sea, v3 golden-hour oasis, v4 the moonlit NIGHT side
+//              (DesertTuning.Night); each layout's haze and weather tint are DATA (its grade.json). v2 is a STORY LOOP, "The
+//              Gorge of Ammar" (Art/Worlds/Desert/backdrop_story_v2~: story.md + the layout sketch): its live props are only the
+//              story's kinds on the story's plots and its worms swim only the sand (DesertTuning.SandOnly).
+//   PROPS      the living props and big mountains (DesertProps.cs): PINNED to the mid tile where they make sense (mask.txt +
+//              ctx.txt), each with a keep-out nothing moving enters.
+//   WORMS      giant sand worms (atlases worm / worm_giant, DesertTuning.PieceScale): a surface RIDGE trail crawls across the sand
+//              with a dust wake, now and then the worm ERUPTS (emerge, a held arc, a dive) and the ridge resumes. Pinned to the
+//              ground, behind every piece, enemy and the player, alpha capped (body .85, spray .7), one at a time with long calm
+//              gaps, none at a boss. A worm's whole planned path keeps out of every claimed footprint; it never razes anything --
+//              meeting a site or prop it dives and fades.
+//   SITES      the elites' launch sites on the same pinned plane, shut until the launch tell opens them.
 //   WEATHER    the CEILING of dust haze, thick at the start (continuing the planetfall's dust deck), held CeilingHold s, then
-//              clearing fast, gone by CeilingClearSeconds (CloudCover); then a light scattering of wisps and low mist drifting with
-//              the wind, GUSTS of grit now and then, a few grit specks; dust devils, grit gusts and mirage glints wander the open
-//              ground (never into a prop's keep-out). The soft painted r1 redo (backdrop_r1~/build_r1.py) under the same sprite names.
+//              clearing fast, gone by CeilingClearSeconds (CloudCover); then a light scattering of wisps and low mist, GUSTS of
+//              grit now and then, a few specks; dust devils, grit gusts and mirage glints wander the open ground (never into a
+//              prop's keep-out).
 //
-// Everything sits far below gameplay (BackdropCatalog.BaseOrder); the pools
-// are fixed and a frame allocates nothing.
+// Everything sits far below gameplay (BackdropCatalog.BaseOrder); the pools are fixed and a frame allocates nothing.
 public static class DesertTuning
 {
     // ---- brightness ----------------------------------------------------------
-    // ROUND 5 (2026-11): the four ground sets are the owner-approved painted scenes -- v1 khaki dune sea, v2 the red-rock Gorge of Ammar (2026-11-30 story loop), v3 rose
+    // The four ground sets are painted scenes -- v1 khaki dune sea, v2 the red-rock Gorge of Ammar (story loop), v3 rose
     // dusk rock oasis, v4 purple night craters -- bright and colourful, props in their natural colours, so NO set is darkened or
-    // graded any more: every VariantBrightness entry is 1 but v3's lane dim (below) (it was 1 / 1.05 / 1.12 / 1 for the old dark-base art, which was lifted to its
-    // tile caps). The day sets are the bright ones (mean luminance .53 / .47 / .41) and the night side is held far below them (.17):
-    // DesertBackdropTest keeps v4 <= v1 and "night < .92 x day". Tile caps live in WorldBackdropTest (Desert-only, retuned to this art)
-    // and enemy readability on the bright lanes in WorldBackdropTest.CheckReadability / DesertBackdropTest.Brightness.
+    // graded: every VariantBrightness entry is 1 but v3's lane dim (below). The day sets are the bright ones (mean luminance
+    // .53 / .47 / .41) and the night side is held far below them (.17): DesertBackdropTest keeps v4 <= v1 and "night < .92 x day".
+    // Tile caps live in WorldBackdropTest and enemy readability on the bright lanes in
+    // WorldBackdropTest.CheckReadability / DesertBackdropTest.Brightness.
     public static float Brightness = 1f;
-    // 2026-12-03: v3 "Salt Flat" (the 2026-12-01 story-loop redo, a darker, salt-capped tile: lane median luminance ~.20 -> ~.157)
-    // landed its lane between the pale hull's and the indigo shadow's reach (2.48:1); v3 is drawn a touch darker (.88: lane ~.13,
-    // the hull reads >= 2.6:1 at every scroll position), the art untouched (DesertBackdropTest.Brightness).
+    // v3 "Salt Flat" (a darker, salt-capped tile: lane median luminance ~.157) landed its lane between the pale hull's and the
+    // indigo shadow's reach (2.48:1); v3 is drawn a touch darker (.88: lane ~.13, the hull reads >= 2.6:1 at every scroll
+    // position), the art untouched (DesertBackdropTest.Brightness).
     public static readonly float[] VariantBrightness = { 1f, 1f, 1f, .88f, 1f };   // index = variant (0 none)
     public static readonly bool[] Night = { false, false, false, false, true };
     public static float NightLightBoost = 1.3f;
@@ -52,10 +46,9 @@ public static class DesertTuning
     public static float LoopBrightness = 1f;
     public static float LightBoostNow = 1f;           // set by the director for its variant
 
-    // ---- ALTITUDE (2026-11-28, the user-approved r1 ground) -------------------------------------------------------------------
-    // The ground is seen from Frost's height: .41 of the old view (GroundZoom). The r1 tiles (896 x 4096) hold TWO .41 columns side
-    // by side, so they are drawn at TileZoom (2 x GroundZoom) of the view's width (BackdropCatalog.Spec.groundZoom).
-    // (2026-11-28, later: the user moved every world to .49 -- was .41; everything below follows GroundZoom.)
+    // ---- ALTITUDE --------------------------------------------------------------------------------------------------------------
+    // The r1 tiles (896 x 4096) hold TWO GroundZoom columns side by side, so they are drawn at TileZoom (2 x GroundZoom) of the view's
+    // width (BackdropCatalog.Spec.groundZoom); everything below follows GroundZoom.
     // Everything that stands on the ground is keyed to GroundZoom (Spec.pieceZoom), never TileZoom: the ground layers' rates, the
     // worms, the sites, the wanderers, the cover boulders; x PieceFit (.7, as Frost) for the pieces' sizes.
     public const float GroundZoom = .49f, TileZoom = 2f * GroundZoom, PieceFit = .7f;
@@ -86,7 +79,7 @@ public static class DesertTuning
                piece.StartsWith("canyondock"));
     }
 
-    // (the round-1 landmarks, pipes and features and their story zones retired on 2026-11-28: only the sites are placed by rule)
+    // (no landmarks, pipes or ground features: only the sites are placed by rule)
     public static PieceRule Rule(string piece, int variant) { return Rule(piece); }
     public static PieceRule Rule(string piece) { return IsDock(piece) ? Structure : Anywhere; }
 
@@ -94,7 +87,7 @@ public static class DesertTuning
     // (x PieceScale / x GroundZoom: the same docks, seen from the new height, as often per ground scrolled)
     public static float SiteMin = 1.5f * PieceScale, SiteMax = 1.7f * PieceScale, SiteFirst = 3f * GroundZoom, SiteGapMin = 5f * GroundZoom, SiteGapMax = 8.5f * GroundZoom;
     public static float SiteCloseDelay = .9f, SiteMinSize = 1.2f * PieceScale;
-    // Entries 0-4 are the old two-drawing sites (sites atlas, kept as the elites' fallback homes); 5-8 the launch-strip ones (docks atlas:
+    // Entries 0-4 are the two-drawing sites (sites atlas, kept as the elites' fallback homes); 5-8 the launch-strip ones (docks atlas:
     // <name>_00..05, DocksAtlas), for which SiteClosed / SiteOpen name the idle and the open cell (Rule picks the ground by the name).
     public static readonly string[] SiteNames = { "worm_burrow", "crawler_bay", "glass_pad", "buried_silo", "ruin_dock", "buriedbunker", "crawlerhangar", "mirrorsilo", "canyondock" };
     public static readonly string[] SiteClosed = { "worm_burrow_closed", "crawler_bay_closed", "glass_pad_closed", "buried_silo_closed", "ruin_dock_closed",
@@ -150,7 +143,7 @@ public static class DesertTuning
     // worm is ship-sized, a medium a few ships, a giant takes most of the screen.
     public static bool WormsEnabled = true;
     public static bool RidgeOnly = false;                       // the low-quality kill switch: the trail without the eruption
-    // Every worm drawn this much bigger (user, 2026-11-29: "like 20% bigger"). Everything sized from the worm follows WormCell
+    // Every worm is drawn WormSizeScale bigger. Everything sized from the worm follows WormCell
     // (its ridge trail and eruption spray are drawn in the worm's own scaled root; its footprints, the props' and sites'
     // keep-out against it and the spawn-fit checks read WormCell / WormFoot), and WormMargin scales with it. Speed does not.
     public const float WormSizeScale = 1.2f;
@@ -172,20 +165,20 @@ public static class DesertTuning
     public static bool UseFeatherFrames = false;
     public static int WormPoolSize = 1;
     // PINNED ITEMS vs the worm: its ridge trail and eruption keep clear of every claimed footprint (sites, props and their keep-outs,
-    // wanderers) by this margin (world units, on top of the footprints). A worm never razes anything (2026-11-28: the props replace
-    // the razable landmarks): one that still meets a site or a prop dives and fades. Backdrop only: no collider.
+    // wanderers) by this margin (world units, on top of the footprints). A worm never razes anything: one that still meets a
+    // site or a prop dives and fades. Backdrop only: no collider.
     public static float WormMargin = .14f * PieceScale * WormSizeScale;
     // STORY LOOPS (v2 "The Gorge of Ammar"): a worm swims only the soft sand (mask W: the dry wash and the Sand Reach), never the reservoir's
     // hard crust (O), the benches (B) or anything painted (C) -- its WHOLE planned path is checked, not just its key points -- and it heads up
     // the gorge (within WormSandHeading radians of the wash), since the sand it may swim is a winding strip, not an open dune sea.
-    // (the wild redo, 2026-11-30: v1 "Day Dunes" and v4 "Night Dunes" -- the Erg Edge -- and v3 "Salt Flat" -- the Dry Lake -- are story loops too:
-    // their worms swim the erg's open sand / the lunettes, never the serir, the knoll, the clay pan, the salt crust or the playa)
+    // v1 "Day Dunes" and v4 "Night Dunes" (the Erg Edge) and v3 "Salt Flat" (the Dry Lake) are story loops too:
+    // their worms swim the erg's open sand / the lunettes, never the serir, the knoll, the clay pan, the salt crust or the playa
     public static readonly bool[] StoryLoop = { false, true, true, true, true };   // index = variant (0 none): a layout painted from a written story
     public static bool IsStoryLoop(int variant) { return variant >= 0 && variant < StoryLoop.Length && StoryLoop[variant]; }
     public const float WormSandHeading = .3f;
     public static bool SandOnly(int variant) { return IsStoryLoop(variant); }
     // The ground a wandering loop walks (DesertDirector.SpawnWanderer). Everywhere: a dust devil over the soft dunes (W), a mirage glint over
-    // the pans (O), a gust anywhere clear. The wild story loops steer them by their story (2026-11-30): a dust devil walks the HARD bare ground
+    // the pans (O), a gust anywhere clear. The story loops steer them by their story: a dust devil walks the HARD bare ground
     // (B: v1's serir, v3's gravel fans and clay), a mirage glint the flats (O: v1's clay pan, v3's salt crust); at night (v4) neither walks
     // (they need the sun: 0, none spawned) -- only the gusts.
     public static GroundClass WandererGround(int variant, string loop)
@@ -211,7 +204,7 @@ public static class DesertTuning
     // the haze deck of the planetfall (desert_cloud_deck): the banks are painted pale grey; tint them toward its bone-gold dust
     public static float CeilingLift = 1f, CeilingSaturation = 1f;
     public static Color CeilingTint = new Color(.55f, .52f, .45f, 1f);            // v1: warm khaki dust haze over the khaki dune sea
-    // The haze takes each ground's own pale dust (no pink / violet: Space's cue colours), at 70% strength. 2026-11-28 (r1): the colour is
+    // The haze takes each ground's own pale dust (no pink / violet: Space's cue colours), at 70% strength. The colour is
     // DATA, read from the layout's grade.json ("haze": its pale dust, written by backdrop_r1~/build_r1.py from the tile itself), so a
     // regraded ground PNG (same size, same mask) brings its own haze with no code change. These neutral greys are only the fallback.
     public static readonly Color[] CeilingTints =
@@ -240,7 +233,7 @@ public static class DesertTuning
         return CeilingTints[Mathf.Clamp(variant, 0, CeilingTints.Length - 1)];
     }
     public const string GradeFileName = "grade";
-    public static float CeilingAlpha = .7f;      // round 5: the dust haze is a lighter veil (was full strength), so the map under it reads from the first second
+    public static float CeilingAlpha = .7f;      // the dust haze is a lighter veil, so the map under it reads from the first second
     public static float WispMin = 1.9f, WispMax = 2.8f, WispAlphaMin = .3f, WispAlphaMax = .45f;
     public static float WispEveryMin = 6f, WispEveryMax = 10f, WispDrift = .18f;
     public static float MistAlphaMin = .3f, MistAlphaMax = .42f;
@@ -348,7 +341,7 @@ public partial class DesertDirector : PlanetDirector
         gritArt = weather.Frames("particle");
 
 
-        // the ground plane: sites (the landmarks, pipes and ground features retired on 2026-11-28; the props are DesertProps.cs)
+        // the ground plane: sites (the props are DesertProps.cs)
         sites = LandmarkPool("ground", 3);
         // the launch dust: above the site, below the elite emerging from it (LandingSites order = site + 2)
         for (int i = 0; i < sites.items.Count && i < mists.Length; i++)

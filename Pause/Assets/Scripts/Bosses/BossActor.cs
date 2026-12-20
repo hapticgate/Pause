@@ -62,7 +62,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     float lungeAge = 99f, enrageAge = 99f, richVel, richIdleClock;
     bool enrageDone, enragePending;
     AttackPhase lastPhase = AttackPhase.Cooldown;
-    // The BossAnim frame on screen (-1: the legacy body frame is drawn: arrival, death, retreat, or no atlas).
+    // The BossAnim frame on screen (-1: the body frame is drawn: arrival, death, retreat, or no atlas)
     public int AnimFrame { get; private set; } = -1;
     public SpriteRenderer DamageDecal => decal;
 
@@ -330,9 +330,8 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     // fight. Nothing of it can be hit until then (the hitbox is built in
     // BeginFight).
 
-    // The legacy warp-in's start, fully above the visible top (7.6 on the
-    // authored view; higher on a tall screen). Kept as the reference for
-    // "off screen above" (ScreenFit / TallScreen tests).
+    // The warp-in's start, fully above the visible top (7.6 on the authored view; higher on a tall screen). The reference
+    // for "off screen above" (ScreenFit / TallScreen tests).
     public static float ArrivalY
     {
         get { return Mathf.Max(7.6f, CameraFit.ViewTop + BossConfig.BossWorldSize * .5f + .3f); }
@@ -616,7 +615,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
         {
             musicRunning = false; musicDirector.Suspend(); specials.Suspend(); markers.Clear();
             // the song stopped mid-special: it plays out as a timed attack (its hazards are already armed), then the
-            // old rotation takes over from its cooldown
+            // rotation takes over from its cooldown
             if (specialRunning) specialRunning = false;
             else { phase = AttackPhase.Cooldown; phaseTimer = 0; }
         }
@@ -709,8 +708,8 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     // Starts `a` (its tell begins this frame): the beams are spawned with their sight lines, a hazard kind arms its hazards
     // on the boss's muzzles, a pattern plans and waits for the beat grid. Shared by the timed rotation and the specials.
     // `landBeat`: the absolute beat the scheduler (BossSpecials) planned this attack's first volley on, NaN for none. The
-    // pattern then starts on THAT beat. Rebuilding it from the float tell (BeatAlign.Target: now + tell / spb, rounded up)
-    // turned a landing on beat 48 into 48.0000001 and so into beat 49: the signature or the pause check a whole beat late.
+    // pattern then starts on THAT beat; rebuilding it from the float tell (BeatAlign.Target) can round a landing on beat 48
+    // up to beat 49, a whole beat late.
     void Launch(BossAttack a, Vector3 player, BossProjectilePool pool, IBeatSource beatSource, float progress01, double landBeat = double.NaN)
     {
         current = a;
@@ -726,7 +725,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
             playerNow = player;
             poolNow = pool;
             // With the boss song playing the pattern waits for a bar line / beat and fires on the grid; the
-            // telegraphs last until then (BossBeatTuning). Without it: the old timers, unchanged.
+            // telegraphs last until then (BossBeatTuning). Without it: the timed path.
             var tune = BossBeatTuning.For(World);
             var src = tune.enabled ? beatSource : null;
             float tell = current.tellSeconds;
@@ -1148,17 +1147,12 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     }
 }
 
-// Marks the boss's body hitbox as the target of the ship's attacks. It is a
-// registered hazard (ClearTarget), so the screen-clear volley and every
-// directional attack find it; all of them hit it through ShipAttackHits,
-// which hands the hit here instead of destroying it.
+// Marks the boss's body hitbox as the target of the ship's attacks. It is a registered hazard (ClearTarget), so the
+// screen-clear volley and every directional attack find it; all hit it through ShipAttackHits, which hands the hit here.
 //
-// Weighting (IShipAttackTarget): a rail slug, a fireball blast or one homing
-// shot of the volley is 1; a gatling shell 1/14, a beam or cone tick 0.2, an
-// orbit-disc pass 0.25, a seeker eye 1/3. So weak, spread-out hits shave
-// proportionally less of the fight than big ones. Nothing caps a firing or a
-// barrage (IShipAttackTargetUncapped). A shield ram has its own per-boss
-// cooldown (BossRam.RamCooldownSeconds); a ram it blocks still sparks (ShowBlocked).
+// Weighting (IShipAttackTarget): a rail slug, fireball blast or one homing shot is 1; a gatling shell 1/14, a beam or cone
+// tick 0.2, an orbit-disc pass 0.25, a seeker eye 1/3. Nothing caps a firing or a barrage (IShipAttackTargetUncapped). A
+// shield ram has its own per-boss cooldown (BossRam.RamCooldownSeconds); a ram it blocks still sparks (ShowBlocked).
 public class BossTarget : MonoBehaviour, IBossAttackTarget
 {
     // A blocked hit shows a light spark, at most this often (a ram would spark every frame).

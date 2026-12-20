@@ -13,7 +13,7 @@ using UnityEngine;
 // null -- never an exception -- and the caller keeps its procedural drawing
 // (ShotSkins.Procedural, the EliteFx particles), so code ships and passes its
 // tests before the art does, and a world whose art is half delivered still
-// plays. (Space ships its laser kit and, since Nov 28, its painted neon shots.)
+// plays. (Space ships its laser kit and its painted neon shots.)
 //
 // Files and grids (docs/world-attacks-art.md section 3):
 //   shots   8 x 2 cells of 128         ShotCellName: row 0 bolt a,b shard a,b shell a,b slag a,b; row 1 pool a,b sigA sigB sigC (sigC = the orb outside Verdant; ShotSkins.Covered)
@@ -37,8 +37,8 @@ public static class AttackArt
         PoolA, PoolB, SigAA, SigAB, SigBA, SigBB, SigCA, SigCB,
     }
 
-    // world keys: every world's own (EnemyRoster.WorldKeys, all seven). It used to clamp to ShotSkins.WorldKeys (five), which sent Storm (5)
-    // and Desert (6) to Tide's folder for every file but the laser kit and the mine beam (AttackArtFolderTest guards this).
+    // world keys: every world's own (EnemyRoster.WorldKeys, all seven), not clamped to ShotSkins.WorldKeys, so Storm (5) and Desert (6) get
+    // their own folder (AttackArtFolderTest guards this).
     public static string KeyOf(int world) => EnemyRoster.WorldKeys[Mathf.Clamp(world, 0, EnemyRoster.WorldKeys.Length - 1)];
     public static string FolderOf(int world) => Folder + "/" + char.ToUpperInvariant(KeyOf(world)[0]) + KeyOf(world).Substring(1);
     public static string PathOf(int world, string file)
@@ -291,7 +291,7 @@ public static class AttackArt
         return s;
     }
 
-    // <w>_attack_plate.png (384 x 128; Frost, user-approved "glacier plates", Nov 28): armour_shatter's three ice plate rims, innermost (0)
+    // <w>_attack_plate.png (384 x 128; Frost): armour_shatter's three ice plate rims, innermost (0)
     // to outermost (2), each a 1 u cell with the plate's apex at the TOP centre (the pivot, as EliteFxArt.Plate's chevron). Null if missing.
     public const string PlateFile = "plate";
     public static Sprite PlateRim(int world, int i)
@@ -309,7 +309,7 @@ public static class AttackArt
         return s;
     }
 
-    // <w>_attack_impact.png (128 x 128, every world; user-approved "impact sparks", Nov 28): the world's painted impact burst, drawn
+    // <w>_attack_impact.png (128 x 128, every world): the world's painted impact burst, drawn
     // under EliteFx.Sparks' spark pixels (a broken plate, a shot ending on a hull). Null if missing (the spark pixels alone).
     public const string ImpactFile = "impact";
     // (cached per world without a string key: EliteFx.Sparks asks on every hit, inside the elites' no-allocation frames)
@@ -352,7 +352,7 @@ public static class AttackArt
     public static Sprite LashDash(int world, int i) => Cell(world, "lash", 6 + Mathf.Clamp(i, 0, 1), 0);
     // verdant_attack_log.png (1024 x 256, 4 x 2 cells of 256 x 128, art spec 3.9): eight frames of a trunk rolling, lying horizontal (1.1 u long); the Roll hazard's body (AttackLog)
     public static Sprite LogFrame(int world, int i) { i = ((i % 8) + 8) % 8; return Cell(world, "log", i % 4, i / 4, 256, 128); }
-    // (Frost ships frost_attack_jet.png, 768 x 448, user-approved "freezing fog", Nov 28: the Tender's fog cone, 26 px at the nozzle to
+    // (Frost ships frost_attack_jet.png, 768 x 448: the Tender's fog cone, 26 px at the nozzle to
     // 64 px at the far end, body 320 px; the only Frost jet in play, the roster's thin ray is a test fixture.)
     // <w>_attack_jet.png (768 x (body + 128)): row 0 six body frames 128 x body (Ember 256, Tide 320; apex at the TOP centre, 12 fps loop);
     // row 1 (from y = body) six 128 x 128 cells: nozzle x3 (the flare that grows through the tell) then tip x3 (sparks / splash at the far end)

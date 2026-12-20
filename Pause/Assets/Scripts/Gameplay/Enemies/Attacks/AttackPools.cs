@@ -4,20 +4,15 @@ using UnityEngine;
 
 // FIXED-MASS POOLS FOR THE THEMED HAZARDS (docs/world-attacks-design.md FR8).
 //
-// A jet, a band, a ring, a strike or a lash is a component on a GameObject
-// built ONCE; firing one takes a free item and releases it when it ends. No
-// instantiation, no GetComponent and no allocation per frame after the
-// constructor. EliteShots does the same for projectiles; this is the shared
-// shape for the new primitives so each core (plan phases 1a-1e) does not
-// reinvent it:
+// A jet, a band, a ring, a strike or a lash is a component on a GameObject built ONCE; firing one takes a free item and releases it
+// when it ends: no instantiation, no GetComponent, no allocation per frame after the constructor. EliteShots does the same for projectiles.
 //
 //   var pool = AttackPools.Get("jets", 6, root => AttackJet.Create(root));
 //   var jet  = pool.Take();           // null when all are busy: a busy screen skips one
 //   ...                               // the item activates itself; Release when it ends
 //   pool.Release(jet);
 //
-// AttackPools.ClearAll() releases everything (a world change, the death
-// domino, a portal, a loop, a replay: WorldLeakTest).
+// AttackPools.ClearAll() releases everything (a world change, the death domino, a portal, a loop, a replay: WorldLeakTest).
 public interface IAttackPool
 {
     string Name { get; }

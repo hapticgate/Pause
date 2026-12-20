@@ -1,8 +1,7 @@
 using UnityEngine;
 
-// The semantic colours of every on-screen tag, banner, badge, chip, popup and plate (user, 2026-12-01: "i really
-// wanna do something about all the 'red' themed tags" -> red_tags_proposal_v1, approved). A tag says what it MEANS
-// by its colour, so the eye learns one rule:
+// The semantic colours of every on-screen tag, banner, badge, chip, popup and plate. A tag says what it MEANS by its
+// colour, so the eye learns one rule:
 //
 //   DANGER   red      real, immediate danger to the player only: a hit, a lethal hazard, a boss arriving, the denied
 //                     climb, death, a destructive button. Used sparingly; the loud ones strobe (Strobe*).
@@ -11,7 +10,7 @@ using UnityEngine;
 //   INFO     cyan / teal on indigo   system and world messages, tutorial emphasis, selection, primary non-buy actions.
 //   REWARD   gold     score, combos, records, NEW. Tags are a gold capsule with ink letters (the death panel's NEW
 //                     BEST); text is gold with an ink outline. Gold is yellower than amber (hue ~47 vs ~37).
-//   RARE     magenta  elite kills, loops, mega domino (unchanged).
+//   RARE     magenta  elite kills, loops, mega domino.
 //   NEUTRAL  bone on card     plain labels, titles, ordinary menu buttons (BACK, MENU, NO THANKS).
 //
 // Kaneda red stays the game's hero / brand colour, but only through Brand / BrandHi, and only for the logo-derived

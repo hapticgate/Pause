@@ -1,32 +1,21 @@
-// ATOMIC FUSIONS, the pure rules (AtomFusions drives them in a run; the
-// tests drive them directly). No Unity calls, no allocation after
-// construction: everything is fixed arrays and value types.
+// ATOMIC FUSIONS, the pure rules (AtomFusions drives them in a run; the tests drive them directly). No Unity calls,
+// no allocation after construction: everything is fixed arrays and value types.
 //
-//   PRIMED SLOTS   every atom caught puts a primed copy of it on the ship,
-//                  in one of FusionTuning.MaxSlots slots, until `expires`.
-//                  An instant atom (heal, pause, capacitor, Mending) stays
-//                  primed FusionTuning.MoteSeconds; a timed one (shield,
-//                  magnet, Hard Shell) for as long as its own effect runs --
-//                  the caller keeps that expiry current (KeepTimed) and ends
-//                  it when the effect ends. A catch with every slot full
-//                  replaces the oldest.
-//   FUSING         a catch while another atom is primed fuses the two if
-//                  {primed, caught} is a recipe in AtomFusionTable (order
-//                  never matters): the primed slot is consumed, the caught
-//                  atom is not primed, and the fusion becomes CURRENT for its
-//                  window. Several primed partners: the newest one wins.
-//   CHAINING       a catch of one of the current fusion's atoms inside its
-//                  window re-triggers it: chain + 1, the window restarts from
-//                  now (a reset, never an addition). No cap on chains.
-//   TRIPLES        a catch that completes a triple with the current fusion's
-//                  atoms (or with two primed atoms) fires the triple instead
-//                  of chaining or pairing -- a triple always beats its pairs.
-//   EXTERNAL       VACUUM (magnet + shield) is decided by MagnetPull /
-//                  MagnetCombo, which reports each start and re-chain
-//                  (OnExternal); its two atoms are consumed from the slots
-//                  and a catch reported in the same frame is absorbed.
-//   SAME-ATOM      shield + shield, heal + heal (the latter only with
-//                  FusionGate.HealAtFullHearts passed in `gates`).
+//   PRIMED SLOTS   every atom caught puts a primed copy on the ship, in one of FusionTuning.MaxSlots slots, until
+//                  `expires`. An instant atom (heal, pause, capacitor, Mending) stays primed
+//                  FusionTuning.MoteSeconds; a timed one (shield, magnet, Hard Shell) for as long as its effect
+//                  runs -- the caller keeps that expiry current (KeepTimed) and ends it. A catch with every slot
+//                  full replaces the oldest.
+//   FUSING         a catch while another atom is primed fuses the two if {primed, caught} is a recipe in
+//                  AtomFusionTable (order never matters): the primed slot is consumed, the caught atom is not
+//                  primed, and the fusion becomes CURRENT for its window. Several partners: the newest wins.
+//   CHAINING       a catch of one of the current fusion's atoms inside its window re-triggers it: chain + 1, the
+//                  window restarts from now (a reset, never an addition). No cap on chains.
+//   TRIPLES        a catch that completes a triple with the current fusion's atoms (or two primed atoms) fires the
+//                  triple instead of chaining or pairing -- a triple always beats its pairs.
+//   EXTERNAL       VACUUM (magnet + shield) is decided by MagnetPull / MagnetCombo, which reports each start and
+//                  re-chain (OnExternal); its two atoms are consumed and a catch in the same frame is absorbed.
+//   SAME-ATOM      shield + shield, heal + heal (the latter only with FusionGate.HealAtFullHearts in `gates`).
 public sealed class AtomFusionState
 {
     public enum Outcome

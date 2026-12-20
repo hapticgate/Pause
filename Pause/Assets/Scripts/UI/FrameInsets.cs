@@ -1,13 +1,10 @@
 using UnityEngine;
 
-// How far a death-panel frame's top / bottom border art reaches into the
-// panel, in canvas units, measured from the frame sprite itself: each column
-// of the middle band is scanned inward from the edge for the last pixel that
-// differs from the flat fill; the 60th percentile of those depths is the
-// border's body (a few spikes and crystals reach further, a few columns are
-// bare). The 9-slice border is drawn at its own scale and anything beyond it
-// at the stretched middle's scale. Unreadable textures fall back to a table
-// measured from the shipped art (FrameInsetTest checks the two agree).
+// How far a death-panel frame's top / bottom border art reaches into the panel, in canvas units, measured from the
+// frame sprite itself: each column of the middle band is scanned inward for the last pixel that differs from the flat
+// fill; the 60th percentile of those depths is the border's body. The 9-slice border is drawn at its own scale and
+// anything beyond it at the stretched middle's scale. Unreadable textures fall back to a table measured from the
+// shipped art (FrameInsetTest checks the two agree).
 public static class FrameInsets
 {
     const float ReferencePixelsPerUnit = 100f;

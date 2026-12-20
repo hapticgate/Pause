@@ -1,24 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// SPACE ASTEROID FIELD: the gameplay rocks of the Space world. They are a foreground-lane layer of their own; the
-// far-parallax rocks of the backdrop (SpaceAsteroidDrift) are pure decoration: no collider, never hit, never targeted.
+// SPACE ASTEROID FIELD: the gameplay rocks of the Space world, a foreground-lane layer of their own. The backdrop's far-parallax
+// rocks (SpaceAsteroidDrift) are pure decoration: no collider, never hit.
 //
-// A rock is a real hazard like any other "Astr" body, so every existing system already knows it:
-//   * touching it costs a heart (collisionDetection, unshielded) or smashes it (shielded / ramming), like a hazard rock
-//   * the ship's attacks and the ultimate lock onto it through ClearTarget; it takes SizeHits worth of hits
-//     (IShipAttackTarget) and then bursts in the rock explosion, paying the ordinary rock score
-//   * a large rock breaks into two medium ones, a medium into two small ones (Split), a small one just bursts
+// A rock is a real hazard like any other "Astr" body: touching it costs a heart (unshielded) or smashes it (shielded / ramming);
+// ship attacks and the ultimate lock onto it through ClearTarget (SizeHits hits, IShipAttackTarget), and it bursts for the ordinary
+// rock score. A large rock splits into two medium, a medium into two small (Split); a small bursts.
 //
-// It comes at the player from the TOP at a share of the board's scroll, tumbling, in full colour. It has its own
-// art, apart from the backdrop's: each rock is one of four types (SpaceHazardRockTypes: shard, ember, ore, crystal)
-// that loops a 4-frame accent blink from a random phase, and its split chunks keep the type (with the type's chunk
-// strip). The greyed, softened, bigger backdrop rocks of SpaceAsteroidDrift cross the sky sideways and are harmless,
-// and share no art with these, so the two never get confused. A non-lethal hit flashes the rock white, jolts it a
-// hair and throws a few accent-coloured chips (RockHitFx, pooled). Each rock picks one of two patterns when it is made: Straight (straight down the lane) or ZigZag
-// (a sine weave across the lane while it descends, ZigAmp wide, ZigPeriod seconds per sway, kept inside the rails).
-// A chunk of a split just flies straight with its parting kick. It leaves once it is past the view. FieldDirector decides when one turns up; the rules (Blocked) keep it away from bosses, elites,
-// transitions and the calm start, and at a modest rate (Gap) so the lane stays fair and dodgeable.
+// It falls from the TOP at a share of the board's scroll, tumbling, as one of four types (SpaceHazardRockTypes) with a looping
+// 4-frame accent blink; split chunks keep the type. A non-lethal hit flashes it white and throws accent chips (RockHitFx, pooled).
+// Pattern is picked when made: Straight or ZigZag (ZigAmp wide, ZigPeriod seconds per sway, inside the rails). FieldDirector decides
+// when one turns up (Blocked, Gap).
 public static class SpaceAsteroidField
 {
     // ---- tunables ----
@@ -34,7 +27,7 @@ public static class SpaceAsteroidField
 
     // size tiers: 0 small, 1 medium, 2 large
     public static readonly float[] Width = { HazardSize.MinDrawnWidth, .85f, 1.25f };   // drawn width (u); the small tier is the shared minimum
-    public static readonly float[] SizeHits = { 1f, 2f, 3f };               // the old tiered health (kept for Health's starting value); every player hit now breaks a rock of any size outright
+    public static readonly float[] SizeHits = { 1f, 2f, 3f };   // kept for Health's starting value; every player hit breaks a rock of any size outright
     public static readonly float[] TierWeight = { .35f, .45f, .20f };       // what the director draws
     public const float ScrollShare = .55f;                  // share of the board's scroll it falls at
     public const float ScrollK = 30f;                       // the board's scroll is speed * 30 u/s (moveItemEnmInStrightLine)

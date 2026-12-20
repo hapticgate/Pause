@@ -9,7 +9,7 @@ public static class BossHell
     public static BossAttack[] TableFor(BossDef boss, int world)
     {
         var slots = BossPatternTables.For(world);
-        if (slots == null || slots.Length == 0) return null;   // no bullet-hell rotation yet: the boss keeps its old table
+        if (slots == null || slots.Length == 0) return null;   // no bullet-hell rotation yet: the boss keeps its other table
         var table = new BossAttack[slots.Length];
         float pace = BossLadder.CooldownFor(world);
         for (int i = 0; i < slots.Length; i++)

@@ -1,19 +1,14 @@
 using UnityEngine;
 
 // The feel of a player hit that damages a boss (BossEncounter.OnShipAttackHit):
-//   * a small themed impact at the hit point: one 12-cell strip per boss
-//     (boss_impact_<key>.png, 256 px cells: Frost ice shards, Ember rising
-//     embers, Verdant leaves, Tide splash crown, Storm bolt cross, Desert grit
-//     fan, Space ion forks), BurstSeconds long, BurstBig / BurstSmall world
-//     units across (weighty vs light hits);
-//   * camera shake: an offset that starts at its amplitude and decays to zero
-//     over ShakeSeconds (0.5 s), quadratically;
+//   * a small themed impact at the hit point: one 12-cell strip per boss (boss_impact_<key>.png, 256 px cells),
+//     BurstSeconds long, BurstBig / BurstSmall world units across (weighty vs light hits);
+//   * camera shake: an offset that starts at its amplitude and decays quadratically to zero over ShakeSeconds (0.5 s);
 //   * the boss's own white flash (BossActor.Flash(strength)).
-// There is no screen overlay any more (the old full-screen cracks were too big).
+// There is no screen overlay.
 //
-// Weight is the hit's share of one full ultimate hit (BossTarget): a gatling
-// shell 1/14, a beam tick .2, a rail slug / blast 1. Everything is pooled and
-// built once; nothing is allocated per hit. All of it runs on unscaled time.
+// Weight is the hit's share of one full ultimate hit (BossTarget): a gatling shell 1/14, a beam tick .2, a rail slug /
+// blast 1. Everything is pooled and built once; nothing is allocated per hit. All of it runs on unscaled time.
 //
 // Stepped by its own Update in the game; tests call Step(realDt) directly.
 public class BossImpact : MonoBehaviour

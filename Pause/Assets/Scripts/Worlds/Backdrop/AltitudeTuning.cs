@@ -1,22 +1,20 @@
 using UnityEngine;
 
-// ALTITUDE CHANGE (docs/altitude-change.md): once per planet visit, right before the boss, the ship dives from
-// its cruise altitude (GroundZoom .49, the user-approved height every world flies at) down toward the ground, holds there for
-// a stretch, then climbs back to cruise well before the boss. Every knob is here.
+// ALTITUDE CHANGE (docs/altitude-change.md): once per planet visit, right before the boss, the ship dives from its cruise
+// altitude (GroundZoom .49, the height every world flies at) toward the ground, holds there, then climbs back to cruise well
+// before the boss. Every knob is here.
 //
-//   Enabled         the global switch: false ships the feature dark (nothing dives, nothing changes, every hook reads 1).
-//   Plan(world)     per world: the low altitude (LowZoom, the GroundZoom the ground is drawn at down there) and when, on the
-//                   level clock (WorldManager.LevelClockSeconds: 0 on arrival, 190 at the boss for every ship), the dive
-//                   starts and the climb starts. Space has no ground: no plan (no dive).
-//   MaxScale        ART QUALITY: the dive never draws the ground more than this many times larger than at cruise. The ground
-//                   tiles are 896 px for two columns; at cruise a texel is ~1.2 phone pixels, at 1.5x ~1.8, still under the
-//                   ~2.1 of the old full-width 512 px view the user found "chunky / low-res" (AltitudeChangeTest holds it).
+//   Enabled         the global switch: false ships the feature dark (nothing dives, every hook reads 1).
+//   Plan(world)     per world: the low altitude (LowZoom) and when, on the level clock (WorldManager.LevelClockSeconds: 0 on
+//                   arrival, 190 at the boss for every ship), the dive and the climb start. Space has no ground: no plan.
+//   MaxScale        ART QUALITY: the dive never draws the ground more than this many times larger than at cruise (tiles are
+//                   896 px for two columns; a texel stays under the ~2.1 phone pixels that read as chunky; AltitudeChangeTest).
 //
-// What low altitude does (AltitudeChange): the ground plane (tiles, everything pinned to it, the far layers, cloud shadows,
-// ground lights, cover landforms) is drawn LowScale x larger about the view's centre, so it also scrolls LowScale x faster on
-// screen (closer ground rushes by); the near air (mist, wisps, ceiling, weather) is not scaled. The pass is a SURVIVAL AND
-// STAR DUST RUN right before the boss: ordinary spawns stop, ground cannons shoot up at the ship (GroundCannons) and a few
-// elites dogfight (EliteDogfight), while star dust showers (LowDustRate) and everything earned counts x1.5.
+// What low altitude does (AltitudeChange): the ground plane (tiles, everything pinned to it, far layers, cloud shadows, ground
+// lights, cover landforms) is drawn LowScale x larger about the view's centre, so it also scrolls LowScale x faster; the near
+// air (mist, wisps, ceiling, weather) is not scaled. The pass is a SURVIVAL AND STAR DUST RUN: ordinary spawns stop, ground
+// cannons shoot up (GroundCannons) and a few elites dogfight (EliteDogfight), while star dust showers (LowDustRate) and
+// everything earned counts x1.5.
 public static class AltitudeTuning
 {
     // ---- the switch ----
@@ -43,17 +41,15 @@ public static class AltitudeTuning
     public static float MinSecondsLeftToDive => ClimbLeadSeconds + MinLowSeconds + WarnSeconds + DiveSeconds;
 
     // ---- art quality ----
-    public const float CruiseZoom = .49f;           // every world's GroundZoom (user-set 2026-11-28)
+    public const float CruiseZoom = .49f;           // every world's GroundZoom
     public const float MaxScale = 1.5f;             // low zoom / cruise zoom, at most (= GroundZoom .735)
 
     // ---- gameplay down low ----
-    // THE STAR DUST SHOWER: star dust is released x this while the low pass runs (PickupRules.StarDustRate). A light bonus
-    // (user, playtest 2026-11-30: x4 was "too much"): 40 s at x1.71 is 28 extra "dust seconds" on a world worth ~310 (190 s of
-    // level + ~40 s of boss at x3), about +9% star dust a planet; +13% on a low boss world, whose 15 s of warning down low
-    // count too. A visible lift, not a windfall. (x1.65 over the first cut's 45 s: the same dust in the shorter pass.)
+    // THE STAR DUST SHOWER: star dust is released x this while the low pass runs (PickupRules.StarDustRate). A light bonus:
+    // 40 s at x1.71 is 28 extra "dust seconds" on a world worth ~310 (190 s of level + ~40 s of boss at x3), about +9% star dust
+    // a planet; +13% on a low boss world, whose 15 s of warning down low count too.
     public const float LowDustRate = 1.71f;
-    // THE DENIED CLIMB AS A HIT (AltitudeDenied; user, playtest 2026-11-30: "doesnt feel as scary as it should"). Seconds
-    // are on the world's clock from the instant the lock slams shut.
+    // THE DENIED CLIMB AS A HIT (AltitudeDenied). Seconds are on the world's clock from the instant the lock slams shut.
     public const float DeniedSeconds = 1.1f;            // the whole beat
     public const float DeniedRumble = .07f;             // the camera's rumble once the hit's own jolt (HitFeedback: .14 for .26 s) has rung out, world units ...
     public const float DeniedRumbleSeconds = 1f;        // ... dying away over this long
@@ -109,8 +105,8 @@ public static class AltitudeTuning
     public const float LowBossAttemptLead = LowBossWarnSeconds + StallRiseSeconds + StallDropSeconds + .3f;   // 16.5 s before the boss
     public const string RestoredBanner = "ALTITUDE RESTORED";
 
-    // How the danger card (DangerCard) words the altitude calls (user, 2026-12-01). The banner events keep their own names
-    // above (AltitudeChange.LastBanner, the tests); these are what the card shows for them. ALTITUDE RESTORED and the LOW
+    // How the danger card (DangerCard) words the altitude calls. The banner events keep their own names above
+    // (AltitudeChange.LastBanner, the tests); these are what the card shows for them. ALTITUDE RESTORED and the LOW
     // PASS tally stay WorldBanner plates (info / reward).
     public static readonly string DescentKicker = DangerCard.Kicker("WARNING", "GRAVITY WELL");
     public const string DescentTitle = "GRAVITY PULLING...";          // typed on, jittering (DangerCard.Effect.TypeOn)
@@ -147,12 +143,10 @@ public static class AltitudeTuning
     public const float VeilZoomThrough = 3f;        // the deck's art grows this much over a move
     public const float StreakMovePeak = .6f, StreakLowAlpha = .1f;  // speed lines: during a move, and held down low
 
-    // ---- clouds at the ship's own altitude (AltitudeClouds' air banks; user, 2026-12-01: "since we are so high have the ship
-    // pass clouds on the same plane sometimes ... when we rise up above the clouds from ascending, have the clouds stay and drift
-    // away slowly vs just disappear ... and sometimes just in general have the clouds be there") ----
+    // ---- clouds at the ship's own altitude (AltitudeClouds' air banks) ----
     // Not the cloud SHADOWS (CloudShadowLayer: clouds far above, seen only as shadows on the ground): these are the world's own
-    // soft painted banks (its ceiling and wisps; user, 1.3.0: "i like these clouds"), out at the ship's height. Both layers together never cover more than AirCoverCap of the view, and a bank never
-    // sits on the ship while a cloud shadow is on it too.
+    // soft painted banks (its ceiling and wisps), out at the ship's height. Both layers together never cover more than
+    // AirCoverCap of the view, and a bank never sits on the ship while a cloud shadow is on it too.
     // THE LINGER: the banks the climb came up through stay below the ship at the top, drift and thin out.
     public const float LingerSeconds = 8f;          // the last (far) layer is gone this long after the climb; the near one sooner
     public const float LingerNearShare = .7f;       // ... the near layer thins out over this share of it
@@ -196,21 +190,17 @@ public static class AltitudeTuning
         public bool Valid => lowZoom > 0f && climbAt > diveAt;
     }
 
-    // The level clock runs 0..190 (WorldManager.BaselineWorldSeconds) for every ship; the boss warning comes up 30 s before the
-    // boss, at 160. The pass is anchored to the boss, so a longer level (160 -> 190, user 2026-12-13) adds cruise before the dive.
-    // THE PASS IS THE LAST STRETCH BEFORE THE BOSS: 40 s of threat (user, 2026-11-30: first "about 1min long",
-    // then "dont make level longer instead make the 1 min decent to last about 45 seconds" with the ship slowed to 20, which
-    // makes it feel longer: AltitudeSpeed; then "maybe going down 40 seconds instad of 45 is good"). Its end is where it
-    // always was -- "we raise up and see the boss incoming":
+    // The level clock runs 0..190 (WorldManager.BaselineWorldSeconds) for every ship; the boss warning comes up at 160. The pass is
+    // anchored to the boss, so a longer level adds cruise before the dive. THE PASS IS THE LAST STRETCH BEFORE THE BOSS: 40 s of
+    // threat, the ship slowed to 20 (AltitudeSpeed) so it feels longer:
     //    109.6  "DESCENDING"            111.6  the dive (2.4 s, barrel roll; the speed eases down to 20)
     //    114.0  low: cannons, elites, the shower, x1.5
     //    154.0  wind-down, "ASCENDING"  156.0  the climb (2.6 s, barrel roll, the dust vacuum; the speed eases back)
     //    158.6  cruise: the tally (1.3 s); the boss warning comes up at 160
-    // 40 s of threat down low (42 with the wind-down), 47 s from the dive to cruise. The same on every world, so the shower
-    // and the x1.5 are worth the same everywhere; only the height differs.
+    // The same on every world, so the shower and the x1.5 are worth the same everywhere; only the height differs.
     public const float ThreatSeconds = 40f;
-    // THE PASS FLIES SLOW (AltitudeSpeed): the ship's speed is brought down to this over the dive (HUD 20, a boss fight's 20),
-    // held there, and brought back to exactly what it was on the climb.
+    // THE PASS FLIES SLOW (AltitudeSpeed): the ship's speed is brought down to this over the dive, held there, and brought back
+    // to exactly what it was on the climb.
     public const float LowSpeed = .20f;
     public const float PassClimbAt = WorldManager.BaselineWorldSeconds - ClimbLeadSeconds;   // 156
     public const float PassDiveAt = PassClimbAt - WindDownSeconds - ThreatSeconds - DiveSeconds;   // 111.6

@@ -3,34 +3,26 @@ using UnityEngine;
 
 // The pilots in play (EnemyBrain's pilot mode) and the space they hold.
 //
-// A pilot holds its place in the world while the board pours past, so
-// instead of making it dodge every rock, hazards are routed round it:
+// A pilot holds its place while the board pours past, so instead of making it dodge every rock, hazards are routed
+// round it:
+//   * a pilot RESERVES its column (its body at its station x, plus a margin) from admission until it has left;
+//   * the spawner places no hazard whose envelope crosses a reserved column (Blocks, TryFreeX), and a pilot waits
+//     above the view until hazards already in its column have gone by (ColumnClear);
+//   * its lateral band is NOT reserved: the pilot sidesteps passing hazards within BandLimits, and its own column
+//     is always a safe place to duck back to;
+//   * admission is capped (TryAdmit): a pilot load by speed and world (EnemyDensity.MaxPilotLoad) and a share of the
+//     lane that may be reserved at once;
+//   * a boss or portal on the way stops admissions and orders the pilots out (MustClear / AdmissionClosed).
 //
-//   * a pilot RESERVES its column -- its body at its station x, plus a
-//     margin -- from the moment it is admitted until it has left;
-//   * the spawner places no hazard whose envelope crosses a reserved column
-//     (Blocks, TryFreeX), and a pilot waits above the view until the hazards
-//     that were already in its column have gone by (ColumnClear);
-//   * its lateral band is NOT reserved: hazards may come down beside its
-//     column, and the pilot sidesteps them -- BandLimits tells it how far
-//     either side of its column it may be while one passes, and its own
-//     column is always a safe place to duck back to;
-//   * admission is capped (TryAdmit): a pilot load by speed and world
-//     (EnemyDensity.MaxPilotLoad) and a share of the lane that may be
-//     reserved at once, so hazards always have room and so does the ship;
-//   * a boss or portal on the way stops admissions and orders the pilots
-//     out (MustClear / AdmissionClosed).
-//
-// The registry is a short static list (a handful of pilots); every query is
-// a plain loop with no allocation. Columns stay clear of the rail hardware,
-// so rail mines are never in one.
+// The registry is a short static list; every query is a plain loop with no allocation. Columns stay clear of the
+// rail hardware, so rail mines are never in one.
 public static class PilotAirspace
 {
     // ---- tunables ----
     // A column's clearance beyond band + body, each side.
-    public const float ColumnMargin = .05f;   // (was .1 before the 1.2 x size tier: the bodies grew 20%, the lane did not -- a heavy and a small pilot still share it)
+    public const float ColumnMargin = .05f;   // (small so a heavy and a small pilot still share the lane at the 1.2 x size tier)
     // Columns keep inside +/- this: the rail mines' inner edge is at ~2.04.
-    public const float RailClear = 1.85f;   // (was 2: the bodies grew 20% with the size tier, a heavy at its station must not reach the mines' slide)
+    public const float RailClear = 1.85f;   // (a heavy at its station must not reach the mines' slide at the 1.2 x size tier)
     // At most this share of the lane (2 x SpawnLane.LaneHalf) is reserved
     // (one pilot is always allowed, however wide).
     public static float MaxReservedShare = .50f;
@@ -95,7 +87,7 @@ public static class PilotAirspace
     {
         lo = -band;
         hi = band;
-        if (!SpawnSpace.RegularsAvoid) return;   // pilots no longer cut their band back for what passes (SpawnSpace.RegularsAvoid)
+        if (!SpawnSpace.RegularsAvoid) return;   // pilots do not cut their band back for what passes (SpawnSpace.RegularsAvoid)
         float x = pilot.Anchor.x;
         float yLow = at.y - half.y - lookDown, yHigh = at.y + half.y + lookUp;
         var enemies = SpawnSpace.Live(SpawnLayer.Enemy);

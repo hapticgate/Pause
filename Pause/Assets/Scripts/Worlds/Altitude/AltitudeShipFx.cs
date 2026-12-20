@@ -3,38 +3,28 @@ using UnityEngine;
 // THE SHIP'S SIDE OF THE ALTITUDE CHANGE (docs/altitude-change.md): its barrel roll, the safe roll, and its own shadow on the
 // ground. All of it is drawing: the ship's root, colliders, hitbox, speed and control are never touched.
 //
-//   BARREL ROLL  on the dive and on the climb back (and when a low boss world's lock breaks): one full turn in RollSeconds,
-//                to the LEFT or the RIGHT at random (RollDirection). A stand-in renderer under the ship draws it while the
-//                hull's own renderer is switched off (at the end the hull is switched back on exactly as it was): the hull's
-//                ROLL FRAMES (ShipHullArt.Roll: the ship turned about its long axis, edge-on, its belly, in the damage state
-//                and skin the hull is showing) picked by the turn, played forward for a left roll and backward for a right
-//                one; a hull without roll frames is its own sprite squashed across by the cosine of the turn instead
-//                (mirrored and shaded on its back). Tilted a few degrees with the turn (the other way for the other
-//                direction) and lifted a touch toward the camera; the exhaust plumes ride the nozzles across the turn
-//                (FlameAt, placed by ShipThruster). STALLED: the denied climb of a low boss world -- the turn (either way)
-//                gets to StallTurn degrees, judders, and falls back.
-//   PITCH/FLARE  the dive noses the hull DOWN (drawn DivePitch shorter: foreshortened as it tips toward the ground) and the
-//                engines FLARE (EngineFlare, read by ShipThruster: the plumes up to x1+DiveFlare) through the middle of the drop;
-//                the climb noses it up (drawn longer) with a lighter flare. Drawn by the same stand-in as the roll, on top of
-//                it while both run; the root is never touched.
-//   THE PULL     the dive drags the ship down (user, playtest of #615: "gravity pulling... something scary in the middle of a
-//                fight ... pulled down into lower altitudes shaking left and right barrel rolling"), all on the dive's own clock
-//                (DiveSeconds, 2.4 s; a PAUSE holds every part):
-//                  GRAB  0 - GrabSeconds: the hull is yanked DOWN (GrabDrop, snapped in .06 s, half of it given back), the
-//                        engines sputter, a camera kick (GrabKick) and a firm haptic double (AltitudeFeel.DivePattern);
-//                  SWAY  then the hull sways left and right (SwayPeak at SwayHz, tilting with it) and the camera shakes
-//                        (ShakePeak), both building to the punch through the cloud (AltitudeClouds.PunchAt) and dying away
-//                        to the bottom (Envelope);
-//                  ROLLS a full barrel roll as the grab lets go, and at SecondRollAt a second one -- a full roll, or a
-//                        half-roll wobble that falls back (Roll.Wobble) -- each its own random way (left or right).
+//   BARREL ROLL  on the dive, the climb back and when a low boss world's lock breaks: one full turn in RollSeconds, left or
+//                right at random (RollDirection). A stand-in renderer under the ship draws it while the hull's own renderer is
+//                off (restored exactly at the end): the hull's ROLL FRAMES (ShipHullArt.Roll, in the current damage state and
+//                skin) played forward for left and backward for right; a hull without roll frames is its sprite squashed by
+//                the cosine of the turn (mirrored and shaded on its back). Tilted a few degrees and lifted toward the camera;
+//                exhaust plumes ride the nozzles (FlameAt, ShipThruster). STALLED: the denied climb of a low boss world -- the
+//                turn gets to StallTurn degrees, judders, and falls back.
+//   PITCH/FLARE  the dive noses the hull DOWN (drawn DivePitch shorter) and the engines FLARE (EngineFlare, read by
+//                ShipThruster: up to x1+DiveFlare); the climb noses it up with a lighter flare. Drawn by the same stand-in.
+//   THE PULL     the dive drags the ship down, on the dive's own clock (DiveSeconds; a PAUSE holds every part):
+//                  GRAB  0 - GrabSeconds: the hull is yanked DOWN (GrabDrop, half given back), engines sputter, a camera kick
+//                        (GrabKick) and a haptic double (AltitudeFeel.DivePattern);
+//                  SWAY  the hull sways (SwayPeak at SwayHz) and the camera shakes (ShakePeak), building to the punch through
+//                        the cloud (AltitudeClouds.PunchAt) and dying to the bottom (Envelope);
+//                  ROLLS a barrel roll as the grab lets go, and at SecondRollAt a second -- full, or a half-roll wobble that
+//                        falls back (Roll.Wobble) -- each its own random way.
 //                The pilot only weakly fights it (AltitudeChange.PullStep) and nothing can hit the ship (DiveShield).
 //   SAFE ROLL    the ship cannot be hit while a roll (or a stall) runs: RollShield, read by collisionDetection beside the boss
-//                entrance's guarantee. Both rolls, and under PAUSE too (the roll's clock is the backdrop's scaled dt: a PAUSE
-//                holds the roll still at whatever angle it had, and the shield with it).
-//   SHADOW       the ship's own shadow on the ground, down-right of it (the light is upper-left): at cruise it is far below,
-//                small, soft and invisible; as the ship descends it GROWS (ShadowCruise -> ShadowLow of the hull's size),
-//                comes in under the ship (the offset closes) and SHARPENS -- four copies of the hull's silhouette that start
-//                spread apart (a soft blur) and converge into one crisp shape. Drawn on the ground, under the cloud veil.
+//                entrance's guarantee. The roll's clock is the backdrop's scaled dt, so a PAUSE holds roll and shield.
+//   SHADOW       the ship's shadow on the ground, down-right of it (light is upper-left): at cruise far below, small, soft and
+//                invisible; as the ship descends it GROWS (ShadowCruise -> ShadowLow of the hull's size), comes in under the
+//                ship and SHARPENS -- four hull silhouettes converge from a blur into one crisp shape. Under the cloud veil.
 public static class AltitudeShipFx
 {
     public enum Roll { None, Full, Stalled, Wobble }

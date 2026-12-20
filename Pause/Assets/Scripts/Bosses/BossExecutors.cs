@@ -1,23 +1,21 @@
 using UnityEngine;
 
-// BOSS ATTACK EXECUTORS (plan phase 1g): how a BossAttackKind that is not a projectile or a laser is fired.
+// BOSS ATTACK EXECUTORS: how a BossAttackKind that is not a projectile or a laser is fired.
 //
-// An executor is registered for a kind (BossExecutors.Register) and given the boss, the attack and the ship's
-// position at the START of the tell: it arms pooled hazards (Gameplay/Enemies/Attacks), each with the attack's tell,
-// and puts them in `into`. The hazards ignite themselves when their own tell is up (so a later volley, armed with a
-// longer tell, comes on its own); BossActor waits in its Hazards phase until every one has ended, then starts the
-// cooldown. Adding a kind (the Lash, a Roll) is one class here, one enum value and one Register line -- the actor,
-// the scheduler (minPhase) and the dodge bot's boss rows need nothing else.
+// An executor is registered for a kind (BossExecutors.Register) and given the boss, the attack and the ship's position at
+// the START of the tell: it arms pooled hazards (Gameplay/Enemies/Attacks), each with the attack's tell, and puts them in
+// `into`. The hazards ignite themselves when their own tell is up; BossActor waits in its Hazards phase until every one
+// has ended, then starts the cooldown. Adding a kind is one class here, one enum value and one Register line.
 //
 //   Blast   one ring per volley from the first part (the crack of every other ring on the other side of the ship)
 //   Strike  `count` lanes round the ship's x at its row, `spacing` apart
 //   Jet     one jet per part per volley, each aimed at the ship's x +- aimSpreadX towards its own side
 //   Wave    one band per volley falling from the first part; the gap on alternate sides
 //   Lash    one whip per volley from the parts in turn (the flanks), swept across the ship's place, aimed once at the start of the tell
-//   Roll    one trunk per volley thrown from the parts in turn onto the ship's lane (then the other side of it), rolling toward the nearer rail
+//   Roll    one trunk per volley thrown from the parts in turn onto the ship's lane (then the other side), rolling toward the nearer rail
 //
-// The muzzle of a part comes from BossEmitters in the drawing the tell ends on (BossActor.TellMuzzle), so it is the
-// real mouth / nozzle of the real art; a ring and a jet ride the boss until the last stretch of their tell.
+// A part's muzzle comes from BossEmitters in the drawing the tell ends on (BossActor.TellMuzzle); a ring and a jet ride
+// the boss until the last stretch of their tell.
 public interface IBossAttackExecutor
 {
     // Arms the attack's hazards; returns how many are in `into` (at most into.Length).

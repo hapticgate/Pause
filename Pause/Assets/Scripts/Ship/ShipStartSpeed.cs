@@ -3,35 +3,19 @@ using UnityEngine;
 
 // The speed a run starts at, by ship and equipped colour (ShipSkins).
 //
-// Speeds here are the HUD numbers the player sees ("SPEED 15" is
-// moveBackGround.speed 0.15). Colour 1 is ShipSkins.Stock (skin index 0),
+// Speeds are the HUD numbers ("SPEED 15" is moveBackGround.speed 0.15). Colour 1 is ShipSkins.Stock (skin index 0),
 // colours 2..5 are the extra skins in ShipSkins' table order.
 //
-// The base is the ship's COLUMN in the dock grid (SpaceDock.ColumnOf: left
-// to right as the player sees it; the same layout that gives hearts by row):
+// The base is the ship's COLUMN in the dock grid (SpaceDock.ColumnOf, left to right): column 1 = 0, column 2 = 5,
+// column 3 = 10 (ColumnHud), and each colour bought adds StepHud on top (0 = gameS1's own start). The fastest start is
+// 30, under the speed cap (SpeedRamp.Cap, HUD 35); WorldManager clamps to it regardless.
 //
-//   column 1 = 0, column 2 = 5, column 3 = 10        (ColumnHud)
+// The run ramps up from here (SpeedRamp) and every world is arrived in at this speed again. Worlds are a fixed
+// distance (WorldManager.BaselineWorldSeconds), so a fast start reaches every boss sooner, and the score's speed
+// multiplier (ScoreRules.SpeedTierHud) reads the live speed, so it reaches its tiers sooner too.
 //
-// and each colour bought adds StepHud on top, as before:
-//
-//                      colour 1   2    3    4    5
-//   column 1 ships          0     5   10   15   20     (0 = gameS1's own start)
-//   column 2 ships          5    10   15   20   25
-//   column 3 ships         10    15   20   25   30
-//
-// The fastest start is 30, under the speed cap (SpeedRamp.Cap, HUD 35), and
-// WorldManager clamps to it regardless.
-//
-// The run ramps up from here as usual (SpeedRamp), and every world is
-// arrived in at this speed again. Since no ship can pass the cap, the start
-// speed is the lasting advantage: worlds are a fixed distance
-// (WorldManager.BaselineWorldSeconds), so a fast start reaches every boss
-// sooner -- more worlds and loops per run -- and the score's speed
-// multiplier (ScoreRules.SpeedTierHud: x1.25 from HUD 20, x2 at the cap)
-// reads the live speed, so it reaches its tiers sooner too.
-//
-// Developer mode needs nothing special: ShipSkins.Equipped already answers
-// with the developer's equipped colour. The tutorial keeps its own start.
+// Developer mode needs nothing special: ShipSkins.Equipped already answers with the developer's colour. The tutorial
+// keeps its own start.
 public static class ShipStartSpeed
 {
     // gameS1's walls start at 0: colour 1 on a regular ship changes nothing.

@@ -1,36 +1,25 @@
 using UnityEngine;
 
-// Every number the run score is made of, in one table. RunScore applies
-// them; nothing else in the game hard-codes a point value.
+// Every number the run score is made of, in one table. RunScore applies them; nothing else hard-codes a point value.
 //
-// A run's score accumulates for the whole run, across every world and boss,
-// from what the pilot does:
+// A run's score accumulates across every world and boss:
 //
-//   distance    DistancePerSpeedSecond x HUD speed, per second of flight on
-//               the world's (scaled) clock, so a frozen world earns nothing
-//               and flying faster earns more; times the speed multiplier
-//   kills       by role (below), times the kill-chain multiplier and the
-//               speed multiplier (together capped at MaxTotalMultiplier);
+//   distance    DistancePerSpeedSecond x HUD speed per second of flight on the world's (scaled) clock (a frozen world earns
+//               nothing), times the speed multiplier
+//   kills       by role (below), times the kill-chain and speed multipliers (together capped at MaxTotalMultiplier);
 //               a teleport kill adds TeleportKillBonus before multiplying
 //   star dust   per pickup
 //   atoms       per pickup (heal / shield / pause-refill)
-//   teleports   per blink, scaled by how far it moved, capped per world
+//   teleports   per blink, scaled by distance, capped per world
 //   bosses      destroyed or survived, plus a time bonus under HitPoints
-//   worlds      flying through a portal: WorldClearedPerWorld x the number
-//               of the world just left (Space = 1)
-//   loops       boss and world bonuses x LoopRules.BonusScale(loop), flight
-//               and kill points x LoopRules.ScoreScale(loop), once the run
-//               has looped back past the final world
-//   waiting     nothing but boss and world bonuses is earned while a portal
-//               is kept waiting past its grace (PortalPressure.EarningsClosed)
+//   worlds      WorldClearedPerWorld x the number of the world just left (Space = 1)
+//   loops       boss and world bonuses x LoopRules.BonusScale(loop), flight and kill points x LoopRules.ScoreScale(loop)
+//   waiting     only boss and world bonuses are earned while a portal is kept waiting past its grace
+//               (PortalPressure.EarningsClosed)
 //
-// The tutorial scores nothing (the same rule as score.PaysRealDust).
-// Developer runs score as usual but never save a best or reach a leaderboard.
-//
-// Numbers are kept small on purpose (tens, not thousands): a typical
-// 3-minute Space level plus its boss lands around 1,200-1,500 (about 1,250
-// before the speed multiplier), a whole first pass Space -> Ember ~6,600 and
-// a second loop ~8,100 (LoopTest.SimulatedRun logs the modelled breakdown).
+// The tutorial scores nothing (as score.PaysRealDust). Developer runs score but never save a best or reach a leaderboard.
+// Numbers are kept small on purpose (tens, not thousands): a 3-minute Space level plus its boss lands around 1,200-1,500, a
+// first pass Space -> Ember ~6,600, a second loop ~8,100 (LoopTest.SimulatedRun logs the breakdown).
 public static class ScoreRules
 {
     // ---- distance ----
@@ -40,15 +29,10 @@ public static class ScoreRules
     public static float DistancePerSpeedSecond = .05f;
 
     // ---- the dust economy dial ----
-    // Every star dust reward that is NOT the collectible itself (the flight
-    // trickle, a kill's crumb, an elite going down, the end-of-run score
-    // bonus -- all the "base" numbers in this file) is paid at this fraction
-    // of its base value: "about 40% less overall" is 0.60. Pickups the pilot
-    // flies into (small star 0.5, large star 1, and the blue atom's 2 on
-    // collisionDetection) are NOT scaled. Dust is a float, so nothing is
-    // rounded per award (no 0.12 -> 0): the scaled amounts simply accumulate
-    // in the ledger, and only the score bonus is tidied to 0.01 after scaling.
-    // Shop prices, skin costs and saved balances are untouched. Retune here.
+    // Every star dust reward that is NOT the collectible itself (flight trickle, a kill's crumb, an elite going down, the
+    // end-of-run score bonus: all the "base" numbers here) is paid at this fraction of its base value (0.60 = "about 40% less").
+    // Pickups the pilot flies into (small star 0.5, large star 1, the blue atom's 2) are NOT scaled. Dust is a float, so nothing
+    // is rounded per award; only the score bonus is tidied to 0.01 after scaling. Shop prices and saved balances are untouched.
     public static float DustRewardScale = 0.60f;
 
     public static float RewardDust(float baseAmount)
@@ -58,10 +42,8 @@ public static class ScoreRules
 
     // ---- star dust for flying ----
     // The flight trickle: star dust per unit of distance flown
-    // (moveBackGround.speed x seconds). 1/12 is exactly what the old
-    // "0.05 a second at speed 0.6, in proportion below it" paid at every
-    // speed the game reaches: 0.029 dust a second at the cap, about 1.9 dust
-    // for a stock level.
+    // (moveBackGround.speed x seconds): 0.029 dust a second at the cap,
+    // about 1.9 dust for a stock level.
     public static float DustPerDistance = 1f / 12f;
 
     public static float FlightDust(float speed, float dt)
@@ -84,15 +66,10 @@ public static class ScoreRules
     // own body hitbox (which respawns) and lane beams score nothing, so a
     // shielded ship can't farm the boss.
     public static int BossShot = 1;
-    // A hostile projectile -- a roster enemy's, an elite's or a boss's shot,
-    // or a landed resin pool -- absorbed by the blue-atom shield: flat, no
-    // chain or speed multiplier, an "ABSORB" popup. Only the first
-    // ShieldedShotsPerShield of each shield pay, so standing in a boss's fan
-    // is worth at most ShieldedShot x that (60) per blue atom: a bonus for
-    // flying through fire with the shield up, not something to farm. Past
-    // the cap a boss shot pays its usual BossShot, the others nothing.
-    // Cloak, Hard Shell and post-hit invulnerability are not a shield and
-    // pay nothing. Lasers and the boss's body never pay.
+    // A hostile projectile (roster enemy's, elite's, boss's shot, or a landed resin pool) absorbed by the blue-atom shield: flat, no
+    // chain or speed multiplier, an "ABSORB" popup. Only the first ShieldedShotsPerShield of each shield pay (at most
+    // ShieldedShot x that, 60, per blue atom), a bonus for flying through fire, not something to farm. Past the cap a boss shot
+    // pays its usual BossShot, the others nothing. Cloak, Hard Shell, post-hit invulnerability, lasers and the boss's body never pay.
     public static int ShieldedShot = 5;
     public static int ShieldedShotsPerShield = 12;
     // A kill made by blinking onto it with the pause-teleport (TeleportFx):
@@ -100,15 +77,10 @@ public static class ScoreRules
     // a small reward for using a pause offensively. Not on boss parts, and
     // not on elites: a blink on an elite is "PAUSE BLOCKED" (one heart).
     public static int TeleportKillBonus = 5;
-    // An elite ship brought down (EliteShip), by any means: the pilot's
-    // weapons, the ultimate, a shielded ram, a blink on its last heart (a
-    // blink only ever costs an elite ONE heart: "PAUSE BLOCKED") -- or
-    // baiting it into a rock, a mine, a rail or another elite (luring is the
-    // skill). EliteDown points times the running kill chain's multiplier
-    // (EliteMultiplier: x2 / x3 / x4 when it dies with a chain going; no
-    // speed multiplier), an "ELITE DOWN" popup naming it, plus EliteDownDust
-    // star dust (never multiplied) through the normal currency path. Kills
-    // the elites' own shots make of other hazards (friendly fire) pay nothing.
+    // An elite ship (EliteShip) brought down by any means: weapons, the ultimate, a shielded ram, a blink on its last heart (a
+    // blink only ever costs an elite ONE heart: "PAUSE BLOCKED"), or baiting it into a rock, mine, rail or another elite.
+    // EliteDown points times the running kill chain's multiplier (EliteMultiplier: x2 / x3 / x4; no speed multiplier), an
+    // "ELITE DOWN" popup, plus EliteDownDust star dust (never multiplied). Friendly-fire kills of other hazards pay nothing.
     public static int EliteDown = 100;
     public static float EliteDownDust = 15f;
 
@@ -121,15 +93,10 @@ public static class ScoreRules
     }
 
     // ---- death combo (DeathCrash's domino) ----
-    // The wreckage of the pilot's death destroys what it hits, and what that
-    // breaks into can hit more. The n-th kill of that chain earns its kill
-    // points above x n (DOMINO x2, x3 ...), capped at DominoMaxMultiplier;
-    // no speed multiplier (the run is over) and it never touches the in-run
-    // kill chain. An elite counts DominoEliteBase (its own EliteDown reward
-    // is paid as well, as for any elite going down -- at x1: the run is over,
-    // so no in-run chain multiplies it and nothing is counted twice). A MEGA DOMINO (the death
-    // takes the whole screen) adds MegaDominoBonus. The chain's total is
-    // added once, as RunScore's deathCombo.
+    // The wreckage of the pilot's death destroys what it hits, and what that breaks can hit more. The n-th kill of that chain
+    // earns its kill points x n (DOMINO x2, x3 ...), capped at DominoMaxMultiplier; no speed multiplier and it never touches the
+    // in-run kill chain. An elite counts DominoEliteBase (its EliteDown reward is paid as well, at x1). A MEGA DOMINO (the death
+    // takes the whole screen) adds MegaDominoBonus. The chain's total is added once, as RunScore's deathCombo.
     public static int DominoMaxMultiplier = 5;
     public static int DominoEliteBase = 40;
     public static int MegaDominoBonus = 100;
@@ -140,7 +107,7 @@ public static class ScoreRules
     }
 
     // ---- pickups ----
-    public static int SmallDust = 1;     // was 2 before the medium dust (1 / 3 / 5: small / medium / Bright Star)
+    public static int SmallDust = 1;     // small / medium / Bright Star = 1 / 3 / 5
     public static int MediumDust = 3;
     public static int LargeDust = 5;
     public static int HealAtom = 10;
@@ -184,8 +151,7 @@ public static class ScoreRules
     // length picks the multiplier on kill points (x1 -> x4). The window runs
     // on the world's clock, so a pause neither drops nor extends a chain.
     public static float ComboWindowSeconds = 2f;
-    // Chain length needed for x2, x3, x4. (x4 was 10 kills; 25 since 2026-11-27, "much harder to get the 4x". The elite
-    // multiplier follows it: EliteMultiplier reads MultiplierFor.)
+    // Chain length needed for x2, x3, x4. (The elite multiplier follows it: EliteMultiplier reads MultiplierFor.)
     public static readonly int[] ComboThresholds = { 3, 6, 25 };
 
     public static int MultiplierFor(int chain)
@@ -197,28 +163,19 @@ public static class ScoreRules
     }
 
     // ---- speed multiplier ----
-    // "The faster they go, the higher the multiplier." Tiered by HUD speed
-    // (round(speed * 100)) at the moment points are earned:
+    // "The faster they go, the higher the multiplier." Tiered by HUD speed (round(speed * 100)) at the moment points are earned:
     //
     //   below 20  x1.0    20+ x1.25    30+ x1.5    35 (the cap) x2.0
     //   LIMIT BREAK (above the cap, on the boost shield)  x2.5
     //
-    // (2026-10, second pass: speed is capped at 35 in every world and on
-    // every loop -- SpeedRamp.Cap. The tiers were 20 / 30 / 40 / 46, with x2
-    // near a later world's cap and x2.5 only on a loop. Now x2 is the final
-    // speed itself, held for as long as the pilot can hold it, and x2.5 is
-    // the few seconds of a limit break. A stock ship reaches 35 only late in
-    // the later worlds or on a loop; a fast-start ship holds it for most of
-    // every level.)
+    // Speed is capped at 35 in every world and loop (SpeedRamp.Cap), so x2 is the final speed itself and x2.5 is the few seconds
+    // of a limit break. A stock ship reaches 35 only late in the later worlds or on a loop; a fast-start ship holds it most of
+    // every level.
     //
-    // It multiplies flight (distance) and kills -- the points that come from
-    // how the pilot flies. Boss and world bonuses are fixed rewards for
-    // getting there (they scale with the loop instead, LoopRules.BonusScale),
-    // and pickups stay flat. On kills it stacks with the chain multiplier
-    // (x4 chain at x2.5 speed = x10, so the 8 cap bites; a x4 chain now needs 25 kills), capped at MaxTotalMultiplier. Flight
-    // and kill points are then worth LoopRules.ScoreScale(loop) more on each
-    // loop (applied after that cap: it is the loop's reward, not a
-    // multiplier to chain).
+    // It multiplies flight (distance) and kills only. Boss and world bonuses are fixed rewards (they scale with the loop,
+    // LoopRules.BonusScale) and pickups stay flat. On kills it stacks with the chain multiplier, capped at MaxTotalMultiplier
+    // (x4 chain at x2.5 speed = x10, so the 8 cap bites). Flight and kill points are then worth LoopRules.ScoreScale(loop) more
+    // on each loop (applied after the cap: the loop's reward, not a multiplier to chain).
     public static readonly int[] SpeedTierHud = { 20, 30, 35 };
     public static readonly float[] SpeedTierMultiplier = { 1.25f, 1.5f, 2f };
     // Any HUD speed above the cap's: only a boost gets there.
@@ -256,19 +213,13 @@ public static class ScoreRules
     //
     //   bonus = min(ScoreDustCap, ScoreDustPerSqrtPoint x sqrt(score)), to 0.01
     //
-    // sqrt so it keeps rising but ever more slowly, and a hard cap so even a
-    // huge loop run is a small top-up, never an income. A run typically earns
-    // ~1.5-3 dust (the flight trickle, stars 0.5/1, kills 0.12) against
-    // ships at 1,200-12,000 and skins at 350/850 and up:
+    // sqrt so it keeps rising ever more slowly, and a hard cap so even a huge loop run is a small top-up, never an income.
     //
     //   score     200    400    600   1,500  3,000  5,625+
     //   bonus    0.28   0.40   0.49   0.77   1.10   1.50 (cap)
     //
-    // (Table above is the base; the amount paid is DustRewardScale x it, 0.60:
-    // 0.17 / 0.24 / 0.29 / 0.46 / 0.66 / 0.90 cap.)
-    //
-    // Paid once, through the run's own ledger commit (score.Settle); none in
-    // the tutorial or in developer mode.
+    // (Base table; the amount paid is DustRewardScale x it, 0.60: 0.17 / 0.24 / 0.29 / 0.46 / 0.66 / 0.90 cap.)
+    // Paid once, through the run's ledger commit (score.Settle); none in the tutorial or developer mode.
     public static float ScoreDustPerSqrtPoint = .02f;
     public static float ScoreDustCap = 1.5f;
 

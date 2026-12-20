@@ -1,22 +1,18 @@
 using UnityEngine;
 
-// OBSIDIAN SHARD: the Ember rock "ember_rock_obsidian" (a slim violet-black glass blade) was hard to notice -- one near-black
-// tone, and the smallest ones drawn only ~0.5 u long. Two rules, both data here:
+// OBSIDIAN SHARD: the Ember rock "ember_rock_obsidian" (a slim violet-black glass blade). Two rules, both data here:
 //
-//   COLOUR. The shard comes in five glass colours: the original violet-blue (variant 0, the roster strip itself) and four
-//   re-hued copies (Resources/Enemies/Variants/ember_rock_obsidian_<name>.png + Variants/Death/..., built by
-//   Art/Enemies/src~/obsidian_variants.py). The lava veins and crack glow stay Ember orange in every colour; no variant is pink.
-//   Each spawned shard gets ONE variant when it is built, from a hash of its spawn position and size (Pick): stable for that
-//   shard for its whole life (flipbook, hit flash and death burst all use it), the same on a replay of the same seed, and it
-//   never touches UnityEngine.Random or HazardSize's size stream, so every seeded board is otherwise unchanged.
+//   COLOUR. Five glass colours: the original violet-blue (variant 0, the roster strip) and four re-hued copies
+//   (Resources/Enemies/Variants/ember_rock_obsidian_<name>.png + Variants/Death/..., built by
+//   Art/Enemies/src~/obsidian_variants.py). Lava veins and crack glow stay Ember orange; no variant is pink. Each
+//   shard gets ONE variant when built, from a hash of its spawn position and size (Pick): stable for its whole life,
+//   the same on a replay of the same seed, and it never touches UnityEngine.Random or HazardSize's size stream.
 //
-//   MIN SIZE. A shard is never drawn shorter than MinLongEdge world units along its blade, whatever size HazardSize draws
-//   (EnemyBehaviour.MinLongEdge turns that into a scale floor: HazardSize.FloorFor). 0.60 u is ~87 px on a phone (145 px/u) and
-//   an iPad alike, since the camera fits the same world width. It is a hair above the shared rock floor
-//   (HazardSize.MinDrawnWidth, 0.58 u: a rock is never narrower than that), because a blade is slim, so its length is what
-//   the eye reads. The smallest shard used to be 0.49 u long. The collider follows the scale as for every rock
-//   (the +23 % at the small end is the only growth): the blade's trigger is already a 0.57 u square around a 0.19 u wide
-//   blade, so a shard that is 23 % bigger is exactly as fair as a typical one.
+//   MIN SIZE. A shard is never drawn shorter than MinLongEdge world units along its blade, whatever size HazardSize
+//   draws (EnemyBehaviour.MinLongEdge becomes a scale floor: HazardSize.FloorFor). It is a hair above the shared
+//   rock floor (HazardSize.MinDrawnWidth) because a blade is slim, so its length is what the eye reads. The
+//   collider follows the scale as for every rock; the blade's trigger is already a 0.57 u square around a 0.19 u
+//   wide blade, so a bigger shard is exactly as fair.
 public static class ObsidianShards
 {
     public const string Key = "ember_rock_obsidian";

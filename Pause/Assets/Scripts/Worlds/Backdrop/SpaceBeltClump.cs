@@ -1,27 +1,20 @@
 using UnityEngine;
 
-// THE BELT CLUMP (the user, 2026-12-01: "the 1 asteroid that's so large and floating around is doing too much and feels empty
-// just by itself"). That asteroid was Space's cover boulder: one of the drift field's own cracked rocks blown up to 3-4.2 u,
-// alone, with nothing on it and no reason to be there. It is retired (CoverBoulderTable: Space off). Its story slot goes to
-// this, written up in Art/Worlds/Space/src~/sky/story.md ("The belt clump"):
+// THE BELT CLUMP (Art/Worlds/Space/src~/sky/story.md, "The belt clump"): a clump of the old belt that never broke up.
+// A mid-size rock (ClumpSize) holding a handful of pebbles and a haze of dust in a slow ring round it (the far half of
+// the ring passes behind the rock). One amber claim beacon on its shoulder still blinks.
 //
-//   a clump of the old belt that never broke up. A mid-size rock (ClumpSize, about half the old boulder) still holding a
-//   handful of its own pebbles and a haze of dust in a slow ring round it -- they ride with it, the far half of the ring
-//   passing behind the rock. Someone staked a claim on it long ago: one amber claim beacon on its shoulder still blinks.
-//   Nobody came back for it. It is the one sign of life out here that is not a station.
+// Slow and steady (ClumpSpeed, straight across, no sway or dodge, a slow roll of ClumpSpin deg/s), so it reads as heavy
+// and far. Drift rocks of its depth band dodge it, and the event clock sometimes sends a small one into it (the rock
+// shatters, the clump only flashes). Pure scenery: no collider, drawn in the far rocks' backdrop layer.
 //
-// It moves like nothing else in the field: slow and steady (ClumpSpeed, straight across, no sway, no dodge, a slow roll of
-// ClumpSpin deg/s), so it reads as heavy and far. The drift rocks of its depth band treat it as the big body it is: they
-// dodge it, and now and then the event clock sends a small one into it (it shatters on the clump's face; the clump only
-// flashes). Pure scenery: no collider, drawn in the far rocks' backdrop layer, under every gameplay sprite.
-//
-// Cost: 1 + ClumpPebbles + ClumpMotes + 1 renderers, built once with the drift field. No allocation per frame; it steps on
-// the scaled dt the backdrop is handed, so a paused game holds it mid-roll.
+// Cost: 1 + ClumpPebbles + ClumpMotes + 1 renderers, built once; no per-frame allocation; steps on the scaled dt, so a
+// paused game holds it mid-roll.
 public partial class SpaceDirector
 {
     public const float ClumpFirstMin = 18f, ClumpFirstMax = 35f;   // s into the world before the first crosses
     public const float ClumpGapMin = 90f, ClumpGapMax = 150f;      // s after one leaves before the next
-    public const float ClumpSize = 1.9f;            // the clump rock's drawn width, u (the old boulder: 3-4.2 u)
+    public const float ClumpSize = 1.9f;            // the clump rock's drawn width, u
     public const float ClumpSpeed = 0.12f;          // u/s straight across: slower than any drift rock (AsteroidSpeedMin)
     public const float ClumpSpin = 1.2f;            // deg/s: a slow roll, the only turn it has
     public const int ClumpTier = 1;                 // far: among the far rocks, behind the near ones

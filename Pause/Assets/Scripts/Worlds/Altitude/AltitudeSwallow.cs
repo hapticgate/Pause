@@ -1,18 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// THE BOARD IS SWALLOWED BY THE CLOUD (docs/altitude-change.md, "The descent"; user, playtest of #615: "something scary in the
-// middle of a fight as enemies disappear in the clouds as player is pulled down"). On the dive's first frame the fight is
-// taken off the board -- every hazard (its ClearTarget, not scenery) and every elite goes, as for a planetfall
-// (Planetfall.ClearBoard) but with no blast and nothing paid; the hostile shots fizzle (ShotPop); the themed area hazards
-// go (AttackPools.ClearAll) -- and what was on screen is seen SINKING into the cloud instead of vanishing: a ghost of each
-// one (its own sprites, as drawn that frame) shrinks away from the camera toward the view's middle, drifts down, steps through
-// the world's cloud tones in dither-like steps (SinkSteps), and part-way through drops UNDER the cloud banks
-// (AltitudeClouds.UnderOrder - 1), so the near bank rushing up covers it.
+// THE BOARD IS SWALLOWED BY THE CLOUD (docs/altitude-change.md, "The descent"): enemies disappear into the clouds as the
+// player is pulled down. On the dive's first frame the fight is taken off the board -- every hazard (its ClearTarget) and
+// elite goes, as for a planetfall (Planetfall.ClearBoard) but with no blast and nothing paid; hostile shots fizzle (ShotPop);
+// themed area hazards go (AttackPools.ClearAll) -- and a ghost of each (its own sprites as drawn that frame) is seen SINKING:
+// shrinking toward the view's middle, drifting down, stepping through the world's cloud tones (SinkSteps), then dropping UNDER
+// the cloud banks (AltitudeClouds.UnderOrder - 1).
 //
-// Purely visual: the ghosts have no collider, no script and no score; the real objects are gone on the first frame. Pooled
-// (Ghosts renderers, built a few a frame while "DESCENDING" is up): a frame of the sink allocates nothing. Stepped with the
-// backdrop's scaled dt: a PAUSE holds it.
+// Purely visual: ghosts have no collider, script or score. Pooled (Ghosts renderers, built a few a frame while "DESCENDING"
+// is up): a frame allocates nothing. Stepped with the backdrop's scaled dt: a PAUSE holds it.
 public static class AltitudeSwallow
 {
     public const int Ghosts = 48, PerObject = 6;

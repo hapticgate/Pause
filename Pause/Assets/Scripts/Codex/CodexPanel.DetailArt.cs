@@ -68,9 +68,9 @@ public partial class CodexPanel
     }
 
     // Enemies play EnemyDeathFlipbook's three drawings; elites their own
-    // `_death` strip when they ship one (none do yet), else the composed
+    // `_death` strip when they ship one, else the composed
     // break-up (hit drawing, then shards / sparks / ring: CodexBurst); bosses
-    // their 6-cell death strip where one exists (all five bosses), else nothing. Mines
+    // their 6-cell death strip where one exists, else nothing. Mines
     // and anything else without a strip do nothing rather than risk a
     // mismatched pose.
     static readonly float[] BossDeathHolds = MakeHolds(BossArt.DeathStripCells, BossArt.DeathStripCellSeconds);

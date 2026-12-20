@@ -1,28 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Keeps every spawn row passable: a new hazard may only enter the board if,
-// across the lane, there is still a ship-width gap in its row.
+// Keeps every spawn row passable: a new hazard may only enter the board if, across the lane, there is still a
+// ship-width gap in its row.
 //
-// "Row" = every live hazard whose collider overlaps the new one's height
-// padded by a ship gap above and below, so no window of the board a ship
-// has to slip through is ever closed off by spawns landing next to each
-// other. The heavies (EnemyRole.Big, ~1.1 u since they were made properly
-// big) are what made this necessary: one heavy plus two rocks could wall off
-// the lane. enmiesOnBoard routes the roster spawns through Fits (next to
-// SpawnSpace, which keeps the bodies themselves apart); chasers are exempt
-// (they rise from below and steer themselves). Live hazards come from
-// SpawnSpace's registry (every roster enemy has a SpawnFootprint).
+// "Row" = every live hazard whose collider overlaps the new one's height padded by a ship gap above and below.
+// enmiesOnBoard routes the roster spawns through Fits (next to SpawnSpace, which keeps the bodies apart); chasers are
+// exempt. Live hazards come from SpawnSpace's registry (every roster enemy has a SpawnFootprint).
 public static class SpawnLane
 {
-    // A ship is ReferenceHullSize (0.58 u) across; a gap must clear it with
-    // room to spare. The damage hitbox is tighter than the art now
-    // (ShipHitbox: the widest, UFO's disc, is ~0.56 u), so this still clears
-    // every hull with >= 30% to spare (ShipHitboxTest).
-    // Deliberately NOT x ShipScale: the main game's 1.35x hull (widest
-    // hitbox 0.73 u) still fits this 0.754 u gap, but with ~3% to spare
-    // instead of ~39%. Growing the gap with the ship thins the board (spawn
-    // tuning), which is the user's call -- see the rails-and-ship-size notes.
+    // A ship is ReferenceHullSize (0.58 u) across; a gap must clear it with room to spare. The damage hitbox is tighter
+    // than the art (ShipHitbox: the widest, UFO's disc, is ~0.56 u), so this clears every hull with >= 30% to spare
+    // (ShipHitboxTest). Deliberately NOT x ShipScale: growing the gap with the ship would thin the board.
     public static float ShipGap => shopingShips.ReferenceHullSize * 1.3f;
 
     // Half the lane: the rail hardware sits at +/-2.35 (enmiesOnBoard.WorldRailX),
@@ -67,9 +56,8 @@ public static class SpawnLane
         FillRowSpans(y - band, y + band, buffer);
         buffer.Add(new Vector2(x - half.x, x + half.x));
         if (WidestGap(buffer) < GuaranteedGap) return false;
-        // A small candidate's row can be narrower than a neighbouring large rock's row.
-        // Protect every existing row it enters as well, including hazards just beyond
-        // the candidate's own vertical window. Otherwise a valid new row can close an old one.
+        // A small candidate's row can be narrower than a neighbouring large rock's row, so protect every existing row it
+        // enters, including hazards just beyond the candidate's own vertical window.
         var live = SpawnSpace.Live(SpawnLayer.Enemy);
         for (int i = 0; i < live.Count; i++)
         {

@@ -1,47 +1,36 @@
 using UnityEngine;
 
-// Space's LANDMARKS: the Old Courier Lane (user-approved 2026-11-30, concept space_landmarks_concept_v1; Art/Worlds/Space/src~/landmarks/story.md).
-// Before the gateways, haulers flew a courier lane from world to world. Most of the traffic is gone; what is left along it is a few
-// things parked, wrecked or forgotten on each stretch, and a few stubborn people who stayed. One landmark per stretch, each hinting at
-// the two worlds it lies between, each quiet but with one sign of life (a lamp, a lit window, a drone) and at most one thing drifting
-// away from it:
+// Space's LANDMARKS: the Old Courier Lane (Art/Worlds/Space/src~/landmarks/story.md). One landmark per stretch, each
+// hinting at the two worlds it lies between, each quiet but with one sign of life (a lamp, a lit window, a drone) and
+// at most one thing drifting away from it:
 //
-//   Space level (-> Frost)   THE HALVARD ICE TENDER   an ice freighter out of Port Halvard broken in two within sight of Frost; its
-//                                                     stern light still blinks; frozen cargo slips from the split hold, down and out
-//   Frost -> Verdant leg     THE SEED ARK "VERITY"    a seed-bank barge parked halfway when the lane closed: grow-lights breathe under
-//                                                     its dome, the keeper's window is lit, seed husks puff from a cracked vent
-//   Verdant -> Ember leg     HEARTHWELL PROSPECT      the Ember company's dead mining claim (Ember v1: Cinder Lake drowned its railway):
-//                                                     the caretaker's window, the claim beacon, ore dust sifting from the dead chute
-//   Ember -> Tide leg        THE LONG RELAY           the relay that carried Ember's ore orders to Tide and Tide's weather back; its
-//                                                     dish turned up (toward Tide), a beacon still pinging, a drone circling the dish
-//   Tide -> Storm leg        THE WANDERER             a water-ice comet Tide's charts mark on every return, bent through here by the
-//                                                     gas giant: its tail points away from the sun (so always off the edge), it glides
-//   Storm -> Desert leg      THE DUST ROAD BUOYS      three lane buoys rising toward Desert: the nearest blinks, the middle one
-//                                                     flickers, the last is dead (Storm lightning snapped its mast); the lamp man's
-//                                                     skiff moored at the middle one
-//   (Desert -> Space, the loop's leg: none; it flows into the Space level, which has the Ice Tender and its sky's story site.)
+//   Space level (-> Frost)  THE HALVARD ICE TENDER  ice freighter broken in two; stern light blinks; cargo slips out
+//   Frost -> Verdant leg    THE SEED ARK "VERITY"    seed-bank barge: grow-lights, lit keeper's window, seed husks
+//   Verdant -> Ember leg    HEARTHWELL PROSPECT      dead mining claim: caretaker's window, beacon, ore dust
+//   Ember -> Tide leg       THE LONG RELAY           relay dish turned toward Tide, beacon, a circling drone
+//   Tide -> Storm leg       THE WANDERER             water-ice comet, tail pointing away from the sun
+//   Storm -> Desert leg     THE DUST ROAD BUOYS      three buoys (blinking, flickering, dead) and a moored skiff
+//   (Desert -> Space, the loop's leg: none; it flows into the Space level, which has the Ice Tender.)
 //
-// WHERE. Always on the edge OPPOSITE the run's sun (SpaceSunPick.Side), so its lit face reads and nothing crowds the sun; the art is
-// drawn for the RIGHT edge, lit from the upper left, and mirrored on the left (a mirrored landmark is lit from the upper right: the
-// sun's side). Outside the lane (20 - 80 % of the width) but for the tips. A LEG landmark is laid out under the lift-off's clouds
-// (just before LiftoffTimeline.BreakAt) in the upper band, at the first anchor of LegAnchors that keeps every part clear of the sky's
-// story site, so it is simply there when the clouds break; it rides the sky tile's own travel (exactly with the story sites) and
-// leaves with the next planetfall's clouds. The ICE TENDER enters from the top once the Space level is TenderAt flown, on the
-// planet_near rate, when its entry is clear of the story site and of every drifting body (trying the other edge too); with a site
-// ahead in its column it eases back to the sky's pace and rides behind it until the way is clear. Once per Space visit.
+// WHERE. Always on the edge OPPOSITE the run's sun (SpaceSunPick.Side); the art is drawn for the RIGHT edge (lit from the
+// upper left) and mirrored on the left. Outside the lane (20 - 80 % of the width) but for the tips. A LEG landmark is
+// laid out under the lift-off's clouds (just before LiftoffTimeline.BreakAt) at the first anchor of LegAnchors that
+// keeps every part clear of the sky's story site; it rides the sky tile's travel and leaves with the next planetfall's
+// clouds. The ICE TENDER enters from the top once the Space level is TenderAt flown, on the planet_near rate, when its
+// entry is clear of the story site and every drifting body (trying the other edge too), easing back until the way is
+// clear. Once per Space visit.
 //
-// ALIVE BUT CALM. The parts bob a sky px or two and turn a fraction of a degree; lamps blink (beacons), breathe (work lights),
-// flicker (the failing buoy) or burn steady. Every drifting thing STARTS AT ITS SOURCE (the hold breach, the vent, the chute mouth)
-// and moves ONE WAY (outward, off the edge), fading in where it is born and out before its life ends; the relay's drone circles
-// its dish on a fixed ellipse inside the keep-out. All of it on the director's scaled clock: a paused game is a still frame.
+// ALIVE BUT CALM. Parts bob a sky px or two and turn a fraction of a degree; lamps blink, breathe, flicker or burn
+// steady. Every drifting thing STARTS AT ITS SOURCE and moves ONE WAY (outward, off the edge), fading in and out; the
+// relay's drone circles its dish on a fixed ellipse. All on the director's scaled clock: a paused game is a still frame.
 //
-// KEEP-OUT. Every part holds a disc (KeepOutShare x half its drawn size) that no drifting body enters: the landmark discs answer
-// inside StoryFit / StoryClearAt / StoryClearPath / StoryPush / StoryResolve, so planets' companions, debris, docks and asteroids
-// keep off them exactly as off the story sites. SpaceLandmarksTest checks it.
+// KEEP-OUT. Every part holds a disc (KeepOutShare x half its drawn size) that no drifting body enters: the landmark
+// discs answer inside StoryFit / StoryClearAt / StoryClearPath / StoryPush / StoryResolve, exactly as for the story
+// sites. SpaceLandmarksTest checks it.
 //
-// Drawn exactly where the story sites are (above every planet, under the cover boulders and all gameplay); graded dark, no pink,
-// lamps amber / white / pale green (red is the player's colour). Art: Backdrop/courier.png (+ .json), baked by
-// Art/Worlds/Space/src~/landmarks/build_landmarks_atlas.py from the Codex sheet (pixel finish with the Frost v2 / Forge City anchors).
+// Drawn where the story sites are (above every planet, under the cover boulders and all gameplay); graded dark, no
+// pink, lamps amber / white / pale green (red is the player's colour). Art: Backdrop/courier.png (+ .json), baked by
+// Art/Worlds/Space/src~/landmarks/build_landmarks_atlas.py.
 public partial class SpaceDirector
 {
     public enum Landmark { None = -1, IceTender = 0, SeedArk = 1, Prospect = 2, Relay = 3, Comet = 4, DustRoad = 5 }

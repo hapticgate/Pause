@@ -3,23 +3,19 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 
-// The star dust each player bought with real money (SupportPurchase packs, Google Play and App Store), kept so a
-// later season reset can give that dust back at 100% (SeasonRefund, Season2Migration "FUTURE RESETS").
+// The star dust each player bought with real money (SupportPurchase packs, Google Play and App Store), kept so a later
+// season reset can give it back at 100% (SeasonRefund, Season2Migration "FUTURE RESETS").
 //
-// It is a SET of granted purchases, one entry per purchase, and both totals are derived from it:
-//   entry              "<id>:<dust>:<season>"   id = the first 16 hex digits of SHA-256(purchase token / App Store
-//                      transaction id), dust = the pack's dust, season = SeasonConfig.CurrentSeason at the grant
+// A SET of granted purchases, one entry per purchase; both totals derive from it:
+//   entry              "<id>:<dust>:<season>"   id = first 16 hex digits of SHA-256(purchase token / transaction id)
 //   iapDustLifetime    the sum of every entry's dust
-//   iapDustSinceReset  the sum of the entries whose season is at or after iapResetSeason (the season of the last
-//                      season reset: Season2Migration.ResetToStock sets it, so a reset zeroes it and keeps the lifetime)
-// A purchase token and a transaction id are the same on every device of the account, so the cloud merge is a set
-// union (ProgressMerge): a purchase seen on two devices is one entry, and an entry is never dropped. iapResetSeason
-// is merged by max. The entry is written in the SAME save as the dust (SupportPurchase.Handle), so a crash, a retried
-// consume, a replayed token or a restore can neither count it twice nor miss it.
+//   iapDustSinceReset  the sum of entries whose season is >= iapResetSeason (set by Season2Migration.ResetToStock, so a
+//                      reset zeroes it and keeps the lifetime)
+// Tokens / transaction ids are the same on every device of the account, so the cloud merge is a set union
+// (ProgressMerge); iapResetSeason merges by max. The entry is written in the SAME save as the dust
+// (SupportPurchase.Handle), so a crash, retried consume, replayed token or restore can neither count it twice nor miss it.
 //
-// Privacy: the id is a hash of the store's own receipt id, and the amount is the pack's; nothing about the player.
-// Not counted: the pre-registration reward (a free gift, not real money) and developer-mode simulated purchases.
-// Purchases granted before this ledger existed are not in it and cannot be recovered on the device.
+// Not counted: the pre-registration reward, developer-mode simulated purchases, and purchases from before the ledger.
 public static class IapDustLedger
 {
     // PlayerPrefs (synced: ProgressSnapshot.iapDustPurchases / iapResetSeason).
@@ -155,20 +151,17 @@ public static class IapDustLedger
     }
 }
 
-// What a season reset refunds, line by line (the refund policy for every reset after Season 2):
-//   purchased   real-money star dust (IapDustLedger: the packs bought since the last reset) that was spent comes
-//               back at 100% (PurchasedPercent). Spending is assumed to use purchased dust FIRST, the reading most in
-//               the player's favour: purchased dust still in the balance is not refunded because the balance is
-//               kept, and the refund never exceeds what was spent.
-//   earned      the rest of the spend (dust earned in play: runs, achievements, codex, ads, gifts, and the dust
-//               offer's +25% bonus, which is never in the IAP ledger) comes back at the reset's earned rate
-//               (SeasonConfig.EarnedRefundPercent, 60%), rounded down.
-//   premium     ships bought with money (Paragon) are not refunded: the player keeps them (ResetToStock), and their
-//               price is not in the spend (ProgressMerge.ShipDustPrice is 0 for them).
+// What a season reset refunds, line by line (the policy for every reset after Season 2, which uses a flat
+// SeasonConfig.RefundPercent instead):
+//   purchased   real-money dust (IapDustLedger: packs bought since the last reset) that was spent comes back at 100%
+//               (PurchasedPercent). Spending is assumed to use purchased dust FIRST; the refund never exceeds what was spent.
+//   earned      the rest of the spend (earned dust, ads, gifts, the dust offer's +25% bonus) comes back at
+//               SeasonConfig.EarnedRefundPercent, rounded down.
+//   premium     money-bought ships (Paragon) are not refunded: the player keeps them (ResetToStock) and their price is
+//               not in the spend (ProgressMerge.ShipDustPrice is 0 for them).
 //   total       purchased + earned.
-// Season 2 does NOT use this (its flat 65% refund predates the ledger and is history: SeasonConfig.RefundPercent);
-// the next reset calls For(save) (or Compute(SpentOf(save).Total, iapDustSinceReset, EarnedRefundPercent)) and shows
-// the lines in the reset popup (Season2Popup.ShowBreakdown).
+// A reset calls For(save) (or Compute(SpentOf(save).Total, iapDustSinceReset, EarnedRefundPercent)) and shows the lines
+// in the reset popup (Season2Popup.ShowBreakdown).
 public static class SeasonRefund
 {
     public const int PurchasedPercent = 100;

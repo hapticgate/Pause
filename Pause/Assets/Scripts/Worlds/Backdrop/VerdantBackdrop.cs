@@ -1,28 +1,24 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Verdant's backdrop: the ship flies HIGH (r1, 2026-11-28: GroundZoom .49, as Frost / Desert / Ember) over the jungle planet, just
-// under a lime-white spore-cloud ceiling, looking down on a forest full of rivers, wildfires and (soon) its living props.
+// Verdant's backdrop: the ship flies HIGH (GroundZoom .49, as Frost / Desert / Ember) over the jungle planet, just under
+// a lime-white spore-cloud ceiling, looking down on a forest full of rivers and wildfires.
 //
-//   GROUND     one of four PixelLab-repainted tile sets per landing (BackdropVariants), 896 x 4096, drawn at VerdantTuning.TileZoom
-//              (two .49 columns side by side): v1 AUTUMN highlands (the story loop "The Highland Edge", 2026-11-30: Art/Worlds/Verdant/backdrop_story_v1~),
-//              v2 swamp delta (the story loop "Hullhaven, the Landing
-//              Delta", 2026-11-30: Art/Worlds/Verdant/backdrop_story_v2~), v3 overgrown ruined
-//              city, v4 the NIGHT side's bioluminescent forest (VerdantTuning.Night: drawn darker, lamps / fireflies / fire glow
-//              emphasised). Each set's v<n>/mask.txt is its 64 x 292 affinity grid (W water, B built, O open, C canopy).
-//   PIECES     the WILDFIRE grounds (the fires atlas: burn fronts, burn patches, coal beds, burnt forest, firebreaks) with their smoke
-//              palls, PINNED to the mid tile and placed where its mask says they belong (GroundPlanner, VerdantTuning.Rules), grown as
-//              clusters (SpawnCluster: a burn front with patches / beds downwind and a smoke pall over it). Their loops -- flames,
-//              wildfire smoke, beacons, spore bursts -- sit on MEASURED points (VerdantAmbientCatalog), all leaning with the one wind.
-//              The round-1 landmarks, pipes and their clusters (refineries, towers, relays, silos, domes, barges, bridges, pipe runs)
-//              RETIRED 2026-11-28: the new props replace them, PAINTED INTO each ground tile (VerdantBaked: only their animated pixels
-//              are live overlays; keep-out discs keep every piece off them).
-//   SITES      the elites' launch sites on the same pinned plane (root hangar, river bay, pod pad, tower bay, hatch), shut until the
-//              launch tell opens them.
-//   WEATHER    the CEILING of spore cloud (soft painted banks), thick at the start (continuing the planetfall's cloud break), held
-//              CeilingHold s, then clearing fast, gone by CeilingClearSeconds (CloudCover); then only a light scattering of wisps
-//              (rain-curtain paintings drifting with the wind) and low mist, POLLEN GUSTS sweeping across now and then, drifting
-//              spores, and fireflies (many on the night side). The humid FRONT wall is the weather hazard (wx_hazard row 0).
+//   GROUND     one of four PixelLab-repainted tile sets per landing (BackdropVariants), 896 x 4096, drawn at
+//              VerdantTuning.TileZoom (two .49 columns): v1 AUTUMN highlands (story loop "The Highland Edge":
+//              Art/Worlds/Verdant/backdrop_story_v1~), v2 swamp delta ("Hullhaven, the Landing Delta":
+//              backdrop_story_v2~), v3 overgrown ruined city, v4 the NIGHT side's bioluminescent forest
+//              (VerdantTuning.Night). Each set's v<n>/mask.txt is its 64 x 292 affinity grid (W water, B built,
+//              O open, C canopy).
+//   PIECES     the WILDFIRE grounds (burn fronts, patches, coal beds, burnt forest, firebreaks) with their smoke palls,
+//              PINNED to the mid tile and placed where its mask says (GroundPlanner, VerdantTuning.Rules), grown as
+//              clusters (SpawnCluster). Their loops sit on MEASURED points (VerdantAmbientCatalog), leaning with the
+//              one wind. The props are PAINTED INTO each ground tile (VerdantBaked: only their animated pixels are
+//              live overlays; keep-out discs keep every piece off them).
+//   SITES      the elites' launch sites on the same pinned plane, shut until the launch tell opens them.
+//   WEATHER    the spore-cloud CEILING, thick at the start (continuing the planetfall's cloud break), held CeilingHold s,
+//              gone by CeilingClearSeconds (CloudCover); then light wisps and low mist, POLLEN GUSTS, drifting spores
+//              and fireflies (many on the night side). The humid FRONT wall is the weather hazard (wx_hazard row 0).
 //
 // Everything sits far below gameplay (BackdropCatalog.BaseOrder); the pools are fixed and a frame allocates nothing.
 public static class VerdantTuning
@@ -33,11 +29,9 @@ public static class VerdantTuning
     // in VariantBrightness (k < 1 is a darkening curve, BackdropGrade) while
     // its lights are drawn stronger (NightLightBoost). One number each.
     public static float Brightness = 1f;
-    // r1 (2026-11-28): the repainted grounds measure (as drawn at 1: lane median linear luminance over the 49% of the tile one screen
-    // shows, worst window; the bright shots' 7:1 against the lane needs <= .077): v1 .051, v2 .074 (the swamp's pale channels), v3 .061,
-    // v4 .029 (the night side). v1 is drawn at .95 (its value p90 .51 under the tile cap .52), v2 at .9 (.062), v3 at .95 (.056) and the
-    // night side at .85 (value median .19 against the day's .27: well under the .92 rule).
-    // 2026-11-30 v2's story loop (Hullhaven, the knee applied) measures .065 as drawn at 1 (worst one-screen window): kept at .9 (.058).
+    // The grounds' lane median linear luminance (as drawn at 1, over the 49% of the tile one screen shows, worst window) must
+    // stay <= .077 for the bright shots' 7:1 against the lane; VariantBrightness holds each set under it, and the night side
+    // well under the .92 value rule.
     public static readonly float[] VariantBrightness = { 1f, .95f, .9f, .95f, .85f };   // index = variant (0 none)
     public static readonly bool[] Night = { false, false, false, false, true };
     public static float NightLightBoost = 1.45f;
@@ -48,8 +42,8 @@ public static class VerdantTuning
     public static float LoopBrightness = 1f;
     public static float LightBoostNow = 1f;           // set by the director for its variant
 
-    // ---- ALTITUDE (2026-11-28, the user-approved r1 ground; as Desert's / Ember's) ----------------------------------------------
-    // The ground is seen from GroundZoom (.49) of the old view; the r1 tiles (896 x 4096, PixelLab repaints of the old layouts, quilted)
+    // ---- ALTITUDE (as Desert's / Ember's) ----------------------------------------------
+    // The ground is seen from GroundZoom (.49) of the view; the tiles (896 x 4096, PixelLab repaints, quilted)
     // hold TWO columns side by side, so they are drawn at TileZoom (2 x GroundZoom) of the view's width (BackdropCatalog.Spec.groundZoom).
     // Everything that stands on it is keyed to GroundZoom (Spec.pieceZoom), never TileZoom: the ground layers' rates, the sites, the
     // fires, the props, the cover boulders; x PieceFit (.7, as Frost) for the pieces' sizes.
@@ -225,8 +219,7 @@ public partial class VerdantDirector : PlanetDirector
         sporeArt = weather.Frames("spore");
         flyFrames = lights.Frames("fireflies");
 
-        // ground plane, back to front: the baked props' animated overlays (-3, VerdantBaked), fires (-2), sites (0). The
-        // landmarks and pipes of round 1 are retired (2026-11-28).
+        // ground plane, back to front: the baked props' animated overlays (-3, VerdantBaked), fires (-2), sites (0).
         fires = LandmarkPool("ground", 6, -2);
         sites = LandmarkPool("ground", 3);
         // Every pool's loops draw above EVERY pool's plates: a fire's plume rises through the ground, so a plate higher up the screen
@@ -440,7 +433,6 @@ public partial class VerdantDirector : PlanetDirector
     float XMax(float size) { return EdgeX - size * .3f; }
 
     // Grows one wildfire cluster with its anchor in the ground band [lo, hi]; returns how many pieces it placed (0: nothing fitted).
-    // (The round-1 refinery / pipeline / river / lone-landmark clusters retired 2026-11-28; the living props are placed elsewhere.)
     public int SpawnCluster(double lo, double hi)
     {
         int n = Wildfire(lo, hi);

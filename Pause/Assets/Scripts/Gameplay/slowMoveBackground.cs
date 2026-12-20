@@ -35,8 +35,7 @@ public class slowMoveBackground : MonoBehaviour {
     // this function moves background in the 'y' direction for illustion of player moving.
     void moveBackground()
     {
-        // Constant speed, so time x speed is exact here; only the per-frame
-        // GetComponent/material lookup was wasteful.
+        // Constant speed, so time x speed is exact here.
         offset.y = Time.timeSinceLevelLoad * speed;
         if (material != null) material.mainTextureOffset = offset;
     }

@@ -1,17 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The pause-teleport kill's own blast: an enemy the ship blinks onto is
-// "erased by the pause" rather than blown up. It freezes inside a time-stop
-// viewfinder, the PAUSE bars flash over it, a glitch tears it sideways, it
-// implodes to a point and shatters into ice-cyan time crystals with violet
-// glitch pixels -- never the fiery cel explosion a weapon kill makes (and
-// never the player's red).
+// The pause-teleport kill's own blast: an enemy the ship blinks onto is "erased by the pause", not blown up. It freezes
+// in a time-stop viewfinder, the PAUSE bars flash over it, a glitch tears it sideways, it implodes to a point and
+// shatters into ice-cyan time crystals with violet glitch pixels (never the fiery weapon-kill explosion, never red).
 //
-// Art: Resources/Vfx/teleport_kill_atlas.png, rendered by
-// Art/Resources/Vfx/src~/teleport_kill.py (PixelKit neon pixel art):
-// 8 frames, 4 x 2, 256 px cells (64 game px x4), read left to right, top to
-// bottom. A frame is 1 world unit at scale 1, so localScale is world size.
+// Art: Resources/Vfx/teleport_kill_atlas.png, from Art/Resources/Vfx/src~/teleport_kill.py: 8 frames, 4 x 2, 256 px
+// cells, read left to right, top to bottom. A frame is 1 world unit at scale 1, so localScale is world size.
 public static class TeleportKillArt
 {
     public const string AtlasPath = "Vfx/teleport_kill_atlas";

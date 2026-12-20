@@ -1,30 +1,23 @@
 using UnityEngine;
 
-// THE LASH: a whip swept in an arc (plan phase 1e; docs/world-attacks-design.md: Verdant's vine whip for the
-// Mantis / Warden / thorn-vine mine and the Bloom Queen, Tide's tentacle lash).
+// THE LASH: a whip swept in an arc (docs/world-attacks-design.md: Verdant's vine whip for the Mantis / Warden / thorn-vine mine and
+// the Bloom Queen, Tide's tentacle lash).
 //
-//   Tell   (>= .7 s, FR1) a bud pulses at the root, a ghost of the whip lies along the sweep's first line and the
-//          dotted outline of the whole swept area -- the start line, the arc of the tip, the end line -- is drawn from
-//          the first frame (AttackPreview, FR2). The sweep is aimed ONCE, when the tell starts ("aim locked at the tell").
-//   Live   the whip sweeps its arc in SweepSeconds (.25 .. .45 s, FR3). It is a chain of links (the hit shape IS that
-//          chain: one non-overlapping ribbon of trapezoids, the drawn links lie on it), the tip leading by TipLead of the
-//          sweep so the chain bends back like a real lash and straightens as the sweep ends. A pink thorn (vine) or a
-//          barbed sucker (tentacle) caps it.
-//   After  the whip draws back, link by link, harmless.
+//   Tell   (>= .7 s, FR1) a bud pulses at the root, a ghost of the whip lies along the sweep's first line and the dotted outline of
+//          the whole swept area (start line, tip arc, end line) is drawn from the first frame (AttackPreview, FR2). The sweep is aimed
+//          ONCE, when the tell starts.
+//   Live   the whip sweeps its arc in SweepSeconds (.25 .. .45 s, FR3) as a chain of links (the hit shape IS that chain: one
+//          non-overlapping ribbon of trapezoids), the tip leading by TipLead so the chain bends back like a real lash. A pink thorn
+//          (vine) or a barbed sucker (tentacle) caps it. After: it draws back link by link, harmless.
 //
-// SAFE GAP (FR4). The lane is narrow, so a wide arc would fill it; Aim therefore starts the sweep at one side of the pilot's
-// spot, Entry u beside him, and sweeps it across him toward the other: the floor on the far side of the start line stays open,
-// at least MinCorridor + CorridorMargin wide where the rails allow it (Aim mirrors the sweep, and lengthens the
-// reach to the pilot's range, to get that), and stepping toward it is always a way out.
-// The fast whip is paid for with the long tell and the drawn arc, as the Warden's slug is.
+// SAFE GAP (FR4). Aim starts the sweep at one side of the pilot's spot, Entry u beside him, and sweeps across him toward the other,
+// so the floor on the far side of the start line stays open, at least MinCorridor + CorridorMargin wide where the rails allow it
+// (Aim mirrors the sweep and lengthens the reach to the pilot's range to get that): stepping toward it is always a way out.
 //
-// THE LANE MASK. The whip is aimed and swept exactly as above, wherever that takes it; only its DRAWING stops at the walls. Every
-// piece (links, tip, root bud, their rims, the arc's dashes) and the tell's dotted outline (AttackPreview, masked) draw with one
-// shared clip material (LashLaneClip: Sprites/Default cut to a world rect), the rect from rail to rail (BossRails.DrawnInnerEdge)
-// and from the bottom of the view to its top, laid once per take. A whip sweeping toward a rail runs on behind it, cut clean at its
-// inner edge, and nothing pops. Only the whips' pieces and their tells' dots carry the material, so no other sprite is touched, and
-// no SpriteMask is used (the flare's four are the board's whole mask budget, PerfSoakTest). The hit ribbon is not cut (the pilot
-// never stands past a rail): what it hits, and when, is unchanged.
+// THE LANE MASK. The whip is aimed and swept wherever that takes it; only its DRAWING stops at the walls. Every piece and the tell's
+// dotted outline draw with one shared clip material (LashLaneClip: Sprites/Default cut to a world rect, rail to rail
+// (BossRails.DrawnInnerEdge) and bottom to top of the view, laid once per take). No SpriteMask is used (the flare's four are the
+// board's whole mask budget, PerfSoakTest). The hit ribbon is not cut (the pilot never stands past a rail).
 //
 // USE:  AttackLash.Arm(LashSpec.Standard(world), muzzleWorldPos, targetWorldPos, tellSeconds, shooterGameObject)
 // (EnemyBrain does it for EnemyAttack.Lash and ignites it at its Release; .Follow() keeps the root on the shooter).

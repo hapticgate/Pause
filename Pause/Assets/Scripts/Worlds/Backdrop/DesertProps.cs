@@ -1,33 +1,27 @@
 using UnityEngine;
 
-// Desert's LIVING PROPS (r1, user-approved 2026-11-28): small animated paintings standing on the stitched high-altitude ground (DesertTuning.GroundZoom) --
-// an oasis town, camel caravans, crawler trains, oil rigs, solar farms, a research station, wind farms, ruins with braziers, a
-// crashed freighter, nomad camps, a TETHERED balloon field, a zeppelin MOORED to its mast, an excavation dig, sand skiffs on a
-// shore, a spaceport, an observatory, a market with its roads -- and the BIG MOUNTAINS (mesa, ridge, hoodoo, volcano), pinned hard.
-// They replace the round-1 landmarks, pipes and ground features (retired: dark-base art that shrank to specks at this altitude).
+// Desert's LIVING PROPS: small animated paintings standing on the stitched high-altitude ground (DesertTuning.GroundZoom) --
+// oasis town, caravans, oil rigs, solar and wind farms, ruins, a crashed freighter, nomad camps, a TETHERED balloon field, a
+// zeppelin MOORED to its mast, a dig, an observatory, a market... -- and the BIG MOUNTAINS (mesa, ridge, hoodoo, volcano).
 //
-//   PINNED     every prop rides the mid tile (the "ground" layer, its rate; GroundPlanner), never mirrored (the paintings are lit,
-//              the zeppelin's port / starboard lamps are red / green), never bobbing: nothing flies free -- the zeppelin is moored
-//              and the balloons tethered in the paintings themselves, so they are ground props like the rest.
-//   CONTEXT    each kind stands where it makes sense (Kind.on, the layout's ctx.txt flags, GroundMask.WithContext): camps, caravans,
-//              solar farms, the station, the spaceport, the market, the zeppelin and the balloons on FLAT sand; the dig, the ruins
-//              and the observatory on ROCKY ground; crawlers, rigs, wind farms and the wreck on OPEN dunes; the skiffs on a SHORE
-//              (v3 only: their atlas has no skiffs elsewhere; the story loops (v1-v4) carry only their story's kinds: StoryKinds); the mountains on rocky or open ground. `need` of the footprint
-//              must be that context and NONE of it a painted feature (mask C). NEAR: a caravan only within reach of a camp, an oasis
-//              or a market; balloons beside a camp or the station; the market beside an oasis (Kind.near).
-//   KEEP-OUT   every prop claims a box of half-size Keep (= .42 x its drawn px + KeepMarginPx, on a 1080 px screen) in the planner,
-//              so no site / dock, wanderer (dust devil, grit gust, mirage glint) or other prop is placed in it (their keep-outs may
-//              touch: the observatory and the dig may stand right beside a mountain); a worm's whole planned path keeps out of it
-//              (DesertDirector.PathClear), no prop is placed on a live worm's remaining path (WormPathClear), and a worm that still
-//              meets one (it cannot: belt and braces) dives and fades -- a prop is NEVER razed.
-//   DATA       a kind is one row of Kinds plus its strips in the layout atlases (v<n>/props: <name>_<variant>_<frame>, cut to the
-//              kind's box with the cell's centre as the pivot, ../Art/Worlds/Desert/backdrop_r1~/build_r1.py); the count of variants
-//              and frames comes from the atlas. A layout atlas without a kind simply never deals it.
-//   VARIANTS   each copy's variant is a hash of its spawn count and kind, never the previous copy's of that kind; the balloon field
-//              leads each landing with a different livery (BackdropVariants.Picks). Each copy starts at its own animation phase.
-//   LIGHT      the lamps are baked into the 8 frames (beacons blink at 1 Hz, strobes once a second, fires and windows flicker,
-//              nothing flashes the whole field); the props are drawn at PropTint (under the shots' full-strength cores) and v4's
-//              atlas carries the night grade (lamps keep their colour, the mountains' aprons feathered so no pale halo shows).
+//   PINNED     every prop rides the mid tile (the "ground" layer's rate; GroundPlanner), never mirrored (the paintings are lit),
+//              never bobbing: nothing flies free (the zeppelin is moored, the balloons tethered, in the paintings themselves).
+//   CONTEXT    each kind stands where it makes sense (Kind.on, the layout's ctx.txt flags, GroundMask.WithContext): FLAT sand, ROCKY
+//              ground, OPEN dunes or a SHORE (the skiffs, v3 only; the story loops carry only their story's kinds: StoryKinds).
+//              `need` of the footprint must be that context and NONE of it a painted feature (mask C). NEAR: a caravan only
+//              within reach of a camp, oasis or market; balloons beside a camp or the station; the market beside an oasis
+//              (Kind.near).
+//   KEEP-OUT   every prop claims a box of half-size Keep (= .42 x its drawn px + KeepMarginPx, on a 1080 px screen) in the
+//              planner, so no site / dock, wanderer or other prop is placed in it (their keep-outs may touch); a worm's whole
+//              planned path keeps out of it (DesertDirector.PathClear), no prop is placed on a live worm's remaining path
+//              (WormPathClear), and a worm that still meets one dives and fades -- a prop is NEVER razed.
+//   DATA       a kind is one row of Kinds plus its strips in the layout atlases (v<n>/props: <name>_<variant>_<frame>, cut to
+//              the kind's box with the cell's centre as the pivot, ../Art/Worlds/Desert/backdrop_r1~/build_r1.py); variant and
+//              frame counts come from the atlas. A layout atlas without a kind never deals it.
+//   VARIANTS   each copy's variant is a hash of its spawn count and kind, never the previous copy's; the balloon field leads
+//              each landing with a different livery (BackdropVariants.Picks). Each copy starts at its own animation phase.
+//   LIGHT      the lamps are baked into the 8 frames (beacons blink at 1 Hz, strobes once a second; nothing flashes the whole
+//              field); props are drawn at PropTint (under the shots' cores) and v4's atlas carries the night grade.
 // Animated from each piece's own age (scaled dt): a paused game is a still frame. Nothing is allocated per frame.
 public static class DesertPropsTuning
 {
@@ -64,10 +58,10 @@ public static class DesertPropsTuning
     // A STORY LOOP's props (DesertTuning.StoryLoop; Art/Worlds/Desert/backdrop_story_v<n>~/story.md): only the kinds its story names, on its plots.
     // The layout's atlas carries only these strips (build_r1.py STORY_KINDS) and its ctx.txt flags only the plots, so nothing in the
     // dealing changes; the tests read this list. v2 "The Gorge of Ammar": the nomads' camp and caravan by the spring, the company's dig
-    // at the east cliff foot and its housing (the field station) up on the east rim; no balloons (user, 2026-12-01: "get rid of the balloons").
+    // at the east cliff foot and its housing (the field station) up on the east rim; no balloons.
     public static int[] StoryKinds(int variant)
     {
-        // v1 / v4 "the Erg Edge" (2026-11-30): one caravan's camp in the Black Knoll's lee and its camels beside it; v3 "the Dry Lake": none
+        // v1 / v4 "the Erg Edge": one caravan's camp in the Black Knoll's lee and its camels beside it; v3 "the Dry Lake": none
         // (a wild basin: an empty list, nothing placed or dealt)
         return variant == 2 ? new[] { Camp, Caravan, Dig, Station } : variant == 1 || variant == 4 ? new[] { Camp, Caravan } :
                variant == 3 ? new int[0] : null;

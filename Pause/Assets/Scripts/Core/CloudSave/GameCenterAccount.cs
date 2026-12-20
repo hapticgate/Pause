@@ -8,17 +8,12 @@ using UnityEngine.SocialPlatforms.GameCenter;
 
 // Game Center on iOS.
 //
-// Sign-in goes through Unity's built-in Game Center support (Social API), so
-// SocialBridge's achievements and leaderboard work as soon as it succeeds.
-// iOS decides by itself whether to show its Game Center sign-in sheet; if the
-// player dismisses it, the callback just reports failure.
+// Sign-in goes through Unity's built-in Game Center support (Social API), so SocialBridge's achievements and leaderboard work
+// once it succeeds. iOS decides whether to show its sign-in sheet; if the player dismisses it, the callback reports failure.
 //
-// Cloud saves use Game Center saved games (GKSavedGame) through a small native
-// bridge (Plugins/iOS/PauseGameCenter.mm). They are stored in the player's
-// iCloud and need the iCloud (Documents) capability next to Game Center;
-// IOSCapabilitiesPostProcess adds both to the generated Xcode project. Chosen
-// over the iCloud key-value store because it is scoped to the Game Center
-// player the rest of the account logic keys on.
+// Cloud saves use Game Center saved games (GKSavedGame) through a small native bridge (Plugins/iOS/PauseGameCenter.mm),
+// stored in the player's iCloud; both Game Center and the iCloud (Documents) capability are added by
+// IOSCapabilitiesPostProcess. Chosen over the iCloud key-value store because it is scoped to the Game Center player.
 public sealed class GameCenterAccount : IPlayerAccount, IAccountProfile
 {
     public const string SaveName = "pause_progress";

@@ -1,25 +1,23 @@
 using UnityEngine;
 
-// FIRST FLIGHT's gentle start (docs/tutorial.md): the first real run after the cold open does not open at the
-// normal intensity. In World 1 of that run only, the spawn director is eased in:
+// FIRST FLIGHT's gentle start (docs/tutorial.md): the first real run after the cold open does not open at the normal
+// intensity. In World 1 of that run only, the spawn director is eased in:
 //
-//   - enemies arrive one at a time and far apart at first (the spawn rate and the number of threats allowed on the
-//     board both start low), and both rise smoothly to the normal curve over RampSeconds;
-//   - the things a first-time hint has to introduce are held back until there is room for that hint to land alone:
-//     the asteroid field and world hazards, rail mines (and their lasers), then elites.
+//   - enemies arrive one at a time and far apart (spawn rate and allowed threats start low), rising smoothly to the
+//     normal curve over RampSeconds;
+//   - the things a first-time hint has to introduce are held back until that hint can land alone: the asteroid field
+//     and world hazards, rail mines (and their lasers), then elites.
 //
-// THE CALM ARRIVAL IS NOT TOUCHED. enmiesOnBoard's own opening rule stays exactly as it is: 8 s with nothing spawning
-// (skipped by a ship that launches at SPEED 10+), then the board filling one slot at a time, opening heavy first. The
-// ramp is added on top and its clock only runs while the spawn director is spawning (Advance, from its spawn step):
-// it starts where the calm window ends, or at once for a fast ship.
+// THE CALM ARRIVAL IS NOT TOUCHED. enmiesOnBoard's opening rule stays as is (8 s with nothing spawning, skipped by a
+// ship that launches at SPEED 10+, then the board filling one slot at a time). The ramp's clock only runs while the
+// spawn director is spawning (Advance): it starts where the calm window ends, or at once for a fast ship.
 //
-// It is not a separate mode. It multiplies into the spawn director's own roll (enmiesOnBoard.RollWith, next to the
-// adaptive flow and the power creep), lowers EnemyDensity's own threat ceiling, and adds a "not yet" to the gates the
-// directors already have; at RampSeconds every factor is exactly 1 and every gate is open. The boss clock is untouched.
+// Not a separate mode: it multiplies into the spawn director's own roll (enmiesOnBoard.RollWith), lowers
+// EnemyDensity's threat ceiling, and adds a "not yet" to the directors' gates; at RampSeconds every factor is exactly
+// 1 and every gate is open. The boss clock is untouched.
 //
-// WHICH RUN: the cold open's end (ColdOpen.MarkDone: passed or skipped; a fresh install, a Season 2 restart, an
-// Options > Tutorial replay) leaves a saved mark; the next real run takes it (BeginRun) and is the eased one. Any
-// later run -- a Replay after a death, PLAY from the menu -- is today's run, unchanged.
+// WHICH RUN: the cold open's end (ColdOpen.MarkDone: passed or skipped) leaves a saved mark; the next real run takes
+// it (BeginRun) and is the eased one. Any later run is unchanged.
 public static class FirstFlightRamp
 {
     // ---- tuning (everything in one place; seconds are seconds of spawning in World 1: from the calm window's end) ----
@@ -35,7 +33,7 @@ public static class FirstFlightRamp
     public const float StartThreats = 1f;
     // What is held back, and until when (each after the hint before it has had its time; a chip lasts its reading time,
     // 3 - 4.2 s, then .8 s of air before the next: FirstTimeHints.DwellSeconds, GapSeconds):
-    public const float HazardAt = 25f;   // the asteroid field and world hazards (40 s until the star dust and shot atom chips were retired, 2026-12-14)
+    public const float HazardAt = 25f;   // the asteroid field and world hazards
     public const float MineAt = 50f;     // rail mines and their lasers: the aim-line hint gets a clear board (normal: from 0 s)
     public const float EliteAt = 85f;    // elites: last, on the normal curve, 75 s before the boss warning (normal: from 60 s in the run's first world, 45 s in later ones: EliteDirector)
 

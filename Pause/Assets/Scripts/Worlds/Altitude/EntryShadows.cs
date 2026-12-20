@@ -2,11 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // SHADOWS AS WARNINGS (docs/altitude-change.md): down low, an air enemy about to come onto the board casts its shadow on the
-// ground first -- AltitudeTuning.ShadowLeadBeats (one beat of the level song, LevelBeat.BeatSeconds) before it appears. The
-// shadow is the enemy's own silhouette, dark, drawn on the ground (under the cloud veil and the play layer), running in along
-// the very path the enemy will fly a beat later and waiting at the point it will arrive at; it goes when the enemy is there.
-// During the low pass the only air enemies are the dogfight's elites (EliteDogfight), which cast one for every way in:
-// their first entry and every re-engagement.
+// ground first -- AltitudeTuning.ShadowLeadBeats (one beat of LevelBeat.BeatSeconds) before it appears. The shadow is the
+// enemy's own silhouette, dark, drawn on the ground (under the cloud veil and the play layer), running in along the path
+// the enemy will fly and waiting where it will arrive; it goes when the enemy is there. During the low pass the only air
+// enemies are the dogfight's elites (EliteDogfight), which cast one for every way in.
 //
 // Stepped with the backdrop's scaled dt (AltitudeChange): a PAUSE holds every shadow where it is.
 public static class EntryShadows

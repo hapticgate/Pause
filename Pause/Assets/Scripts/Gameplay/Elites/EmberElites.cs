@@ -1,34 +1,30 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Ember's six elites as mini-boss fights (Codex's HD strips, Art/Enemies/Elite/Ember/), each with its own brain and attack. The rules they
-// share with the Space and Frost elites: none of them follows the pilot -- they keep their distance and antagonise, and the passes and
-// dives they make are COMMITTED (locked at the tell, the pilot sidesteps); each throws HAZARDS in Ember's own material (heat needles, coal,
-// scrap, ember clouds, slag, molten strips, firebombs; the cue colours are Ember's, never pink); every attack is telegraphed with the shared
-// thin, faint, gently blinking drawing (ShowSight, EliteTelegraph, EliteMarks -- no thick style of its own) and its aim LOCKS at the tell.
-// They launch from Ember's own sites (foundry hangar, magma bay, slag pad, furnace bay, hatch) with only the small blinking launch light, and
-// the backdrop brings a site of the kind into view when none is (EmberDirector.BringHome). Storm and Desert still use the BASE brains and
-// attacks (interceptor / lance_dash ... siege / siege_cannon): nothing below changes them.
+// Ember's six elites as mini-boss fights (Codex's HD strips, Art/Enemies/Elite/Ember/), each with its own brain and attack. Shared rules
+// (with the Space and Frost elites): none follows the pilot, passes and dives are COMMITTED (locked at the tell); each throws HAZARDS
+// in Ember's own material (cue colours are Ember's, never pink), telegraphed with the shared thin, faint, blinking drawing (ShowSight,
+// EliteTelegraph, EliteMarks). They launch from Ember's own sites; the backdrop brings one of the kind into view when none is
+// (EmberDirector.BringHome). Storm and Desert still use the BASE brains and attacks (interceptor / lance_dash ... siege / siege_cannon).
 //
-//   Sunstoke      3  stoker    / lance_pass   (foundryhangar)  hurtHide  RAMMER: works the two side rails at three heights; a thin sight line locks
-//                                              the lane across the board, then it rams across and brakes at the far rail (rocks break, no heart
-//                                              lost), heat needles fan back along the lane, and it arcs up the rail to the next lane for the return pass
-//   Coalrunner    3  strafer   / coal_strafe  (magmabay)       hurtHide  SWEEPER: races along the top third from rail to rail, STOPS dead at each
-//                                              rail and fires its locked, crossing bolt lanes standing; coal clumps (variants) bounce down the board
-//   Brass Vulture 3  scavenger / scrap_dive   (slagpad)        hurtHide  DIVER: circles high inside the view; a thin ring marks a spot (slots: on the
-//                                              pilot, a hand either side) and it dives through it claw first flinging scrap, then climbs back
-//   Ash Wraith    3  ashling   / ember_veil   (hatch)          hurtHide  SNIPER: blinks between three high perches in the script's order (never near the
-//                                              pilot); each blink leaves a drifting EMBER CLOUD (ringed first, short-lived), then fans shards
-//   Kilnback      5  kiln      / kiln_dump    (furnacebay)     armored   ANCHOR: planted at the top (the script moves it a hand at a time, never a
-//                                              pendulum); slag dumps down drawn lanes and LAVA spills, a drawn lane that becomes a molten strip
-//   Cauterizer    5  furnace   / fire_mortar  (furnacebay, foundryhangar) armored  ARTILLERY: parks high and tracks the pilot's column; a long charge
-//                                              draws a thin sight line down its lane, then one piercing shell (two lanes with a gap in phase 2);
-//                                              firebombs lobbed onto ringed spots; the last heart fires both at once
+//   Sunstoke      3  stoker    / lance_pass   (foundryhangar)  hurtHide  RAMMER: works the side rails at three heights; a sight line
+//                                              locks the lane, then it rams across (rocks break, no heart lost), brakes at the far rail
+//                                              with heat needles fanning back, and arcs up to the next lane for the return pass
+//   Coalrunner    3  strafer   / coal_strafe  (magmabay)       hurtHide  SWEEPER: races along the top third rail to rail, STOPS dead
+//                                              at each rail and fires locked crossing bolt lanes; coal clumps (variants) bounce down
+//   Brass Vulture 3  scavenger / scrap_dive   (slagpad)        hurtHide  DIVER: circles high inside the view; a thin ring marks a spot
+//                                              (on the pilot or a hand either side), it dives through it claw first flinging scrap
+//   Ash Wraith    3  ashling   / ember_veil   (hatch)          hurtHide  SNIPER: blinks between three high perches in script order
+//                                              (never near the pilot); each blink leaves a ringed, short-lived EMBER CLOUD, then fans shards
+//   Kilnback      5  kiln      / kiln_dump    (furnacebay)     armored   ANCHOR: planted at the top (the script moves it a hand at a
+//                                              time); slag dumps down drawn lanes and LAVA spills, a lane that becomes a molten strip
+//   Cauterizer    5  furnace   / fire_mortar  (furnacebay, foundryhangar) armored  ARTILLERY: parks high tracking the pilot's column; a long
+//                                              charge draws a sight line, then one piercing shell (two lanes in phase 2); firebombs onto
+//                                              ringed spots; the last heart fires both at once
 //
-// None of them ROAMS (EliteBrain.Roams is false for all six): every path stays inside the view, so the ship clamps their goals, plans their
-// evasions and the rails crash them like any elite. Each one's fight is authored in its def json ("script": entrance, phase 1 / 2 / last
-// loops, variants, exit) -- docs/elites/elite-scripts.md -- and the brains read the script's move tokens in OnScriptMove; no coin flips,
-// only EliteScriptRunner.Cycle / Alternate / Offset. Everything an attack leaves on the board rides it.
+// None of them ROAMS (EliteBrain.Roams is false for all six): every path stays inside the view, so goals are clamped, evasions planned
+// and the rails crash them like any elite. Each fight is a def-json script (docs/elites/elite-scripts.md), no coin flips (only
+// EliteScriptRunner.Cycle / Alternate / Offset). Everything an attack leaves on the board rides it.
 
 // ---- shared bits ---------------------------------------------------------------------------------------------------
 
@@ -1036,15 +1032,12 @@ public class FurnaceBrain : EmberHoldBrain
 }
 
 // Kilnback: a kiln dump. The script picks the cast through hazardArmour: 0 a DUMP, 1 a LAVA SPILL.
-//
-// DUMP: from the first frame of the tell a thin lane is drawn down the board under each blob's x (a row centred on the pilot's spot,
-// lobSpacing apart, locked at the commit); then the blobs drop out of the thrusters one after another, shotInterval apart, each gliding
-// out to its lane (GlideSeconds) and sinking down it as slag. THE FIGHT ESCALATES with shotCount (the script's phases raise it; at most
-// MaxBlobs). Lanes are pruned (EmberLanes.KeepGap) so a MinGap-wide gap always remains between the rails.
-//
-// SPILL: a lane (hazardCount of them, StripSep apart, one or two) is drawn from under the hull down SpillLen steps, locked on the
-// pilot's spot; then the pools are lobbed one after another down it, each landing (lobSeconds) as a molten pool that rides the board for
-// poolSeconds -- a short-lived strip. Strips too keep a MinGap-wide gap.
+// DUMP: a thin lane is drawn from the first frame of the tell under each blob's x (a row centred on the pilot's spot, lobSpacing
+// apart, locked at the commit); the blobs drop out of the thrusters shotInterval apart, glide to their lane (GlideSeconds) and
+// sink down it as slag. THE FIGHT ESCALATES with shotCount (script phases raise it; at most MaxBlobs).
+// SPILL: hazardCount lanes (one or two, StripSep apart) are drawn from under the hull down SpillLen steps, locked on the pilot's
+// spot; pools are lobbed down them, each landing (lobSeconds) as a molten pool that rides the board for poolSeconds.
+// Lanes and strips are pruned (EmberLanes.KeepGap) so a MinGap-wide gap always remains between the rails.
 public class KilnDumpAttack : EliteAttack
 {
     public const float LaneMargin = .06f, SpillStep = .62f, SpillInterval = .07f, DumpDrop = .9f, GlideSeconds = .4f, StripSep = 2.1f, SpillTell = 1.1f;
@@ -1174,17 +1167,13 @@ public class KilnDumpAttack : EliteAttack
     public override void End() { tele.End(); }
 }
 
-// Cauterizer: a fire mortar. The script picks the cast through hazardArmour: 0 a SHELL, 1 FIREBOMBS, 2 a DOUBLE shell (two lanes), 3 a
-// shell AND firebombs at once.
-//
-// SHELL: the long tell plants it, nose down, and a thin sight line blinks down its lane, faster for the last part; then ONE piercing shell
-// (the def's shotKind) down the lane, and a recoil. DOUBLE: TWO lanes, Sep either side of its own, drawn with two sight lines; the safe
-// gap between them (and beyond them) is always at least EmberLanes.MinGap.
-//
-// FIREBOMBS: shotCount spots (2 or 3) are ringed around the pilot's spot, ahead of it, following it for the first aimCommit of the tell
-// and then locked; then the bombs are lobbed out of the cannon one after another (shotInterval apart), each gliding (lobSeconds) to its
-// ring on the board and bursting after hazardSeconds more into a small ring of hazardCount short fire bolts (hazardSpeed u/s). A bomb
-// takes one player shot to defuse. (hazardCount is the ring's size: it is not varied by the script.)
+// Cauterizer: a fire mortar. The script picks the cast through hazardArmour: 0 a SHELL, 1 FIREBOMBS, 2 a DOUBLE shell, 3 shell AND firebombs.
+// SHELL: the long tell plants it, nose down, with a thin sight line blinking down its lane; then ONE piercing shell (the def's
+// shotKind) down it, and a recoil. DOUBLE: TWO lanes, Sep either side of its own; the safe gap between them (and beyond) is always
+// at least EmberLanes.MinGap.
+// FIREBOMBS: shotCount spots (2 or 3) ringed ahead of the pilot's spot, following it for the first aimCommit of the tell, then locked;
+// bombs are lobbed one after another (shotInterval apart), each gliding (lobSeconds) to its ring and bursting after hazardSeconds
+// into hazardCount short fire bolts (hazardSpeed u/s; not varied by the script). One player shot defuses a bomb.
 public class FireMortarAttack : EliteAttack
 {
     public const float SightWidth = .045f, Sep = 1.55f, SpotRing = .5f, BombTell = .8f, ArmSeconds = .5f, SpotSpread = 1.5f, Recoil = 1.6f;

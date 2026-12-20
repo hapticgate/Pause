@@ -1,14 +1,11 @@
 using UnityEngine;
 
-// The blue atom's jet-engine spool-up (Resources/Audio/Boost/boost_jet.wav,
-// built by Audio/EnemyDeathSrc~/build_boost_jet_sound.py: noise through a
-// rising low-pass, a rumble bed and a noise-band turbine whine, never a tone).
+// The blue atom's jet-engine spool-up (Resources/Audio/Boost/boost_jet.wav, built by
+// Audio/EnemyDeathSrc~/build_boost_jet_sound.py: filtered noise, a rumble bed and a turbine whine, never a tone).
 //
-// One pooled AudioSource lives for the whole session; a second pickup while the
-// first is still spooling restarts it instead of stacking a copy. It rides the
-// effects bus like every SFX (AudioListener.volume = SoundSettings.SfxGain), and
-// is skipped outright while effects are off or at volume 0. Plays allocate
-// nothing after the first call.
+// One pooled AudioSource lives for the whole session; a second pickup while the first is still spooling restarts it. It
+// rides the effects bus (AudioListener.volume = SoundSettings.SfxGain) and is skipped while effects are off or at volume 0.
+// Plays allocate nothing after the first call.
 public static class BoostJet
 {
     public const string ClipPath = "Audio/Boost/boost_jet";

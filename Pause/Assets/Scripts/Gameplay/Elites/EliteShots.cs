@@ -3,65 +3,44 @@ using UnityEngine;
 
 // The elites' shots, pooled and bounded (MaxShots), stepped by EliteSystem.
 //
-// Hitting the pilot goes through the game's normal rules: each live shot
-// carries a child hitbox tagged "Enimey" with a trigger collider (named
-// HitboxName), so collisionDetection treats it like any enemy -- a heart
-// lost, or absorbed under a shield (EliteShip.ShieldRam erases it). The
-// hitbox is an IShipAttackTarget, so a player weapon that touches it just
-// shoots it down (no score), and a blink landing on it erases it
+// Hitting the pilot goes through the game's normal rules: each live shot carries a child hitbox tagged "Enimey" with a trigger collider
+// (HitboxName), so collisionDetection treats it like any enemy (a heart lost, or absorbed under a shield: EliteShip.ShieldRam erases
+// it). The hitbox is an IShipAttackTarget, so a player weapon shoots it down (no score) and a blink landing on it erases it
 // (EliteShip.TeleportStrike).
 //
-// FRIENDLY FIRE (hostile fire, FriendlyFire.HostileHit): a shot -- an
-// elite's or a roster enemy's -- also hits every other hazard on the board:
-// rocks, enemies, rail mines, other elites; never its own shooter, never a
-// target still inside its spawn-in protection. A hazard it hits is destroyed
-// with its blast but pays the pilot nothing; an elite it hits loses a heart.
+// FRIENDLY FIRE (hostile fire, FriendlyFire.HostileHit): a shot, an elite's or a roster enemy's, also hits every other hazard on the
+// board; never its own shooter, never a target still inside its spawn-in protection. A hazard it hits is destroyed with its blast but
+// pays the pilot nothing; an elite it hits loses a heart.
 //
 // Kinds (EliteDef.shotKind):
-//   bolt   a fast neon capsule
-//   shard  a small diamond (fans)
+//   bolt   a fast neon capsule              shard  a small diamond (fans)
 //   slag   a big molten blob that sinks down the board, lingering
 //   shell  the siege shell: big, fast, pierces two hazards
-//   glob   resin lobbed in a high arc (Lob) onto a marked spot: harmless
-//          and untouchable in the air, it lands as a sticky pool that
-//          rides the board (poolSeconds) and catches whatever touches it
-//   slab   (floe_cast) a block of floating ice: glides out of its chute onto
-//          a spot on a row, then rides the board drifting sideways,
-//          glancing off the rails; soaks hazardArmour player hits (it
-//          blocks shots) and hurts on touch
-//          (floe_barge) a single slab can instead SKID: straight across the screen, glancing off one rail (EliteShot.Skid)
-//   orb    (frost_bloom) a slow cryo orb on a fuse (a blinking ring round
-//          it): at zero it bursts into a ring of hazardCount shards. Shot
-//          down first, it just pops
-//   mine   (Space: the Rift Lancer's rift mine, the Eventide Bastion's ward mine) an orb that rides the board on a fuse ring
-//          (EliteShot.Mine): at zero it pops into a fixed cross / ring of short bolts instead of the def's ring of shards. Shootable
-//          to defuse -- a ward mine takes `hits` shots.
-// Any kind can be slung (Sling, the Singularity Hauler's gravity_sling):
-// it curves past a bend point through a ringed spot on the board, deadly
-// all the way, then flies straight on.
-// A def's shotBounces lets its shots glance off the side rails that many
-// times (the Rimebreaker's frost shards) instead of breaking there.
-// PROJECTILE BEHAVIOURS (plan phase 1f; ShotMotion flags read from the shot's skin, ShotSkin.motion -- None for every world until
-// its phase calls ShotSkins.Enable(world), so nothing below changes today's shots). Numbers: ShotMotions.
-//   Streak   a fast thin slug: speed fixed at ShotMotions.StreakSpeed, a hairline sight line from the shot to the edge of the view
-//            and an afterimage of ghosts behind it
-//   Shatter  an ice shard that splits into ShatterChips smaller chips (a fan ahead of it) on a rail, on a hazard it hits, or
-//            at ShatterSeconds of flight; shot down, it just pops
-//   Flutter  a leaf: spins in 45 degree steps and weaves on a sine path (ShotMotions.FlutterAmp at FlutterHz) round its straight
-//            course; the two leaves of a volley weave in opposite phase
-//   Slash    a crescent that crosses the lane lengthwise: drawn SlashLength long, hit as a capsule along its length
-//            (thickness = the kind's own hit radius), speed capped at SlashSpeed
-//   Roll     a lobbed heavy log (Lob): it lands, then rolls down the board on a diagonal at RollSpeed, spinning in steps, bouncing off a
-//            rail once, RollSeconds of life; heavy mass
-//   Burst    a pod that opens into BurstSpores spores (a ring of small shots) after BurstSeconds of flight, on a rail or a hazard;
-//            a lobbed pod does it on landing and still leaves its cloud pool
+//   glob   resin lobbed in a high arc (Lob) onto a marked spot: harmless in the air, it lands as a sticky pool that rides the board
+//          (poolSeconds) and catches whatever touches it
+//   slab   (floe_cast) a block of floating ice: glides out of its chute onto a spot on a row, then rides the board drifting sideways,
+//          glancing off the rails; soaks hazardArmour player hits and hurts on touch. (floe_barge) a single slab can instead SKID
+//          straight across the screen, glancing off one rail (EliteShot.Skid)
+//   orb    (frost_bloom) a slow cryo orb on a blinking fuse ring: at zero it bursts into a ring of hazardCount shards; shot down first,
+//          it just pops
+//   mine   (Space: the Rift Lancer's rift mine, the Eventide Bastion's ward mine) an orb riding the board on a fuse ring (EliteShot.Mine):
+//          at zero it pops into a fixed cross / ring of short bolts. Shootable to defuse; a ward mine takes `hits` shots.
+// Any kind can be slung (Sling, the Singularity Hauler's gravity_sling): it curves past a bend point through a ringed spot, deadly all
+// the way, then flies straight on. A def's shotBounces lets its shots glance off the side rails that many times instead of breaking.
+//
+// PROJECTILE BEHAVIOURS (ShotMotion flags read from the shot's skin, ShotSkin.motion; None for every world until its phase calls
+// ShotSkins.Enable(world)). Numbers: ShotMotions.
+//   Streak   a fast thin slug (StreakSpeed) with a hairline sight line to the edge of the view and ghosts behind
+//   Shatter  an ice shard that splits into ShatterChips chips on a rail, a hazard, or after ShatterSeconds; shot down, it just pops
+//   Flutter  a leaf: spins in 45 degree steps, weaves on a sine path (FlutterAmp at FlutterHz); a volley's two leaves weave in antiphase
+//   Slash    a crescent crossing the lane lengthwise, SlashLength long, hit as a capsule along its length, speed capped at SlashSpeed
+//   Roll     a lobbed heavy log (Lob): lands, rolls down the board on a diagonal at RollSpeed, one rail bounce, RollSeconds of life
+//   Burst    a pod opening into BurstSpores spores after BurstSeconds, on a rail or a hazard; a lobbed pod does it on landing and
+//            still leaves its cloud pool
 // The hit radius is the kind's own whatever is drawn; every child is a pooled shot (nothing allocates).
 //
-// All drawn in the hostile family (HostileShotPalette: the def's shotColor
-// pulled to magenta-pink, a pink-white flickering core), as arrows, arrowheads
-// and spiked mines (EliteFxArt) -- never an atom's colour or shape. Was:
-// the elite's shotColor with a shotCore centre -- magenta /
-// violet / cyan, never the player's red.
+// All drawn in the hostile family (HostileShotPalette: the def's shotColor pulled to magenta-pink, a pink-white flickering core), as
+// arrows, arrowheads and spiked mines (EliteFxArt), never an atom's colour or shape.
 public sealed class EliteShots
 {
     public enum Kind { Bolt, Shard, Slag, Shell, Glob, Slab, Orb }

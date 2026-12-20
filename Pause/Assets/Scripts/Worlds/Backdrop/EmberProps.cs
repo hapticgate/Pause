@@ -1,35 +1,31 @@
 using UnityEngine;
 
-// Ember's LIVING PROPS (r1, user-approved 2026-11-28): small animated paintings standing on the repainted high-altitude ground
-// (EmberTuning.GroundZoom) -- a geothermal power plant, a lava foundry, a mining rig on a crater rim, a stuck ore-hauler train on a
-// trestle over the lava, a heat-shield bunker, an obsidian quarry, a research station on stilts in a lava lake, abandoned colony domes
-// half-flooded with cooled lava, a wrecked crawler sinking in a lava pool, a basalt column field, hot-spring terraces, a flare-stack
-// vent pad, a MASSIVE crashed starship half-melted into the lava (with its molten crash SCAR) -- and the BIG MOUNTAINS (a volcano, a
-// caldera, a range of obsidian spires), pinned hard. They replace the round-1 forge landmarks and pipes (retired: chunky isometric
-// art that did not match the new ground). Modelled on DesertProps.cs, with Frost's crash scar.
+// Ember's LIVING PROPS: small animated paintings standing on the repainted high-altitude ground (EmberTuning.GroundZoom) -- a
+// power plant, foundry, mining rig, ore-hauler train on a trestle, bunker, quarry, stilted station, colony domes, a sinking
+// crawler, basalt columns, hot springs, a flare-stack vent pad, a MASSIVE crashed starship with its molten crash SCAR -- and the
+// BIG MOUNTAINS (volcano, caldera, obsidian spires), pinned hard. Modelled on DesertProps.cs, with Frost's crash scar.
 //
-//   PINNED     every prop rides the mid tile (the "ground" layer, its rate; GroundPlanner), never mirrored (the paintings are lit),
-//              never bobbing: nothing flies free -- the train is stuck on its trestle, the crawler sinks, the starship is a wreck.
-//   CONTEXT    each kind stands where it makes sense (Kind.on, the layout's ctx.txt flags, GroundMask.WithContext): the plant, the
-//              foundry and the bunker on FLAT crust; the rig and the vent pad on OPEN crust; the quarry, the domes, the columns and
-//              the springs on ROCKY ground; the ore-hauler, the stilts and the crawler IN THE LAVA (mask W: GroundClass.Water); the
-//              starship on open crust; the mountains on rocky or open ground. `need` of the footprint must be that context.
-//   KEEP-OUT   every prop claims a box of half-size Keep (= .42 x its drawn px + KeepMarginPx, on a 1080 px screen) in the planner,
-//              so no eruption, ash pall, launch site / dock or other prop is placed in it (their keep-outs may touch). The eruptions
-//              claim their whole drawn cell (the plume's reach) and every pall the whole box it will drift over, so a prop is never
-//              placed under a plume or a smoke pall; a pall that would meet a prop is not drawn at all.
-//   DATA       a kind is one row of Kinds plus its strips in the layout atlases (v<n>/props: <name>_<variant>_<frame>, cut to the
-//              kind's box with the cell's centre as the pivot, ../Art/Worlds/Ember/backdrop_r1~/build_r1.py); the count of variants
-//              and frames comes from the atlas. A layout atlas without a kind simply never deals it.
-//   VARIANTS   each copy's variant is a hash of its spawn count and kind, never the previous copy's of that kind. Each copy starts at
-//              its own animation phase.
-//   LIGHT      the lamps, windows and lava are baked into the 8 frames (beacons blink at 1 Hz, strobes once a second, lava shimmers,
-//              nothing flashes the whole field); the props are drawn at PropTint (under the shots' full-strength cores).
-//   BAKED      layouts v1 - v4 (EmberBaked.cs, placement r4 / r5; v4 the original painting, 2026-11-28): the props are painted into the ground tile, none is dealt here; only
-//              their animated pixels are live overlays, and the planner keeps every piece off their keep-out discs. No layout deals as below any more; the
-//              scattered dealing stays for a layout that ships a props atlas instead of overlays.
-//   SCAR       the starship drags a crash scar (scar atlas, scar_0..3 one per livery): a ground decal child of its body, feathered
-//              into the ground, its keep-out boxes (ScarBoxes) claimed on the planner beside the wreck's own.
+//   PINNED     every prop rides the mid tile (the "ground" layer's rate; GroundPlanner), never mirrored (the paintings are lit),
+//              never bobbing: nothing flies free.
+//   CONTEXT    each kind stands where it makes sense (Kind.on, the layout's ctx.txt flags, GroundMask.WithContext): FLAT crust,
+//              OPEN crust, ROCKY ground, or IN THE LAVA (mask W: GroundClass.Water: the ore-hauler, stilts and crawler).
+//              `need` of the footprint must be that context.
+//   KEEP-OUT   every prop claims a box of half-size Keep (= .42 x its drawn px + KeepMarginPx, on a 1080 px screen) in the
+//              planner, so no eruption, ash pall, launch site / dock or other prop is placed in it (their keep-outs may touch).
+//              The eruptions claim their whole drawn cell and every pall the whole box it will drift over, so a prop is never
+//              placed under a plume or pall; a pall that would meet a prop is not drawn at all.
+//   DATA       a kind is one row of Kinds plus its strips in the layout atlases (v<n>/props: <name>_<variant>_<frame>, cut to
+//              the kind's box with the cell's centre as the pivot, ../Art/Worlds/Ember/backdrop_r1~/build_r1.py); variant and
+//              frame counts come from the atlas. A layout atlas without a kind never deals it.
+//   VARIANTS   each copy's variant is a hash of its spawn count and kind, never the previous copy's. Each copy starts at its own
+//              animation phase.
+//   LIGHT      lamps, windows and lava are baked into the 8 frames (beacons blink at 1 Hz, strobes once a second); props are
+//              drawn at PropTint (under the shots' full-strength cores).
+//   BAKED      layouts v1 - v4 (EmberBaked.cs): the props are painted into the ground tile, none is dealt here; only their
+//              animated pixels are live overlays, and the planner keeps every piece off their keep-out discs. Scattered dealing
+//              stays for a layout that ships a props atlas instead of overlays.
+//   SCAR       the starship drags a crash scar (scar atlas, scar_0..3 one per livery): a ground decal child of its body,
+//              feathered into the ground, its keep-out boxes (ScarBoxes) claimed on the planner beside the wreck's own.
 // Animated from each piece's own age (scaled dt): a paused game is a still frame. Nothing is allocated per frame.
 public static class EmberPropsTuning
 {

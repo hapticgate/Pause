@@ -64,15 +64,14 @@ public static class LoopRules
     // ---- bonuses ----
     public static float BonusPerLoop = .5f;
     public static int BonusLoopCap = 4;
-    // Flight (distance) and kill points per loop: speed can no longer rise
-    // with the loops, so the loop itself is what they are worth more for.
+    // Flight (distance) and kill points per loop: speed is capped, so the loop itself is what they are worth more for.
     public static float ScorePerLoop = .15f;
 
     // ---- per-loop values ----
 
     static int Scaled(int loop) { return Mathf.Clamp(loop, 0, MaxScaledLoops); }
 
-    // No longer the arrival speed: every world, loops included, is entered at the
+    // Not the arrival speed: every world, loops included, is entered at the
     // ship's start speed (WorldManager.ArrivalSpeed). Kept as a loop-difficulty reference.
     public static float ArrivalSpeed(int loop) { return Mathf.Min(SpeedRamp.Cap, ArrivalSpeedPerLoop * Scaled(loop)); }
     public static float RampScale(int loop) { return 1f + RampPerLoop * Scaled(loop); }
@@ -112,7 +111,7 @@ public static class LoopDifficulty
 {
     public static float DensityScale = 1f;
 
-    // ---- THE EXPONENTIAL LOOP FACTOR (user, 2026-11-27: "on loop 2 -> n things get much much harder, scaled exponentially") ----
+    // ---- THE EXPONENTIAL LOOP FACTOR (from loop 2 on, things get much harder, scaled exponentially) ----
     // D(index) = HeartTierTuning.LoopBase ^ index, where index = RunLoop.Index (0 on the first pass, so D = 1 EXACTLY and nothing
     // changes on a first pass). Public and stable: `LoopDifficulty.Current` is what other systems (boss patterns, enemy threat) read;
     // every consumer applies its own cap from HeartTierTuning (listed there). RunLoop.Reset resets it with the run.
@@ -124,8 +123,7 @@ public static class LoopDifficulty
     public static float Current { get { return For(RunLoop.Index); } }
     public static bool Looped { get { return RunLoop.Index > 0; } }
 
-    // ---- SLOWER POWERS FROM LOOP 2, FOREVER (user, 2026-12-08: "make the ultimates and secondary options on each ship cool down
-    // longer for each world on second loop for ever"). Nothing changes on the first pass. From loop 2 every world multiplies the
+    // ---- SLOWER POWERS FROM LOOP 2, FOREVER. Nothing changes on the first pass. From loop 2 every world multiplies the
     // ultimate's countdown (ShipPowerController.RollCooldown) and the secret power's recharge (SecretPowerController: its fill, its
     // lockout, the Aegis Shield's timer) by CooldownGrowthPerWorld: x1.1 on loop 2's first world, ~x1.9 on its last, ~x3.8 on
     // loop 3's last, and on, with NO CAP. ----

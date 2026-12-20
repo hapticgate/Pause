@@ -1,24 +1,18 @@
 using UnityEngine;
 
-// THE SPACE SUN (user-approved art, docs/world-weather-hazards.md section 12): a huge, distant star at the edge of the
-// Space backdrop. PURELY a backdrop piece: no collider, no gameplay effect, never over the middle of the lane.
+// THE SPACE SUN (docs/world-weather-hazards.md section 12): a huge, distant star at the edge of the Space backdrop.
+// PURELY a backdrop piece: no collider, no gameplay effect, never over the middle of the lane.
 //
-//   * Two palettes (WARM yellow / orange, VIOLET / magenta). One is picked per RUN from the run's seed
-//     (SpaceSunPick) and never changes mid-run; the menu backdrop shows the same one.
-//   * It turns on its axis like a planet (the home intro's moon does the same): the disc is drawn through the backdrop's
-//     BackdropPlanet sphere shader, which slides its surface east to west, half a turn of longitude per
-//     SpaceSunTuning.HalfTurnSeconds(palette) on the director's scaled clock (a paused game holds it), while the outline,
-//     the bright limb and the baked prominences stay fixed. A sun is its own light: the shader's ambient is 1, so there is
-//     no terminator and no night side, and every surface pixel keeps its drawn brightness. The corona and the flares are
-//     not part of the disc and do not turn. Its corona breathes, and its 8-frame flare flipbook (6 fps) loops over it; every
-//     ArcEvery seconds a BIGGER prominence arc (the same flipbook, larger and out of phase) swells and fades.
-//   * Sheets: sun_<p> (the drawn disc cell, cropped to its visible box: SpaceSunTuning.DiscCrop), sun_<p>_corona (2 variants,
-//     1024 cells, additive), flares_<p> (4 x 2 cells of 1024, additive). Only the chosen palette is loaded and it is unloaded with the set.
-//     Mobile: the disc stays RGBA32 (hard pixel art), the corona and the flare flipbook are ASTC 4x4 (soft additive layers).
-//     The disc sheet was approved as 2048 x 1024 (two 1024 cells, variant 0 warm / 1 violet the one drawn) and only ~78 % of the
-//     drawn cell held pixels, so the wired file is that cell's alpha box (scripts/crop_sun_disc.py: byte-identical pixels, every
-//     dropped pixel clear) and the sprite's pivot puts the cell's centre back under the sun's root: 8.4 MB -> 2.6 / 3.5 MB RGBA32.
-//   * Cheap: 4 renderers built once, 8 + 2 sprites and one sphere material made once, no per-frame allocation.
+//   * Two palettes (WARM yellow / orange, VIOLET / magenta), picked per RUN from the run's seed (SpaceSunPick); the menu
+//     backdrop shows the same one.
+//   * It turns like a planet: the disc is drawn through the BackdropPlanet sphere shader, sliding its surface east to
+//     west, half a turn per SpaceSunTuning.HalfTurnSeconds(palette) on the director's scaled clock, while the outline,
+//     limb and baked prominences stay fixed. Ambient is 1: no terminator. The corona (breathes) and the 8-frame flare
+//     flipbook (6 fps) do not turn; every ArcEvery seconds a BIGGER prominence arc swells and fades.
+//   * Sheets: sun_<p> (disc cell cropped to its visible box: SpaceSunTuning.DiscCrop; scripts/crop_sun_disc.py, pixels
+//     byte-identical, the sprite pivot restores the centre), sun_<p>_corona (additive), flares_<p> (additive). Only the
+//     chosen palette is loaded. Mobile: disc RGBA32, corona and flares ASTC 4x4.
+//   * Cheap: 4 renderers built once, 8 + 2 sprites and one sphere material, no per-frame allocation.
 public static class SpaceSunPick
 {
     public const string Warm = "warm", Violet = "violet";
@@ -91,7 +85,7 @@ public static class SpaceSunTuning
     // The wired disc file is the drawn 1024 cell cropped to its visible box (scripts/crop_sun_disc.py --check prints these):
     // x / y are the box's bottom-left in the cell's frame (y up), w / h its size and the file's size. The cell's centre
     // (512, 512) is the sun's centre, so the sprite's pivot is ((512 - x) / w, (512 - y) / h) and the disc lands exactly
-    // where the full cell put it. A file of another size (older art) is drawn the old way, as a 1024 cell.
+    // where the full cell put it. A file of another size is drawn as a 1024 cell.
     public const int Cell = 1024;
     public struct Crop { public int x, y, w, h; public Crop(int x, int y, int w, int h) { this.x = x; this.y = y; this.w = w; this.h = h; } }
     public static readonly Crop DiscCropWarm = new Crop(92, 115, 828, 798);

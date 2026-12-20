@@ -3,57 +3,29 @@ using UnityEngine.SceneManagement;
 
 // Idle ship traffic behind the home screen (startS4).
 //
-// The whole roster flies around behind the menu in three depth layers:
-//
-//   Back   small, slow, hazed (TitleTrafficHaze: desaturated, dimmed, mixed
-//          toward the INDIGO_1 night sky), drawn behind the PAUSE logo.
+// The whole roster flies behind the menu in three depth layers (Depths sets scale, speed, haze and sorting order):
+//   Back   small, slow, hazed (TitleTrafficHaze), drawn behind the PAUSE logo.
 //   Mid    full colour at a modest size, also behind the logo.
-//   Front  big, crisp and quick, drawn in front of the world (the menu
-//          buttons are a screen-space overlay, so nothing here can ever sit
-//          over them). Front ships pick lanes that avoid the logo and the
-//          menu column and fade through fast if they cross either.
+//   Front  big, crisp and quick, in front of the world (the menu buttons are a screen-space overlay, so nothing here sits
+//          over them). Front ships pick lanes that avoid the logo and the menu column and fade through fast if they cross.
 //
-// Scale, speed, haze and sorting order all come from the layer (Depths).
+// Flight is cartoon, not physics: ships cruise on gentle curves toward waypoints, leaning into turns; now and then one
+// boosts (squash, stretch and an Akira light streak), throws a loop or barrel roll, or two fly a short formation.
 //
-// Flight is cartoon, not physics: ships cruise on gentle curves toward
-// waypoints, leaning into the turns with a little bob; now and then one hits
-// the boost (the hull's own ShipExhaust boost flame flares, a squash on the
-// anticipation, a stretch and an Akira light streak on the burst, then it
-// settles), throws a loop or a barrel roll, or two of them fly a short
-// formation before the wingman peels off.
+// Zips use the space dock's launch curves (DockLaunch, shared with SpaceDock.LaunchRoutine); zoomers are that move in
+// reverse (entry: TitleScreenTraffic.Entry.cs). Poses (squash, stretch, roll) are held, as docs/art-style.md section 3 asks.
 //
-// Zips move the way ships leave the space dock, on the very same curves
-// (DockLaunch, shared with SpaceDock.LaunchRoutine): a ship drifts to a
-// pause, backs off and lifts, banks, then accelerates hard along the launch
-// Bezier with its exhaust flaring and flies off-screen. Zoomers are that move
-// in reverse: they coast in from off-screen on the mirrored curve, ease to a
-// stop on a spot, settle, and a moment later zip off again (how ships enter:
-// TitleScreenTraffic.Entry.cs). Poses (squash,
-// stretch, roll) are held, as docs/art-style.md section 3 asks.
+// Crashes are rare: every 6-12 s two ships on the same layer pick a fight. On contact one blows apart (pooled WeaponFx
+// flash, ring and cel explosion scaled to the layer, hull in four spinning pieces) and the other usually tumbles off dizzy,
+// then pops or boosts away. The population is topped back up from offscreen.
 //
-// Crashes are rare and cute: every 6-12 s two ships on the same layer pick a
-// fight (only same-layer ships ever collide, so depth reads right). On
-// contact one blows apart -- the pooled WeaponFx flash, shockwave ring and
-// metal cel explosion, at a size scaled to the layer, while its hull breaks
-// into four spinning pieces -- and the other usually tumbles off dizzy with
-// little stars round its head, then either pops or shakes it off and boosts
-// away. The population is topped back up from offscreen.
+// Everything is pooled up front (one ship per roster id), nothing allocates per frame, and it runs on unscaled time
+// (moveBackGround can freeze Time.timeScale on the menu). Purely cosmetic: no colliders, no UI graphics, all on the Ignore
+// Raycast layer, and it never recolours or resizes the logo or a button (a crash into one is drawn on top; both settle back).
 //
-// Everything is pooled up front (one ship per roster id, so no two hulls in
-// the air are ever the same), nothing allocates per frame, and the whole
-// thing runs on unscaled time: moveBackGround can freeze Time.timeScale on
-// the menu after a run. Purely cosmetic: no colliders, no UI graphics, all on
-// the Ignore Raycast layer, and it never recolours or resizes the logo or a
-// button (a crash into one is drawn on top of it; the logo gives a small
-// shake and a button's label a wobble, and both settle back exactly).
-//
-// More in the partial files: TitleScreenTraffic.Entry.cs (how ships come
-// into the sky), TitleScreenTraffic.Combat.cs (ultimates,
-// shoot-downs into the walls, crashes into the logo and buttons),
-// TitleScreenTraffic.Touch.cs (the finger pushes ships around),
-// TitleScreenTraffic.Skins.cs (every ship flies all of its skins),
-// TitleScreenTraffic.Elite.cs (every ~40 s an enemy elite snipes the sky
-// clear) and TitleScreenTraffic.Logo.cs (the logo shakes when hit).
+// Partial files: TitleScreenTraffic.Entry.cs (how ships come into the sky), .Combat.cs (ultimates, shoot-downs, crashes
+// into the logo and buttons), .Touch.cs (finger pushes), .Skins.cs (every ship flies all its skins), .Elite.cs (every
+// ~40 s an enemy elite snipes the sky clear) and .Logo.cs (the logo shakes when hit).
 public partial class TitleScreenTraffic : MonoBehaviour
 {
     public enum Depth { Back = 0, Mid = 1, Front = 2 }
@@ -85,12 +57,10 @@ public partial class TitleScreenTraffic : MonoBehaviour
 
     public const int SortSlots = 5;            // per ship: trail x2, flame, hull, spare
 
-    // THE home-screen density knob: the sky holds this many times the ships it
-    // did originally (cap 12, cruisers 5/4/2 -> 17, 7/6/3). The roster has
-    // only 15 hulls and no two may share the sky until they must, so the pool
-    // adds a couple of repeat hulls ("twins", see PoolSize) to hold it. The
-    // respawn / zoom / formation / crash intervals are left alone: replacing
-    // ships as they leave keeps the cadence smooth, not bursty.
+    // THE home-screen density knob: the sky holds this many times the base ship counts (cap 12, cruisers 5/4/2 -> 17, 7/6/3).
+    // The roster has only 15 hulls and no two may share the sky until they must, so the pool adds a couple of repeat hulls
+    // ("twins", see PoolSize) to hold it. The respawn / zoom / formation / crash intervals are left alone: replacing ships as
+    // they leave keeps the cadence smooth, not bursty.
     public const float DensityScale = 1.4f;
     public static int Scaled(int n) { return Mathf.RoundToInt(n * DensityScale); }
 

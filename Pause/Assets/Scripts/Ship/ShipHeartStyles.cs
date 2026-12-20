@@ -1,15 +1,11 @@
 using UnityEngine;
 
-// How each ship's life hearts orbit it (ShipLivesIndicator): the one table,
-// keyed by ShipId.
+// How each ship's life hearts orbit it (ShipLivesIndicator): the one table, keyed by ShipId.
 //
-// Every ship's hearts circle the hull, slowly and continuously, on tilted
-// orbits that read as 3D: a heart swinging round the back draws behind the
-// hull, smaller and dimmer, and comes round the front over it. Each ship has
-// its own flavour of orbit -- an atom's crossing electrons, a crown-like
-// halo, a comet's train, a gyroscope's counter-rotating rings, a playful
-// swarm -- and the spinners (Ninja, UFO) a near-round shield ring carried
-// the way the hull turns.
+// Every ship's hearts circle the hull slowly and continuously on tilted orbits that read as 3D (behind the hull:
+// smaller and dimmer; round the front: over it). Each ship has its own flavour of orbit (crossing electrons, a halo, a
+// comet's train, counter-rotating rings, a playful swarm); the spinners (Ninja, UFO) get a near-round shield ring
+// carried the way the hull turns.
 public enum HeartStyle
 {
     Atom,        // crossing tilted orbits, evenly fanned, all one way round

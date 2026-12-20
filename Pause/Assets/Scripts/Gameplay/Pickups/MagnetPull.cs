@@ -1,37 +1,22 @@
 using UnityEngine;
 
-// The Magnetic Atom (prefab "magnetAtom", PickupKind.Magnet). Collecting it
-// (collisionDetection) calls Begin; this component, added to the ship, then
-// runs the pull for PullSeconds on the game clock. What it moves is decided
-// every frame by MagnetCombo (the rules and the tunables live there):
+// The Magnetic Atom (prefab "magnetAtom", PickupKind.Magnet). Collecting it (collisionDetection) calls Begin; this
+// component, added to the ship, then runs the pull for PullSeconds on the game clock. What it moves is decided every
+// frame by MagnetCombo (the rules and the tunables live there):
 //
-//   * ALWAYS: every goodie on screen -- star dust and the other atoms -- is
-//     hauled into the hull, faster the longer the pull has run. Reaching the
-//     hull collects it the ordinary way (collisionDetection / ShipHitbox), so
-//     it pays, fills the secret meter and counts for achievements exactly as
-//     if flown into.
-//
-//   * (rocks and asteroids, tag Astr, are hazards like plain enemies and come with them)
-//   * WHILE THE BLUE-ATOM SHIELD IS ALSO UP (MagnetCombo.EnemyPullActive,
-//     read live from collisionDetection.atomCheck, so the order the two were
-//     caught in never matters): every plain enemy on screen is sucked in
-//     toward the hull, ramping from a slide to a rush (MagnetCombo.EnemySpeed);
-//     the shield destroys what touches it, by the ordinary shield kill. The
-//     instant either power ends, the pulled enemies are let go (their movers
-//     switched back on) and fly on.
-//
-//     Never pulled: bosses, elites, what elites fly (drones, boulders), hostile
-//     shots and beams, rail mines (their mount owns them), backdrop scenery, and
+//   * ALWAYS: every goodie on screen -- star dust and the other atoms -- is hauled into the hull, faster the longer
+//     the pull has run. Reaching the hull collects it the ordinary way (collisionDetection / ShipHitbox).
+//   * WHILE THE BLUE-ATOM SHIELD IS ALSO UP (MagnetCombo.EnemyPullActive, read live from
+//     collisionDetection.atomCheck): every plain enemy and rock (tag Astr) on screen is sucked in toward the hull,
+//     ramping from a slide to a rush (MagnetCombo.EnemySpeed); the shield destroys what touches it. The instant
+//     either power ends, the pulled enemies are let go (their movers switched back on) and fly on.
+//     Never pulled: bosses, elites, what elites fly, hostile shots and beams, rail mines, backdrop scenery, and
 //     nothing at all in the tutorial.
 //
-//   RANGE: everything inside MagnetCombo.PullRect (90% of the visible rect's
-//   area, from the live camera), for the goodies and the enemies alike.
-//
-//   SYNC: catching the magnet with the shield up, or the shield while the
-//   magnet runs, restarts BOTH to MagnetCombo.SyncSeconds (collisionDetection
-//   calls Sync); from then on the pull ends the frame the shield does, so the
-//   two end together. Every further catch of either restarts both again
-//   (chaining, by design without limit). Death ends the pull.
+//   RANGE: everything inside MagnetCombo.PullRect, for the goodies and the enemies alike.
+//   SYNC: catching the magnet with the shield up, or the shield while the magnet runs, restarts BOTH to
+//   MagnetCombo.SyncSeconds (collisionDetection calls Sync); the pull ends the frame the shield does. Every further
+//   catch restarts both again (chaining, without limit). Death ends the pull.
 //
 // Per frame it walks ClearTarget's live registry once: nothing allocates.
 public class MagnetPull : MonoBehaviour
@@ -39,7 +24,7 @@ public class MagnetPull : MonoBehaviour
     public const string ObjectName = "magnetAtom";
     public const string Word = "MAGNET";
 
-    public const float PullSeconds = 6f;                          // was 1.4 s
+    public const float PullSeconds = 6f;
     public const float DustRampSeconds = 1.4f;
     public const float DustSpeedStart = 8f, DustSpeedEnd = 24f;   // u/s, ramping over DustRampSeconds
     public const float SyncSlack = .05f;                          // s: a synced pull follows the shield's clock within this

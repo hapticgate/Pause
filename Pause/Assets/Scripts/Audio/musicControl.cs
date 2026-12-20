@@ -1,12 +1,9 @@
 using UnityEngine;
 
-// Drives the in-run music source ("MovingMusic"): full volume while playing,
-// dimmed while the game is paused. The track never changes with the ship's
-// state (there used to be a separate boost track faded in over it; that is
-// gone, so a blue atom leaves the song playing uninterrupted).
+// Drives the in-run music source ("MovingMusic"): full volume while playing, dimmed while the game is paused. The track
+// never changes with the ship's state, so a blue atom leaves the song playing uninterrupted.
 //
-// `level` is the logical fade (0..1); the source is set to level scaled by the
-// player's music setting (SoundSettings.MusicGain), and opts out of the
+// `level` is the logical fade (0..1); the source is set to level scaled by SoundSettings.MusicGain, and opts out of the
 // listener volume, which is the effects bus.
 public class musicControl : MonoBehaviour {
 

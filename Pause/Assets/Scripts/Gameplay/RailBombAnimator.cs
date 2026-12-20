@@ -8,8 +8,7 @@ using UnityEngine;
 // the responsibility of RailMineMount and the straight-line scroller.
 public class RailBombAnimator : EnemyFlipbook
 {
-    // How long the burst frame holds over the explosion: one beat of the old
-    // RailBombAnimator's 6 fps.
+    // How long the burst frame holds over the explosion: one beat at 6 fps.
     public const int BurstTicks = 4;
 
     protected override void Awake()

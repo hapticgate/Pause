@@ -1,16 +1,12 @@
-// Nudges spawnGoodStuff toward fusion-friendly sequences, lightly and
-// deterministically (the random roll is passed in, so tests can pin it):
+// Nudges spawnGoodStuff toward fusion-friendly sequences, lightly and deterministically (the random roll is passed
+// in, so tests can pin it):
 //
-//   * NO SAME KIND BACK TO BACK: an atom isn't released within
-//     FusionTuning.SameKindGap seconds of the last atom if that one was the
-//     same kind -- it waits its turn, like AtomSpacing's gap, so a different
-//     kind can go first. (Its allowance and clock are untouched.)
-//   * A COMPLEMENT: catching a shield / pause / capacitor / magnet atom
-//     sometimes (FusionTuning.ComplementChance) asks for a partner it fuses
-//     with to come FusionTuning.ComplementDelay seconds later. The partner is
-//     pulled forward out of its own per-world allowance -- never an extra
-//     atom -- and never green (heal stays exactly as rare), never during a
-//     boss fight, at most FusionTuning.ComplementsPerWorld a world.
+//   * NO SAME KIND BACK TO BACK: an atom isn't released within FusionTuning.SameKindGap seconds of the last atom if
+//     that one was the same kind -- it waits its turn, like AtomSpacing's gap. (Its allowance and clock are untouched.)
+//   * A COMPLEMENT: catching a shield / pause / capacitor / magnet atom sometimes (FusionTuning.ComplementChance)
+//     asks for a fusing partner to come FusionTuning.ComplementDelay seconds later. The partner is pulled forward
+//     out of its own per-world allowance -- never an extra atom -- never green, never during a boss fight, at most
+//     FusionTuning.ComplementsPerWorld a world.
 //
 // Pure static state; spawnGoodStuff ticks and consumes it.
 public static class AtomSpawnBias

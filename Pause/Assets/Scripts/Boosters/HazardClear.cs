@@ -2,24 +2,22 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The HAZARD CLEAR booster's effect: AUTOMATIC. A held charge fires by itself when a hit would cost a heart
-// (collisionDetection, the one place a heart is lost): the hit is absorbed, the heart is kept, the charge is spent, the hazards on
-// screen are wiped for no credit, and the usual post-hit i-frames (PlayerInvuln) follow. The fatal hit is saved too. A hit that
-// costs no heart (shield, Hard Shell, Cloak, i-frames) never reaches this. There is no button: the game is one-finger.
+// (collisionDetection, the one place a heart is lost): the hit is absorbed, the heart kept (also on a fatal hit), the charge
+// spent, the hazards on screen wiped for no credit, and the usual post-hit i-frames (PlayerInvuln) follow. A hit that costs
+// no heart (shield, Hard Shell, Cloak, i-frames) never reaches this. No button: the game is one-finger.
 //
-// WHAT IT CLEARS (everything the view holds that can hurt the ship, bar the bosses' and elites' own bodies):
-//   * rocks and asteroids (tag Astr, Space's FieldAsteroid rocks without a split),
-//   * rail mines, fighters, heavies, aliens, chasers (tag Enimey: the roster bodies),
-//   * every hostile projectile in flight (HostileShots.ClearIn: boss and elite shots too, like a Shield Pulse; landed pools stay).
-// WHAT IT LEAVES: bosses and their hitboxes, elites and their drones and shot hitboxes, backdrop rocks (scenery), the world's weather,
-// pickups, and area attacks already drawn (jets, waves, blast rings, strikes, lashes: they are timed pulses, not bodies).
-// Bosses and elites take NO damage from it.
+// CLEARS everything in view that can hurt the ship bar the bosses' and elites' own bodies: rocks and asteroids (tag Astr,
+// Space's FieldAsteroid rocks without a split), rail mines, fighters, heavies, aliens, chasers (tag Enimey), and every
+// hostile projectile in flight (HostileShots.ClearIn, boss and elite shots too; landed pools stay).
+// LEAVES bosses and their hitboxes, elites with their drones and shot hitboxes, backdrop rocks, weather, pickups, and area
+// attacks already drawn (jets, waves, blast rings, strikes, lashes: timed pulses, not bodies). Bosses and elites take NO damage.
 //
-// NO CREDIT. It never calls collisionDetection.AwardDestroyedTarget, so a cleared body pays no run score, no kill chain, no
-// combo or DEATH COMBO roll, no kill achievement, no codex entry, no secret-meter charge, no adaptive-difficulty kill and no star
-// dust. It is not a weapon kill: ClearTarget.Release + Destroy only.
+// NO CREDIT. It never calls collisionDetection.AwardDestroyedTarget, so a cleared body pays no score, chain, combo,
+// DEATH COMBO roll, kill achievement, codex entry, secret-meter charge, adaptive-difficulty kill or star dust:
+// ClearTarget.Release + Destroy only.
 //
-// LOOK. The existing pixel-art flipbooks (WeaponFx / TargetExplosion): each body's own burst in its material (white, no ship tint) and
-// one thin ring from the ship in the world's cue colour (WorldCue.Trace: pink only in Space). No outline, no new sprite.
+// LOOK. The existing pixel-art flipbooks (WeaponFx / TargetExplosion): each body's own burst (white, no ship tint) and one
+// thin ring from the ship in the world's cue colour (WorldCue.Trace: pink only in Space). No outline, no new sprite.
 public static class HazardClear
 {
     public const int MaxAudio = 3;

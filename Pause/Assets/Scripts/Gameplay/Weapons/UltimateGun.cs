@@ -2,26 +2,15 @@ using UnityEngine;
 
 // The small weapon that telegraphs and fires the ship's ultimate.
 //
-// Replaces the old "second finger + text countdown" trigger: the power now
-// fires itself the instant it is charged, and this is how the player sees it
-// coming. Sized from the hull's own sprite bounds (the same approach
-// ShipExhaust and the shield use) so it reads correctly on any ship
-// regardless of that ship's own scale. It stays tucked in against the hull's
-// left edge almost all the time; ShipPowerController calls Tick() every
-// frame with how close the cooldown is to firing, and this eases the barrel
-// out over that last stretch, then Fire() plays the ship's own muzzle-flash
-// flipbook (WeaponArt) the instant it actually goes off, and the barrel
-// slides back in as the cooldown resets.
+// Sized from the hull's own sprite bounds (like ShipExhaust and the shield) so it reads correctly on any ship. It stays
+// tucked against the hull's left edge; ShipPowerController calls Tick() every frame with how close the cooldown is to
+// firing and this eases the barrel out over that stretch, Fire() plays the ship's muzzle-flash flipbook (WeaponArt) the
+// instant it goes off, and the barrel slides back in as the cooldown resets.
 //
-// It is also the ship's firefighter (ShipDamageFx drives it): a hit
-// startles it (a jolt, a red alarm blink, a pop), then while the ship is
-// hurt it hurries in to its station beside the worst live hot spot, leans
-// toward it, pops its retardant nozzle out and sprays (Firefight). The
-// station is always inside its rest envelope (LocalRestEnvelope), so it
-// never strays onto the hearts, the other ship elements or the thumb. It
-// gives way the moment the ultimate starts sliding out (Busy) and drifts back
-// to its normal hover. All of the firefighting runs on scaled time (it holds
-// still while the world is frozen); at rest it is exactly the old hover.
+// It is also the ship's firefighter (ShipDamageFx drives it): a hit startles it (jolt, red alarm blink, pop), then while
+// the ship is hurt it hurries to a station beside the worst live hot spot, leans toward it and sprays (Firefight). The
+// station stays inside LocalRestEnvelope, away from the hearts, other ship elements and the thumb. It gives way when
+// the ultimate starts sliding out (Busy). All firefighting runs on scaled time (holds still while the world is frozen).
 public class UltimateGun : MonoBehaviour
 {
     Transform barrel;
@@ -113,10 +102,8 @@ public class UltimateGun : MonoBehaviour
         else nozzleSize = NozzleSpan;
 
         restPos = transform.localPosition;
-        // Laid out where it was made, with no easing: the gun lived through no frame yet. (It used to ease by the LAST frame's
-        // Time.unscaledDeltaTime, a wall-clock figure, so a new gun -- drone slot 0, the shared AIMED drone -- started up to
-        // ~.02 u off by how long the frame before it took, and in edit mode, where nothing steps it after, kept that offset:
-        // BossFightTimeTest's drones-only fight flipped a shot of 21 at random, 3 or 4 hearts. Its first Tick eases it on.)
+        // Laid out where it was made, with no easing, so a new gun does not start offset by how long the previous frame took
+        // (wall-clock unscaledDeltaTime). Its first Tick eases it on.
         Reposition(0f, 0f);
         ShipUiSlots.Register(transform.parent, this, () => ShipUiSlots.GunToWorld(transform.parent, shipIndex, LocalEnvelope()),
                              () => ShipUiSlots.DrawnBounds(transform));

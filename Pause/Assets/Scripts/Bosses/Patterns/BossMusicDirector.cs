@@ -8,7 +8,7 @@ public interface IMusicPatternHost : IPatternHost
 }
 
 // A continuous musical arrangement: gap-guaranteed WAVES (BossWaves.cs) on the arrangement's rhythm, and forecast accents. The song
-// owns every event and transition; the old attack durations/cooldowns are never read.
+// owns every event and transition; the attack durations/cooldowns are never read.
 // Only projectile geometry is shared with BossPatternRunner. No allocation during Step.
 public sealed class BossMusicDirector
 {
@@ -133,8 +133,7 @@ public sealed class BossMusicDirector
         if (!ReferenceEquals(source, music))
         {
             source = music;
-            // Beat-synced rows leave on the first beat at least TellBeats away.
-            // The comparison mode retains the old two-beat opening.
+            // Beat-synced rows leave on the first beat at least TellBeats away; the comparison mode keeps the two-beat opening.
             startBeat = BossDifficulty.SyncFromStart(world) ? Math.Ceiling(now + TellBeats - 1e-6) : Math.Ceiling(now) + 2;
             lastTick = (long)Math.Floor(now * 4);
             pendingAccent = double.NaN;

@@ -1,21 +1,15 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The last pause was just spent: one amber glow around the screen edges that
-// ramps up fast and eases out (~0.4 s), so the player notices at 30x speed
-// that the world no longer freezes when the finger lifts.
+// The last pause was just spent: one amber glow around the screen edges that ramps up fast and eases out (~0.4 s), so
+// the player notices at 30x speed that the world no longer freezes when the finger lifts.
 //
-// Trigger: score.pauseCounterFunction calls OnPauseSpent(before, after) on the
-// one place a pause is consumed. It fires only on the 1 -> 0 transition of a
-// real run (score.paysRealDust: never the tutorial or practice), never after
-// death or while the kill cam replays. Gaining pauses back (incromentPause,
-// the tutorial's top-ups) never goes through it, so a revive or refill cannot
-// re-fire it; reaching 1 -> 0 again after a refill is a new transition.
+// Trigger: score.pauseCounterFunction calls OnPauseSpent(before, after), the one place a pause is consumed. It fires
+// only on the 1 -> 0 transition of a real run (score.paysRealDust: never the tutorial or practice), never after death
+// or while the kill cam replays. Gaining pauses back (incromentPause, the tutorial's top-ups) never goes through it.
 //
-// Drawn in a screen-space overlay canvas under the critical UI, on unscaled
-// time (independent of Time.timeScale and the game speed). It is an image, not
-// a text element, and takes no touches. The haptic tick is skipped: the death
-// vibration is a native call per platform and a new iOS plugin is not trivial.
+// Drawn in a screen-space overlay canvas under the critical UI, on unscaled time. An image, not a text element, and
+// takes no touches. No haptic tick: the death vibration is a native call per platform and a new iOS plugin is not trivial.
 public class OutOfPausesFlash : MonoBehaviour
 {
     public const string ObjectName = "~OutOfPausesFlash";

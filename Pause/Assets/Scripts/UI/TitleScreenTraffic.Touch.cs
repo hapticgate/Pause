@@ -5,37 +5,23 @@ using UnityEngine.UI;
 
 // Home-screen traffic, part 4: the player's fingers push ships around.
 //
-// While a finger is down on an empty part of the home screen, ships near it
-// are shoved away by a soft field around the touch: strongest at the
-// finger, fading to nothing at PushRadius, and harder the faster the finger
-// moves (a swipe also drags them along a little). The shove is a velocity
-// that decays (PushDecay), so a ship drifts off its line and its own
-// steering brings it back onto its path. A shoved ship can still bump into
-// another per the usual crash rules.
+// While a finger is down on an empty part of the home screen, ships near it are shoved away by a soft field around the
+// touch: strongest at the finger, fading to nothing at PushRadius, harder the faster the finger moves. The shove is a
+// velocity that decays (PushDecay), so the ship's own steering brings it back onto its path.
 //
-// A touch that starts on a button or any other interactive UI (an
-// EventSystem raycast that lands on something with a pointer handler, or
-// on another overlay such as the codex panel) pushes nothing for its whole
-// life, wherever it is dragged. Every finger is its own pointer
-// (multitouch); without a touchscreen the left mouse button is one.
+// A touch that starts on interactive UI (an EventSystem raycast hitting a pointer handler, or another overlay such as the
+// codex panel) pushes nothing for its whole life. Every finger is its own pointer; without a touchscreen the left mouse
+// button is one.
 //
-// Tap and fling (the same touch, told apart by how it moves). A quick press
-// that stays put (TapMaxTime, TapSlop) and lifts on a ship destroys it: the
-// shoot-down's wreck into the walls, no careen, the standard explosion cue.
-// The elite is tappable too (its own death strip, blast and authored cue,
-// TitleScreenTraffic.Elite.cs); nothing persistent ever happens (no score,
-// dust, codex, stats or leaderboard). A pressed ship holds still (no shove)
-// until the press turns into a hold or a drag, so a tap never knocks it away
-// first. A fast swipe through a ship (FlingMinSpeed) throws it off with the
-// finger's velocity (FlingGain, capped at FlingMax), which then decays at
-// PushDecay as usual so its own steering eases it back (or it flies out and
-// traffic respawns it). Destroyed ships come back through the normal spawn
-// logic (respawnDelay). Hits only count for touches that began off the UI.
+// Tap and fling (told apart by how the touch moves). A quick press that stays put (TapMaxTime, TapSlop) and lifts on a ship
+// destroys it: the shoot-down's wreck into the walls and the standard explosion cue. The elite is tappable too
+// (TitleScreenTraffic.Elite.cs); nothing persistent ever happens (no score, dust, codex, stats or leaderboard). A pressed
+// ship holds still until the press becomes a hold or a drag. A fast swipe through a ship (FlingMinSpeed) throws it with the
+// finger's velocity (FlingGain, capped at FlingMax), which then decays at PushDecay. Destroyed ships come back through the
+// normal spawn logic (respawnDelay).
 //
-// Read-only on input: nothing here consumes, uses or blocks an event, so the
-// menu's taps and the back button work exactly as before (the home screen
-// has no other gestures). Step itself never reads input -- Update feeds the
-// pointers in first -- so the tests drive pointers through FeedPointer.
+// Read-only on input: nothing here consumes or blocks an event. Step never reads input -- Update feeds the pointers in
+// first -- so the tests drive pointers through FeedPointer.
 public partial class TitleScreenTraffic
 {
     public const int MaxPointers = 10;
@@ -91,9 +77,9 @@ public partial class TitleScreenTraffic
         for (int i = 0; i < MaxPointers; i++) pointers[i].id = int.MinValue;
     }
 
-    // Searched at Init and whenever the scene is re-read (RefreshGeometry's force), never per
-    // touch: a scene with no Selectable at all (a test rig) used to search again on every
-    // touch-down, and an empty FindObjectsByType result is still a fresh array.
+    // Searched at Init and whenever the scene is re-read (RefreshGeometry's force), never per touch: a scene with no
+    // Selectable at all (a test rig) would search again on every touch-down, and an empty FindObjectsByType result is still
+    // a fresh array.
     bool touchUiSearched;
     EventSystem dormantEventSystem;   // an EventSystem that is not current (edit mode): found with the controls
 

@@ -1,34 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The outline the elites' and the bosses' hearts wear (HeartOrbit, with
-// Outlined on), so a heart reads at a glance over any world and over the
-// ship's own art: a thin crisp trace hugging the heart's shape, built once
-// from the heart sprite's opaque pixels (the boss-shot rim technique,
-// BossArt's shot rims: a chamfer distance from the silhouette, linear
-// falloff) -- never a round halo.
+// The outline the elites' and the bosses' hearts wear (HeartOrbit, with Outlined on), so a heart reads over any world
+// and over the ship's own art: a thin crisp trace hugging the heart's shape, built once from the heart sprite's opaque
+// pixels (the boss-shot rim technique, BossArt's shot rims: a chamfer distance from the silhouette, linear falloff);
+// never a round halo.
 //
-// Two tones, both baked into the outline's texture (its renderer is only
-// ever tinted white, its alpha pulsing slowly):
-//   core     a light amber-white line right at the silhouette (CoreTexels
-//            wide), bright against every world's dark backdrop -- not red
-//            (red is the player's);
-//   keyline  a thin dark line round that (KeyTexels, its outer half fading
-//            out), so the trace holds over a bright patch too (Frost's ice,
-//            a flare).
-// BOLD style, for a world whose backdrop is drawn brightened (Frost:
-// BackdropCatalog.Spec.brightness, its pale cloud ceiling and lifted ice), or
-// whose art is painted bright (Spec.brightArt: Verdant's lit jungle):
-// a slightly thinner core and a wider, solid keyline, so the dark ring
-// carries the trace over pale cloud as the light core does over dark
-// ground. Same reach (<= 8% of the cell); the dark worlds keep the
-// standard trace untouched.
-// Under the drawing itself the outline is solid core colour (hidden by the
-// heart, so its soft edge never shows a gap).
-//
-// One sprite per heart drawing, plus one per crumble shard (each shard's
-// own piece of the silhouette), all cached: building costs a read-back and
-// a few small textures once; drawing costs nothing extra a frame.
+// Two tones baked into the texture (its renderer is only ever tinted white, its alpha pulsing slowly):
+//   core     a light amber-white line right at the silhouette (CoreTexels wide); not red (red is the player's);
+//   keyline  a thin dark line round that (KeyTexels, its outer half fading out), so the trace holds over a bright patch.
+// BOLD style, for a world whose backdrop is brightened (BackdropCatalog.Spec.brightness: Frost) or whose art is painted
+// bright (Spec.brightArt: Verdant): a slightly thinner core and a wider, solid keyline. Same reach (<= 8% of the cell).
+// Under the drawing the outline is solid core colour (hidden by the heart, so its soft edge never shows a gap).
 public static class HeartOutline
 {
     // In the heart sprite's own texels (64 across the heart's cell: about

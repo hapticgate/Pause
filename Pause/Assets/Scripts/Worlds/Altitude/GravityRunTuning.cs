@@ -5,8 +5,7 @@ using UnityEngine;
 // the denied climb's "ASCENDING"): an adrenaline rush. GravityRun reads these; nothing else holds a number for it.
 public static class GravityRunTuning
 {
-    // ---- the clouds come in first (AltitudeClouds; user, 1.3.0: "the board is swallowed and clouds appear on the dive's
-    // first frame -- jarring") ----
+    // ---- the clouds come in first (AltitudeClouds) so the board is not swallowed on the dive's first frame ----
     // Over the last CloudBuildSeconds of "DESCENDING" the cover builds up under the ship: wisps first, then the banks
     // condensing (thin -> thick) while their alpha rises. Only once it is full does the pull
     // start (the dive's first frame) and the board sink into it (AltitudeSwallow). Never longer than the warning itself.
@@ -33,11 +32,10 @@ public static class GravityRunTuning
     // Its armour does not soak gun fire down here: a shield link or a plate (EliteAttack.Absorbs) still turns a ram or a
     // pause jump, never the guns.
     public const bool GunsPierceShields = true;
-    // THE DRIP (1.3.0, user: "elites stop coming once they are dead during the gravity pull ... slow drip them in is fine"). The
-    // dogfight's own allowance (EliteDogfight.MaxPerPass) is spent fast down here (the guns hit x GunEliteDamage), and the rest
-    // of the run had no elite. Past it, while the elites are held (after the pull, before the boss approach), a new one comes
-    // in EliteDripSeconds (a roll between the two) after the last one is shot down or gone, never more than EliteDripOnScreen on
-    // the board. Each is an ordinary dogfight elite of the world (shadow first, the run's held / x3 dust / x2 atoms rules).
+    // THE DRIP: the dogfight's own allowance (EliteDogfight.MaxPerPass) is spent fast down here (the guns hit x GunEliteDamage).
+    // Past it, while the elites are held (after the pull, before the boss approach), a new one comes in EliteDripSeconds
+    // (a roll between the two) after the last one is shot down or gone, never more than EliteDripOnScreen on the board.
+    // Each is an ordinary dogfight elite of the world (shadow first, the run's held / x3 dust / x2 atoms rules).
     public static readonly Vector2 EliteDripSeconds = new Vector2(8f, 12f);
     public const int EliteDripOnScreen = 1;
 

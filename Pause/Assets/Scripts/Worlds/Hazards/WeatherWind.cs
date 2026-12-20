@@ -1,20 +1,15 @@
 using UnityEngine;
 
-// THE WIND (docs/weather-overhaul.md): the always-on, per-world weather force that sits UNDER the rare hazard events.
+// THE WIND (docs/weather-overhaul.md): the always-on, per-world weather force UNDER the rare hazard events, and what makes
+// bullets CURVE: a steady breeze, a shear (the wind differs by height or column, so layers of air flow in opposite
+// directions), turbulence, and scheduled GUSTS (telegraphed `warn` seconds by a glowing edge and streaks, then ramp in,
+// hold, ramp out). It pushes bullets, enemy bodies, elites and (a little, capped) the ship, by the same `TargetMix` gains
+// the events use. All of it is one pure function of (world profile, gust state, position, time): the tests walk it, the
+// drawn streaks are advected by the same function, and no gust starts while a hazard event runs.
 //
-// A hazard event (tornado, flare, sandstorm) is a big shape that crosses the screen once a minute. The wind is what
-// the weather does the rest of the time, and it is what makes bullets CURVE: every world has a steady breeze (so
-// every enemy bullet bends a little, always), a shear (the wind differs by height, or by column, so bullets snake and
-// layers of air visibly flow in opposite directions), turbulence, and scheduled GUSTS. A gust is telegraphed first
-// (the edge it will come from glows and streaks start to blow in, `warn` seconds), then it ramps in, holds and
-// ramps out. It pushes bullets, enemy bodies, elites and (a little, capped) the ship, by the same `TargetMix`
-// gains the events use. All of it is one pure function of (world profile, gust state, position, time): the tests walk
-// it, the drawn wind streaks are advected by the very same function, and the hazard scheduler does not start a gust
-// while an event is running.
-//
-// Boss fights: a boss wave's gap is only reachable if its bullets move together, so while a boss encounter runs every
-// hostile shot gets only the RIGID, slew-limited, capped sideways wind (BossShotWind): the same sideways speed for
-// every bullet on screen, never above BossShotWindCap. Elite and ordinary shots outside a boss fight feel the whole field.
+// Boss fights: a boss wave's gap is only reachable if its bullets move together, so during a boss encounter every
+// hostile shot gets only the RIGID, slew-limited sideways wind (BossShotWind), never above BossShotWindCap. Elite and
+// ordinary shots outside a boss fight feel the whole field.
 public sealed class WindProfile
 {
     public string name;

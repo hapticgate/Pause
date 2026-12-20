@@ -3,40 +3,27 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The kill cam: the ship dies -- the collision and the crash play as they
-// happen -- and then the run's last LiveWindow seconds before the fatal hit,
-// the hit itself and the death after it (DeathTail) replay from the tape
-// (KillCamRecorder) in slow motion that gets very slow at the collision and
-// eases back up through the break-up (KillCamClip.RateAt), so the player sees
-// exactly what got them -- the shot, the ram, the beam -- arrive, and the ship
-// go. The camera keeps its normal framing: no zoom, no drift, no name caption
-// (the Flight Complete panel still names the killer).
+// The kill cam: the ship dies -- the collision and the crash play as they happen -- and then the run's last
+// LiveWindow seconds before the fatal hit, the hit itself and the death after it (DeathTail) replay from the tape
+// (KillCamRecorder) in slow motion that gets very slow at the collision and eases back up through the break-up
+// (KillCamClip.RateAt), so the player sees exactly what got them. The camera keeps its normal framing: no zoom, no
+// drift, no name caption (the Flight Complete panel still names the killer).
 //
-// HOW. The death crash (DeathCrash) plays its first DeathTail seconds live
-// while the tape keeps rolling, then hands over: while the replay plays the
-// crash is held (its clock and FrameDt stay at zero, so its blasts, the hearts
-// and the board stay frozen where the tape ends; the world is already stopped
-// by the death). Every live renderer is switched off (forceRenderingOff) and a
-// KillCamStage draws the recorded frames in their place; the rails keep
-// drawing, fed their recorded texture offsets; the camera takes each frame's
-// recorded position (a shake on the tape replays as it happened). When the
-// replay reaches the tape's last frame and holds a beat, everything is put
-// back exactly as it was and the crash plays on from there -- the replay
-// hands straight back into it.
+// HOW. The death crash (DeathCrash) plays its first DeathTail seconds live while the tape keeps rolling, then hands
+// over: during the replay the crash is held (its clock and FrameDt stay at zero; the world is already stopped by the
+// death). Every live renderer is switched off (forceRenderingOff) and a KillCamStage draws the recorded frames in
+// their place; the rails keep drawing, fed their recorded texture offsets; the camera takes each frame's recorded
+// position. When the replay reaches the tape's last frame and holds a beat, everything is put back exactly as it was
+// and the crash plays on from there.
 //
-// THE INTRO. The player must know a replay is coming, so before it plays:
-//   Killed  the tape's last frame freezes (no zoom, no extra shake) under a
-//           KILLED banner in the boss banner's style
-//   Rewind  the tape scrubs backwards to the start of the window under a cyan
-//           tint, scanlines and a horizontal glitch while the song plays in
-//           reverse (KillCamMusic); the REPLAY label pops in
-//   Play    the replay runs forward: the approach, slow motion into the
-//           collision, the death; the song carries on from where it paused
-// A fresh tap after SkipGuard skips back to the crash at any point, so the
-// replay never traps the player; the whole thing is IntroSeconds (~1.25 s)
-// plus RealSeconds(LiveWindow, DeathTail) (~5 s). Soft shades top and bottom
-// (no boxes, no lines) frame it, and a REPLAY label lettered like the PAUSED
-// caption (ReplayLabel) marks it. Sounds are optional hooks (KillCamAudio).
+// THE INTRO. The player must know a replay is coming:
+//   Killed  the tape's last frame freezes under a KILLED banner in the boss banner's style
+//   Rewind  the tape scrubs backwards to the start of the window under a cyan tint, scanlines and a horizontal
+//           glitch while the song plays in reverse (KillCamMusic); the REPLAY label pops in
+//   Play    the replay runs forward: approach, slow motion into the collision, the death; the song carries on
+// A fresh tap after SkipGuard skips back to the crash at any point; the whole thing is IntroSeconds (~1.25 s) plus
+// RealSeconds(LiveWindow, DeathTail) (~5 s). Soft shades top and bottom frame it, and a REPLAY label lettered like
+// the PAUSED caption (ReplayLabel) marks it. Sounds are optional hooks (KillCamAudio).
 [DefaultExecutionOrder(32000)]   // its LateUpdate draws after everything else has moved
 public sealed class KillCam : MonoBehaviour
 {

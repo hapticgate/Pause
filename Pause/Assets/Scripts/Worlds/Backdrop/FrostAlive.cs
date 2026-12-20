@@ -1,26 +1,24 @@
 using UnityEngine;
 
-// Frost's ALIVE overlays (2026-11-30, the story loops' alive pass; user: "the maps feel really alive ... if any other maps need that level of
-// love, give it to them"): a layout whose ground set carries Backdrop3/v<n>/overlays.png + .json (today v2 "Port Halvard", drawn by
-// Art/Worlds/Frost/backdrop_story_v2~/alive.py) gets the live, animated pixels its story names at the painted spots -- the town's and the
-// hamlet's chimney smoke, the fish camp's stoves and the steam off its holes, the cannery's steam, trawlers and a truck idling, the
-// icebreaker's funnel and the brash ice moving in the channel, the cranes', the depot's and the radar post's red lamps, the lighthouse's
-// turning beam, gulls over the fish quay. The painted lamps keep glowing in code beside them (FrostGroundLights).
-// The json is a BackdropAtlas manifest (sprites ov<i>_00..07, each pivoted on its site point) plus per overlay its tile texel (x, y), its
-// frame's pivot (px, py) and size (w, h, screen px), its lit box and its own frame time (ms: slow beacons, a slow beam, smoke at a still-air
-// pace; nothing swings by more than a step faster than FrostGroundLightsTuning.MaxHz). Every copy of an overlay is drawn
-//   * PINNED to the mid tile (the tile's own scroll, BackdropTile.travel, in the tile's columns and every tile period, as the ground lights
+// Frost's ALIVE overlays (the story loops' alive pass): a layout whose ground set carries Backdrop3/v<n>/overlays.png + .json (v2
+// "Port Halvard", drawn by Art/Worlds/Frost/backdrop_story_v2~/alive.py) gets the live animated pixels its story names at the
+// painted spots (chimney smoke, stoves and steam, trawlers, the icebreaker's funnel, brash ice in the channel, red lamps, the
+// lighthouse's turning beam, gulls). The painted lamps keep glowing in code beside them (FrostGroundLights).
+// The json is a BackdropAtlas manifest (sprites ov<i>_00..07, each pivoted on its site point) plus per overlay its tile texel
+// (x, y), frame pivot (px, py), size (w, h, screen px), lit box and own frame time (ms; nothing swings faster than
+// FrostGroundLightsTuning.MaxHz). Every copy of an overlay is drawn
+//   * PINNED to the mid tile (its scroll, BackdropTile.travel, in the tile's columns and every tile period, as the ground lights
 //     are), on the ground plane (BackdropSet.AddToGround: it scales with the altitude);
-//   * UNSCALED (one strip px = one screen px of the 1080 px view at the cruise altitude) and UNGRADED (the strips are drawn in the drawn
-//     ground's colours), at the set's alpha, just above the ground lights (Order("flow") + 2): smoke drifts over a lamp, not under it;
-//   * each overlay copy on its own phase (a hash of the overlay and the copy: nothing pulses in step), advanced by the scaled dt (a paused game
-//     is a still frame). A fixed pool, nothing allocated per frame.
+//   * UNSCALED (one strip px = one screen px at the cruise altitude) and UNGRADED, at the set's alpha, just above the ground
+//     lights (Order("flow") + 2): smoke drifts over a lamp, not under it;
+//   * on its own phase (a hash of overlay and copy), advanced by the scaled dt (paused = still frame). A fixed pool, nothing
+//     allocated per frame.
 public sealed class FrostAlive
 {
     public const string Atlas = "overlays";
     public const int Frames = 8, Pool = 96;
     [System.Serializable] public class Overlay { public int i; public string kind; public float x, y, px, py; public int w, h, ms; public int[] lit; }
-    // KEEP-OUTS (2026-11-30, the wild loops): the json's `keepouts`, discs {i, kind, x, y, r} in tile texels (TideBaked's schema) round every
+    // KEEP-OUTS: the json's `keepouts`, discs {i, kind, x, y, r} in tile texels (TideBaked's schema) round every
     // alive overlay's spot -- a seal haul-out, the bears, the walrus, the birds -- so nothing dealt (a launch pad, a creature, a ground cannon,
     // a landmark, a designed site) ever stands on one (FrostDirector: the planner's KeepOut and GroundTaken).
     [System.Serializable] public class Disc { public int i; public string kind; public float x, y, r; }

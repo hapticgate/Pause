@@ -3,45 +3,27 @@ using UnityEngine;
 
 // FRIENDLY FIRE: everything hostile can hurt everything else hostile.
 //
-//   * boss shots and lasers destroy the rocks, enemies and rail mines they
-//     touch, and take a heart off an elite (BossProjectile, BossBeam);
-//   * elite shots already do (EliteShot), and elites crash into hazards
-//     (EliteShip.Collide);
-//   * a rail mine that bursts -- shot, rammed, caught by friendly fire --
-//     blasts everything within MineBlastRadius a beat later (so mines
-//     chain, one beat per link);
-//   * the free movers (chasers, the weaving rocks and aliens) break on
-//     whatever hazard they run into, and it breaks with them.
-// None of it pays the pilot (EliteShip.FriendlyKill: blast and sound, no
-// score, dust or codex); an elite that dies to it still pays its fixed
-// reward (EliteRewards, the elite rules). The boss is never hurt by its own
-// attacks, and takes only a sliver (BossFriendlyFireWeight, at most once a
-// BossFriendlyFireGap) from an ordinary enemy's shot or beam; nothing here runs during a player death (the domino
-// chain, DeathCrashDomino, owns the board then).
+//   * boss shots and lasers destroy the rocks, enemies and rail mines they touch, and take a heart off an elite
+//     (BossProjectile, BossBeam);
+//   * elite shots already do (EliteShot), and elites crash into hazards (EliteShip.Collide);
+//   * a rail mine that bursts blasts everything within MineBlastRadius a beat later (so mines chain);
+//   * the free movers (chasers, the weaving rocks and aliens) break on whatever hazard they run into, and it
+//     breaks with them.
+// None of it pays the pilot (EliteShip.FriendlyKill: blast and sound, no score, dust or codex); an elite that dies
+// to it still pays its fixed reward (EliteRewards). The boss is never hurt by its own attacks, and takes only a
+// sliver (BossFriendlyFireWeight, at most once a BossFriendlyFireGap) from an ordinary enemy's shot or beam;
+// nothing here runs during a player death (DeathCrashDomino owns the board then).
 //
-// HOSTILE FIRE (the weapon half of the above, one rule for every hostile
-// projectile and beam -- roster enemies' shots, elite shots and pools, boss
-// shots and lasers, any future beam such as the rail-mine laser):
-//   * a shot that touches another hazard hits it as a player shot would be
-//     treated by that target -- rocks, enemies of every kind, mines (which
-//     then burst and blast), rail mines -- and is spent (a siege shell
-//     pierces two); a beam hits every target along its length once per
-//     pulse (HostileBeam, BeamHits) and burns on;
-//   * an elite loses ONE heart (EliteDamage.FriendlyFire, its grace
-//     respected: never more than a heart a hit);
-//   * never touched: its own shooter (an elite's own shots, a roster enemy's
-//     own volley), the boss (Immune), elite shot hitboxes, pickups / atoms /
-//     star dust (not hazards), the player (its own rules, unchanged);
-//   * spawn-in protection: a target is only fair game once it has been
-//     inside the playfield -- the camera view, between the rails
-//     (BossRails.DrawnInnerEdge, which follows RailInset) -- for
-//     HostileFireSpawnInProtectionSeconds (TrackPlayfield, gameplay time:
-//     frozen while paused);
-//   * at most HostileFireMaxKillsPerFrame kills a frame (a shot that would
-//     kill past the cap is not spent and tries again next frame);
-//   * pays the pilot nothing (DamageSource.HostileFire: no score, dust,
-//     codex, kill chain or DEATH COMBO); an elite it brings down still pays
-//     its fixed reward like every elite death (EliteRewards, the elite rules);
+// HOSTILE FIRE (one rule for every hostile projectile and beam, including any future one):
+//   * a shot that touches another hazard hits it as a player shot would be treated by that target, and is spent (a
+//     siege shell pierces two); a beam hits every target along its length once per pulse (HostileBeam, BeamHits);
+//   * an elite loses ONE heart (EliteDamage.FriendlyFire, its grace respected);
+//   * never touched: its own shooter, the boss (Immune), elite shot hitboxes, pickups / atoms / star dust, the player;
+//   * spawn-in protection: a target is only fair game once it has been inside the playfield (BossRails.DrawnInnerEdge,
+//     which follows RailInset) for HostileFireSpawnInProtectionSeconds (TrackPlayfield, gameplay time);
+//   * at most HostileFireMaxKillsPerFrame kills a frame (a shot that would kill past the cap is not spent);
+//   * pays the pilot nothing (DamageSource.HostileFire: no score, dust, codex, kill chain or DEATH COMBO); an elite
+//     it brings down still pays its fixed reward (EliteRewards);
 //   * off in the tutorial and during a player death.
 public enum DamageSource { Player, HostileFire }
 
@@ -233,14 +215,10 @@ public static class FriendlyFire
     }
 
     // ---- the boss's landing shockwave (BossShockwave) ----
-    // It clears the board, and everything it kills is FRIENDLY FIRE exactly
-    // as a hostile weapon's kill is (HostileKill: the counters, the word, no
-    // pilot credit) -- but with no per-frame kill cap and no spawn-in
-    // protection, so nothing is left behind. An elite in play loses every
-    // heart under the hostile-fire source (it dies as an elite does, its
-    // fixed reward included); one in its grace, or still parked / rising, is
-    // simply removed. Never the boss, never an elite shot's hitbox (shots are
-    // popped by the wave itself). True when something was removed.
+    // It clears the board, and everything it kills is FRIENDLY FIRE as a hostile weapon's kill is (HostileKill: the
+    // counters, the word, no pilot credit) -- but with no per-frame kill cap and no spawn-in protection. An elite
+    // in play loses every heart under the hostile-fire source (fixed reward included); one in its grace, or still
+    // parked / rising, is simply removed. Never the boss, never an elite shot's hitbox. True when something was removed.
     public static int ShockwaveKills, ShockwaveEliteKills;
     public const string ShockwaveBy = "boss shockwave";
 
@@ -429,9 +407,8 @@ public static class FriendlyFire
     public static bool FreeMover(GameObject go) =>
         go.TryGetComponent(out ChaserEnemy _) || go.TryGetComponent(out moveEnimes _);
 
-    // Per-step snapshot of the bodies a crash may involve (everything CanHit and not an elite): the pair test below then runs on
-    // plain data, not on four native lookups (tag, enabled, three TryGetComponents) per body per pair, which was O(n^2) native calls
-    // a frame in a dense fight. Same candidates, same order, same first crash as the old nested loop.
+    // Per-step snapshot of the bodies a crash may involve (everything CanHit and not an elite), so the pair test below runs
+    // on plain data instead of native lookups (tag, enabled, TryGetComponents) per body per pair.
     static ClearTarget[] crashBody = new ClearTarget[64];
     static Vector2[] crashPos = new Vector2[64];
     static float[] crashRadius = new float[64];

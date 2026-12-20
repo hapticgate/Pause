@@ -1,25 +1,17 @@
 using UnityEngine;
 
-// The four end-of-level bosses, one per world (index-aligned with
-// WorldManager.Worlds), and their attack patterns.
+// The end-of-level bosses, one per world (index-aligned with WorldManager.Worlds), and their attack patterns.
 //
-// Every attack comes OUT OF THE BOSS: it names the body parts it fires from
-// (BossEmitters; the muzzle pixels are measured from the art, per drawing),
-// so a shot leaves the Archon's chin cannon, a laser grows out of the
-// Leviathan's eyes, spores burst from the Bloom Queen's petal tips. And
-// every attack has a tell drawn on that same part: the boss holds its tell
-// pose (tell0/1/2, one per attack, each lighting the part that is about to
-// fire) while a charge gathers at the muzzle -- and for a laser, a thin
-// sight line scans the ground it is about to cover -- and only then fires.
+// Every attack comes OUT OF THE BOSS: it names the body parts it fires from (BossEmitters; the muzzle pixels are measured
+// from the art, per drawing) and has a tell drawn on that same part: the boss holds its tell pose (tell0/1/2, one per
+// attack) while a charge gathers at the muzzle (for a laser, a thin sight line scans the ground it will cover), and only
+// then fires.
 //
-// Projectiles meet the side rails in one of three ways (BossRailMode):
-// ricochet off them (a limited number of times, with a spark, then they
-// splash on the next one), splash against them at once, or fly on past.
-// Lasers stop where they meet a rail, sparking.
+// Projectiles meet the side rails in one of three ways (BossRailMode): ricochet off them (a limited number of times, with
+// a spark, then splash on the next one), splash at once, or fly on past. Lasers stop where they meet a rail, sparking.
 //
-// Patterns unlock in thirds of the fight: attacks[0] alone, then [0] and
-// [1] in turn, then all three with shorter cooldowns
-// (BossConfig.FinalPhaseCooldownScale; later loops: LoopRules).
+// Patterns unlock in thirds of the fight: attacks[0] alone, then [0] and [1] in turn, then all three with shorter
+// cooldowns (BossConfig.FinalPhaseCooldownScale; later loops: LoopRules).
 public enum BossAttackKind
 {
     Aimed,  // volleys at the ship from the attack's part(s)
@@ -143,11 +135,11 @@ public sealed class BossDef
         }
         set { baseAttacks = value; }
     }
-    // The bullet-hell table (BossPatternTables): the boss's rotation since the overhaul. Fights with it unless
-    // overhaulAttacks is off (the old default / themed tables, kept for their tests).
+    // The bullet-hell table (BossPatternTables): the boss's rotation. Fights with it unless overhaulAttacks is off (the
+    // default / themed tables, kept for their tests).
     public BossAttack[] hell;
     // The signature bullet patterns (BossSignatureTables): 5 pattern attacks that come IN ADDITION to the rotation above, fired by
-    // BossSpecials between its own specials. Never part of `attacks`, so every original attack, unlock and cadence stays as it was.
+    // BossSpecials between its own specials. Never part of `attacks`.
     public BossAttack[] signatures;
     public bool overhaulAttacks = true;
     BossAttack[] baseAttacks;
@@ -170,9 +162,7 @@ public sealed class BossDef
         }
     }
     [System.NonSerialized] int worldIndex = -1;
-    // Its hearts (BossHearts): the player's own heart colour (ShipLivesIndicator.HeartTint) on every boss
-    // (the old per-world violet / ice / bile / amber / mint / yellow / bone
-    // hearts went with the user's "all hearts the same red" ask, 2026-10-18).
+    // Its hearts (BossHearts): the player's own heart colour (ShipLivesIndicator.HeartTint) on every boss.
     public Color heartColor = ShipLivesIndicator.HeartTint;
     // Battle damage art (BossArt): Resources/Bosses/<damageKey>_damage.png
     // and _damage_fx.png. Null: no damage art, it fights pristine.
@@ -240,10 +230,7 @@ public static class BossCatalog
     static readonly Color StormYellow = new Color(1f, .95f, .63f);
     static readonly Color DesertFlash = new Color(.957f, .89f, .69f);   // #F4E3B0, hue 44, S .28
 
-    // The Tempest Engine's battle-damage and death art keys. TODO(storm-boss-damage): Codex's Storm_damage.png, Storm_damage_fx.png
-    // and Storm_death.png are still being painted (art/storm-boss-damage); until they are installed under Resources/Bosses the engine
-    // wears the Iron Kraken's damage smoke / arcs and death strip. Swapping is this one line each: "Storm" (BossDamageTest then
-    // requires exactly that as soon as Storm_damage.png exists).
+    // The Tempest Engine's battle-damage and death art keys (Resources/Bosses/Storm_damage.png, Storm_damage_fx.png, Storm_death.png).
     public const string StormDamageKey = "Storm";
     public const string StormDeathKey = "Storm";
 
@@ -306,13 +293,8 @@ public static class BossCatalog
                                      volleys = 3, volleyGap = .5f, count = 5, spreadDeg = 70f, rotateDeg = 9f,
                                      speed = 3f, style = BossShotStyle.Bolt,
                                      rail = BossRailMode.Bounce, bounces = 2, cooldown = 1.2f },
-                    // Both eyes flare and lock on where the ship is; two
-                    // freezing beams cross there, then drift apart. (Sweep
-                    // 10 -> 6 deg with the v3 redraw: its eyes sit ~.8 u
-                    // higher on the head and further apart, so the same angle
-                    // raked further across the ship's row -- BossSpecialsTest's
-                    // dodge bot went from 1.5 to 3 hits a minute; 6 deg rakes
-                    // the row a little less than the old eyes' 10 did.)
+                    // Both eyes flare and lock on where the ship is; two freezing beams cross there, then drift apart. (The 6 deg
+                    // sweep keeps BossSpecialsTest's dodge bot at a fair hit rate for where the eyes sit on the head.)
                     new BossAttack { name = "glare beams", kind = BossAttackKind.Beam, tell = 1, tellSeconds = .8f,
                                      emitters = new[] { "EyeL", "EyeR" },
                                      aim = BossBeamAim.AtShip, sweepDeg = 6f, beamWidth = .22f, hold = .5f,
@@ -412,13 +394,9 @@ public static class BossCatalog
                 attacks = TideAttacks(),
             },
             // ----------------------------------------------------------- Storm
-            // A weather-factory turbine: a white-hot core drum, a crown of
-            // lightning rods between two Tesla coil towers. Tells: core flare
-            // (0), crown arcs (1), coil towers charging (2). The coil lightning
-            // and the eye beam are its default pattern (user, 2026-11-28: "the
-            // eye can shoot beams and coils can shoot lightning"); the crown's
-            // hail is its third; the themed table (BossThemed) adds its lane
-            // strike and chain-lightning sweep.
+            // A weather-factory turbine: a white-hot core drum, a crown of lightning rods between two Tesla coil towers. Tells:
+            // core flare (0), crown arcs (1), coil towers charging (2). The coil lightning and the eye beam are its default
+            // pattern; the crown's hail is its third; the themed table (BossThemed) adds its lane strike and chain-lightning sweep.
             new BossDef
             {
                 id = CodexPrefix + "storm", name = "TEMPEST ENGINE", title = "STORM-MAKING TURBINE", artKey = "Storm",
@@ -429,9 +407,8 @@ public static class BossCatalog
                 swayX = 1.05f, swayY = .16f, freqX = .28f, freqY = .56f, flash = StormYellow, heartColor = ShipLivesIndicator.HeartTint,
                 attacks = new[]
                 {
-                    // Arcs crawl up both Tesla coils, then each hurls a fork
-                    // of lightning bolts, down and out, that ricochet once off
-                    // the rails (the old core fan's five bolts, split 3 + 3).
+                    // Arcs crawl up both Tesla coils, then each hurls a fork of lightning bolts, down and out, that ricochet once off
+                    // the rails.
                     new BossAttack { name = "coil lightning", kind = BossAttackKind.Fan, tell = 2, tellSeconds = 1f,
                                      emitters = new[] { "CoilL", "CoilR" }, fireFrame = true,
                                      volleys = 3, volleyGap = .65f, count = 3, spreadDeg = 54f, rotateDeg = 10f,
@@ -458,7 +435,6 @@ public static class BossCatalog
             // lens turret on its crown (docs/desert-world-plan.md section 7); 35-cell atlas like the Kraken's. Tells: the maw
             // opens (0), the crane boom lowers (1), the crown lens flares (2). Its default pattern is the maw's grit fan, the boom's
             // dune lob and the lens beam; the themed table (BossThemed) adds the burrower strike and the sandstorm wall.
-            // Battle damage (Desert_damage.png, Desert_damage_fx.png) and the six-cell death strip (Desert_death.png) are Codex's, installed.
             new BossDef
             {
                 id = CodexPrefix + "desert", name = "DUNE-EATER", title = DesertTitle, artKey = "Desert", damageKey = "Desert", deathKey = "Desert", expandedCombat = true,
@@ -555,12 +531,8 @@ public static class BossCatalog
         };
     }
 
-    // The spore bloom's six headings as the original Bloom Queen drawing
-    // gave them: out from her bulb (190, 180) through each petal tip, in
-    // cell pixels, bent .6 of the way from straight down (BossActor.
-    // RadialHeading). The redraw put every petal above the bulb, which read
-    // as near-sideways headings (-153 to -181 deg) that died on the far
-    // rail on phones; the spores now leave the new petals on the old paths.
+    // The spore bloom's six headings: out from the Bloom Queen's bulb (190, 180) through each petal tip, in cell pixels,
+    // bent .6 of the way from straight down (BossActor.RadialHeading).
     static float[] SporeBloomHeadings()
     {
         int[] tips = { 110, 90, 264, 95, 75, 171, 308, 171, 80, 296, 302, 298 };   // PetalUL, UR, L, R, LL, LR

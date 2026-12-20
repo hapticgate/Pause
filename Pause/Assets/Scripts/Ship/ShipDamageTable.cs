@@ -2,30 +2,20 @@ using UnityEngine;
 
 // Where each hull's damage FX come from, per damage state.
 //
-// A ship's sheet has three damage rows (ShipHullArt), picked by the lives
-// LEFT, whatever the ship's max lives (MaxLives(), the one accessor):
-//
+// A ship's sheet has three damage rows (ShipHullArt), picked by the lives LEFT, whatever the ship's max lives
+// (MaxLives(), the one accessor):
 //   state 0  intact    every life left (no hits taken)
 //   state 1  damaged   anything in between (none on a 2-life ship)
-//   state 2  critical  the last life
+//   state 2  critical  the last life: a wreck of blown-through holes, torn edges, char, cracks and smolder emitters
 //
-// The last life is a wreck: blown-through holes with the frame showing,
-// bites torn out of the edges, char round every wound, long cracks, and
-// smolder emitters on each of those spots.
+// Each state's art and emitters are designed per hull (the "emitters" of the ship's data file,
+// ShipArt/<Key>/<Key>_data.json): the sparks come out of that hull's blown panel, the smoke out of its damaged engine.
+// A state shows its own emitters plus every earlier state's. The first emitter a state adds is where the debris burst
+// sprays from when the ship reaches it.
 //
-// Each state's art is designed per hull (a blown panel, a torn wingtip, a bent
-// fin, scorch, a cracked canopy on the last life), and so are its emitters (the
-// "emitters" of the ship's own data file, ShipArt/<Key>/<Key>_data.json): the sparks come out of
-// that hull's blown panel, the smoke out of its damaged engine. A state
-// shows its own emitters plus every earlier state's, so a worse state always
-// has more. The first emitter a state adds is where the debris burst sprays
-// from when the ship reaches it.
-//
-// Points are in the hull's 128 u design canvas (x right, y down, the cell is
-// 2 px per u), measured from the art by the pipeline, which also asserts each
-// sits on painted pixels in the rest and bank frames. Local() turns one into
-// hull-local units for the pose being shown (bob, bank lean), with the same
-// warp the pipeline draws the frames with.
+// Points are in the hull's 128 u design canvas (x right, y down, the cell is 2 px per u), measured from the art by the
+// pipeline, which also asserts each sits on painted pixels in the rest and bank frames. Local() turns one into
+// hull-local units for the pose being shown (bob, bank lean), with the same warp the pipeline draws the frames with.
 public enum DamageEmitterKind { Sparks, Arc, Smoke, Flame, Leak, Smolder }
 
 public struct DamageEmitter

@@ -1,55 +1,37 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The flying ship's damage FX: each hull's own emitters for its damage state
-// (ShipDamageTable), drawn from the flat-cel DamageFx atlas
-// (Art/Resources/ShipArt/src~/damage_fx.py).
+// The flying ship's damage FX: each hull's own emitters for its damage state (ShipDamageTable), drawn from the
+// flat-cel DamageFx atlas (Art/Resources/ShipArt/src~/damage_fx.py).
 //
-//   sparks   the blown panel crackles: a spark-flash flipbook on the panel and
-//            two or three hot sparks flying off it
+//   sparks   the blown panel crackles: a spark-flash flipbook and two or three hot sparks flying off it
 //   arc      an electric arc flicks across the bare wiring, on and off
-//   smoke    puffs from the damaged engine, trailing down behind the ship
-//            (bigger and thicker on the last life)
+//   smoke    puffs from the damaged engine, trailing down behind the ship (bigger and thicker on the last life)
 //   flame    a small flame lick, tip trailing down
 //   leak     fuel / coolant droplets in the hull's (skin's) colour
-//   smolder  small smoke curling out of a blown panel, a torn edge or a hole
-//            -- every wound the art opened has one, so the last life smokes
-//            from all over, not just the engine
+//   smolder  small smoke curling out of a blown panel, a torn edge or a hole: every wound the art opened has one
 //
-// A state shows its own emitters and every earlier one's, so the last life
-// has the most. The state is picked by lives LEFT (ShipDamageTable.StateFor):
-// intact at full lives, critical on the last, damaged in between. A hit that
-// worsens the state sprays a burst of hull chunks and dark scrap from the
-// spot it just broke (the state's first emitter); healing (the green atom,
-// Dove's Mending) steps the state back down and the emitters it added stop.
-// The hull's hit flash (ShipHullAnimator) is untouched; the shield and Cloak
-// don't involve this at all.
+// A state shows its own emitters and every earlier one's, so the last life has the most. The state is picked by lives
+// LEFT (ShipDamageTable.StateFor): intact at full lives, critical on the last, damaged in between. A hit that worsens
+// the state sprays a burst of hull chunks and dark scrap from the state's first emitter; healing (the green atom,
+// Dove's Mending) steps the state back down and the emitters it added stop. The hull's hit flash (ShipHullAnimator) is
+// untouched; the shield and Cloak don't involve this at all.
 //
-// Fire retardant: the companion drone floating beside the ship (UltimateGun)
-// is its firefighter. Every hit startles it (a jolt and an alarm blink);
-// then, while the ship is hurt, it hurries in to a station beside the worst
-// live spot (flame first, then arc, smoke, smolder, sparks; never the same
-// spot twice running), leans toward it, pops its nozzle out and sprays a jet
-// of pale-blue droplets that lands as bubbly white foam. A doused spot calms
-// for a moment -- the flame shrinks, the arc and sparks stop, its smoke
-// turns to thin pale steam. Between sprays it drifts back to its hover. The
-// critical state sprays about three times as often; healed to intact, it
-// stops. It never sprays around the ultimate: it gives way a moment before
-// the gun starts sliding out to fire and until it has settled back.
-// The hearts don't spray (they only keep the spray from drawing over them).
+// Fire retardant: the companion drone (UltimateGun) is the ship's firefighter. Every hit startles it (a jolt and an
+// alarm blink); then, while the ship is hurt, it hurries to a station beside the worst live spot (flame first, then
+// arc, smoke, smolder, sparks; never the same spot twice running), leans toward it and sprays pale-blue droplets that
+// land as white foam. A doused spot calms for a moment (the flame shrinks, arc and sparks stop, smoke turns to thin
+// steam). The critical state sprays about three times as often; healed to intact, it stops. It gives way a moment
+// before the ultimate's gun slides out and until it settles back. The hearts don't spray (the spray just never draws
+// over them).
 //
-// Emitters ride the hull: each is placed every frame at its canvas point
-// posed like the frame on screen (bob, bank lean -- ShipDamageTable.Local),
-// under the hull's transform, so they turn with the Ninja / UFO spin. What
-// flies off (sparks, smoke, drops, chunks, spray) lives in world space once
-// launched, so smoke trails behind a moving ship. Nothing is drawn over the
-// hearts or the ship elements registered in ShipUiSlots (secret meter, gun,
-// charge indicator): a particle there is hidden for that frame.
+// Emitters ride the hull: each is placed every frame at its canvas point posed like the frame on screen (bob, bank
+// lean -- ShipDamageTable.Local), under the hull's transform, so they turn with the Ninja / UFO spin. What flies off
+// (sparks, smoke, drops, chunks, spray) lives in world space once launched. Nothing is drawn over the hearts or the
+// ship elements registered in ShipUiSlots (secret meter, gun, charge indicator): a particle there is hidden that frame.
 //
-// Scaled time: at timeScale 0 nothing advances (no frame, no motion, no
-// emission, no spray). Everything is pooled when the component starts -- one
-// renderer per emitter plus a fixed particle pool, with the oldest particle
-// reused when it is full -- so a frame allocates nothing.
+// Scaled time: at timeScale 0 nothing advances. Everything is pooled at start (one renderer per emitter plus a fixed
+// particle pool, oldest reused when full), so a frame allocates nothing.
 [DefaultExecutionOrder(60)]   // after the hull pose (lifeControler) and the hearts (50)
 public class ShipDamageFx : MonoBehaviour
 {
@@ -230,9 +212,8 @@ public class ShipDamageFx : MonoBehaviour
         if (hull != null && hull.sprite != null)
         {
             var size = hull.sprite.bounds.size;
-            // The hull's FULL size: built while the portal arrival is still
-            // growing the ship out of the vortex (6% of its size), the fx
-            // used to bake that moment in and come out ~16x too small.
+            // The hull's FULL size: the portal arrival grows the ship out of the vortex (6% of its size), and baking that
+            // moment in would make the fx ~16x too small.
             float scale = Mathf.Abs(transform.lossyScale.x) / Mathf.Max(PortalArrival.ShipFactor(transform), .01f);
             hullSize = Mathf.Max(size.x, size.y) * (scale > 0f ? scale : 1f);
         }
@@ -287,14 +268,11 @@ public class ShipDamageFx : MonoBehaviour
         Tick(Time.deltaTime);
     }
 
-    // Every piece (emitter flipbooks, flying chunks, smoke, sparks) is sized in
-    // WORLD units but drawn as a child of the hull, so its local scale carries
-    // 1 / (the hull's scale) -- re-set every RUNNING frame. While the world is
-    // frozen nothing re-sets it, and the hull's scale can still change then:
-    // the tutorial's fly-in grows it from 6% on unscaled time. Pieces born
-    // while it was tiny then drew up to ~16x too big, frozen over the hull
-    // (huge blurry chunks and sparks beside the ship at the tutorial's start).
-    // Scaling the children by the hull's scale change keeps their world size.
+    // Every piece (emitter flipbooks, flying chunks, smoke, sparks) is sized in WORLD units but drawn as a child of the
+    // hull, so its local scale carries 1 / (the hull's scale) -- re-set every RUNNING frame. While the world is frozen nothing
+    // re-sets it, and the hull's scale can still change then (the tutorial's fly-in grows it from 6% on unscaled time), so
+    // pieces born while it was tiny would draw up to ~16x too big. Scaling the children by the hull's scale change keeps
+    // their world size.
     float sizedAt = -1f;
     void KeepWorldSize()
     {

@@ -1,14 +1,9 @@
 using UnityEngine;
 
-// Batches PlayerPrefs.Save().
-//
-// Save() rewrites the whole prefs file (a plist on iOS, an XML file on
-// Android), and achievement counters used to call it on every kill and every
-// star pickup -- dozens of disk writes a minute in a busy run. Frequent
-// counters now just MarkDirty(); the file is written at most once every
-// SaveInterval seconds, plus immediately when the app is backgrounded or
-// quit and whenever a caller has something that must not be lost (a purchase,
-// the end of a run) and calls SaveNow().
+// Batches PlayerPrefs.Save(). Save() rewrites the whole prefs file (a plist on iOS, XML on Android), so saving on every kill and
+// star pickup would be dozens of disk writes a minute. Frequent counters just MarkDirty(); the file is written at most once
+// every SaveInterval seconds, plus immediately when the app is backgrounded or quit and whenever a caller has something that
+// must not be lost (a purchase, the end of a run) and calls SaveNow().
 public static class PrefsSaver
 {
     public const float SaveInterval = 10f;

@@ -1,20 +1,13 @@
 using System;
 using UnityEngine;
 
-// The one place layout code reads the screen from: its pixel size, the safe
-// area (the part clear of the status bar, notch / Dynamic Island / punch-hole,
-// rounded corners' insets, and the home indicator or gesture bar) and the
-// display cutouts themselves, plus its reported density (dpi) and whether it
-// is an iOS device (points vs Android dp: UiScale turns these into physical
-// sizes).
+// The one place layout code reads the screen from: its pixel size, the safe area (clear of the status bar, notch / Dynamic
+// Island / punch-hole, rounded corners and home indicator), the display cutouts, its density (dpi) and whether it is an iOS
+// device (points vs Android dp: UiScale turns these into physical sizes).
 //
-// On a device these are simply Screen.width / height / safeArea / cutouts.
-// The editor cannot set those, so anything that lays a screen out goes
-// through here and the screen-fit suite (ScreenFitTest, ScreenFitSheets)
-// swaps in a synthetic phone with ScreenInfo.Override(...): every screen can
-// then be laid out and checked against any device shape without a build.
-//
-// All rects are Unity screen pixels, origin bottom-left, like Screen.safeArea.
+// On a device these are Screen.width / height / safeArea / cutouts. The editor cannot set those, so anything that lays a screen
+// out goes through here and the screen-fit suite (ScreenFitTest, ScreenFitSheets) swaps in a synthetic phone with
+// ScreenInfo.Override(...). All rects are Unity screen pixels, origin bottom-left, like Screen.safeArea.
 public static class ScreenInfo
 {
     static bool overridden;

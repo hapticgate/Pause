@@ -1,25 +1,16 @@
 using UnityEngine;
 
-// SPACE'S hue family for hostile shots (and the fallback of the world-less overloads): magenta to hot pink
-// NO PINK OUTSIDE SPACE (user, 2026-10-11): Body(source, world) / InFamily(c, world) answer WorldCue's own cue colour for every
-// other world (Frost icy white-cyan, Verdant green-white, Ember amber, Tide aqua-white, Storm white-violet, Desert sun-white).
-// The text below is the old all-worlds pink design, still true for Space:
+// SPACE'S hue family for hostile shots (and the fallback of the world-less overloads): magenta to hot pink.
+// NO PINK OUTSIDE SPACE: Body(source, world) / InFamily(c, world) answer WorldCue's own cue colour for every other
+// world.
 //
-// (original) ONE hue family for every elite and roster enemy shot: magenta to hot pink
-// (HueMin..HueMax degrees), so no shot ever wears an atom's colour.
-//
-// The worlds used to fire in their element -- Frost cyan (#6EF2EE, the blue
-// shield atom's very own light tone), Verdant lime (the green heal atom),
-// Ember amber (star dust) -- and several elites in violet (the capacitor
-// atom) or with cyan cores. Players kept grabbing bullets for atoms. Now:
-//
+// In Space (and the world-less overloads), ONE hue family for every elite and roster enemy shot (HueMin..HueMax
+// degrees), so no shot ever wears an atom's colour (bullets must not be mistaken for atoms):
 //   atoms         cyan 178, green 82, red 7 / 357, violet 259, amber 37 deg
 //   hostile shots 312 .. 326 deg, saturated, a pink-white core
 //
-// The band keeps clear of the player's red (HostileGlow.RedBandDeg: past
-// 332) and of the violet capacitor (259). A source colour keeps a little of
-// its identity: its hue picks a spot inside the band, so two elites still
-// differ slightly.
+// The band keeps clear of the player's red (HostileGlow.RedBandDeg: past 332) and of the violet capacitor (259). A
+// source colour keeps a little of its identity: its hue picks a spot inside the band.
 public static class HostileShotPalette
 {
     public const float HueMin = 312f, HueMax = 326f;
@@ -27,7 +18,7 @@ public static class HostileShotPalette
     public const float CoreWhite = .75f;   // the core: the body this far towards white
     public const float TraceWhite = .3f;  // the outline's light trace (ShotOutline): this far towards white
 
-    // The world's own cue (WorldCue): Space keeps the pink band, every other world its cue colour (user, 2026-10-11).
+    // The world's own cue (WorldCue): Space keeps the pink band, every other world its cue colour.
     public static Color Body(Color source, int world)
     {
         if (world <= 0) return Body(source);

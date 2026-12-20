@@ -3,21 +3,18 @@ using UnityEngine;
 // THE GROUND CANNONS of the altitude change's low pass (docs/altitude-change.md): every knob and the 18 cannon types.
 //
 // Distant cannons on the ground shoot UP at the ship. A shell starts tiny at the muzzle and GROWS as it climbs toward the
-// camera (CannonShells.Scale); only its full-size, near end can hit (CannonShells.Lethal) -- the far, small part of the
-// flight is harmless. The cannons are scenery: the ship never targets or shoots them; they are dodged.
+// camera (CannonShells.Scale); only its full-size, near end can hit (CannonShells.Lethal). The cannons are scenery: the ship
+// never targets or shoots them; they are dodged.
 //
-// A CANNON is a base on its emplacement pad and a TURRET drawn apart from it, turning on the base (user, playtest 2026-11-30:
-// "this cannon is not really following"). EVERY turret turns after the ship -- the long guns (a tank turret, a flak gun:
-// CannonDef.Tracks) and the tube batteries alike -- at TurretTurnRate, a heavy turn, in TurretSteps stepped headings (no
-// pixel crawl), laid on its shot through its glint so the shells leave along the barrel it showed, from its tip (CannonDef.Muzzle).
+// A CANNON is a base on its emplacement pad and a TURRET drawn apart from it, turning on the base. EVERY turret turns after
+// the ship (long guns: CannonDef.Tracks, and tube batteries alike) at TurretTurnRate in TurretSteps stepped headings, laid on
+// its shot through its glint so shells leave along the barrel it showed, from its tip (CannonDef.Muzzle).
 //
-// WHAT THE PILOT IS TOLD (the warnings are subtle: no swing-and-lock, no bullseye):
-//   every turret looks at the ship; the cannon that fires next GLINTS at its muzzle for GlintSeconds; it flashes as each of
-//   its shells leaves, aimed a slight lead ahead of the ship; each shell is seen coming (a streak behind it, .7-.9 s); and
-//   a small faint landing marker shows for the last MarkerSeconds.
+// WHAT THE PILOT IS TOLD (subtle: no swing-and-lock, no bullseye): every turret looks at the ship; the next cannon GLINTS at
+// its muzzle for GlintSeconds; it flashes as each shell leaves, aimed a slight lead ahead; each shell is seen coming (a
+// streak behind it); a small faint landing marker shows for the last MarkerSeconds.
 //
-// 3 TYPES PER WORLD, each with its own shell and its own salvo SHAPE (Pattern; laid out by CannonVolley.Add, its shells
-// ShotGap apart -- .1 s early in the pass, .05 s late -- and half as many again by the end of the pass):
+// 3 TYPES PER WORLD, each with its own shell and salvo SHAPE (Pattern; laid out by CannonVolley.Add, shells ShotGap apart):
 //   Heavy    a strafing column of big shells through the ship.   Dodge: sidestep it.
 //   Tracker  a longer column of small shells.                    Dodge: sidestep it.
 //   Flak     a carrier that SPLITS into a fan of fragments.      Dodge: leave on the side away from the fan.
@@ -25,8 +22,8 @@ using UnityEngine;
 //   Walk     a slanted line walking down the lane.               Dodge: step out on the side it leans away from.
 //   Curtain  a wall across the whole lane with ONE gap.          Dodge: fly to the gap.
 //   Ring     a ring of shells around the ship.                   Dodge: hold your ground in the middle.
-// THE GRAVITY RUN'S GUNS (1.3.0; docs/altitude-change.md, "Cannon varieties"): a 4th type on every world, each with a shape
-// and a TELL of its own -- all long guns (one barrel, one tube), all through the same budget:
+// THE GRAVITY RUN'S GUNS (docs/altitude-change.md, "Cannon varieties"): a 4th type on every world, each with its own shape and
+// TELL -- all long guns (one barrel, one tube), all through the same budget:
 //   Rail     a LONG glint (RailGlintSeconds), then a hard multi-tap: heavy slugs on the SAME point, RailTapGap apart.
 //            Dodge: leave the spot and stay off it.
 //   Cross    an X of shells round the led point, the centre first and the arms landing outward.
@@ -61,7 +58,7 @@ public sealed class CannonDef
     // Which way its drawing faces: a long gun's barrel runs UP its cell (+1); a battery's tubes open at the BOTTOM of theirs
     // (-1: the flared mouths, where the fire frame glows -- the block is drawn mouths toward a ship below it).
     public float ArtUp => Tracks ? 1f : -1f;
-    // ITS TUBES (user, 2026-11-30: "make sure each cannon will fire like their art, 3 heards 3 shots at a time"): the mouths
+    // ITS TUBES: the mouths
     // on its drawing, each one's place across the barrel in cannon widths (as drawn upright; counted and measured on the
     // art's glint frame: AltitudeLowPassTest). Every VOLLEY is one shell from each tube at once, each from its own mouth.
     public float[] tubes = GroundCannonTuning.Single;
@@ -81,7 +78,7 @@ public sealed class CannonDef
 
 public static class GroundCannonTuning
 {
-    // ---- when they fire: THE BARRAGE (user, playtest 2026-11-30: "back to back the cannons shooting like crazy at you") ----
+    // ---- when they fire: THE BARRAGE ----
     // Salvo after salvo from every cannon in the firing band, their shells ShotGap apart across all of them combined: .1 s
     // as the pass turns hostile (10 shells a second), .05 s by its end (20 a second). Each cannon's whole tell is its muzzle
     // glint; the next cannon's glint starts while the last salvo is still leaving, so the stream does not let up -- except
@@ -100,12 +97,11 @@ public static class GroundCannonTuning
     public const float BracketSpread = 1.25f;       // ... the pair lands this far either side of the led point (x its spread)
     public const float IdleTrackSpeed = 4f;         // a turret's aim point follows the ship (u/s): the long guns look at you
     public const float LeadSeconds = .18f, LeadMaxSpeed = 4f;   // a salvo is aimed where the ship will be this much later (a slight lead)
-    // THE TURRET (user: "this cannon is not really following"). It turns toward its aim point at TurretTurnRate -- heavy: a
-    // quarter turn takes .64 s -- drawn in TurretSteps headings (22.5 degrees apart: a turning point-filtered sprite would crawl
-    // pixel by pixel every frame; a stepped one reads as a geared mount ratcheting round). Through its glint it is drawn at
-    // its exact heading, still turning; as it fires it SNAPS onto the exact led point and stays LOCKED there until its whole
-    // salvo has left and the last kick has settled: every shell leaves its muzzle tip along the barrel, the turret kicked
-    // back RecoilKick each time.
+    // THE TURRET. It turns toward its aim point at TurretTurnRate -- heavy: a quarter turn takes .64 s -- drawn in TurretSteps
+    // headings (22.5 degrees apart: a turning point-filtered sprite would crawl pixel by pixel every frame; a stepped one reads
+    // as a geared mount ratcheting round). Through its glint it is drawn at its exact heading, still turning; as it fires it
+    // SNAPS onto the exact led point and stays LOCKED there until its whole salvo has left and the last kick has settled: every
+    // shell leaves its muzzle tip along the barrel, the turret kicked back RecoilKick each time.
     public const float TurretTurnRate = 140f;       // deg/s
     public const int TurretSteps = 16;              // headings it is drawn in while it turns
     public const float RecoilKick = .07f;           // the kick back along the barrel as a shell leaves, in cannon widths (~9 px of the 128 px base) ...
@@ -156,13 +152,13 @@ public static class GroundCannonTuning
     // a shell the budget takes out of a volley still leaves its tube -- as a harmless AIRBURST this far along its way
     public const float AirburstShare = .5f;
 
-    // ---- the shell (user: "too slow feels like a balloon ... their warnings are too obvious") ----
-    // PERSPECTIVE (user: "perspective growth"): a shell's drawn size is 1 / its distance from the camera, the distance closing
+    // ---- the shell ----
+    // PERSPECTIVE: a shell's drawn size is 1 / its distance from the camera, the distance closing
     // at a steady rate from the ground (1 / StartScale away) to the play layer (1): size = 1 / (1/Start - (1/Start - 1) h).
     // Small nearly all the way (a fifth of its size half-way), and it swells fast at the end. What it may HIT is not read off
     // its drawn size: it is dangerous from HitFrom of its flight (the last 2.9 %) until LingerSeconds after arrival.
     public const float StartScale = .1f;            // its drawn size at the muzzle, x its full size
-    // its full drawn size (user: "the cannons do get too big when they hit same altitude as the ship"): its hit circle's
+    // its full drawn size: its hit circle's
     // width, but never more than ShellDrawMax -- a heavy shell is at most about the ship's size at its row (the hull is
     // about .98 across), a single round smaller. Its hit circle stays its radius (CannonDef.radius), whatever is drawn.
     public const float ShellDrawMax = .8f, BurstBloom = .5f;
@@ -171,18 +167,17 @@ public static class GroundCannonTuning
     public const float TumbleRate = 540f;
     public static bool Tumbles(byte index, string world) { return index == 1 && world == "Tide"; }
     public const float HitFrom = .971f;             // the share of its WAY (CannonVolley.Progress) from which it can hit
-    // THE SLOW RISE (user, 2026-12-01: "maybe have them travel slower to the surface?"): a shell fired from a muzzle eases
-    // out of the barrel. Over the first RiseEase of its flight it speeds up from RiseStartSpeed of its old steady speed to
-    // exactly that speed, and flies the rest of its way at it -- so its arrival, its hit window, its landing marker and
-    // everything the budget reads (seconds before the impact) are what they were, and only its time low over the ground grows:
-    // its flight is RiseStretch x what it was (CannonVolley.Add; a flak's fragments fly on from their split unchanged).
+    // THE SLOW RISE: a shell fired from a muzzle eases out of the barrel. Over the first RiseEase of its flight it speeds up
+    // from RiseStartSpeed of its steady speed to exactly that speed, and flies the rest of its way at it -- so its arrival, hit
+    // window, landing marker and everything the budget reads (seconds before the impact) are unchanged, and only its time low
+    // over the ground grows: its flight is RiseStretch x the steady one (CannonVolley.Add; a flak's fragments fly on from their
+    // split unchanged).
     public const float RiseStretch = 1.12f, RiseEase = .35f;
     public static float RiseStartSpeed => (2f * (1f - RiseStretch) / RiseEase + RiseStretch) / RiseStretch;   // .39
-    // THE LOW LOOK (user: "make it slightly more visible when it's lower to the ground? they are harder to see"): small and
-    // far over busy ground art, a shell is drawn with a crisp dark INK outline (four flat copies, InkTexels of the ground's
-    // texels out, as the cannons are outlined), a bright CORE on it and a small warm HALO under it -- dark against snow and
-    // sand, bright against lava crust and night decks, so it reads on every world. All three are at full strength until
-    // LowFullUntil of its way, and fade out by LowGoneAt (it is about half its full size there): the late look is unchanged.
+    // THE LOW LOOK: small and far over busy ground art, a shell is drawn with a crisp dark INK outline (four flat copies,
+    // InkTexels of the ground's texels out, as the cannons are outlined), a bright CORE on it and a small warm HALO under it --
+    // dark against snow and sand, bright against lava crust and night decks. All three are at full strength until LowFullUntil of
+    // its way, and fade out by LowGoneAt (about half its full size): the late look is unchanged.
     public const float LowFullUntil = .3f, LowGoneAt = .65f;
     public const float InkTexels = 1.5f, InkAlpha = .92f;
     public static readonly Color ShellInk = new Color(.035f, .03f, .045f, 1f);
@@ -200,11 +195,10 @@ public static class GroundCannonTuning
     public const float MarkerSeconds = .3f;         // the landing marker: small, faint, only for the last this long
     public const float MarkerAlpha = .42f;          // ... at most this opaque
     public const float FlakSplitShare = .45f;       // a Flak shell splits this far through its flight
-    // FLAK AIRBURSTS (user: "flak airbursts"): some shells do not come all the way down -- they BURST in the air at the ship's
-    // row: a flash, a dark smoke puff that hangs and drifts with the scroll, a small shrapnel ring. A burst hits only within
-    // BurstRadius of its point (budgeted like any shell), and hits other enemies the same way (hostile fire). The bursts:
-    // every flak fragment, every BurstEvery-th volley of the other guns, and (harmless, short of the ship) a shell the
-    // budget takes out of a volley and a dud.
+    // FLAK AIRBURSTS: some shells do not come all the way down -- they BURST in the air at the ship's row: a flash, a dark smoke
+    // puff that hangs and drifts with the scroll, a small shrapnel ring. A burst hits only within BurstRadius of its point
+    // (budgeted like any shell), and hits other enemies the same way (hostile fire). The bursts: every flak fragment, every
+    // BurstEvery-th volley of the other guns, and (harmless, short of the ship) a shell the budget takes out of a volley and a dud.
     public const float BurstRadius = .26f;
     public const int BurstEvery = 3;
     public const float PuffSeconds = 1.3f, PuffGrow = 2.4f, PuffAlpha = .55f;   // the smoke puff: it hangs this long, grows to this x the burst, this dark at first
@@ -214,24 +208,17 @@ public static class GroundCannonTuning
     // below it starts ShadowFar down-right of the shell (the light is upper-left) and faint; it closes on the shell and
     // darkens as the shell comes down onto its point.
     public const float ShadowFar = 1.1f, ShadowAlphaFar = .1f, ShadowAlphaNear = .42f, ShadowSize = .7f;
-    // ELITES CRASH INTO THE CANNONS (user: "when we kill elites elites should crash down into the cannons to disable them";
-    // again 2026-11-30: "when elites are shot down they shrink in size and fly down into the cannon and crash into the cannon
-    // while smoking and cause cannons to disable"). EVERY elite the pilot shoots down while a live cannon is on screen --
-    // in the low pass, or in the dive once the cannons are up -- falls as a burning, spinning wreck, and with
-    // EliteCannonKillChance (below; it was every one until 2026-12-13) it falls onto one: the NEAREST
-    // live one on screen to where it was shot down, one ahead of the ship (up the screen from it) counting WreckAhead nearer,
-    // one another wreck is already falling onto only when there is no other (WreckReach covers the whole view: no cannon on
-    // screen is out of reach). Over WreckSeconds it shrinks away from the camera (to WreckFarScale: perspective), spins
-    // (WreckSpin), trails thick smoke with embers in it (a puff every WreckSmokeEvery, each TrailSeconds) round a flickering
-    // fire, and curves in on its cannon -- out along its own momentum and bowed WreckBow to the side first, so the swing
-    // onto the gun reads as steering in. On impact: a large blast, a camera kick (WreckKick) and the explosion's sound,
-    // and the cannon is dead for the rest of the pass -- charred (WreckTint), knocked askew (WreckTilt; its turret slumps
-    // WreckSlump), a scorch round it, smoking (a puff every SmoulderEvery); it neither turns nor fires (the shells it
-    // already has in the air carry on, the ones still in its tubes never leave). No cannon on screen: it crashes on open
-    // ground where it falls (WreckDrift of its momentum, WreckDrop down the screen).
+    // ELITES CRASH INTO THE CANNONS. EVERY elite the pilot shoots down while a live cannon is on screen (low pass, or the dive
+    // once the cannons are up) falls as a burning, spinning wreck, and with EliteCannonKillChance it falls onto the NEAREST live
+    // cannon to where it was shot down (one ahead of the ship counts WreckAhead nearer; one another wreck is already falling onto
+    // only when there is no other; WreckReach covers the whole view). Over WreckSeconds it shrinks away from the camera
+    // (WreckFarScale), spins (WreckSpin), trails smoke with embers (WreckSmokeEvery, TrailSeconds) round a flickering fire, and
+    // curves in on its cannon, bowed WreckBow to the side first. On impact: a large blast, a camera kick (WreckKick) and the
+    // explosion's sound, and the cannon is dead for the rest of the pass -- charred (WreckTint), knocked askew (WreckTilt,
+    // WreckSlump), scorched, smoking (SmoulderEvery); it neither turns nor fires (shells in the air carry on, those still in its
+    // tubes never leave). No cannon on screen: it crashes on open ground (WreckDrift of its momentum, WreckDrop down the screen).
     public const float WreckSeconds = 1.6f, WreckReach = 30f, WreckAhead = 1.6f, WreckDrift = .35f, WreckDrop = .7f, WreckBow = .32f;
-    // THE WRECK'S ODDS (user, 2026-12-13: "killing elites on low rides gives about 30 - 50 % chance to kill a cannon on the
-    // floor vs guaranteed"). A pilot's kill with a live cannon on screen rolls this chance (GroundCannons' own seeded stream,
+    // THE WRECK'S ODDS: a pilot's kill with a live cannon on screen rolls this chance (GroundCannons' own seeded stream,
     // GroundCannons.SeedWreckRoll): a hit goes down onto the cannon exactly as above and disables it; a miss still falls,
     // burning and smoking, but onto open ground where it would have come down on its own, and the cannon fights on.
     // Tune within .30 - .50 (AltitudeLowPassTest.WreckChance holds the band and the measured rate).
@@ -258,13 +245,11 @@ public static class GroundCannonTuning
     public const int MaxShells = 48;                // the pool: 20 a second x (.9 s flight + burst) + the salvo being laid
 
     // ---- on the ground ----
-    // SCALE FROM THE WORLD, not from the ship: an emplacement is a ground object of the backdrop -- about house-sized or
-    // smaller, never bigger than the buildings painted around it (StructureSize, measured on each world's tiles) -- and, like
-    // every prop, it is drawn GroundScale x its size: small early in the dive, full size down low, shrinking on the climb.
-    // It reads by its outline, its long barrel and its muzzle flash, not by being big; the SHELLS are what grows toward you.
-    // Sizes are in px of the 896 px ground tile, measured on each world's tiles (the story variants where there is one):
-    // the median "house-sized" painted structure, the largest of that kind (a small warehouse, a ruin, a rig), and the cannon's
-    // base -- about one house, a small warehouse at most.
+    // SCALE FROM THE WORLD, not from the ship: an emplacement is a ground object of the backdrop -- about house-sized or smaller,
+    // never bigger than the buildings painted around it (StructureSize, measured on each world's tiles) -- and, like every prop,
+    // it is drawn GroundScale x its size. It reads by its outline, its long barrel and its muzzle flash, not by being big; the
+    // SHELLS are what grows toward you. Sizes are in px of the 896 px ground tile: the median "house-sized" painted structure,
+    // the largest of that kind, and the cannon's base -- about one house, a small warehouse at most.
     //                                   Frost  Verdant  Ember  Tide  Storm  Desert
     static readonly float[] HousePx = {  27f,   42f,     60f,   50f,  77f,   50f,  50f };
     static readonly float[] LargePx = {  45f,   62f,     118f,  75f,  95f,   73f,  73f };
@@ -282,7 +267,6 @@ public static class GroundCannonTuning
     public const float MaxSize = .37f;              // the largest base on any world (placement margins)
     public const float ShipWidth = .78f;            // the flown hull's width in play (shopingShips.ReferenceHullSize x ShipScale.Main)
     public const float MaxOfStructure = 1.05f, MinOfStructure = .5f;   // a base is between these shares of its world's median house-sized structure, and never over its largest
-    // (user, 2026-12-08: "when going low make sure there are a lot more cannons present": was 2 apart, 6 alive)
     public const float MinSpacing = 1.15f;          // ground units between any two cannons: close batteries, never one footprint on another
     public const float PadScale = 1.5f;             // its emplacement pad, x the cannon's width (the pad art is 192 px to the base's 128)
     public const float Core = .75f;                 // its footprint (GroundPlanner.HalfX) as a share of Size: the pad's solid part

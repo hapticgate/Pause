@@ -1,26 +1,22 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The rich boss animation (user, 2026-12-20: "all the old bosses don't have enough animation frames, they all just move
-// their hands -- add a lot more behaviour frames for bosses, their custom attacks etc.").
-//
-// Per boss, about 100 PixelLab frames in 21 animations (Art/BossRichAnim/src~/pack_rich_anim.py packs them):
+// The rich boss animation. Per boss, about 100 PixelLab frames in 21 animations (Art/BossRichAnim/src~/pack_rich_anim.py):
 //   idle (12) | drift_left (4) | drift_right (4) | lunge (4) | hurt (3) | enrage (8)
 //   and for each of the boss's five attacks, by its name: <attack>_windup (6) / _fire (2-3) / _recover (4)
 // into Resources/Bosses/Anim/<Key>/rich<N>.png (pages of cols x cols cells, cols = 4096 / cell) and index.json (cell size,
 // columns, page count, every animation's first frame and frame count). Every cell is the body's own cell (384 px; Ember
-// and Desert 576) at the body atlas's registration, so a sprite is 1 world unit across like the legacy body cell and
-// the damage decals (BossAnim.Decal) still lie on it.
+// and Desert 576) at the body atlas's registration, so a sprite is 1 world unit across and the damage decals
+// (BossAnim.Decal) still lie on it.
 //
-// BossActor plays it (BossActor.RichAnim.cs): the idle loop always; per attack windup (spread over the attack's real
-// tellSeconds) -> fire (from the moment the shots leave) -> recover (in the cooldown); drift from the sway velocity; hurt;
-// one enrage at the last third of the fight; a lunge as the fight opens. The attack -> animation map is by name
-// (Set.AttackIndex): a boss's attack named "chin cannon" plays chin_cannon_*; a song wave (which only knows its tell) plays
-// the animation of the attack that has that tell.
+// BossActor plays it (BossActor.RichAnim.cs): the idle loop always; per attack windup (over the real tellSeconds) -> fire
+// (from the moment the shots leave) -> recover (in the cooldown); drift from the sway velocity; hurt; one enrage at the
+// last third; a lunge as the fight opens. The attack -> animation map is by name (Set.AttackIndex): "chin cannon" plays
+// chin_cannon_*; a song wave (which only knows its tell) plays the animation of the attack that has that tell.
 //
-// Memory: a boss's pages are loaded when its encounter is warmed (two small steps: the pages, then the sprites) and let go with
-// the rest of its art when the world is left (BossArt.Release; the boss ends the world, so that is right after the fight). The FEATURE FLAG boss_rich_anim (default on) switches it
-// off: Get() then answers null and BossActor draws the old 20-cell atlas / BossAnim rig exactly as before.
+// Memory: a boss's pages load when its encounter is warmed (the pages, then the sprites) and are released with the rest of
+// its art when the world is left (BossArt.Release). The FEATURE FLAG boss_rich_anim (default on) switches it off: Get() then
+// answers null and BossActor draws the 20-cell atlas / BossAnim rig instead.
 public static class BossRichAnim
 {
     public const string Folder = "Bosses/Anim/";

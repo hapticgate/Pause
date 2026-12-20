@@ -1,18 +1,12 @@
 using UnityEngine;
 
-// One planet's planetfall art, loaded when its planet appears and released
-// when the descent is over (Planetfall). The textures are plain imports
-// (PlanetfallArtImporter); the sprites are cut here from PlanetfallDef's
-// pixel numbers, every one ONE world unit wide (pixels per unit = its width
-// in pixels), so a renderer's scale is simply its width in world units.
+// One planet's planetfall art, loaded when its planet appears and released when the descent is over (Planetfall). The
+// textures are plain imports (PlanetfallArtImporter); the sprites are cut here from PlanetfallDef's pixel numbers, every
+// one ONE world unit wide (pixels per unit = its width in pixels), so a renderer's scale is its width in world units.
 //
-// Also the few procedural textures the sequence draws with (a soft ring for
-// the atmosphere glow, the reticle, the vignette, the plume, plain white):
-// built ONCE per process (PlanetfallProc), not per descent. They used to
-// be drawn per pixel through a delegate in the frame a planetfall was
-// created; now WorldArtPreload spreads the drawing over the frames of the
-// portal window (PlanetfallProc.Step, a fixed pixel budget per call), and a descent
-// that finds them missing finishes the job synchronously (PlanetfallProc.Ensure).
+// Also the few procedural textures the sequence draws with (atmosphere ring, reticle, vignette, plume, white), built ONCE
+// per process (PlanetfallProc). WorldArtPreload spreads the drawing over the portal window (PlanetfallProc.Step, a fixed
+// pixel budget per call); a descent that finds them missing finishes synchronously (PlanetfallProc.Ensure).
 public class PlanetfallArt
 {
     public readonly PlanetfallDef Def;
@@ -128,8 +122,7 @@ public class PlanetfallArt
     static void Kill(Object o) { if (o != null) BossUtil.Kill(o); }
 }
 
-// The shared procedural textures and their sprites. Same pixels as the old
-// per-descent delegates (the formulas are unchanged), drawn straight into a
+// The shared procedural textures and their sprites, drawn straight into a
 // Color32[] with no delegate and no allocation per pixel. Never released: they
 // are ~190 KB in all and every planetfall / lift-off reuses them.
 public static class PlanetfallProc

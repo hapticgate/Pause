@@ -3,18 +3,12 @@ using UnityEngine;
 
 // Name-based identification of spawned objects, tolerant of cosmetic renames.
 //
-// A lot of gameplay logic identifies what it just hit by comparing against
-// literal strings like "smStar 1(Clone)". That silently breaks the moment an
-// asset is renamed -- which is exactly what happened when "smStar 1.prefab"
-// became "smStar_1.prefab" and stars stopped being collectable.
+// Gameplay logic often identifies what it hit by comparing against literal strings like "smStar 1(Clone)", which silently
+// breaks when an asset is renamed. Matching ignores the "(Clone)" suffix, case, spaces and underscores, so "smStar 1",
+// "smStar_1" and "smstar1" are the same object.
 //
-// Matching now ignores the "(Clone)" suffix, case, spaces and underscores, so
-// "smStar 1", "smStar_1" and "smstar1" are all the same object.
-//
-// Collision handlers ask this several times per contact, so the comparison is
-// done in place (no normalised copies), and in play mode the object's name is
-// fetched from the engine once per object per frame (GameObject.name
-// allocates a fresh string on every read).
+// Collision handlers ask this several times per contact, so the comparison is done in place (no normalised copies), and in
+// play mode the object's name is fetched once per object per frame (GameObject.name allocates on every read).
 public static class PrefabName
 {
     public static bool Is(GameObject go, string key)

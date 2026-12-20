@@ -1,20 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The ship's secret power: a second, slower meter that fills from star dust
-// and kills (never on its own), shown by the SecretMeter badge beside the
-// hull. Once full it waits for its trigger (ShipLoadout.trigger) -- the
-// moment the power is actually useful -- and fires itself. No new controls.
+// The ship's secret power: a second, slower meter that fills from star dust and kills (never on its own), shown by the
+// SecretMeter badge. Once full it waits for its trigger (ShipLoadout.trigger) and fires itself; no new controls.
 //
-// Hit-avoidance powers (Shield Pulse, Phase Cloak, Blink Dash) fire when a
-// hazard is about to touch the hull: predicted every frame from the hazard
-// registry, and, as a guarantee, collisionDetection asks InterceptHit()
-// before it applies damage, so a full meter always spends itself on the hit
-// rather than letting it land. Hard Shell sits up waiting and eats the next
-// hit the same way.
+// Hit-avoidance powers (Shield Pulse, Phase Cloak, Blink Dash) fire when a hazard is about to touch the hull, predicted
+// each frame from the hazard registry; as a guarantee collisionDetection asks InterceptHit() before applying damage, so
+// a full meter always spends itself on the hit. Hard Shell sits up waiting and eats the next hit the same way.
 //
-// Everything runs on gameplay time and freezes with the world; the drawn
-// effects come from AttackPool; the bookkeeping lists are preallocated.
+// Everything runs on gameplay time and freezes with the world; drawn effects come from AttackPool; lists preallocated.
 public class SecretPowerController : MonoBehaviour
 {
     public const float Full = 100f;
@@ -121,8 +115,8 @@ public class SecretPowerController : MonoBehaviour
 
     public const string ShellAuraName = "~ShellAura";
     const float ShellScale = 1.08f;
-    // Hard Shell dome opacity: the old .85 made 20% less transparent (x1.2 = 1.02, clamped to 1). The art's own
-    // pixel alpha still keeps the hull, enemies and shots readable through it.
+    // Hard Shell dome opacity: ShellAlphaWas x ShellAlphaBoost (1.02) clamped to 1. The art's own pixel alpha still keeps
+    // the hull, enemies and shots readable through it.
     public const float ShellAlphaWas = .85f, ShellAlphaBoost = 1.2f, ShellAlpha = 1f;
     public const string BubbleDomeName = "~BubbleDome";
     public static readonly Color BubbleTint = new Color(.45f, .8f, 1f, .55f);
@@ -303,11 +297,9 @@ public class SecretPowerController : MonoBehaviour
         if (c.ShellUp)
         {
             c.BreakShell();
-            // The shell took the hit the way a heart would have: the same
-            // post-hit window follows, so the next hazard of the same cluster
-            // (the same physics step, or right behind) does not meet a bare
-            // hull. Only here, for an absorbed hazard: a shell cracked on
-            // purpose (CrackShell, the SHELL BURST fusion) earns nothing.
+            // The shell took the hit the way a heart would have: the same post-hit window follows, so the next hazard of
+            // the same cluster does not meet a bare hull. Only here, for an absorbed hazard: a shell cracked on purpose
+            // (CrackShell, the SHELL BURST fusion) earns nothing.
             PlayerInvuln.BeginPostHit();
             return true;
         }
@@ -750,7 +742,7 @@ public class SecretPowerController : MonoBehaviour
         PowerStripAt(ship, ShipFxArt.PowerStripName(SecretPower.BlinkDash), transform.position, 0, false, DashScale, 0f, transform, 73, StripAlpha);   // the arrival
     }
 
-    // A star dust pickup at a kill, the way the old shower dropped them.
+    // A star dust pickup at a kill.
     void DropStar(Vector3 at)
     {
         TractorStars++;
@@ -762,8 +754,6 @@ public class SecretPowerController : MonoBehaviour
         PickupArt.ApplyInGameScale(star, prefab);
     }
 
-    // Tractor Pull: every hazard near the ship is dragged in; what reaches
-    // the field dies and drops star dust. The boss is never moved.
     // Time Bubble: a dome around the hull for bubbleSeconds. Whatever hazard is inside it is shoved out to the rim
     // (once, EnemyShove, so it keeps its own pattern afterwards), enemy shots that enter it pop, and an elite is
     // nudged outward at EliteResist of the strength. A boss is never touched. Nothing outside the dome changes and

@@ -1,28 +1,23 @@
 using UnityEngine;
 
-// THE BOSS DIFFICULTY LADDER, one table (docs/boss-music-director.md, "Difficulty ladder"). Tune the musical fight's difficulty per boss
-// HERE; BossDifficultyTest keeps it a ladder (every knob non-decreasing in difficulty from boss 1 to boss 7).
+// THE BOSS DIFFICULTY LADDER, one table (docs/boss-music-director.md, "Difficulty ladder"). Tune the musical fight's
+// difficulty per boss HERE; BossDifficultyTest keeps it a ladder (every knob non-decreasing from boss 1 to boss 7).
 //
 // The musical fight (BossMusicDirector) turns the boss song into an INTENSITY 0..1 every sixteenth:
 //     raw = energy * .75 + bass * .15 + fight progress * .1
-// and the intensity decides everything the waves do: how many waves a bar (WaveRhythm.Mask: 1 / 2 / 3 / 4 a bar,
-// 6 in a hot drop), which wave shapes are unlocked (WaveRhythm.Tier), how tight the gap is (WaveRhythm.Squeeze, down to
-// BossLadder.GapTarget), how fast the waves fall (+12 % at 1) and whether the accents (bombs, mines, lattices) come
-// (> .48). Before this table the song alone set it, so the ladder ran on the songs' arrangements: the Dune-Eater's quiet
-// intro left the last boss at one wave a bar for its first ~28 s, while the Bloom Queen's song opens on a drop.
-//
-// Each row reshapes the raw intensity in game seconds since the fight began (BossDifficulty.Shape):
+// which decides how many waves a bar (WaveRhythm.Mask: 1 / 2 / 3 / 4, 6 in a hot drop), which wave shapes are unlocked
+// (WaveRhythm.Tier), how tight the gap is (WaveRhythm.Squeeze, down to BossLadder.GapTarget), how fast the waves fall
+// (+12 % at 1) and whether the accents (bombs, mines, lattices) come (> .48). Left alone the ladder would follow the
+// songs' arrangements, so each row reshapes it, in game seconds t since the fight began (BossDifficulty.Shape):
 //     level(t)  = rampSeconds <= 0 ? 1 : Lerp(startIntensity, 1, smoothstep(t / rampSeconds))   the RAMP-UP
 //     intensity = Min(level, Max(raw, intensityFloor * level))
-// (t is BossMusicDirector.RampClock: the fight's game seconds as of the last bar line, so the level -- and with it the
-// rhythm mask -- never moves inside a bar and every told wave fires.)
-// so during the ramp the song is capped at `level` (a readable opening, however hot the song starts) and lifted to
-// the floor's share of it; once the ramp is over the song plays in full on top of the floor. A boss with
-// `songRamp` keeps the song's raw intensity untouched (comparison/testing only).
+// (t is BossMusicDirector.RampClock, as of the last bar line, so the rhythm mask never moves inside a bar and every told
+// wave fires.) During the ramp the song is capped at `level` and lifted to the floor's share of it; afterwards it plays
+// in full on top of the floor.
 //
-//   songRamp          true: no imposed shape, the song's own arrangement is the ramp (comparison/testing). Its rampSeconds and
-//                     startIntensity then DESCRIBE that ramp (measured on its song) and are not applied.
-//   rampSeconds       how long the ramp-up lasts (game seconds after the entrance); 0 = none, full from the first wave
+//   songRamp          true: no imposed shape, the song's own arrangement is the ramp (comparison/testing); rampSeconds and
+//                     startIntensity then only DESCRIBE that ramp and are not applied.
+//   rampSeconds       how long the ramp-up lasts (game seconds after the entrance); 0 = none
 //   startIntensity    the ramp's ceiling at the fight's first frame (0..1); 1 = no ramp
 //   intensityFloor    the least intensity once the ramp is over -- THE ATTACK-RATE KNOB: >= .25 two waves a bar,
 //                     >= .45 three, >= .62 a wave on every beat; also the gap's squeeze and the wave tier. Kept under
@@ -31,11 +26,9 @@ using UnityEngine;
 //   beatSyncFromStart the director's first wave leaves on the first beat that leaves its one-beat tell, instead of
 //                     holding two beats of warning first (BossMusicDirector.StartBeat)
 //
-// Bullet counts are not a knob: walls are laid at each world's pitch with one gap, so a "denser" wave is more waves on
-// the beat, not more bullets in one; the director's budget (Room: the pool less a reserve) bounds the live shots.
-// Boss health follows run-relative world progression in BossConfig, independently of musical intensity.
-// Nor is the attack ROTATION: every boss keeps its phase structure (phase 1 its first attacks, the specials as their
-// minPhase unlocks them, BossThemedTest); the ladder works through the waves' intensity, speed and start only.
+// Not knobs: bullet counts (walls are laid at each world's pitch with one gap, so "denser" means more waves on the beat;
+// the director's budget Room bounds live shots), boss health (run-relative progression in BossConfig) and the attack
+// ROTATION (every boss keeps its phase structure, BossThemedTest).
 public sealed class BossDifficultyRow
 {
     public string boss;
@@ -49,7 +42,7 @@ public sealed class BossDifficultyRow
 
 public static class BossDifficulty
 {
-    // false: every boss plays its song raw with today's start (tests comparing against the old director)
+    // false: every boss plays its song raw with the default start (tests comparing against the raw director)
     public static bool Enabled = true;
 
     // index = world (WorldManager.Worlds): Space, Frost, Verdant, Ember, Tide, Storm, Desert

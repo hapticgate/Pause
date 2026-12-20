@@ -1,35 +1,28 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The many-frame boss animation (user, 2026-11-28: "every boss to have a lot of frames ... for their attacks and
-// movements"; "arms moving, jaws moving").
+// The many-frame boss animation. Each boss's painted idle drawing is part-rigged by Art/Bosses/src~/anim/render_anim.py
+// (limbs, jaws, wings, tentacles, turrets cut into layers and pivoted; the world's material FX painted on), every frame at
+// the body atlas's cell size and registration. Packed, in this order, into
 //
-// Each boss's painted idle drawing is part-rigged by Art/Bosses/src~/anim/render_anim.py (limbs, jaws, wings,
-// tentacles, turrets cut into layers and pivoted; the world's material FX painted on), every frame at the body
-// atlas's cell size and registration. Packed, in this order, into
-//
-//   Resources/Bosses/<Key>_anim0.png, <Key>_anim1.png (no texture past 4096 px: Columns cells across, as many rows
-//   as fit, the rest in the next sheet), cells left to right, top to bottom:
+//   Resources/Bosses/<Key>_anim0.png, <Key>_anim1.png (no texture past 4096 px: Columns cells across, as many rows as
+//   fit, the rest in the next sheet), cells left to right, top to bottom:
 //
 //     idle 0..11 | turnL 0..5 | turnR 0..5 | hit 0..2 | for each attack pose p = 0..PosesFor-1: tell 0..7, fire 0..3, recoil 0..3
 //
-// Every frame is Margin (1.25) cells square at the body's own pixel scale, centred on the body's cell, so a limb
-// flung wide is never cut at the cell's edge (the sprite is Margin world units across where the body is 1).
-// The 384-px bosses pack 7 frames across, the 576-px ones (Ember, Desert: 720-px frames) 5 (ColumnsFor).
+// Every frame is Margin (1.25) cells square at the body's own pixel scale, centred on the body's cell, so a limb flung
+// wide is never cut. The 384-px bosses pack 7 frames across, the 576-px ones (Ember, Desert) 5 (ColumnsFor).
 //
-// The attack poses: 0..2 are the drawn tells (BossAttack.tell); a boss may have more (the Bloom Queen: 0..2 play its
-// vine attacks, 3..5 its stinger thorns, spore bloom and acid cannons), picked by BossAttack.anim (PoseFor), and
+// Attack poses: 0..2 are the drawn tells (BossAttack.tell); a boss may have more, picked by BossAttack.anim (PoseFor), and
 // the song's waves (which only know a tell) by TellPose.
 //
-// BossActor plays them while it fights: the hover loop; a turn each time its sway reverses (the limbs trail and
-// swing through); every attack as tell (wound up over the attack's real telegraph) -> fire (from the moment the
-// shots leave) -> recoil (settling back once the attack is over); a flinch when hit while idle. The legacy body
-// frame (BossActor.BodyFrame: emitters, the codex, the arrival, death and retreat) is unchanged.
+// BossActor plays them while it fights: the hover loop; a turn each time its sway reverses; every attack as tell (wound
+// up over the real telegraph) -> fire (from the moment the shots leave) -> recoil (once the attack is over); a flinch when
+// hit while idle. The body frame (BossActor.BodyFrame: emitters, codex, arrival, death, retreat) is separate.
 //
-// Battle damage over the animation: Resources/Bosses/<Key>_anim_damage.png, laid out like <Key>_damage.png
-// (2 x 4: column = the damaged idle loop's A / B, row = stage 1..4), holds only the damage itself (the damaged
-// hull's pixels that differ from the pristine idle) over the rig's static core, so it stays registered whatever
-// the limbs do.
+// Battle damage: Resources/Bosses/<Key>_anim_damage.png, laid out like <Key>_damage.png (2 x 4: column = the damaged idle
+// loop's A / B, row = stage 1..4), holds only the damaged hull's pixels that differ from the pristine idle, over the
+// rig's static core, so it stays registered whatever the limbs do.
 public static class BossAnim
 {
     public const int IdleFrames = 12, TurnFrames = 6, HitFrames = 3, TellFrames = 8, FireFrames = 4, RecoilFrames = 4;

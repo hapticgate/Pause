@@ -4,19 +4,13 @@ using UnityEngine;
 // its "Orient" child holds the floor, wall, highlight, shadow and ship and is turned so the nose points up, down or
 // sideways into the lane (SetFacing). A parking space is 96 x 128 kit px.
 //
-// A parked ship is powered down: greyed out, engine cold, no idle motion,
-// bay dark. Selecting it powers it up -- colour
-// warms back in, a thin cyan highlight frames the bay, the
-// engine lights and the hull starts a gentle hover. The component disables
-// itself once a berth has settled powered-down, so fourteen idle berths cost
-// nothing per frame.
+// A parked ship is powered down: greyed out, engine cold, no idle motion, bay dark. Selecting it powers it up
+// (colour warms in, thin cyan highlight, engine lights, gentle hover). The component disables itself once a berth has
+// settled powered-down, so fourteen idle berths cost nothing per frame.
 //
-// A ship the player has not bought yet is parked as a solid ink silhouette
-// of its hull ("who's that Pokemon?"): no colour, no interior detail, no
-// idle flipbook, no hover and a cold engine, even while selected -- only the
-// berth lights answer the tap, and its name and price tag stay readable.
-// Buying it reveals it: the shape fills with white, then the white fades
-// into the hull's own colours.
+// A ship not yet bought is parked as a solid ink silhouette of its hull: no colour, detail, idle flipbook, hover or
+// engine, even while selected; only the berth lights answer the tap, and its name and price tag stay readable.
+// Buying it reveals it: the shape fills with white, then fades into the hull's own colours.
 public partial class DockBay : MonoBehaviour
 {
     // Sorting orders, back to front.

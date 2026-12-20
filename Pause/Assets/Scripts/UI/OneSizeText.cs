@@ -5,19 +5,17 @@ using UnityEngine.UI;
 
 // A Text that shrinks to fit its box like best-fit, but at ONE size per layout.
 //
-// Why: best-fit (resizeTextForBestFit) makes the text generator try a run of sizes, each one asking the dynamic font
-// for the text's glyphs at that size times the canvas scale. Every device scale adds its own run to the shared
-// Orbitron-Bold atlas until it overflows 4096 ("Failed to update dynamic font ... do not fit onto a single texture"):
-// glyphs dropped, and under the CI's software GL the rebuild corrupted the heap (ResponsiveLayoutTest's crashes on
-// home and the game scene). As for the cold open's sign (ColdOpen.SignSizeFor) and the home rows
-// (HomeButtonFit.SizeFor): the text is measured once at MeasureSize on a scale-1 canvas (the same size on every
-// device; text extents scale with the size), the fitting size is worked out from that (word wrap included), confirmed
-// at the size it will draw at, and set as the Text's fontSize. Best-fit stays off.
+// Why: best-fit (resizeTextForBestFit) makes the text generator try a run of sizes, each asking the dynamic font for
+// glyphs at that size times the canvas scale. Every device scale adds its own run to the shared Orbitron-Bold atlas
+// until it overflows 4096: glyphs dropped, and under the CI's software GL the rebuild corrupted the heap
+// (ResponsiveLayoutTest's crashes). As for the cold open's sign (ColdOpen.SignSizeFor) and the home rows
+// (HomeButtonFit.SizeFor): the text is measured once at MeasureSize on a scale-1 canvas (word wrap included), the
+// fitting size is worked out from that, confirmed at the size it will draw at, and set as the Text's fontSize.
+// Best-fit stays off.
 //
-// The allowed range lives where best-fit kept it: the Text's resizeTextMinSize / resizeTextMaxSize, so a check that
-// reads the floor still finds it, and fontSize (what draws) is never under the min. The fit is what best-fit's was,
-// with the text kept inside its box: every line (and, wrapped, every word) within the width, all lines within the height.
-// Re-fits when the text, its rect, the canvas scale or the range change (a layout controller on the Text).
+// The allowed range is the Text's resizeTextMinSize / resizeTextMaxSize, so a check that reads the floor still finds
+// it, and fontSize is never under the min. Every line (and, wrapped, every word) stays within the width, all lines
+// within the height. Re-fits when the text, its rect, the canvas scale or the range change (a layout controller).
 [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(Text))]
 public class OneSizeText : MonoBehaviour, ILayoutSelfController, ICanvasElement
 {
@@ -98,7 +96,7 @@ public class OneSizeText : MonoBehaviour, ILayoutSelfController, ICanvasElement
         int low = Mathf.Max(1, t.resizeTextMinSize), top = Mathf.Max(low, t.resizeTextMaxSize);
         string key = t.text + "\u0001" + box.x.ToString("F2") + "x" + box.y.ToString("F2") + "\u0001" + t.pixelsPerUnit.ToString("F4") + "\u0001" + low + "-" + top +
                      "\u0001" + t.font.GetInstanceID() + "\u0001" + (int)t.fontStyle + "\u0001" + t.lineSpacing + "\u0001" + (int)t.horizontalOverflow;
-        // unchanged: keep the fitted size (also against a caller that set fontSize itself, which best-fit used to ignore)
+        // unchanged: keep the fitted size (also against a caller that set fontSize itself)
         if (key == fitKey) { if (t.fontSize != fitted) t.fontSize = fitted; return; }
         fitKey = key;
         fitted = SizeFor(t, low, top, box.x, box.y);

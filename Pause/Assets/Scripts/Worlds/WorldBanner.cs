@@ -18,8 +18,7 @@ using UnityEngine.UI;
 // world is frozen at timeScale 0.
 //
 // FIT (Layout, pure; AltitudeBannerFitTest): the card is laid out in its own
-// canvas units, 800x1200 reference with Expand (one unit is the same size it
-// always was, so a short banner looks exactly as before), and every pose of
+// canvas units, 800x1200 reference with Expand, and every pose of
 // its intro -- the slab's 1.12 overshoot, the word's 1.35 pop, the alarm's
 // slam and jitter -- stays inside the safe area with SafeMargin units to
 // spare. A message too wide for that shrinks its type, down to MinFontSize,
@@ -442,7 +441,7 @@ public class WorldBanner : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 600;
 
-        // The scenes' own scaler (800x1200, Expand), as it always was; the card is fitted at whatever scale the canvas
+        // The scenes' own scaler (800x1200, Expand); the card is fitted at whatever scale the canvas
         // ends up with (Run / ShowAtRest hand Layout the canvas's scale).
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

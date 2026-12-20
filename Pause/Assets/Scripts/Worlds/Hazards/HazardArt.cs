@@ -2,13 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The APPROVED per-world weather sheets (Storm and Tide; the other worlds stay staged in Art/Weather~ until approved):
-//   wx_hazard.png   3072 x 1536, 512 px cells, 6 x 3: row 0 hazard A loop, row 1 hazard B loop, row 2 the two warnings (cells 0-1 A, 2-3 B)
-//                   (+ optional wx_hazard.json {"gutter": g}: each cell's drawing lives in its inner (512 - 2g) px, the g px gutter around
-//                   it is transparent (or, for a horizontally tiling strip, the strip's own wrap-around continuation), and the sprite is cut
-//                   from the inner rect, so bilinear filtering never samples a neighbouring cell. Frost's soft sheet, g = 16. Without the
-//                   file the whole 512 cell is the sprite, as before. Either way a cell is one unit across.)
-//   wx_ambient.png  2048 x 512, 256 px cells, 8 x 2: 4 kinds x 4 variants (+ wx_ambient.json: each cell's tight bounds, so a particle's
-//                   size is its drawn size, not its cell's)
+//   wx_hazard.png   3072 x 1536, 512 px cells, 6 x 3: row 0 hazard A loop, row 1 hazard B loop, row 2 the two warnings
+//                   (cells 0-1 A, 2-3 B). Optional wx_hazard.json {"gutter": g}: each cell's drawing lives in its inner
+//                   (512 - 2g) px and the g px gutter is transparent (or a tiling strip's wrap-around), so bilinear
+//                   filtering never samples a neighbouring cell (Frost's soft sheet, g = 16). Without it the whole cell.
+//   wx_ambient.png  2048 x 512, 256 px cells, 8 x 2: 4 kinds x 4 variants (+ wx_ambient.json: each cell's tight bounds)
 // HazardArt is loaded when an event of the world BEGINS and released when it ends (reference counted); WeatherArt while the
 // ambient layer shows that world. Both are high resolution, never clamped (WorldBackdropImport), ASTC 4x4 on phones.
 public static class HazardArt

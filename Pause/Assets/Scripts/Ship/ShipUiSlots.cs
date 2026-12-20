@@ -4,33 +4,22 @@ using UnityEngine;
 
 // Who owns which bit of space around the player's ship.
 //
-// Several things hang off the hull: the ultimate's charge indicator in
-// front of the nose (and its ride onto the gun muzzle when it's ready), the
-// companion gun beside the hull, the exhaust plume or spin wake behind it,
-// the life hearts, and more to come (the secret-power meter). Each element
-// that sits near the ship registers a footprint here: a function returning
-// its world-space keep-out box, the union of every pose it can take (idle,
-// charging, ready, firing, hover), not just this frame's. Anything that
-// needs a free spot (the hearts) asks Place() for the first clear slot in
-// Order -- above, below, left, right -- that stays on screen.
-//
-// Registering (one line, from the element's Awake/Start/Build):
+// Several things hang off the hull: the ultimate's charge indicator, the companion gun, the exhaust plume or spin
+// wake, the life hearts, and more to come. Each element near the ship registers a footprint here: a function
+// returning its world-space keep-out box, the union of every pose it can take (not just this frame's). Anything that
+// needs a free spot (the hearts) asks Place() for the first clear slot in Order -- above, below, left, right -- that
+// stays on screen.
 //
 //   ShipUiSlots.Register(shipTransform, this, () => myWorldKeepOutBounds);
 //
-// An element can also say where it draws right now (its current pose, not
-// the union): the spinners' orbiting hearts pass right by the hull, so they
-// duck only round what's actually there this frame (Drawn below).
+// An element can also say where it draws right now (its current pose, not the union), so the spinners' orbiting
+// hearts duck only round what is there this frame:
 //
 //   ShipUiSlots.Register(ship, this, () => footprint, () => ShipUiSlots.DrawnBounds(myView));
 //
-// The owner is a UnityEngine.Object: once it is destroyed its entry drops
-// out on its own (Unregister is there for elements that hide for good).
-// Footprints are cheap to compute and are re-read whenever a client
-// refreshes its layout; Version changes on every (un)registration.
-//
-// Everything is derived from sprite bounds and the owners' own geometry,
-// never per-ship tables, so a redrawn hull or a new indicator stays clear.
+// The owner is a UnityEngine.Object: once destroyed its entry drops out on its own (Unregister is for elements that
+// hide for good). Footprints are re-read whenever a client refreshes its layout; Version changes on every
+// (un)registration. Everything is derived from sprite bounds and the owners' own geometry, never per-ship tables.
 public static class ShipUiSlots
 {
     public enum Side { Above, Below, Left, Right }

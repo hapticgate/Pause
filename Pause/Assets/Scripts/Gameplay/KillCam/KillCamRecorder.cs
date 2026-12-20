@@ -2,35 +2,26 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The kill cam's tape: a rolling record of what the board drew, kept the
-// whole run so that the moment the ship dies the last couple of seconds can
-// be replayed (KillCam) -- and, for a high-score death, kept (KillCamArchive).
+// The kill cam's tape: a rolling record of what the board drew, kept the whole run so that when the ship dies the
+// last couple of seconds can be replayed (KillCam) -- and, for a high-score death, kept (KillCamArchive).
 //
-// Every LateUpdate of a running frame (the world moving: scaled time
-// advancing, the ship alive) it walks the loaded scenes' renderers and notes
-// each sprite on screen as a KillCamEntry: sprite, material, world matrix,
-// colour, sorting, flips; and each scrolling quad (the rails: a MeshRenderer
-// whose look is its material's texture offset) as its offset. A frozen pause
-// (finger up) or the replay itself records nothing, so the tape is always the
-// last seconds of actual flight. At most one frame per MinGap of game time.
+// Every LateUpdate of a running frame (scaled time advancing, the ship alive) it walks the loaded scenes' renderers
+// and notes each sprite on screen as a KillCamEntry, and each scrolling quad (the rails) as its offset. A frozen
+// pause or the replay itself records nothing, so the tape is always the last seconds of actual flight. At most one
+// frame per MinGap of game time.
 //
-// THE DEATH. The fatal hit (DeathCrash.Play -> MarkImpact) is recorded at once
-// -- the frame of the collision itself, the ship still whole against what hit
-// it -- and the tape rolls on through the death on the crash's own clock
-// (DeathCrash.FrameDt: the world is stopped, the crash is not): the hit flash,
-// the hull breaking up, the blasts, the killer's tumble, for up to
-// KillCamClip.DeathTail, until the kill cam takes over (FinishTail). The clip
-// then carries where the hit is (KillCamClip.impact): the replay slows into it
-// and plays on through the death.
+// THE DEATH. The fatal hit (DeathCrash.Play -> MarkImpact) is recorded at once -- the collision frame, the ship
+// still whole -- and the tape rolls on through the death on the crash's own clock (DeathCrash.FrameDt: the world is
+// stopped, the crash is not) for up to KillCamClip.DeathTail, until the kill cam takes over (FinishTail). The clip
+// then carries where the hit is (KillCamClip.impact).
 //
-// Cheap and GC-free: the rings (frames, entries, mesh entries) are allocated
-// once; the walk reuses its lists (GetRootGameObjects / GetComponentsInChildren
-// into lists); entries are structs. When a ring is full the oldest frames go.
+// Cheap and GC-free: the rings (frames, entries, mesh entries) are allocated once; the walk reuses its lists;
+// entries are structs. When a ring is full the oldest frames go.
 [DefaultExecutionOrder(31000)]   // after everything that moves or animates a sprite
 public sealed class KillCamRecorder : MonoBehaviour
 {
     // 24 frames a game second: every frame of the 24 fps art, and the replay blends between them
-    // (it was 40; the art never changes faster than 24, and a capture is the costly part of the tape).
+    // (the art never changes faster than 24, and a capture is the costly part of the tape).
     public const float MinGap = 1f / 24f;
     // The walk is cached: the renderers (inactive pooled ones too) are gathered once, then every
     // RefreshEvery captures (~.17 s of play), and again the moment a spawner calls Invalidate().
@@ -122,10 +113,8 @@ public sealed class KillCamRecorder : MonoBehaviour
         if (Instance != null) return Instance;
         var go = new GameObject("~KillCamRecorder");
         Instance = go.AddComponent<KillCamRecorder>();
-        // One recorder for the whole session (play mode): its ~8 MB rings used
-        // to be allocated again by every gameS1 load, and left to the
-        // collector with the old scene. A scene change stops the tape and
-        // drops its references (OnSceneLoaded), so it never tapes a menu or
+        // One recorder for the whole session (play mode), so its ~8 MB rings are not reallocated by every gameS1 load.
+        // A scene change stops the tape and drops its references (OnSceneLoaded), so it never tapes a menu or
         // pins a dead scene's sprites; the next run's BeginRun clears again.
         if (Application.isPlaying)
         {

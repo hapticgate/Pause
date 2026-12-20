@@ -6,8 +6,7 @@ using UnityEngine.SceneManagement;
 //
 // Pooled: a finished burst is switched off and reused, and the pool plus every
 // burst flipbook is loaded as each scene loads, so a pickup frame never loads
-// art from Resources or instantiates anything (a first pickup of each kind
-// used to cost ~5-8 ms in Resources.Load alone).
+// art from Resources or instantiates anything.
 public class PickupBurst : MonoBehaviour
 {
     public const int PoolSize = 6;

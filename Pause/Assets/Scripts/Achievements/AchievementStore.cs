@@ -2,21 +2,19 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The player's achievement state, in PlayerPrefs (offline, batched saves via
-// PrefsSaver) under per-id keys so the cloud merge (ProgressMerge: max) works
-// on each independently:
+// The player's achievement state, in PlayerPrefs (offline, batched saves via PrefsSaver) under per-id keys so the cloud
+// merge (ProgressMerge: max) works on each independently:
 //
 //   ach_u_<id>     1 once unlocked (never cleared, so retuning a target cannot take one away)
-//   ach_c_<id>     1 once the reward (5 or 25 star dust, AchievementDef.Reward) was claimed
+//   ach_c_<id>     1 once the reward (AchievementDef.Reward) was claimed
 //   ach_n_<name>   lifetime counters (AchievementCatalog lists them)
 //   ach_e_<codex>  1 per elite ship the pilot has downed (feeds elite_w<world>)
 //   ach_b_<world>  1 per world whose boss was destroyed (feeds bosses)
-//   ach_s_<id>     store-sync mark: percent last confirmed by Play Games / Game Center
-//                  (device-local, not cloud-synced; AchievementSync)
+//   ach_s_<id>     store-sync mark: percent last confirmed by Play Games / Game Center (device-local; AchievementSync)
 //   ach_schema     migration stamp (AchievementMigration)
 //
-// Unlocking never pays. The player claims in the Codex (Claim / ClaimAll),
-// which is menu-only, so StarDustLedger's run bookkeeping is never in the way.
+// Unlocking never pays. The player claims in the Codex (Claim / ClaimAll), which is menu-only, so StarDustLedger's run
+// bookkeeping is never in the way.
 public static class AchievementStore
 {
     public const string SchemaKey = "ach_schema";

@@ -3,30 +3,20 @@ using UnityEngine;
 
 // HOW A HOSTILE SHOT LOOKS AND MOVES IN ITS OWN WORLD (docs/world-attacks-design.md 0.4).
 //
-// A skin is DATA, looked up by the shot's own world and kind -- never by the
-// code that fired it -- so the whole roster and elite set is re-themed by art
-// alone (a Frost icicle, a Verdant thorn, an Ember pellet) with no behaviour
-// edit. EliteShot.Launch asks ShotSkins.For(world, kind); the answer says:
+// A skin is DATA, looked up by the shot's own world and kind -- never by the code that fired it -- so the whole
+// roster and elite set is re-themed by art alone. EliteShot.Launch asks ShotSkins.For(world, kind); the answer says:
 //
-//   frames       the sprite pair (a, b) swapped at FrameFps, stepped like the
-//                other hostile things (design PC5: never an atom's smooth
-//                breath). b == a: one still frame.
-//   drawScale    drawn size over the shot's nominal size (themed art is drawn
-//                2x; the HIT RADIUS never changes -- the keyline hugs the
-//                drawing, the hitbox stays where it was)
-//   motion       flags for the projectile behaviours of plan phase 1f (Streak,
-//                Shatter, Flutter, Slash, Roll, Burst); None today
+//   frames       the sprite pair (a, b) swapped at FrameFps, stepped like the other hostile things (never an
+//                atom's smooth breath). b == a: one still frame.
+//   drawScale    drawn size over the shot's nominal size; the HIT RADIUS never changes
+//   motion       flags for the projectile behaviours of plan phase 1f (Streak, Shatter, Flutter, Slash, Roll, Burst)
 //   trail/impact ids into the world's fx atlas (AttackArt), "" = none
 //   sound ids    AttackAudio cue keys (plan phase 1h), "" = silent
 //
-// THE DEFAULT IS TODAY'S SHOT. Every (world, kind) resolves to the procedural
-// skin built from EliteFxArt (the pink bolt / shard / shell / slag / pool /
-// slab / orb as they are), frames a == b, drawScale 1, no motion flags. A
-// world's themed skins only take over after its phase calls
-// ShotSkins.Enable(world) -- and then only the kinds the world's art covers
-// (AttackArt supplies cells; the rest keep the procedural skin). So code lands
-// and passes its tests before Codex's art does, and the plumbing is inert
-// until a phase switches it on.
+// THE DEFAULT IS THE PROCEDURAL SHOT. Every (world, kind) resolves to the skin built from EliteFxArt, frames a == b,
+// drawScale 1, no motion flags. A world's themed skins take over once ShotSkins.Enable(world) is called
+// (EnableDeliveredWorlds enables every world at load), and then only the kinds the world's art covers (AttackArt
+// supplies cells; the rest keep the procedural skin).
 [Flags]
 public enum ShotMotion
 {
@@ -63,13 +53,13 @@ public sealed class ShotSkin
 
 public static class ShotSkins
 {
-    // every world has its own row (it was five: Storm and Desert clamped onto Tide's and would have worn its painted shots)
+    // every world has its own row
     public const int Worlds = 7;   // space, frost, verdant, ember, tide, storm, desert (EnemyRoster.WorldKeys)
     public static readonly string[] WorldKeys = { "space", "frost", "verdant", "ember", "tide", "storm", "desert" };
 
     // What each world's painted shots atlas covers. An empty cell of a sheet is transparent -- never a skin -- so a kind outside its
     // world's list keeps the procedural shot. null: the whole sheet (Verdant's 16 cells; its sigC is the pod husk, not an orb).
-    // The user-approved r2 "no borders" sets (Nov 28): Orb is the sigC pair, drawn OrbDrawScale x its size.
+    // Orb is the sigC pair, drawn OrbDrawScale x its size.
     static readonly EliteShots.Kind[][] Covers =
     {
         new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Shard, EliteShots.Kind.Shell, EliteShots.Kind.Orb },   // space: neon darts, Warden shell, Bile Mite shard, mine
@@ -88,8 +78,8 @@ public static class ShotSkins
         if (c == null) return kind != EliteShots.Kind.Orb && kind != EliteShots.Kind.Slab;
         return System.Array.IndexOf(c, kind) >= 0;
     }
-    // The worlds whose shots atlas paints its landed pool (cells 8 / 9): Verdant's own, and the user-approved Ember kiln pool, Tide tide pool,
-    // Storm static cloud (the Anvil Cloud's landed glob) and Desert quicksand (Nov 28, no borders). The pool's hit radius is unchanged.
+    // The worlds whose shots atlas paints its landed pool (cells 8 / 9): Verdant's own, Ember's kiln pool, Tide's tide pool,
+    // Storm's static cloud (the Anvil Cloud's landed glob) and Desert's quicksand. The pool's hit radius is unchanged.
     public static readonly bool[] PoolWorlds = { false, false, true, true, true, true, true };
     static bool CoversPool(int world) => world >= 0 && world < PoolWorlds.Length && PoolWorlds[world];
 
@@ -102,7 +92,7 @@ public static class ShotSkins
     // The worlds whose shots atlas is delivered and approved: themed from the first frame of a real run (Verdant). A runtime-only hook, so
     // edit-mode tests keep the procedural default until they call Enable themselves.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    static void EnableDeliveredWorlds() { for (int w = 0; w < Worlds; w++) Enable(w); }   // every world's set is delivered and approved (Verdant; the rest Nov 28)
+    static void EnableDeliveredWorlds() { for (int w = 0; w < Worlds; w++) Enable(w); }   // every world's set is delivered
 
     public static bool Enabled(int world) => world >= 0 && world < Worlds && enabled[world];
 
@@ -167,7 +157,7 @@ public static class ShotSkins
         if (s == null) s = slabSkins[w] = new ShotSkin { world = w, kind = EliteShots.Kind.Slab, drawScale = 1f, procedural = true };
         if (s.a == null || s.b == null || s.a.texture == null)
         {
-            // the Desert's painted sandstone boulder (desert_attack_boulder.png, user-approved Nov 28), drawn 1.15 x its size; else the rock art
+            // the Desert's painted sandstone boulder (desert_attack_boulder.png), drawn 1.15 x its size; else the rock art
             var painted = AttackArt.Cell(w, BoulderFile, 0, 0);
             s.a = s.b = painted != null ? painted : EliteFxArt.SlabFor(w);
             s.drawScale = painted != null ? OrbDrawScale : 1f;

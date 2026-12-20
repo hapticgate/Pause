@@ -1,25 +1,15 @@
 using UnityEngine;
 
-// An elite's hearts (EliteDef.hearts, 2 and up): the player's own orbit,
-// shield dart and crumble (HeartOrbit), and the player's own heart -- the
-// same drawing and colour (ShipLivesIndicator.HeartSpritePath / HeartTint), on
-// every elite in every world (user, 2026-10-18: "all the hearts the same colour
-// red").
+// An elite's hearts (EliteDef.hearts, 2 and up): the player's own orbit, shield dart and crumble (HeartOrbit), heart drawing and
+// colour (ShipLivesIndicator.HeartSpritePath / HeartTint), on every elite in every world.
 //
-// They spin round the elite in 3D exactly like the player's hearts: the
-// player's Atom style (ShipHeartStyles -- crossing tilted planes that
-// precess, hearts passing behind the hull and in front of it). The orbit is
-// sized from the hull's real silhouette (EliteSilhouette: the circle through
-// its furthest opaque pixel) plus the heart and a margin, so it passes outside
-// the art on every hull, however large. Where the tilt still swings a heart
-// round the back over the art, it is drawn above the hull, dimmed, instead of
-// vanishing under it (HidesBehindHull): the count always reads.
+// They spin round the elite in 3D like the player's hearts (ShipHeartStyles Atom style: crossing tilted planes that precess). The orbit
+// is sized from the hull's real silhouette (EliteSilhouette: the circle through its furthest opaque pixel) plus the heart and a
+// margin, so it clears every hull. Where the tilt swings a heart behind the art it is drawn above the hull, dimmed, instead of
+// vanishing (HidesBehindHull): the count always reads.
 //
-// Built when the elite joins the play; a heart lost darts to the hit and
-// crumbles exactly like the player's. Each heart (and its dart and crumble)
-// wears HeartOutline's thin light-and-dark trace so it reads over every
-// world and over the elite's own art, drawn OutlineGrow larger than
-// EliteDef.heartSize for the same reason (still under the player's 0.22).
+// Built when the elite joins the play; a lost heart darts to the hit and crumbles like the player's. Each heart wears HeartOutline's
+// thin light-and-dark trace so it reads over every world, drawn OutlineGrow larger than EliteDef.heartSize (still under the player's 0.22).
 [DefaultExecutionOrder(50)]
 public class EliteHearts : HeartOrbit
 {

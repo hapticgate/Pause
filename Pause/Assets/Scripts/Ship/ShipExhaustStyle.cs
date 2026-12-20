@@ -55,20 +55,14 @@ public struct ExhaustStyle
     public bool IsSpinDrift { get { return kind == ExhaustKind.SpinBlades || kind == ExhaustKind.SpinVortex; } }
 }
 
-// The one place a ship's exhaust colours are looked up. Code that needs an
-// exhaust colour (renderer tints, tests, FX that match the exhaust) asks here.
+// The one place a ship's exhaust colours are looked up (renderer tints, tests, FX that match the exhaust).
 //
-// The flame sheet is drawn in each ship's stock palette (Stock). The exhaust
-// follows the ship's skin "somewhat" (For): the flame keeps its themed shape,
-// its hot core and any friendly-red accent, while the outer, mid and dark
-// bands move SkinBlend of the way toward the skin's base, highlight and
-// shadow (hue a little further, so the band reads as the skin's colour; the
-// bands are never darkened below the flame's own brightness). The renderers
-// get there by a palette-remap shader (ExhaustRemap), not new art. Stock
-// skin = the stock palette exactly.
+// The flame sheet is drawn in each ship's stock palette (Stock). The exhaust follows the ship's skin "somewhat" (For):
+// the flame keeps its themed shape, hot core and any friendly-red accent, while the outer, mid and dark bands move
+// SkinBlend of the way toward the skin's base, highlight and shadow (hue a little further; never darkened below the
+// flame's own brightness), via a palette-remap shader (ExhaustRemap), not new art. Stock skin = the stock palette.
 //
-// Tint is the multiplier every exhaust renderer (plumes, boost plumes, spin
-// drift) is drawn with, white = exactly as drawn.
+// Tint is the multiplier every exhaust renderer (plumes, boost plumes, spin drift) is drawn with, white = as drawn.
 public static class ExhaustColors
 {
     public struct Palette

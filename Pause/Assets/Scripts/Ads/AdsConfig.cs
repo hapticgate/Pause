@@ -5,33 +5,27 @@ using UnityEngine;
 // PROVIDER. Which SDK serves the ads is AdProviderChoice (LevelPlay by default; AdMob kept in the build, off; a remote
 // override in Firestore config/app). The LevelPlay IDs are below the AdMob ones.
 //
-// MASTER SWITCH. MasterSwitch is TRUE (flipped by the go-live PR): Android release builds
-// run UMP consent, initialise the Google SDK and show ads. Set it to false (and ship a new
-// release) to turn ads off again; with it false the SDK is never initialised, no consent
-// prompt shows, no ad is requested and AdsManifestGuard strips the ad permissions. The
-// Play Console declarations (contains ads, Data safety, advertising ID) must match a build
-// with this on. Developer mode (DeveloperUnlocks, only
-// in editor / development / PAUSE_DEV builds) forces ads on so they can be tested with
-// Google's test IDs.
+// MASTER SWITCH. MasterSwitch is TRUE: Android release builds run UMP consent, initialise the Google SDK and show ads.
+// Set it false (and ship a release) to turn ads off; then the SDK is never initialised, no consent prompt shows, no ad is
+// requested and AdsManifestGuard strips the ad permissions. The Play Console declarations (contains ads, Data safety,
+// advertising ID) must match a build with this on. Developer mode (DeveloperUnlocks, only in editor / development /
+// PAUSE_DEV builds) forces ads on so they can be tested with Google's test IDs.
 //
-// iOS. EnabledOnIos is TRUE (owner decision 2026-11-21): the first App Store release shows ads
-// with the same behaviour as Android. StoreKit purchases (Remove Ads + Restore) shipped in
-// PR #526, so an iOS player can remove ads. Set it false to turn iOS ads off again; with it
-// false an iOS release build never shows ads even with MasterSwitch true.
+// iOS. EnabledOnIos is TRUE: iOS shows ads like Android, and StoreKit purchases (Remove Ads + Restore) remove them. Set
+// it false to turn iOS ads off even with MasterSwitch true.
 //
-// IDs. The real AdMob IDs (publisher pub-8196594727097881) are the constants without "Test". Google's
-// published TEST IDs sit beside them. A real ad unit must never be requested by our own devices (AdMob treats a
-// publisher's own traffic as invalid: the December 2026 suspension), so EVERY editor, development and PAUSE_DEV build
-// gets the test units (TestBuild: the build kind, not the developer-mode switch, which a tester can turn off);
-// release builds get the real ones. Dev builds also carry the test
-// App ID in the manifest / Info.plist (Editor/Ads/AdsBuildSync.cs). The Google Mobile Ads settings asset is filled
-// from this file at build time, so changing an ID here is the only edit.
+// IDs. The real AdMob IDs (publisher pub-8196594727097881) are the constants without "Test"; Google's published TEST IDs
+// sit beside them. A real ad unit must never be requested by our own devices (AdMob treats a publisher's own traffic as
+// invalid), so EVERY editor, development and PAUSE_DEV build gets the test units (TestBuild: the build kind, not the
+// developer-mode switch, which a tester can turn off); release builds get the real ones. Dev builds also carry the test
+// App ID in the manifest / Info.plist (Editor/Ads/AdsBuildSync.cs). The Google Mobile Ads settings asset is filled from
+// this file at build time, so changing an ID here is the only edit.
 public static class AdsConfig
 {
     public const bool MasterSwitch = true;
     public const bool EnabledOnIos = true;
 
-    // ---- real IDs (hapticgate@gmail.com AdMob account, created 2026-12-13) ----
+    // ---- real IDs (hapticgate@gmail.com AdMob account) ----
     public const string AndroidAppId = "ca-app-pub-8196594727097881~1120239347";
     public const string AndroidInterstitialUnit = "ca-app-pub-8196594727097881/9485814523";   // "Pause Forced Ad"
     public const string AndroidRewardedUnit = "ca-app-pub-8196594727097881/6859651184";       // "Pause Double Dust"
@@ -147,19 +141,18 @@ public static class AdsConfig
 
     // ================= LevelPlay (the default provider, AdProviderChoice) =================
     //
-    // The LevelPlay dashboard (platform.ironsrc.com) gives one App Key per app and one ad unit ID per ad unit.
-    // docs/monetization/levelplay.md has the owner's setup steps. Until the real values replace the *_TODO
-    // placeholders, a release build refuses to build while LevelPlay is selected (BuildScript, ReleaseProblems), and
-    // a build that runs anyway requests nothing (Usable is false: no SDK, no ads).
+    // The LevelPlay dashboard (platform.ironsrc.com) gives one App Key per app and one ad unit ID per ad unit
+    // (docs/monetization/levelplay.md has the setup steps). While the *_TODO placeholders remain, a release build refuses
+    // to build with LevelPlay selected (BuildScript, ReleaseProblems), and a build that runs anyway requests nothing
+    // (Usable is false).
     //
     // TWO SETS OF IDS, so our own phones never see a live ad:
     //   Release  the "Pause" apps. Store builds only.
-    //   Test     the "Pause DEV" apps, which stay in LevelPlay Test Mode forever (never set live in the dashboard), with
-    //            the Unity Ads instance pointing at a Unity Ads project whose test mode is forced ON. Every editor,
-    //            development and PAUSE_DEV build uses these (TestBuild). With them still placeholders, test builds
-    //            run with no ad SDK at all (no ads, no test suite).
-    // LevelPlay has no client-side "test mode" flag and no test-device API: test devices are registered in the
-    // dashboards (LevelPlay > Settings > Test devices, ironSource Ads > Testing, Unity Ads > Monetization > Testing).
+    //   Test     the "Pause DEV" apps, kept in LevelPlay Test Mode forever, with Unity Ads pointing at a project whose test
+    //            mode is forced ON. Every editor, development and PAUSE_DEV build uses these (TestBuild); while they are
+    //            placeholders, test builds run with no ad SDK at all.
+    // LevelPlay has no client-side test-mode flag or test-device API: test devices are registered in the dashboards
+    // (LevelPlay > Settings > Test devices, ironSource Ads > Testing, Unity Ads > Monetization > Testing).
     public const string LevelPlayPlaceholderSuffix = "_TODO";
 
     // ---- release ("Pause" apps) ----

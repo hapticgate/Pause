@@ -146,8 +146,7 @@ public class score : MonoBehaviour {
     {
         showSpeed();
         if (WorldEntry.Active) return;
-        // A boss's entrance is scripted: its slow motion earns nothing (it
-        // was a frozen world, timeScale 0, before the entrance had one).
+        // A boss's entrance is scripted: its slow motion earns nothing.
         if (BossEncounter.ScriptedEntrance) return;
         if (paysRealDust) PlayTime.Add(Time.deltaTime);   // the first 15 ad-free minutes: unfrozen real play only
         payDust();
@@ -210,9 +209,6 @@ public class score : MonoBehaviour {
     // returns the dust just earned
     float calcScore(ref float tc)
     {
-        // Was `(int)speed + .001f`. speed never reaches 1, so the cast was
-        // always 0 and this was really a flat .001 *per frame* -- framerate
-        // dependent, paying out twice as fast at 120Hz as at 60Hz.
         // (nothing while a portal is kept waiting past its grace: PortalPressure)
         float earned = PortalPressure.EarningsClosed ? 0f : ScoreRules.FlightDust(moveBackGround.speed, Time.deltaTime);
         // (DUST LEVEL-UPS: star dust comes only from enemy deaths, DustDrops: no flight trickle)
@@ -261,7 +257,7 @@ public class score : MonoBehaviour {
 
     // The one rule for practice runs: a run before the cold open was passed (ColdOpen: every way into a run plays
     // it first, so this is only a safety net), or one flagged as practice, pays nothing and never touches the saved
-    // total. (`sceneName` is unused since the old tutorial scene went; kept for the callers.)
+    // total. (`sceneName` is unused; kept for the callers.)
     public static bool PaysRealDust(string sceneName, bool hasDoneTut, bool inTutorial)
     {
         return hasDoneTut && !IsTutorialRun(sceneName, inTutorial);

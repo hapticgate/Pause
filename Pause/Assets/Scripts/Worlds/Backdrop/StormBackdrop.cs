@@ -1,30 +1,21 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Storm's backdrop: the ship flies at atmosphere level inside a gas giant's
-// thunderstorm, looking down on a churning cloud sea under a storm-cloud ceiling.
-// Nothing about it may read as Tide's ocean: no water, no green, no rigs.
+// Storm's backdrop: the ship flies at atmosphere level inside a gas giant's thunderstorm, looking down on a churning
+// cloud sea under a storm-cloud ceiling. Nothing may read as Tide's ocean: no water, no green, no rigs.
 //
-//   GROUND     one of four tile sets per landing (BackdropVariants): v1 the banded deck
-//              (wind-sheared slate bands and cyclone scars), v2 the thunderhead field
-//              (towering lit cumulonimbus tops with lightning in the canyons), v3 the
-//              NIGHT side, v4 gust-front shelf arcs.
-//   PIECES     landmarks pinned to the mid tile (GroundPlanner): a crane gantry, a turbine raft
-//              and a relay dish, alone or as a pair, far apart -- the living ground PROPS
-//              (StormProps.cs) are the deck's main content. (2026-11-28 the towers, spires,
-//              skyhooks, floating refineries, siphon tower and airship dock were retired: the
-//              new props replace them; pl/storm_keep_retire.txt.) Elite launch sites on the same plane.
-//   LIGHTNING  StormLightning schedules the weather: sheet flashes that light the cloud
-//              layers (soft glow sprites, a faint bloom over the ceiling), forked
-//              cloud-to-cloud bolts and strikes down onto a lightning-rod platform (the RODS prop). It is
-//              deliberately gentle (photosensitivity): see StormTuning's limits, held
-//              by StormBackdropTest. No sound: the user authors the world's ambience.
-//   WEATHER    the CEILING of storm cloud (continuing the planetfall deck) held
-//              CeilingHold s then clearing fast (CloudCover), wisps, mist, wind-shear
-//              gusts, heavy rain sheets, floating debris.
+//   GROUND     one of four tile sets per landing (BackdropVariants): v1 banded deck, v2 thunderhead field, v3 NIGHT
+//              side, v4 gust-front shelf arcs.
+//   PIECES     landmarks pinned to the mid tile (GroundPlanner): crane gantry, turbine raft, relay dish, alone or as a
+//              far-apart pair; the living ground PROPS (StormProps.cs) are the deck's main content. Elite launch
+//              sites on the same plane.
+//   LIGHTNING  StormLightning schedules sheet flashes, forked cloud-to-cloud bolts and strikes onto a lightning-rod
+//              platform (the RODS prop). Deliberately gentle (photosensitivity): StormTuning's limits, held by
+//              StormBackdropTest.
+//   WEATHER    the storm-cloud CEILING (continuing the planetfall deck) held CeilingHold s then clearing fast
+//              (CloudCover), wisps, mist, wind-shear gusts, rain sheets, floating debris.
 //
-// Everything sits far below gameplay (BackdropCatalog.BaseOrder); pools are fixed and a
-// frame allocates nothing.
+// Everything sits far below gameplay (BackdropCatalog.BaseOrder); pools are fixed and a frame allocates nothing.
 public static class StormTuning
 {
     // ---- brightness ------------------------------------------------------------
@@ -35,15 +26,13 @@ public static class StormTuning
     public static readonly float[] VariantBrightness = { 1f, .6f, .6f, .6f, .6f };   // index = variant (0 none)
     public static readonly bool[] Night = { false, false, false, true, false };
 
-    // ---- ALTITUDE (2026-11-28, user-approved r3 ground: "those are good", then "go storm") ----
-    // The ground is seen from Frost's height: GroundZoom of the old view (.41 when approved; 2026-11-28 the user brought every
-    // world 20% closer: .49). The r3 ground tiles (896 x 4096, stitched from the approved painting, pl/storm/r3/stitch.py) hold
-    // TWO ground columns side by side, so they are drawn at TileZoom = 2 x GroundZoom (.98) of the view's width
-    // (BackdropCatalog.Spec.groundZoom): ~1.2 screen px a texel (bilinear), one repeat every ~2 screens down; across, the tile
-    // spans the whole screen (98% of the 1.02-wide layout) with its seam at the screen's edges and a column each side (the art
-    // wraps across: left vs right column ~.017, under its own neighbouring columns'), so the camera sway never shows a gap.
-    // Everything that stands on the ground is keyed to GroundZoom (Spec.pieceZoom), never TileZoom: the ground layers' rates,
-    // the pinned pieces' sizes, gaps and spawn bands, the sites, the cover boulders, the props (StormPropsTuning.ZoomK).
+    // ---- ALTITUDE ----
+    // The ground is seen from Frost's height: GroundZoom of the view. The ground tiles (896 x 4096, stitched by
+    // pl/storm/r3/stitch.py) hold TWO ground columns side by side, so they are drawn at TileZoom = 2 x GroundZoom of the
+    // view's width (BackdropCatalog.Spec.groundZoom): ~1.2 screen px a texel (bilinear), one repeat every ~2 screens down;
+    // across, the tile spans the screen (98% of the 1.02-wide layout) with its seam at the screen's edges, so camera sway
+    // never shows a gap. Everything standing on the ground is keyed to GroundZoom (Spec.pieceZoom), never TileZoom: the
+    // ground layers' rates, pinned pieces' sizes, gaps and spawn bands, sites, cover boulders, props (StormPropsTuning.ZoomK).
     public const float GroundZoom = .49f, TileZoom = 2f * GroundZoom;
     public const float GroundRate = .024f * GroundZoom;               // the mid tile's (and everything pinned to it) parallax rate
     public const float FlowRate = .025f * GroundZoom, FlowDrift = .30f * GroundZoom;   // the vapour strip: a touch faster than the ground (wind)
@@ -55,12 +44,11 @@ public static class StormTuning
 
     // ---- ground pieces -----------------------------------------------------------
     public static float LandmarkMin = 1.5f * PieceScale, LandmarkMax = 1.75f * PieceScale;
-    // scrolled ground between spawns, x GroundZoom: the same ground of the tile between two tries as before the zoom
-    // (2026-11-28 retirement: the new ground props are the deck's main content now, so the three remaining landmarks come far apart)
+    // scrolled ground between spawns, x GroundZoom (the new ground props are the deck's main content, so the three landmarks come far apart)
     public static float ClusterGapMin = 3f * GroundZoom, ClusterGapMax = 5f * GroundZoom;
     public static float LoneGapMin = 2f * GroundZoom, LoneGapMax = 3.5f * GroundZoom;
     public static float NeighbourGapMin = .1f * PieceScale, NeighbourGapMax = .5f * PieceScale;
-    public const int GroundPool = 24;                                  // landmarks alive at once (~6x the old ground in view)
+    public const int GroundPool = 24;                                  // landmarks alive at once
     // where a new piece is looked for: a band SpawnBand tall starting SpawnAbove over the top of the view
     public static float SpawnAbove = .95f * PieceScale, SpawnBand = .9f * GroundZoom, SpawnRetry = .25f * GroundZoom;
     public static float OpeningStepMin = 2.6f * GroundZoom, OpeningStepMax = 3.6f * GroundZoom, OpeningBand = 1.2f * GroundZoom;
@@ -70,12 +58,10 @@ public static class StormTuning
 
     public static PieceRule Rule(string piece) { return Platform; }
 
-    // RETIRED 2026-11-28 (user: "use the new props instead of the old stuff and remove some of the old stuff that doesn't make
-    // sense anymore"; list and reasons: pl/storm_keep_retire.txt): the thunderhead towers (the lightning CELL prop), the lightning-rod
-    // spires (the relay MAST and the RODS platform -- strikes now come down on the rods), the skyhook balloon clusters (the tethered
-    // AEROSTAT), the floating refineries and the siphon tower (the REFINERY prop), the airship dock (the elites' airship-dock launch
-    // site). Kept: the three that have no new equivalent and stand sensibly on the deck -- the crane gantry, the turbine raft (its
-    // fans turn) and the relay dish (it turns).
+    // RETIRED ground kinds (list and reasons: pl/storm_keep_retire.txt): the thunderhead towers (now the lightning CELL prop), the
+    // lightning-rod spires (the relay MAST and the RODS platform; strikes come down on the rods), the skyhook balloon clusters (the
+    // tethered AEROSTAT), the floating refineries and siphon tower (the REFINERY prop), the airship dock (the elites' airship-dock
+    // launch site). Kept: the crane gantry, the turbine raft (its fans turn) and the relay dish (it turns).
     public static readonly string[] Yard = { "gantry_00", "turbine_raft_00", "relay_dish_00" };
     public static readonly string[] Lone = Yard;
 

@@ -1,24 +1,16 @@
 using UnityEngine;
 
-// The hit that costs a heart but not the run: a short blast on the hull and
-// a cloud of smoke that is left behind. Not the death crash (DeathCrash owns
-// the fatal hit) and not the standing damage emitters (ShipDamageFx's engine
-// smoke and sparks, which stay with the ship).
+// The hit that costs a heart but not the run: a short blast on the hull and a cloud of smoke left behind. Not the death
+// crash (DeathCrash owns the fatal hit) and not the standing damage emitters (ShipDamageFx's engine smoke and sparks).
 //
-//   Blast  the shared v2 neon burst (TargetExplosion.Burst, a pooled
-//          flipbook), small, centred on the hull, sized with the ship
-//          (ShipScale.Live). Brief: it is gone in well under a second.
-//   Smoke  HeartLossSmoke: a few soft grey puffs from the DamageFx smoke row,
-//          pooled (a fixed ring of renderers built once, never per hit).
-//          They are world things: they stop following the ship, ride the
-//          scrolling world down past it (the same rule hazards and the
-//          explosion flipbooks use), swell, thin out and are gone after about
-//          two seconds or once off the bottom. They draw BEHIND the hull and
-//          semi-transparent so the ship, the hearts and the hazards stay
-//          readable through them.
+//   Blast  the shared v2 neon burst (TargetExplosion.Burst, a pooled flipbook), small, centred on the hull, sized with
+//          the ship (ShipScale.Live); gone in well under a second.
+//   Smoke  HeartLossSmoke: a few soft grey puffs from the DamageFx smoke row, in a fixed ring of renderers built once.
+//          They are world things: they ride the scrolling world down past the ship (as hazards and explosion flipbooks
+//          do), swell, thin out and are gone after about two seconds or off the bottom. Drawn BEHIND the hull and
+//          semi-transparent so the ship, hearts and hazards stay readable.
 //
-// Both run on gameplay time (TargetExplosion.Delta): frozen while the world
-// is paused (timeScale 0), slowed by slow motion (the boss entrance, resume).
+// Both run on gameplay time (TargetExplosion.Delta): frozen while paused, slowed by slow motion.
 public static class HeartLossFx
 {
     // Burst: small, so it never hides what hit the ship.

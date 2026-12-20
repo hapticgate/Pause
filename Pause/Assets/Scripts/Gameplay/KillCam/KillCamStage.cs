@@ -1,17 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Draws a KillCamClip at any moment of its clock: a pool of plain
-// SpriteRenderers takes each frame's entries (blended toward the next frame
-// by track, so very slow motion stays smooth rather than stepping), and the
-// scrolling quads get their recorded texture offsets -- the live scene's own
-// rails (taken back after with Hide), or an archived clip's rebuilt quads.
-// Nothing is simulated: the stage only shows what was recorded.
+// Draws a KillCamClip at any moment of its clock: a pool of plain SpriteRenderers takes each frame's entries
+// (blended toward the next frame by track, so very slow motion stays smooth), and the scrolling quads get their
+// recorded texture offsets -- the live scene's own rails (taken back after with Hide), or an archived clip's rebuilt
+// quads. Nothing is simulated.
 //
-// Used by the live kill cam (KillCam, over the frozen board, Offset zero) and
-// by the codex's replay of the saved high-score death (CodexReplayViewer, off
-// to the side of the menu scene). The pool only grows (to the busiest frame);
-// a draw allocates nothing.
+// Used by the live kill cam (KillCam, over the frozen board, Offset zero) and by the codex's replay of the saved
+// high-score death (CodexReplayViewer, off to the side of the menu scene). The pool only grows; a draw allocates nothing.
 public sealed class KillCamStage
 {
     readonly Transform root;
@@ -59,15 +55,11 @@ public sealed class KillCamStage
         }
     }
 
-    // THE CONTACT BEAT. The tape's impact frame is the collision itself (the
-    // ship whole against what hit it, no blast yet: DeathCrash.Play marks it
-    // before the blast is lit). From the next frame the death's explosion is
-    // on the tape at full size and alpha, drawn above the hull pieces and the
-    // killer (its orders 64-70 against PieceOrder 60/61), so the replay --
-    // which runs at SlowRate through the hit -- would bury the contact point
-    // under the fireball at once. Replay-only rule, the live look untouched:
-    // for the crash's hit-stop after the impact a blast entry fades in and
-    // sorts beneath the pieces and the killer, then plays as recorded.
+    // THE CONTACT BEAT. The tape's impact frame is the collision itself (ship whole, no blast yet: DeathCrash.Play
+    // marks it before the blast is lit). From the next frame the explosion is on the tape at full size, drawn above
+    // the hull pieces and the killer (orders 64-70 against PieceOrder 60/61), so the slow replay (SlowRate) would
+    // bury the contact point at once. Replay-only rule: for the crash's hit-stop after the impact a blast entry
+    // fades in and sorts beneath the pieces and the killer, then plays as recorded.
     public const float ContactClearSeconds = DeathCrash.HitStop;
     public const int BelowContactOrder = DeathCrash.SmokeOrder - 1;
 

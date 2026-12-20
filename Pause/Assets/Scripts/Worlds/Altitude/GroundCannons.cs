@@ -3,38 +3,29 @@ using UnityEngine;
 
 // THE GROUND CANNONS, live (GroundCannonTuning: the knobs and the 18 types; CannonShells: a volley's numbers and its budget;
 // docs/altitude-change.md). Stepped by AltitudeChange with the backdrop's SCALED dt: a PAUSE holds every cannon, charge, shell,
-// reticle and timer exactly where it is, and when the world runs again nothing is replayed -- the same shells carry on.
+// reticle and timer exactly where it is, and nothing is replayed.
 //
-// ON THE GROUND. Cannons stand on the world's own planner (BackdropDirector.GroundPlan): on the ground the type stands on in
-// the world's story (CannonDef.on: a quay, a rooftop, a ledge, a ridge -- else its fallback, CannonDef.alt), where the planner is
-// Free (no painted keep-out, no lane, no claimed footprint) and the world's own props are clear (GroundTaken). Each one CLAIMS its
-// footprint, so the world's props, sites, worms, wanderers and whales keep clear of it exactly as they keep clear of each other.
-// They live in a holder that is part of the ground plane (BackdropSet.AddToGround): drawn at root + k x their ground place and
-// k x their size, like everything else down there -- pinned: they ride the ground, never slide, and leave with it.
-//   GROUNDED   each is an emplacement, not a sticker: its PAD (the world's soft-edged footprint: a quay slab, a rock ring,
-//              sandbags) under a CONTACT SHADOW down-right of the base (the backdrops' light is upper-left), the BASE, and the
-//              TURRET on top, at the ground's own grade (GroundCannonTuning.DimFor: darker on a night variant).
-//   READABLE   by CONTRAST, not size (user, playtest 2026-11-30: "i dont see the cannons anywhere" -- they were there, a
-//              house-sized piece drawn at the ground's grade on busy ground): a crisp dark OUTLINE round the base and the
-//              turret, the turret lit above the ground's grade (a rim of light), and a BEACON in the world's colour blinking
-//              on every emplacement. The sizes are the world's (GroundCannonTuning.SizeFor) and stay as they are.
-//   TURRETS    every turret -- long gun and tube battery alike -- turns on its base after its aim point (CannonAim), which
-//              follows the ship: the guns look at you. A heavy turn (TurretTurnRate), drawn in TurretSteps headings; only
-//              the turret turns, the pad, base, shadow and the base's outline stay put (the turret's outline and its
-//              beacon are its children: they turn with it). Given the next salvo its muzzle GLINTS (GlintSeconds: the
-//              beacon flares white at the muzzle tip), then it SNAPS onto where the ship will be a moment on
-//              (CannonAim.Lead) and fires, locked there until the salvo has left: each shell leaves the barrel's tip
-//              (MuzzleOf) along the barrel, with a flash at the tip and a kick back along the barrel (RecoilKick).
+// ON THE GROUND. Cannons stand on the world's own planner (BackdropDirector.GroundPlan): on the ground the type stands on in the
+// world's story (CannonDef.on, else its fallback CannonDef.alt), where the planner is Free (no keep-out, lane or claimed
+// footprint) and the world's props are clear (GroundTaken). Each CLAIMS its footprint so props, sites, worms, wanderers and
+// whales keep clear. They live in a holder that is part of the ground plane (BackdropSet.AddToGround): pinned, they ride the
+// ground, never slide, and leave with it.
+//   GROUNDED   an emplacement, not a sticker: its PAD under a CONTACT SHADOW down-right of the base (light is upper-left), the
+//              BASE, and the TURRET on top, at the ground's own grade (GroundCannonTuning.DimFor: darker on a night variant).
+//   READABLE   by CONTRAST, not size: a crisp dark OUTLINE round base and turret, the turret lit above the ground's grade, and
+//              a BEACON in the world's colour blinking on every emplacement. Sizes are the world's (GroundCannonTuning.SizeFor).
+//   TURRETS    every turret turns on its base after its aim point (CannonAim), which follows the ship, at TurretTurnRate in
+//              TurretSteps headings; only the turret turns (its outline and beacon are its children). Given the next salvo its
+//              muzzle GLINTS (GlintSeconds), then it SNAPS onto where the ship will be (CannonAim.Lead) and fires, locked
+//              until the salvo has left: each shell leaves the barrel's tip (MuzzleOf) with a flash and a kick back (RecoilKick).
 //
-// IN THE AIR: THE BARRAGE. Salvo after salvo from the cannons in the firing band, all in one pool (CannonVolley), their
-// shells ShotGap apart across every cannon combined -- .1 s at the start of the pass, .05 s by its end -- in spells
-// (SalvoSeconds) with the elites' turn between them (EliteDogfight: no elite attacks while a spell is in the air, no spell
-// starts while an elite's attack is live). Each shell is drawn from its muzzle (which rides the ground) to its landing point
-// (which does not: it is a point of the play layer) with a streak behind it, small nearly all the way and rushing the camera
-// at the end; its faint landing marker shows for the last MarkerSeconds. While a shell is Lethal its hitbox -- an
-// "Enimey"-tagged trigger circle at the landing point, like an elite's shot -- is on, so a hit goes through
-// collisionDetection like any other (hearts, shield, invulnerability, the safe roll, the boss entrance's guarantee). The
-// pilot's weapons never see the cannons or the shells. Everything is pooled: a shot allocates nothing.
+// IN THE AIR: THE BARRAGE. Salvo after salvo from the cannons in the firing band, in one pool (CannonVolley), shells ShotGap
+// apart across every cannon combined, in spells (SalvoSeconds) with the elites' turn between them (EliteDogfight). Each shell is
+// drawn from its muzzle (which rides the ground) to its landing point (a point of the play layer) with a streak behind it; its
+// faint landing marker shows for the last MarkerSeconds. While a shell is Lethal its hitbox -- an "Enimey"-tagged trigger circle
+// at the landing point, like an elite's shot -- is on, so a hit goes through collisionDetection like any other (hearts, shield,
+// invulnerability, the safe roll, the boss entrance's guarantee). The pilot's weapons never see the cannons or shells. Everything
+// is pooled: a shot allocates nothing.
 public static partial class GroundCannons
 {
     public const string HitboxName = "CannonShellHit";
@@ -448,7 +439,6 @@ public static partial class GroundCannons
         for (int k = 0; k < RowPerPlace; k++) any |= PlaceOne(set, planner, top + GroundCannonTuning.MaxSize * .7f, top + GroundCannonTuning.MaxSize * .7f + 1.6f, false);
         if (!any) retryAt = planner.Travel + RetryTravel;
     }
-    // (user, 2026-12-08: "a lot more cannons" low: was one cannon a band, and a new one only once the newest was .7 into the view)
     public const int SeedPerBand = 3, RowPerPlace = 3;
     public const float RefillAt = 1.05f;
     public const float RetryTravel = .3f;
@@ -566,12 +556,11 @@ public static partial class GroundCannons
         return false;
     }
 
-    // ON THE RING (user, playtest 2026-12-01: a Hollin Bank stack's cannon "not centred in the ring", low-right and partly off it).
-    // A story disc is the painted place a gun stands in -- a stack's gun pit, a deck's ring, a barge's mount -- so the cannon stands
-    // at the disc's CENTRE, not wherever its footprint happens to fit inside the disc (a random spot up to ~10 texels off it, which
-    // a 40 texel turret on a painted pit reads as off its mount). The discs whose centre lies in the band (any order: rng), the
-    // centre itself first (any disc reaching into the rows [lo, hi]); a disc whose exact centre is a hair off its story ground takes the nearest spot round it its footprint
-    // is accepted at (RingSteps rings of RingStep). Free holds every claim, lane and the caller's KeepOut (the props, the others).
+    // ON THE RING. A story disc is the painted place a gun stands in -- a stack's gun pit, a deck's ring, a barge's mount -- so
+    // the cannon stands at the disc's CENTRE, not wherever its footprint happens to fit inside the disc. The discs whose centre
+    // lies in the band (any order: rng), the centre itself first (any disc reaching into the rows [lo, hi]); a disc whose exact
+    // centre is a hair off its story ground takes the nearest spot round it its footprint is accepted at (RingSteps rings of
+    // RingStep). Free holds every claim, lane and the caller's KeepOut (the props, the others).
     public const float RingStep = .012f;    // ground units: ~1.5 texels of an 896 px tile 7.3 u wide
     public const int RingSteps = 8;
     static bool OnRing(GunGround guns, GroundPlanner planner, PieceRule rule, float size, float xr, double lo, double hi, out float x, out double gy)
@@ -1026,10 +1015,8 @@ public static partial class GroundCannons
         if (!inSpell && volleyLive && !threat && EliteDogfight.Alive > 0) volleyIn = Mathf.Max(volleyIn, GroundCannonTuning.EliteTurnSeconds);
         volleyLive = threat;
         // a cannon in the firing band of the view: the one that has WAITED longest since its last glint (a newcomer first: it has not
-        // had one), the highest of those -- a round: every cannon in the band fires once before any fires again. (It was the one
-        // that had fired LEAST: a cannon that rode in fresh took every turn until its count caught up with the veteran's, and the
-        // veteran -- a Hollin Bank stack's gun mid-band, intact, its count far ahead -- went silent for the rest of its time in
-        // view; playtest 2026-12-01, "one of the cannons stopped firing".)
+        // had one), the highest of those -- a round: every cannon in the band fires once before any fires again. (Picking the one that
+        // had fired LEAST let a fresh cannon take every turn and silenced the veteran.)
         float k = Mathf.Max(1f, set.GroundScale);
         Cannon best = null;
         for (int i = 0; i < cannons.Length; i++)
@@ -1347,7 +1334,7 @@ public static partial class GroundCannons
     // ---- the airbursts ----
 
     // A burst in the air at a shell's point: a flash, a dark smoke puff that hangs and drifts down with the board's scroll,
-    // and a small shrapnel ring. Pooled (GroundCannonTuning.Puffs): a burst allocates nothing; with the pool full the oldest goes.
+    // and a small shrapnel ring. Pooled (GroundCannonTuning.Puffs): with the pool full the oldest goes.
     struct PuffState { public bool on, smoke; public float age, radius; public Vector2 at; public byte kind; }
     static readonly PuffState[] puffs = new PuffState[GroundCannonTuning.Puffs];
     static readonly SpriteRenderer[] puffSmoke = new SpriteRenderer[GroundCannonTuning.Puffs], puffRing = new SpriteRenderer[GroundCannonTuning.Puffs], puffFlash = new SpriteRenderer[GroundCannonTuning.Puffs];

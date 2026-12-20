@@ -1,19 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Live registry of everything the ultimate's cinematic clear could be aiming
-// at, so ShipPowerController can tell the instant the screen is empty and end
-// the slow-motion early without a FindObjectsByType scan every frame.
+// Live registry of everything the ultimate's cinematic clear could be aiming at, so ShipPowerController can tell the
+// instant the screen is empty and end the slow-motion early without a per-frame FindObjectsByType scan.
 //
-// The hazard movers (moveEnimes, moveItemEnmInStrightLine) call Ensure() from
-// Awake, which covers every enemy, asteroid, alien, chaser and rail mine
-// prefab; CinematicClear also Ensure()s each target it snapshots, so anything
-// tagged that slipped past a mover still counts. Registration follows the
-// component's enabled state, and OnDisable also runs on Destroy, so the list
-// never holds a dead object for longer than the frame it died in.
-//
-// [ExecuteAlways] only so edit-mode tests see the same OnEnable/OnDisable
-// bookkeeping the game does; there is no per-frame work here.
+// The hazard movers (moveEnimes, moveItemEnmInStrightLine) call Ensure() from Awake; CinematicClear also Ensure()s each
+// target it snapshots. Registration follows the enabled state (OnDisable also runs on Destroy), so the list never
+// holds a dead object past its frame. [ExecuteAlways] only so edit-mode tests see the same bookkeeping.
 [ExecuteAlways]
 [DisallowMultipleComponent]
 public class ClearTarget : MonoBehaviour, IPoolReset

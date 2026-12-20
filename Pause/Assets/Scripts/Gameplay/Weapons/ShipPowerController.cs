@@ -2,28 +2,18 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Runs the active ship's power on a cooldown.
+// Runs the active ship's power on a cooldown. Attached to the player ship at runtime by ShipPowerBootstrap, so no
+// prefab or scene wiring is needed. Everything here is Inspector-tunable.
 //
-// Attached to the player ship at runtime by ShipPowerBootstrap, so no prefab or
-// scene wiring is needed. Everything here is Inspector-tunable.
+// UltimateGun is a small weapon that slides out of the ship's left side over the last second or so before it goes off;
+// ChargeIndicator (a per-ship animated piece of that weapon, see WeaponStyleTable) shows the charge building. Star dust
+// and atoms shave time off the countdown (ReduceTimer, called from collisionDetection's pickup handling).
 //
-// Used to require a second finger on screen to spend a charged power, with a
-// text readout telling the player to do that -- clunky on a one-touch game,
-// and easy to miss entirely. It now fires itself the moment it is ready, no
-// input at all, and UltimateGun gives the player something to watch coming:
-// a small weapon that slides out of the ship's left side over the last
-// second or so before it goes off, and ChargeIndicator -- a per-ship
-// animated piece of that weapon in front of the hull -- shows the charge
-// building (see WeaponStyleTable). Collecting star dust or an atom shaves
-// time off the current countdown (see ReduceTimer, called from
-// collisionDetection's pickup handling), so playing well gets the ultimate
-// back faster.
-//
-// 1.3.0, PULL BACK (UltimateSettings.PullBack; Options > ULTIMATE; docs/pullback-ultimate.md): the charged ultimate
-// no longer fires itself. It BANKS -- up to UltimateSettings.MaxBank (2) charges, the countdown rerolled and running on
-// for the second while the first waits, and stopped while both are held -- and a sudden pull of the finger toward the
-// bottom of the screen (PullBackDetector, fed from Update) fires ONE of them, like a trigger. A pull with nothing
-// banked does nothing. In AUTO every line below behaves as it always did.
+// PULL BACK (UltimateSettings.PullBack; Options > ULTIMATE; docs/pullback-ultimate.md): the charged ultimate does not
+// fire itself. It BANKS, up to UltimateSettings.MaxBank (2) charges (the countdown rerolled and running for the second
+// while the first waits, stopped while both are held), and a sudden pull of the finger toward the bottom of the screen
+// (PullBackDetector, fed from Update) fires ONE of them. A pull with nothing banked does nothing. In AUTO the ultimate
+// fires itself the moment it is ready.
 public class ShipPowerController : MonoBehaviour
 {
     [Header("Timing")]
@@ -167,15 +157,11 @@ public class ShipPowerController : MonoBehaviour
 
     // ---- world transitions ---------------------------------------------
     //
-    // While the world changes (WorldTransition.InProgress: the open portal,
-    // a planetfall's approach and descent, a lift-off's climb and interlude,
-    // until the new world is live and the pilot has control) the charge is
-    // frozen: the countdown doesn't tick,
-    // pickups don't cut it, it never fires (the gun stays tucked in), a red
-    // atom's free shot is dropped and one already queued waits. Whatever was
-    // earned is kept and carries on the moment the transition is over. The
-    // pickups themselves still pay everything else (shield, heal, pause,
-    // points); only their charge is void.
+    // While the world changes (WorldTransition.InProgress: the open portal, a planetfall's approach and descent, a
+    // lift-off's climb and interlude, until the new world is live and the pilot has control) the charge is frozen: the
+    // countdown doesn't tick, pickups don't cut it, it never fires (the gun stays tucked in), a red atom's free shot is
+    // dropped and one already queued waits. Whatever was earned is kept. The pickups themselves still pay everything
+    // else (shield, heal, pause, points); only their charge is void.
     public static bool TransitionFrozen => WorldTransition.InProgress;
 
     // The charge can't move or fire right now (a world transition).
@@ -262,11 +248,10 @@ public class ShipPowerController : MonoBehaviour
         if (hud != null) hud.ShowWord(banked >= 2 ? ReadyTwoLabel : ReadyLabel, transform.position + Vector3.up * 1.1f, TagPalette.Reward);
     }
 
-    // The trigger: one banked charge fires, if it can right now. It cannot while the world is stopped (dead, paused,
-    // a world transition, a boss's entrance). There is NO wait between charges (user, 1.3.0: "you should be able to
-    // spam all your shots"): a pull on top of an ultimate that is still playing fires at once and the two attacks
-    // overlap -- the runner plays up to ShipAttackRunner.MaxRuns at a time, every verb's state is kept per run, and a
-    // second cinematic fired into the first extends the one cinematic state (Fire).
+    // The trigger: one banked charge fires, if it can right now. It cannot while the world is stopped (dead, paused, a
+    // world transition, a boss's entrance). There is NO wait between charges: a pull on top of an ultimate that is still
+    // playing fires at once and the two attacks overlap -- the runner plays up to ShipAttackRunner.MaxRuns at a time, every
+    // verb's state is kept per run, and a second cinematic fired into the first extends the one cinematic state (Fire).
     public bool TryPullFire(bool running, bool transit)
     {
         if (!Manual || banked <= 0 || !running || transit || buttonClicks.playerDied) return false;
@@ -280,9 +265,8 @@ public class ShipPowerController : MonoBehaviour
     }
 
     // PULL BACK: a pull's munition moves from its wing into the firing slot ahead of the nose, locks there, and the
-    // ultimate fires at the lock (user, 2026-12-08: "when a firing happens the armed ammo comes into position and then
-    // gets triggered"). Short, so the pull still feels instant. One timer per pull in flight (two pulls back to back
-    // both chamber: there is still no wait between charges). Gameplay time: it holds while the world is stopped; a
+    // ultimate fires at the lock. Short, so the pull still feels instant. One timer per pull in flight (two pulls back to
+    // back both chamber: there is still no wait between charges). Gameplay time: it holds while the world is stopped; a
     // death drops what is still chambering.
     public const float ChamberSeconds = .12f;
     readonly float[] chamber = new float[UltimateSettings.MaxBank];
@@ -306,22 +290,15 @@ public class ShipPowerController : MonoBehaviour
 
     // ---- red atom free shot ---------------------------------------------
     //
-    // Picking up a red atom fires the ship's main weapon once, for free: the
-    // same attack at the same weapon level (skins), scoring through
-    // ShipAttackHits like any firing. It never touches timer or cooldown, so
-    // the charge meter keeps its progress and the ultimate still goes off
-    // exactly when it would have; the gun drone and the charge indicator's
-    // release are left alone too -- only a red flash on the indicator and a
-    // "FREE SHOT" word say why it fired.
+    // Picking up a red atom fires the ship's main weapon once, for free: the same attack at the same weapon level (skins),
+    // scoring through ShipAttackHits. It never touches timer or cooldown, the gun drone or the charge indicator's release;
+    // only a red flash on the indicator and a "FREE SHOT" word say why it fired.
     //
-    // It waits (queued, up to MaxPendingFreeShots) rather than break or crowd
-    // anything: while the world is frozen, through a world transition (one
-    // picked up during it is dropped -- TransitionFrozen), while the ultimate is sliding out
-    // or about to fire, through the top tier's cinematic, and while an attack
-    // of this ship is still mid-fire (a beam, blowtorch, orbit, burst, sentries)
-    // -- it then goes the moment that one ends. Projectiles already in flight
-    // don't hold it up. The top tier fires its own verb, shortened
-    // (AttackRun.quick) -- no slow motion.
+    // It waits (queued, up to MaxPendingFreeShots) while the world is frozen, through a world transition (one picked up
+    // during it is dropped -- TransitionFrozen), while the ultimate slides out or is about to fire, through the top tier's
+    // cinematic, and while an attack of this ship is still mid-fire (beam, blowtorch, orbit, burst, sentries); it then
+    // goes the moment that one ends. Projectiles in flight don't hold it up. The top tier fires its own verb, shortened
+    // (AttackRun.quick), with no slow motion.
 
     public const int MaxPendingFreeShots = 3;
     public const string FreeShotLabel = "FREE SHOT";
@@ -481,13 +458,10 @@ public class ShipPowerController : MonoBehaviour
 
     // ---- cinematic attack ------------------------------------------------
     //
-    // The top tier's attack plays at normal speed (the runner steps on gameplay
-    // time; the world is never slowed). CinematicClearActive only marks it as
-    // running, so spawns, boss intros and free shots wait for it. It holds until
-    // the attack has played the part that needs it plus cinematicHoldSeconds. It
-    // also ends the moment every hazard that was on screen is gone -- hit by the
-    // attack, scrolled off, or destroyed some other way. Both endings go through
-    // BeginExit(), a short ease-out before the state clears.
+    // The top tier's attack plays at normal speed (the runner steps on gameplay time; the world is never slowed).
+    // CinematicClearActive only marks it as running, so spawns, boss intros and free shots wait for it. It holds until
+    // the attack has played the part that needs it plus cinematicHoldSeconds, and ends early the moment every hazard that
+    // was on screen is gone. Both endings go through BeginExit(), a short ease-out before the state clears.
 
     // Starts the state, or (already running) restarts its hold for a newer attack.
     void BeginCinematic()

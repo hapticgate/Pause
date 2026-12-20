@@ -32,12 +32,11 @@ public sealed class HazardVisuals
     public SpriteRenderer[] ArtRenderers => artSr;
     public SpriteRenderer[] Renderers => sr;
 
-    // The opening's SpriteMask, or null where the player has no SpriteMask class. That happened in build 10026: nothing in a
-    // scene or prefab uses SpriteMask, its native module needs the Tilemap module (Packages/manifest.json) and without it the
-    // engine strips the class, so AddComponent returned null, this constructor threw, WorldHazards.Visuals stayed null and
-    // built a whole new pool EVERY FRAME (162 objects a frame: the slowdown, then the out-of-memory crash). The class is kept
-    // now (manifest + link.xml, EngineModuleGuardTest), and should it ever go missing again the flare simply draws without a
-    // mask (MasksAvailable false: tiles over the opening are left out instead of clipped).
+    // The opening's SpriteMask, or null where the player has no SpriteMask class: its native module needs the Tilemap module
+    // (Packages/manifest.json) and without it the engine strips the class, AddComponent returned null, this constructor threw and
+    // WorldHazards.Visuals built a whole new pool EVERY FRAME. The class is kept (manifest + link.xml, EngineModuleGuardTest);
+    // should it go missing, the flare simply draws without a mask (MasksAvailable false: tiles over the opening are left out
+    // instead of clipped).
     public static System.Func<GameObject, SpriteMask> MaskFactory = DefaultMask;
     static SpriteMask DefaultMask(GameObject go) { return go.AddComponent<SpriteMask>(); }
     public bool MasksAvailable { get; private set; }

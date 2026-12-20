@@ -3,12 +3,11 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // UPDATE REQUIRED (ForceUpdate, docs/force-update.md): this build is below the server's minBuild for its platform.
-// A full-screen card over everything, in the modal cards' look (Season2Popup, the offer cards): the DeathPanel frame,
-// the WARN title slab (TagPalette.SlabWarn: a store that must be visited), Bone body type, one UPDATE button (the
-// dp_button plate tinted like the other popups' primary, Bone label) that opens the store page. An opaque-enough
-// scrim takes every tap, Android Back is swallowed, and the card outlives scene loads; PLAY / TAP TO START refuse
-// while it is up (ForceUpdate.BlocksPlay). It closes itself only when the decision changes (a re-check on resume
-// after the player updated, or the rule was lowered). PopupFit keeps it inside the safe area on every screen.
+// A full-screen card over everything, in the modal cards' look (Season2Popup, the offer cards): the DeathPanel frame, the
+// WARN title slab (TagPalette.SlabWarn), Bone body type, one UPDATE button that opens the store page. An opaque-enough
+// scrim takes every tap, Android Back is swallowed, and the card outlives scene loads; PLAY / TAP TO START refuse while
+// it is up (ForceUpdate.BlocksPlay). It closes itself only when the decision changes (a re-check on resume after the
+// player updated, or the rule was lowered). PopupFit keeps it inside the safe area on every screen.
 public class ForceUpdateCard : MonoBehaviour
 {
     public const string RootName = "~ForceUpdateCard";

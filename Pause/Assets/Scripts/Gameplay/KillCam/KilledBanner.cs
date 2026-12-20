@@ -11,7 +11,7 @@ using UnityEngine.UI;
 public sealed class KilledBanner
 {
     public const string Caption = "KILLED";
-    // The boss plate is 95% of the view wide; the user asked for smaller banners, so this one is smaller.
+    // The boss plate is 95% of the view wide; this one is smaller.
     public const float WidthFraction = .8f;
     public const float ReferenceWidth = 800f;
     const float MaxFontSize = 104f;

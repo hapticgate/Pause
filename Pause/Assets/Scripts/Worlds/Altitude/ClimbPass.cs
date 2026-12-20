@@ -1,29 +1,26 @@
 using UnityEngine;
 
-// THE CLIMB (World 8, Spire; .claude/spire/brief.md): every other world dives LOW right before its boss (AltitudePass); Spire is the
-// reverse. The level STARTS low -- the ship's shadow on the ground, the ground cannons live as in the low pass -- at the tower's
+// THE CLIMB (World 8, Spire; .claude/spire/brief.md): every other world dives LOW right before its boss (AltitudePass); Spire is
+// the reverse. The level STARTS low -- ship's shadow on the ground, ground cannons live as in the low pass -- at the tower's
 // roots, and RISES through two ascending gates:
 //
-//   ROOTS       0 .. Gate1At       ground level: foundry pits, cable anchors, street lights far below. Speed held to 20, dense cover,
-//                                  ground cannons, the low pass's dust shower and x1.5 (the band is the pass).
-//   GATE 1      Gate1At            "ASCENDING" (WarnSeconds ahead), then the PUNCH: the ship pitches up and goes UP through the smog deck
-//                                  (AltitudeClouds' climb: the banks come down over the view, the whiteout, the whoosh), barrel roll, SAFE
-//                                  (nothing hits the ship, nothing spawns for the length of the punch).
-//   CLOUD CITY  Gate1At .. Gate2At the tethered floating islands: mid altitude, speed held to the city's cap, clouds at the ship's height.
-//   GATE 2      Gate2At            the same punch, through the cloud sea.
-//   THE CROWN   Gate2At .. boss    cruise altitude, the fastest and cleanest lanes (no cap: the ramp runs free).
+//   ROOTS       0 .. Gate1At       ground level; speed held to 20, dense cover, ground cannons, the low pass's dust shower, x1.5
+//   GATE 1      Gate1At            "ASCENDING" (WarnSeconds ahead), then the PUNCH up through the smog deck (AltitudeClouds'
+//                                  climb), barrel roll, SAFE (nothing hits the ship, nothing spawns for the punch)
+//   CLOUD CITY  Gate1At .. Gate2At tethered floating islands: mid altitude, speed held to the city's cap, clouds at ship height
+//   GATE 2      Gate2At            the same punch, through the cloud sea
+//   THE CROWN   Gate2At .. boss    cruise altitude, the fastest and cleanest lanes (no cap: the ramp runs free)
 //
-// Each band is its own backdrop set (ClimbBands: the band picks the v-set folder, Backdrop3/v<band + 1>), swapped UNDER the cloud of its
-// punch (WorldBackdrop.SwapBand cross-fades it in at SwapAt of the punch, with the whiteout at its peak at .5), and the roster mix
-// changes with it (ClimbRoster). Spire skips the ordinary pre-boss low pass: there is no dive, the climb is its altitude story.
+// Each band is its own backdrop set (ClimbBands: Backdrop3/v<band + 1>), swapped UNDER the cloud of its punch
+// (WorldBackdrop.SwapBand cross-fades at SwapAt, whiteout peak at .5), and the roster mix changes with it (ClimbRoster).
+// Spire skips the ordinary pre-boss low pass: the climb is its altitude story.
 //
-// Gate times are on the LEVEL clock (WorldManager.LevelClockSeconds: 0 on arrival, BaselineWorldSeconds = 190 at the boss, 160 at the
-// boss warning), so a fast ship reaches them sooner in real time exactly as it reaches the boss sooner. The brief's 60 / 120 s (a 160 s
-// level) are scaled to the 190 s level: roots 0-65, the city 65-125, the crown 125-190 (its boss warning at 160).
+// Gate times are on the LEVEL clock (WorldManager.LevelClockSeconds: 0 on arrival, BaselineWorldSeconds = 190 at the boss, 160
+// at the boss warning), so a fast ship reaches them sooner. The brief's 60 / 120 s are scaled to the 190 s level: roots 0-65,
+// the city 65-125, the crown 125-190.
 //
-// ClimbPass is the pure state machine (stepped by AltitudeChange; tests step it by hand). AltitudePass.DriveClimb mirrors it into the
-// ordinary AltitudePass so everything that already reads the pass (the ground cannons, the clouds, the ship's shadow and roll, the speed,
-// the dust shower) works unchanged.
+// ClimbPass is the pure state machine (stepped by AltitudeChange; tests step it by hand). AltitudePass.DriveClimb mirrors it
+// into the ordinary AltitudePass so everything that reads the pass works unchanged.
 public static class ClimbTuning
 {
     public const string World = "Spire";

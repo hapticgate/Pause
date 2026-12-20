@@ -1,27 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The ambient loops of the Verdant backdrop and the MEASURED points they sit
-// on, as data.
+// The ambient loops of the Verdant backdrop and the MEASURED points they sit on, as data.
 //
-// Loops are flipbooks from the run C atlases (smoke, wildfire, firesmoke,
-// leaks, lights: 256 px cells; the lights' strobe and fireflies in 128 px
-// half cells). fps / draw alpha come from the run C manifest
-// (Art/Worlds/Verdant/backdrop_v3/manifest.json). Everything positional
-// comes from points.json (Backdrop3/points.json), which
-// Art/Worlds/Verdant/backdrop_v3/src~/measure_points.py measures on the
-// pixels -- never by eye:
-//   * every loop's ANCHOR, the point of its cell put on the emitter: the
-//     plume / flame base for the rising loops (the smoke plumes' bases were
-//     re-aligned to within 0.5 px of (128, 236) in the art; the script finds
-//     them at (128 +-1, 234)), the lamp head of a beacon;
-//   * every piece's EMITTER points: chimney mouths (column-top profile of
-//     the opaque art, a rust-coloured spire with a wide mouth), mast-top lamp
-//     knobs, the hottest pixel of a fire's blobs / three points spread along
-//     a burn front, the rupture and the landing of a pipe leak's sap, dome
-//     apexes; and its opaque box and pipe-end flange faces.
-// Rerun the script after any art change; the tests hold the drawn plumes to
-// these points (VerdantBackdropTest).
+// Loops are flipbooks from atlases (smoke, wildfire, firesmoke, leaks, lights: 256 px cells; the lights' strobe and
+// fireflies in 128 px half cells). fps / draw alpha come from the manifest (Art/Worlds/Verdant/backdrop_v3/manifest.json).
+// Everything positional comes from points.json (Backdrop3/points.json), which
+// Art/Worlds/Verdant/backdrop_v3/src~/measure_points.py measures on the pixels, never by eye:
+//   * every loop's ANCHOR, the point of its cell put on the emitter (plume / flame base, a beacon's lamp head);
+//   * every piece's EMITTER points (chimney mouths, mast-top lamps, a fire's hottest pixels, pipe-leak rupture and
+//     landing, dome apexes), its opaque box and pipe-end flange faces.
+// Rerun the script after any art change; the tests hold the drawn plumes to these points (VerdantBackdropTest).
 public static class VerdantAmbientCatalog
 {
     // The measured points (points.json): schema and cache shared with the other ambient catalogs (AmbientPoints.cs).

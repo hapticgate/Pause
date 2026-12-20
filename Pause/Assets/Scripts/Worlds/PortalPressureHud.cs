@@ -2,29 +2,22 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// What the pilot is shown and told while a portal is kept waiting
-// (PortalPressure): once its grace is over,
+// What the pilot is shown and told while a portal is kept waiting (PortalPressure): once its grace is over,
 //
 //   * an "ENTER THE PORTAL" banner (WorldBanner), once;
-//   * a chip, "PORTAL  DANGER n" -- n goes up with every Level;
-//   * a glow down both edges of the flight lane (just inside the rails) that
-//     brightens and beats faster as the Level climbs, in the destination world's portal colour heating
-//     toward amber. Never the player's red (HostileGlow.Tint; tested);
-//   * sound: the boss warning's procedural klaxon as the pressure starts and
-//     its thump on every Level (BossWarningAudio: no audio files).
+//   * a chip, "PORTAL  DANGER n" (n goes up with every Level);
+//   * a glow down both edges of the flight lane (just inside the rails) that brightens and beats faster as the Level
+//     climbs, in the destination world's portal colour heating toward amber; never the player's red (HostileGlow.Tint;
+//     tested);
+//   * sound: the boss warning's procedural klaxon as the pressure starts and its thump on every Level
+//     (BossWarningAudio: no audio files).
 //
-// Its own overlay canvas, built at runtime; nothing in the scene refers to
-// it and it moves nothing that exists. Everything animates on the
-// pressure's own clock (flight seconds), so a paused game holds it still.
-// No per-frame allocation: the chip's text changes only when the number does.
+// Its own overlay canvas, built at runtime; it moves nothing that exists. Animates on the pressure's own clock (flight
+// seconds), so a paused game holds it still. No per-frame allocation: the chip's text changes only when the number does.
 //
-// PLACEMENT: everything sits inside the rails and clear of display cutouts
-// through TopBand (the band the score read-out, the quick actions and the
-// boss chip share): the chip is centred on the band, ChipTopOffset canvas
-// units under its top (below the read-out / quick-action row and the boss
-// chip), never wider than the band; the glows run down the band's two ends,
-// the rails' inner edges, never over rail art. Placed by numbers and
-// checked by OpenPortalTest, not by eye.
+// PLACEMENT: everything sits inside the rails and clear of display cutouts through TopBand (shared with the score
+// read-out, quick actions and boss chip): the chip is centred on the band, ChipTopOffset canvas units under its top,
+// never wider than the band; the glows run down the band's two ends, never over rail art. Checked by OpenPortalTest.
 public class PortalPressureHud : MonoBehaviour
 {
     public const string ObjectName = "~PortalPressure";

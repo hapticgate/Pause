@@ -1,31 +1,27 @@
 using UnityEngine;
 
-// Verdant's PROPS (r1, user-approved 2026-11-28, "round 3 ... blending approved"): the static props -- ridge, karst, waterfall, starship wreck, outposts,
-// terraces, flowers, stilt villages, rope bridges, crashed plane -- are PAINTED INTO each layout's ground tile (Backdrop3/v<n>/mid.png, 896 x 4096: the
-// placement lead baked the approved art into the ground with the ground's own light, shadow and edge; there is no prop sprite to place, no random scatter).
-// What stays live is only the ANIMATED pixels (a wreck's fires and sparks, a stilt village's lamps, a crashed plane's beacon): Backdrop3/v<n>/ov_<i>.png,
-// 8 frames side by side at screen-px scale, listed in overlays.json (i, kind, tile texel x / y of the site point, px / py the site point's offset in the
-// frame, w / h one frame), drawn unscaled and ungraded (lamps stay bright), PINNED to the ground (no parallax, no bob) and repeated every tile height
-// and across the tile's columns. Keep-outs: keepout.json, discs {x, y, r} in tile texels (r = 1.25 x half the prop's drawn size): no wildfire, burn
-// piece or launch site is placed inside one (VerdantDirector.InKeepout, consulted by Put), and nothing else moves over a prop. The glade's herd
-// (the beasts site) is live: VerdantBeasts.cs walks it inside its glade, within the beasts disc.
-// v3 "The Swallowed City" (the story loop, 2026-11-29: Art/Worlds/Verdant/backdrop_story_v3~): the whole ground is ONE painted place -- downtown, the
-// expressway and its jam, the ring road and its interchanges, the river, the suburbs -- so its keep-outs are a cover of everything painted (85 discs:
-// all but the unbroken jungle and the two open meadows, the school field and the mall's car park; measured with the tile's wrap in BOTH axes, as Dist
-// does: build_data.cover), and its overlays are the emergency beacon of the last lifter, down on the fairground field, and the ALIVE pass
-// (2026-11-30, Art/Worlds/Verdant/backdrop_story_v3~/alive.py): the river's current, sun glints, egrets, flocks, fish rising and the afternoon's steam.
-// v2 "Hullhaven, the Landing Delta" (the story loop, 2026-11-30: Art/Worlds/Verdant/backdrop_story_v2~): the swamp delta -- one river round Hullhaven
-// Island, the colony ship's wreck and its stilt town, the karst, the paddies, the breached dyke and its drowned polders, the Lily Mere, big reed
-// marshes -- is ONE painted place: its keep-outs cover all of it but the low peat backswamp forest (and one clearing in the island's levee forest),
-// plus the commons' 'beasts' disc (the herd's glade). Its overlays are the survey mast's beacon on the karst and the town's ALIVE pass (2026-11-30,
-// src~/story_sketch/alive.py, every site on a painted thing inside its disc): cook smoke over the Furrow's houses and the hull, the fishing camp's
-// smoker and its ember, two fishers paddling, sun glints on the East Arm, the pump's outfall and the breach still running, a low haze breathing
-// over the Lily Mere; and three live flocks of egrets (VerdantBirds.cs) flying between the marshes, the polders and the mere's shallows.
-// v1 "The Highland Edge" (the story loop, 2026-11-30: Art/Worlds/Verdant/backdrop_story_v1~): the autumn highlands -- the Edge (a tall cliff the
-// whole loop), the West Ridge and the Crown, the Upper River from the Tarn over the Great Fall, the Lower River, the Old Ones' weir, aqueduct,
-// terraces, stair and shrine -- is ONE painted place: its keep-outs cover all of it but the plateau's and the valley's unbroken forest, plus the
-// terraces' 'beasts' disc. Its overlays are the colony stream gauge's beacon on the Great Fall's lip and the alive pass (alive.py verdant1): the
-// Great Fall's water and spray, the channel's spill into the Lower River, leaves drifting onto the river, glints on the Tarn; its egrets are live.
+// Verdant's PROPS: the static props (ridge, karst, waterfall, starship wreck, outposts, terraces, stilt villages, rope
+// bridges, crashed plane...) are PAINTED INTO each layout's ground tile (Backdrop3/v<n>/mid.png, 896 x 4096); there is no
+// prop sprite to place and no random scatter.
+// What stays live is only the ANIMATED pixels (a wreck's fires, a village's lamps, a plane's beacon): Backdrop3/v<n>/ov_<i>.png,
+// 8 frames side by side at screen-px scale, listed in overlays.json (i, kind, tile texel x / y of the site point, px / py
+// the site point's offset in the frame, w / h one frame), drawn unscaled and ungraded (lamps stay bright), PINNED to the
+// ground (no parallax or bob), repeated every tile height and across the tile's columns. Keep-outs: keepout.json, discs
+// {x, y, r} in tile texels (r = 1.25 x half the prop's drawn size): no wildfire, burn piece or launch site is placed
+// inside one (VerdantDirector.InKeepout, consulted by Put), and nothing else moves over a prop. The glade's herd (the
+// beasts site) is live: VerdantBeasts.cs walks it inside its glade, within the beasts disc.
+// The story loops (Art/Worlds/Verdant/backdrop_story_v<n>~) each paint their whole ground as ONE place, so their
+// keep-outs cover everything painted (measured with the tile's wrap in BOTH axes, as Dist does: build_data.cover) and
+// only the unbroken forest / meadows stay free:
+//   v3 "The Swallowed City": downtown, expressway, ring road, river, suburbs. Overlays: the last lifter's emergency
+//      beacon and the alive pass (alive.py): river current, glints, egrets, flocks, fish, steam.
+//   v2 "Hullhaven, the Landing Delta": swamp delta, the colony ship's wreck and stilt town, karst, paddies, dyke, the
+//      Lily Mere. Free: the peat backswamp forest, one clearing in the levee forest, the commons' 'beasts' disc.
+//      Overlays: the survey mast's beacon and the alive pass (src~/story_sketch/alive.py); three live egret flocks
+//      (VerdantBirds.cs).
+//   v1 "The Highland Edge": autumn highlands, Upper and Lower River, the Great Fall, the Old Ones' weir, aqueduct and
+//      shrine. Free: the plateau's and valley's forest, the terraces' 'beasts' disc. Overlays: the stream gauge's
+//      beacon and the alive pass (alive.py verdant1); its egrets are live.
 public static class VerdantBaked
 {
     public const string Overlays = "overlays", Keepouts = "keepout";

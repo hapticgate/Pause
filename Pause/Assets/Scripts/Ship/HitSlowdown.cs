@@ -2,28 +2,18 @@ using UnityEngine;
 
 // Every hit slows the ship, and they stack down to a floor.
 //
-// The user's words: "when the player is hit they lose speed and they can keep
-// losing speed until they reach 5 if they keep getting hit with a lot of
-// health floor is 5".
+// THE RULE. Each hit that costs a heart takes HitLossHud (5) off the live natural speed, hit after hit, down to FloorHud
+// (5); a ship already at or under it is left alone (a hit never raises a speed). HUD units: SPEED 15 is
+// moveBackGround.speed .15. The normal ramp (SpeedRamp) carries on from the reduced speed, so it is earned back;
+// ScoreRules.SpeedTierHud reads the live speed, so the score's speed multiplier drops with it.
 //
-// THE RULE. Each hit that costs a heart takes HitLossHud (5) off the live
-// natural speed, hit after hit, down to FloorHud (5). Never below it; a ship
-// already at or under it is left alone (a hit never raises a speed either).
-// HUD units: SPEED 15 is moveBackGround.speed .15. The normal ramp (SpeedRamp)
-// carries on from the reduced speed, so the speed is earned back; nothing
-// resets to the start speed. ScoreRules.SpeedTierHud reads the live speed, so
-// the score's speed multiplier drops with it.
+// THE EASE. The drop is eased in over EaseSeconds (SpeedRamp.Tick calls Step) so the world doesn't jerk; hits during an
+// ease add to the target (floored). The HUD's SPEED number flashes red (FlashAt, HudStyler).
 //
-// THE EASE. The drop is eased in over EaseSeconds (SpeedRamp.Tick calls Step)
-// so the world doesn't jerk; hits during an ease add to the target (floored).
-// The HUD's SPEED number flashes red (FlashAt, HudStyler).
-//
-// WHAT COUNTS. The same event as a lost heart (collisionDetection's unshielded
-// branch, where ScoreMultiplier.OnHeartLost fires). Shield, Cloak, post-hit
-// i-frames and a Hazard Clear save are no hit. Not in the tutorial, not on the
-// killing hit, not while a boss holds the speed (BossEncounter.SpeedLocked) or
-// a world entry runs (WorldEntry.Active); the next world's arrival sets the
-// start speed as ever (SpeedRamp.SetNatural clears a pending ease).
+// WHAT COUNTS. The same event as a lost heart (collisionDetection's unshielded branch, where ScoreMultiplier.OnHeartLost
+// fires). Shield, Cloak, post-hit i-frames and a Hazard Clear save are no hit. Not in the tutorial, not on the killing
+// hit, not while a boss holds the speed (BossEncounter.SpeedLocked) or a world entry runs (WorldEntry.Active); the next
+// world's arrival sets the start speed as ever (SpeedRamp.SetNatural clears a pending ease).
 public static class HitSlowdown
 {
     public const int HitLossHud = 5;

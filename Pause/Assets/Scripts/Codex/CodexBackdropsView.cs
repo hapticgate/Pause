@@ -2,20 +2,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The BACKDROPS sub-tab of a discovered world's codex detail (INFO | BACKDROPS): a header strip (how many of
-// this world's backdrops the pilot has seen) above the scrolling card grid -- one card per variant of that
-// world's backdrop. (Shown with no world filter it lists every world as sections.)
-// A card shows the variant's real ground (or Space's sky) tile and its name; one the pilot has not
-// flown over yet is a "???" silhouette with a lock and does nothing. Tapping an unlocked card opens
-// the full-screen viewer (CodexBackdropViewer) on it; BACK returns here. Same cel cards, ink
-// outlines and palette as the other tabs; the textures are loaded for unlocked cards only and
-// dropped again when the tab is left.
+// The BACKDROPS sub-tab of a discovered world's codex detail (INFO | BACKDROPS): a header strip (how many of this world's
+// backdrops the pilot has seen) above a scrolling card grid, one card per variant (with no world filter, every world as sections).
+// A card shows the variant's real ground (or Space's sky) tile and name; an unseen one is a "???" silhouette with a lock and
+// does nothing. Tapping an unlocked card opens CodexBackdropViewer; BACK returns here. Textures load for unlocked cards only
+// and are dropped when the tab is left.
 public sealed class CodexBackdropsView
 {
     public const float StripHeight = 96f, StripGap = 12f;
     // Clear space between the strip's top (and bottom) edge and its text rows, so the "n / m  SEEN"
-    // count is not jammed against the edge (it was 6 px, now 14 px). Strip-relative, so it holds on
-    // every aspect ratio.
+    // count is not jammed against the edge. Strip-relative, so it holds on every aspect ratio.
     public const float StripTextInset = 14f;
     public const string LockedHint = "Not seen yet.";
     public const string IdleLine = "Tap a backdrop to look around. Swipe to browse.";

@@ -5,21 +5,18 @@ using UnityEngine.UI;
 // The DEVELOPER page (developer mode only), opened from the Options screen's DEVELOPER MENU row (DeveloperOptions).
 // Every developer control lives here, grouped, top to bottom:
 //
-//   RUN              START < WORLD > (DeveloperUnlocks.SelectWorld: < and > step, the name steps forward too),
-//                    BOSS RUSH (BossDev: OFF / ON / FINAL), DESCENT RUSH (DescentDev: OFF / ON / LOOP). The two rushes
-//                    are one or the other: switching one on switches the other off (both on, they fired on the same
-//                    second and the boss cut the pass short).
+//   RUN              START < WORLD > (DeveloperUnlocks.SelectWorld), BOSS RUSH (BossDev: OFF / ON / FINAL), DESCENT
+//                    RUSH (DescentDev: OFF / ON / LOOP). The rushes are one or the other: switching one on switches the
+//                    other off (together they fire on the same second and the boss cuts the pass short).
 //   ECONOMY          +1000 STARDUST, WIPE DUST & COLLECTION (two taps: DeveloperDustTools)
 //   ADS & UPDATES    UPDATE CHECK (ForceUpdate.DebugKey: REAL / CHIP / CARD), AD TEST SUITE (AdManager.LaunchTestSuite;
 //                    NOT AVAILABLE where the build has none)
-//   FEATURE FLAGS    opens FeatureFlagsPanel over this page: every runtime switch, and the DEV ACTIONS
-//                    (JUMP TO PORTAL DANGER 10, START GRAVITY PULL NOW: DevActions)
+//   FEATURE FLAGS    opens FeatureFlagsPanel over this page: every runtime switch, and the DEV ACTIONS (DevActions)
 //
 // Built at runtime on its own overlay canvas the way FeatureFlagsPanel is (the Leaderboard Settings modal's look and
-// LeaderboardPanel.ComputeLayout: never under UiScale's floor, so every control is a real touch target on a small
-// phone, and the list scrolls). All type is 16 units or more. BACK is the shared top-left BackButton; Android Back closes
-// the page (BackNavigator). It refuses to open, and closes itself, while developer mode is off, so nothing here is
-// reachable in a build without developer mode (DeveloperUnlocks.Enabled is false wherever Available is).
+// LeaderboardPanel.ComputeLayout: never under UiScale's floor, so every control is a real touch target; the list
+// scrolls). All type is 16 units or more. BACK is the shared BackButton; Android Back closes the page (BackNavigator).
+// It refuses to open, and closes itself, while developer mode is off (DeveloperUnlocks.Enabled).
 public class DeveloperMenuPanel : MonoBehaviour
 {
     public const string Title = "DEVELOPER";

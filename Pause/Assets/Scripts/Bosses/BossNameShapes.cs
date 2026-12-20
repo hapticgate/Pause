@@ -6,8 +6,7 @@ using UnityEngine.UI;
 // a thick INK contour) -- no texture, so the plate carries no type of its
 // own; the boss's name is set on it as runtime text by BossIntroUI.
 //
-// Plate geometry is authored in plate pixels (1024 x 288, y down), the same
-// layout as the old baked name card, and mapped to a centred rect.
+// Plate geometry is authored in plate pixels (1024 x 288, y down) and mapped to a centred rect.
 public static class BossNameShapes
 {
     public const float PlateW = 1024f, PlateH = 288f;

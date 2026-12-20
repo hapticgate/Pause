@@ -2,17 +2,11 @@ using UnityEngine;
 
 // Per-instance tumble for asteroid/meteor art.
 //
-// Speed and direction are rolled fresh in Start() from a range set per
-// prefab (bigger rocks roll a slower range so they read as heavier), so a
-// field of the same asteroid doesn't all spin in lockstep. Gated on the same
-// "the board holds still while paused" rule moveEnimes already follows, so
-// spin stops dead the instant the player lifts their finger, same as
-// everything else on screen.
+// Speed and direction are rolled fresh in Start() from a per-prefab range (bigger rocks roll slower, so they read as heavier).
+// Gated on the same "the board holds still while paused" rule moveEnimes follows.
 //
-// Floating rocks (EnemyDef.floating: a chunk of a world's ground with its cap
-// on top) set swayDegrees instead: they stay upright and rock gently either
-// side of their spawn rotation, starting at a random point of the swing, so
-// the cap always reads as "up".
+// Floating rocks (EnemyDef.floating: a chunk of ground with its cap on top) set swayDegrees instead: they stay upright and rock
+// either side of their spawn rotation from a random point of the swing, so the cap always reads as "up".
 public class AsteroidSpin : MonoBehaviour
 {
     [Tooltip("Degrees/second range to roll a speed from. Direction (cw/ccw) is rolled separately.")]

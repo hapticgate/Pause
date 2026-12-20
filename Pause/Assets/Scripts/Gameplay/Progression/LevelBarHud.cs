@@ -1,17 +1,16 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// THE LEVEL BAR on the score board (RunLevel.Active; docs/dust-levelup.md). It lives on the SPEED row, the board's middle
-// row, so nothing is added to the board and nothing can reach the frame's bezel:
+// THE LEVEL BAR on the score board (RunLevel.Active; docs/dust-levelup.md). It lives on the SPEED row, the board's
+// middle row, so nothing is added to the board:
 //
 //   SPEED  46      LV 4      SPD x1.5
 //   [=========-------------]              a slim gold bar along the TOP of the row, filling with the dust caught
 //
 // The row's bottom strip belongs to the resume spool bar (ResumeSpeedRow) and the SCORE row's to the x2 streak
-// (ScoreX2Cue); the top strip of this row was free. The LV plate sits between the speed figure and the SPD badge's
-// column (ScoreHud.SpeedBadgeReserve), right-aligned against that column. On a level-up the bar stays full and flashes
-// bone for FlashSeconds while the plate punches, then drops to the overflow. Unscaled time: the HUD lives through a freeze. Redrawn only when RunLevel.Version
-// changes (no string per frame).
+// (ScoreX2Cue). The LV plate sits between the speed figure and the SPD badge's column (ScoreHud.SpeedBadgeReserve).
+// On a level-up the bar stays full and flashes bone for FlashSeconds while the plate punches, then drops to the
+// overflow. Unscaled time: the HUD lives through a freeze. Redrawn only when RunLevel.Version changes.
 public sealed class LevelBarHud : MonoBehaviour
 {
     public const string BackName = "LevelBarBack", BarName = "LevelBar", PlateName = "LevelPlate";

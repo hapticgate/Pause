@@ -2,31 +2,20 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The player-facing audio settings (Options > EFFECTS / MUSIC): each has an
-// on/off toggle and a 0..1 volume slider.
+// The player-facing audio settings (Options > EFFECTS / MUSIC): each has an on/off toggle and a 0..1 volume slider.
 //
 // The project has no AudioMixer, so the two buses are made like this:
-//   - EFFECTS is everything that is not music: AudioListener.volume carries the
-//     effects gain, which silences/scales every AudioSource in every scene
-//     (SFX, UI clicks, boss cues, the tutorial voice, PlayClipAtPoint and
-//     sources created later) while they keep playing (isPlaying and clip timing
-//     are unaffected).
-//   - MUSIC sources opt out of the listener volume (ignoreListenerVolume) and
-//     are scaled by the music gain themselves: the scene music
-//     (MainMenuMusic, StoreMusic) is registered here (RegisterMusic) and scaled
-//     from its authored volume; the in-run track (MovingMusic) is driven by
-//     musicControl, which multiplies its own fade level by MusicGain; the
-//     crossfade/loop tails (WorldMusic) copy that source's volume.
+//   - EFFECTS is everything that is not music: AudioListener.volume carries the effects gain, scaling every AudioSource in
+//     every scene (SFX, UI clicks, boss cues, tutorial voice, PlayClipAtPoint) while they keep playing.
+//   - MUSIC sources opt out of the listener volume (ignoreListenerVolume) and are scaled by the music gain themselves:
+//     scene music is registered here (RegisterMusic); the in-run track (MovingMusic) is driven by musicControl, which
+//     multiplies its fade level by MusicGain; the crossfade/loop tails (WorldMusic) copy that source's volume.
 //
 // Persisted per device in PlayerPrefs (never part of the cloud snapshot):
 //   sfxOn / musicOn      int, absent = ON
 //   sfxVolume / musicVolume  float 0..1, absent = 1
-// The old single SOUND switch ("soundMuted" = 1) is migrated at startup to both
-// toggles off, so an existing muted player stays silent; Muted / SetMuted keep
-// meaning "both buses off".
-//
-// Applied before the first scene loads and re-applied on every scene load and
-// app focus/pause change, in case anything resets the listener.
+// The legacy single mute ("soundMuted" = 1) is migrated at startup to both toggles off; Muted / SetMuted mean "both buses
+// off". Applied before the first scene loads and re-applied on every scene load and app focus/pause change.
 public static class SoundSettings
 {
     public const string Key = "soundMuted";            // legacy master mute (migrated away)
@@ -43,7 +32,7 @@ public static class SoundSettings
     /// <summary>What the music bus is actually at: 0 while off.</summary>
     public static float MusicGain { get { return MusicOn ? MusicVolume : 0f; } }
 
-    /// <summary>Both buses off (the old SOUND: OFF).</summary>
+    /// <summary>Both buses off.</summary>
     public static bool Muted { get { return !SfxOn && !MusicOn; } }
 
     public static void SetSfxOn(bool on) { Store(SfxOnKey, on); Apply(); }

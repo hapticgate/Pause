@@ -1,58 +1,50 @@
 using UnityEngine;
 
-// THE PULL-BACK TRIGGER, detected (1.3.0; docs/pullback-ultimate.md).
+// THE PULL-BACK TRIGGER, detected (docs/pullback-ultimate.md).
 //
 // A sudden pull of the finger toward the bottom of the screen -- against the flight direction, the way a trigger is
-// pulled -- fires a banked ultimate (ShipPowerController) and is the cold open's second lesson (ColdOpenSim). This is
-// the detector: pure (no scene, no Time, no input), fed one finger sample a frame in MILLIMETRES (PullBackInput turns
-// screen pixels into them, so a pull is the same hand movement on any screen), +y up.
-//
-// What a pull is, and why each rule is there (every number is a named constant below). Two ways to pull, one pull a
-// stroke between them:
+// pulled -- fires a banked ultimate (ShipPowerController) and is the cold open's second lesson (ColdOpenSim). Pure (no
+// scene, no Time, no input), fed one finger sample a frame in MILLIMETRES (PullBackInput converts, so a pull is the
+// same hand movement on any screen), +y up. Every number below is a named constant. Two ways to pull, one pull a stroke:
 //
 // THE SPIKE, a sudden pull, fired mid-stroke:
-//   A STROKE begins when the finger's downward speed (over the trailing SpeedWindow, so it reads the same at 30, 60
-//   and 120 fps and through a repeated touch sample) reaches StrokeStartSpeed, and ends when it falls under
-//   StrokeEndSpeed. Inside one stroke the pull fires AT ONCE, on the first frame all of this holds:
-//     SPIKE     the speed reached MinSpikeSpeed, and got there within MaxRampSeconds of the stroke's start: an
-//               acceleration spike. A drift back that only gets fast late is not one (and is spent for the stroke).
+//   A STROKE begins when the finger's downward speed (over the trailing SpeedWindow, so it reads the same at any frame
+//   rate) reaches StrokeStartSpeed, and ends when it falls under StrokeEndSpeed. Inside one stroke the pull fires AT
+//   ONCE, on the first frame all of this holds:
+//     SPIKE     the speed reached MinSpikeSpeed within MaxRampSeconds of the stroke's start. A drift back that only
+//               gets fast late is not one (and is spent for the stroke).
 //     DISTANCE  the finger has come down MinDistance since the stroke began (a twitch is not a pull).
 //     STRAIGHT  sideways travel is at most MaxSideRatio of the downward travel (a diagonal dodge is not a pull).
 //     SHORT     no later than MaxStrokeSeconds into the stroke.
-//     FROM CALM in the CalmWindow before the stroke began the finger travelled at most CalmMaxTravel: the trigger is
-//               pulled from a steady hand. Mid-weave (zig-zags, circling, a dodge already under way) nothing fires.
+//     FROM CALM in the CalmWindow before the stroke the finger travelled at most CalmMaxTravel: a steady hand pulls the
+//               trigger; mid-weave (zig-zags, circling, a dodge under way) nothing fires.
 //     SETTLED   the stroke began at least PressSettleSeconds after the finger landed (a landing finger slides).
 //
-// THE TUG, a pull at the hand's own pace (user, 1.3.0: the spike alone "still requires too quick and slightly too long
-// of pull back"; then, from a Samsung Flip 7's [PULLDBG] log, "won't fire until we really quickly slide back"), fired
-// MID-STROKE, as soon as its speed has peaked. Its measure is a hand's stroke (minimum jerk), which peaks halfway at
-// 1.875 times its average speed: twice the way to the peak is its distance, and that over the peak its pace.
+// THE TUG, a pull at the hand's own pace, fired MID-STROKE as soon as its speed has peaked. Its measure is a hand's
+// stroke (minimum jerk), which peaks halfway at 1.875 times its average speed.
 //   A TUG begins when the downward speed, over the drift the finger had before it, reaches TugStartSpeed; it starts
 //   where the finger was highest in the TugLookBack before that. It is judged once, the frame the speed falls under
 //   TugPeakDrop of its best (the peak read off a parabola through the speeds around it), and fires as soon as it has
 //   also come TugDistance down:
-//     QUICK     a short tug took at most TugPaceSeconds + TugPacePerBit * log2(distance / 8 mm + 1) (an aimed hand's
-//               Fitts pace, quicker: 8 mm in 0.12 s); a longer one (TugLongDistance and up) may instead peak at
-//               TugLongPeak, plus TugLongPeakPerMm a mm over it (12 mm at 137 mm/s, 20 at 185, 30 at 245).
+//     QUICK     a short tug took at most TugPaceSeconds + TugPacePerBit * log2(distance / 8 mm + 1) (a quicker Fitts
+//               pace); a longer one (TugLongDistance and up) may instead peak at TugLongPeak, plus TugLongPeakPerMm a
+//               mm over it.
 //     DISTANCE  at least TugDistance down (and, judged, at least that whole).
-//     STRAIGHT  as the spike's, sideways (drift taken out) at most MaxSideRatio of down, when it fires.
-//     FROM CALM as the spike's, and STEADY: over the TugSteadyWindow (0.345 s) before it the finger held one velocity
-//               (still, or a steering drift) within TugSteadyTolerance (35 mm/s); a dodge that has just ended is not steady.
+//     STRAIGHT  as the spike's, sideways (drift taken out), when it fires.
+//     FROM CALM as the spike's, and STEADY: over the TugSteadyWindow before it the finger held one velocity (still, or a
+//               steering drift) within TugSteadyTolerance; a dodge that has just ended is not steady.
 //     SETTLED   as the spike's.
-//   What the finger does after does not matter (on the device it always turned back up at once). A stroke too short
-//   for its peak to be read off a frame or two (a 6 mm flick at 30 fps) is judged whole when it stops instead, its
-//   duration a hand's stroke fitted to its samples. A slower pull than the bound is a slow dodge straight down: each
-//   step slower costs false pulls in the dodge simulation (docs/pullback-ultimate.md has the curve).
+//   What the finger does after does not matter. A stroke too short for its peak to be read off a frame or two is judged
+//   whole when it stops, its duration a hand's stroke fitted to its samples. A slower pull than the bound is a slow
+//   dodge straight down: each step slower costs false pulls in the dodge simulation (docs/pullback-ultimate.md).
 //
-//   One pull a stroke: after a pull the next needs the finger to have been seen slow (under StrokeEndSpeed) or lifted
-//   first, so a stroke the tracking lost and picked up again (a hitch frame) can't fire twice. RefractorySeconds is
-//   only a short guard behind that (user, 1.3.0: no cooldown between pulls -- two quick pulls fire two banked
-//   charges). Both only ever act right after a pull fired, so neither can add a false pull.
+// One pull a stroke: after a pull the next needs the finger to have been seen slow (under StrokeEndSpeed) or lifted, so
+// a stroke the tracking lost and picked up again (a hitch frame) can't fire twice. RefractorySeconds is only a short
+// guard behind that (no cooldown between pulls: two quick pulls fire two banked charges); both act only right after a
+// pull fired, so neither can add a false pull.
 //
-// It never looks at the ship: a ship held at the floor by its clamp still fires, and nothing the world does to the
-// ship (a dash, a shove, the gravity pull) can fire it. The caller drops a pull while nothing is charged.
-//
-// Nothing here allocates after construction.
+// It never looks at the ship: a ship held at the floor by its clamp still fires, and nothing the world does to the ship
+// can fire it. The caller drops a pull while nothing is charged. Nothing here allocates after construction.
 public sealed class PullBackDetector
 {
     // ---- tuning (millimetres, seconds) ---------------------------------------------------------------------------
@@ -65,9 +57,9 @@ public sealed class PullBackDetector
     public const float MaxSideRatio = .5f;          // sideways / downward travel (26.6 degrees off straight down)
     public const float MaxStrokeSeconds = .2f;      // a pull is over in a fifth of a second
     public const float CalmWindow = .12f;           // before the stroke ...
-    public const float CalmMaxTravel = 18f;         // ... the finger moved at most this far (150 mm/s on average; 12 before the device log: measured, it barely matters)
+    public const float CalmMaxTravel = 18f;         // ... the finger moved at most this far (150 mm/s on average)
     public const float PressSettleSeconds = .05f;   // no stroke counts this soon after the finger lands
-    public const float RefractorySeconds = .1f;     // between two pulls (was .3: a cooldown on the second charge)
+    public const float RefractorySeconds = .1f;     // between two pulls
     public const float MaxSampleGap = .1f;          // a longer frame than this is a hitch: tracking starts over
     public const float MinSpeedWindow = .012f;      // no speed is read from less history than this
     const int FitIterations = 16;
@@ -86,10 +78,8 @@ public sealed class PullBackDetector
     public const float TugLongPeak = 125f;          // ... peaking at least this fast (mm/s) (user, 1.3.0: "slid back slightly slower")
     public const float TugLongPeakPerMm = 6f;       // ... plus this for each mm over TugLongDistance
     public const float TugMaxSeconds = .3f;         // a tug still going this long after it began is a drag
-    // (user, 2026-12-13: "auto-fire a little less easily". The steady hand is asked for a little longer and a little
-    // steadier (.3 s / 40 mm/s before): ~20% fewer false pulls in the brisk and aggressive dodge simulation, and NO
-    // pull lost -- every logged device pull, and the 12 mm / 0.15 s relaxed pull, still fire. A step on the TugLong*
-    // dial instead costs those pulls first: docs/pullback-ultimate.md)
+    // The steady hand is asked for a little longer and a little steadier: fewer false pulls in the dodge simulation and no
+    // pull lost (a step on the TugLong* dial instead costs those pulls first: docs/pullback-ultimate.md).
     public const float TugSteadyWindow = .345f;     // before it the hand held one velocity this long ...
     public const float TugSteadyTolerance = 35f;    // ... every quarter of it within this of the whole's (mm/s)
 

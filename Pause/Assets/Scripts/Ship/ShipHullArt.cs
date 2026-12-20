@@ -9,14 +9,11 @@ using Object = UnityEngine.Object;
 // Resources/ShipArt/<Key>/<Key>.png (Key = ShipId.KeyOf(id)) is a grid of 256 px cells:
 //   rows    = damage state, top to bottom (0 intact, 1 damaged, 2 critical)
 //   columns = idle drawings 0..5, bank left, bank right, hit flash
-// Every cell of a ship shares one sprite rect (the union of its art), so the
-// pivot never jumps between frames: the bob and the bank are drawn inside it.
+// Every cell of a ship shares one sprite rect (the union of its art), so the pivot never jumps between frames.
 //
-// Pixels-per-unit is chosen per ship so the rect has exactly the world size
-// the old 2016 sprite had (its rect / 100). Everything that sizes itself off
-// sprite.bounds -- NormalizedHullScale, the collider, the shield fit, the
-// dock berth, the exhaust -- therefore keeps its numbers. The rect, ppu and identity
-// hue are the ship's own data (ShipArt/<Key>/<Key>_data.json, ShipData).
+// Pixels-per-unit is chosen per ship so the rect keeps the ship's original world size (its rect / 100); everything
+// sized off sprite.bounds (NormalizedHullScale, collider, shield fit, dock berth, exhaust) therefore keeps its numbers.
+// The rect, ppu and identity hue are the ship's own data (ShipArt/<Key>/<Key>_data.json, ShipData).
 public static class ShipHullArt
 {
     public const int Cell = 256;
@@ -78,8 +75,7 @@ public static class ShipHullArt
     public static HullRect RectFor(int id) { return Has(id) ? ShipData.For(id).hullRect : none; }
 
     // The ship's identity hue: base, its one shadow, its one highlight. Red is
-    // the starter's (Neon Comet) and every hull's friendly accent; the others
-    // keep the hue their old art had. Handy for anything drawn per ship.
+    // the starter's (Neon Comet) and every hull's friendly accent. Handy for anything drawn per ship.
     public static Color[] IdentityHue(int id)
     {
         var r = RectFor(id);
@@ -321,16 +317,15 @@ public static class ShipHullArt
 
     // ------------------------------------------------------------ barrel roll
     //
-    // The hull turned about its long axis (AltitudeShipFx's roll, the title-screen traffic's roll), code-rendered
-    // from the painted idle cell of every damage state and every skin by ShipArt/src~/roll_frames.py:
+    // The hull turned about its long axis (AltitudeShipFx's roll, the title-screen traffic's roll), code-rendered from the
+    // painted idle cell of every damage state and skin by ShipArt/src~/roll_frames.py:
     //   Resources/ShipArt/<Key>/<Key>_roll.bytes         stock
     //   Resources/ShipArt/<Key>/<Key>_roll_<Skin>.bytes  each skin
-    // indexed PNG bytes, decoded (and GPU-compressed) like the skin sheets when first needed: a quarter of an
-    // imported ASTC sheet in the build.
-    // RollFrames steps of 360 / RollFrames degrees. Frame 0 is the idle cell itself (column 0); the sheet holds
-    // frames 1..RollFrames-1 as columns and the damage states as rows (top to bottom), each cell exactly the
-    // ship's hull rect, so a roll frame has the hull sprite's size, pivot and ppu. Forward through the frames
-    // is a roll to the LEFT (the top turns to face left); a roll to the right plays them backward (RollFrameAt).
+    // indexed PNG bytes, decoded (and GPU-compressed) like the skin sheets when first needed.
+    // RollFrames steps of 360 / RollFrames degrees. Frame 0 is the idle cell itself (column 0); the sheet holds frames
+    // 1..RollFrames-1 as columns and the damage states as rows, each cell exactly the ship's hull rect (so size, pivot and
+    // ppu match the hull sprite). Forward through the frames is a roll to the LEFT; a roll to the right plays them
+    // backward (RollFrameAt).
     public const int RollFrames = 12;
     public const int RollColumns = RollFrames - 1;
     public const float RollStep = 360f / RollFrames;

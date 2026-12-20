@@ -2,46 +2,30 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// The player ship's hit zones. Dodge-game convention: the damage hitbox is
-// smaller than the art, never bigger, so a graze along the ink line is a
-// near miss rather than a lost heart.
+// The player ship's hit zones. Dodge-game convention: the damage hitbox is smaller than the art, never bigger, so a
+// graze along the ink line is a near miss rather than a lost heart.
 //
-//   Hull    a PolygonCollider2D hugging the hull's main body: the rest
-//           silhouette with its thin bits opened away (antennae, wingtip
-//           lights, needle tips) and the edge eroded by a couple of pixels,
-//           simplified to 24 points (a few more, never past 32, only where
-//           24 would drop below 82% of the body: Lightning 25, Crimson Halo
-//           32, whose outline must skirt the gaps inside its halo). Enabled
-//           whenever no shield is up.
+//   Hull    a PolygonCollider2D hugging the hull's main body: the rest silhouette with its thin bits opened away
+//           (antennae, wingtip lights, needle tips), the edge eroded by a couple of pixels, simplified to 24 points (up
+//           to 32 only where 24 would drop below 82% of the body: Lightning 25, Crimson Halo 32). Enabled whenever no
+//           shield is up.
+//   Shield  a PolygonCollider2D round the visible blue-atom shield line, grown by ShieldMargin, so whatever comes near a
+//           shielded ship is absorbed (and destroyed) where the shield visibly is and a bit beyond. Enabled while any
+//           shield source is up: the blue atom (ShipShield) or Hard Shell (SecretPowerController). Exactly one of
+//           Hull / Shield is ever enabled, so a single contact can't report twice; the swap is instant.
+//   Pickups are forgiving on purpose, so a tight damage box doesn't make dust and atoms fiddly: a pickup is collected
+//           within PickupRadius of the hull centre (an overlap query each running frame, no extra collider) or when it
+//           touches the active damage collider. collisionDetection disables a pickup's collider as it collects it, so
+//           it never pays twice.
 //
-//   Shield  a PolygonCollider2D round the visible blue-atom shield line,
-//           grown by ShieldMargin, so whatever comes near a shielded ship is
-//           absorbed (and destroyed) where the shield visibly is and a bit
-//           beyond. Enabled while any shield source is up: the blue atom
-//           (ShipShield) or Hard Shell (SecretPowerController). Exactly one
-//           of Hull / Shield is ever enabled, so a single contact can't
-//           report twice; the swap happens the instant a source changes.
+// Both polygons are baked at edit time (ShieldSilhouetteBaker writes Resources/ShipArt/<Key>/<Key>_hitbox.bytes next to
+// the silhouette) in sprite-local units, keyed by ShipId: one shape per ship for every skin, damage state and idle
+// drawing. Installing them at spawn (spawnShips.ApplyHull) only parses that file and sends two paths to physics; a
+// shield coming up flips `enabled`.
 //
-//   Pickups are forgiving on purpose, so a tight damage box doesn't make
-//           dust and atoms fiddly: a pickup is collected when it comes within
-//           PickupRadius of the hull centre (an overlap query each running
-//           frame, no extra collider or body) or touches the active damage
-//           collider, whichever is first. collisionDetection disables a
-//           pickup's collider as it collects it, so it never pays twice.
-//
-// Both polygons are baked at edit time (ShieldSilhouetteBaker writes
-// Resources/ShipArt/<Key>/<Key>_hitbox.bytes next to the silhouette) in
-// sprite-local units, keyed by ShipId: one shape per ship for every skin,
-// damage state and idle drawing. Installing them at spawn (spawnShips.ApplyHull)
-// only parses that file and sends two paths to physics -- no pixel is read,
-// nothing is traced at runtime -- and a shield coming up flips `enabled`.
-//
-// Spinners (Ninja, UFO): the colliders live on the ship root, which is the
-// transform ShipSpinDrift turns, so the polygons turn with the drawn hull.
-// The pickup radius is a circle about the centre, so it doesn't care.
-//
-// Cloak (Phase Cloak, Shield Pulse's invulnerability) is not a shield here:
-// it changes no collider, collisionDetection.Invulnerable decides.
+// Spinners (Ninja, UFO): the colliders live on the ship root, which ShipSpinDrift turns, so the polygons turn with the
+// drawn hull. Cloak (Phase Cloak, Shield Pulse's invulnerability) is not a shield here: it changes no collider,
+// collisionDetection.Invulnerable decides.
 public class ShipHitbox : MonoBehaviour
 {
     // The single knob for the shielded hit zone: world units beyond the

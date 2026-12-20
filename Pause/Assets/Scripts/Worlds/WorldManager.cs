@@ -3,55 +3,39 @@ using UnityEngine.SceneManagement;
 
 // Drives planet progression.
 //
-// A world is a fixed DISTANCE (speed x seconds of running flight), sized so
-// the baseline flight -- a regular ship in its stock colour, starting at
-// gameS1's speed 0 on the world's normal ramp -- reaches the boss after
-// BaselineWorldSeconds (190s). Faster flight gets there sooner: a high-end
-// ship or a pricier colour starts faster (ShipStartSpeed), a blue atom's
-// boost covers extra distance, and later loops arrive faster. Speed is capped
-// at SpeedRamp.Cap in every world, so the start speed is the lasting
-// advantage. Paused / frozen time flies no distance, so it never counts.
+// A world is a fixed DISTANCE (speed x seconds of running flight), sized so the baseline flight (a regular ship in its
+// stock colour, starting at gameS1's speed 0 on the world's normal ramp) reaches the boss after BaselineWorldSeconds
+// (190s). Faster flight gets there sooner: a faster start (ShipStartSpeed), a blue atom's boost, later loops. Speed is
+// capped at SpeedRamp.Cap in every world, so the start speed is the lasting advantage. Paused / frozen time flies no
+// distance.
 //
 // Every level goes through the same three stages (Stage):
 //
 //   Level   the level clock eats the world's distance
 //   Boss    the world's boss (BossEncounter)
-//   Portal  the portal is open and STAYS open until the ship flies through
-//           it. The level clock is stopped; PortalPressure escalates the
-//           board for as long as the pilot stays (docs/speed-and-loops.md).
-//           A world with a planetfall (PlanetfallCatalog: Space -> Frost,
-//           Frost -> Verdant, Verdant -> Ember, Ember -> Tide,
-//           Tide -> Storm, Storm -> Desert, Desert -> Spire once SpireLive)
-//           shows its planet instead: the same stage and the same pressure
-//           until the ship touches it, then the descent (Planetfall), which
-//           calls Advance while its clouds hide the view. A world left by
-//           lift-off (LiftoffCatalog: Frost, Verdant, Ember, Tide, Storm, Desert, Spire) climbs to space first (Liftoff):
-//           the same stage, no pressure, until its interlude -- the flight
-//           to the next planet, with a skirmish on the way (LegPlanet,
-//           LegSkirmish) -- brings the planet on station and it opens the
-//           gateway (OpenGateway). The last live world's (Desert's, or Spire's once SpireLive)
-//           flies the same way and opens the portal round to
-//           Space with the same pressure (OpenGateway flown): the loop is
-//           the pilot's choice too. Never a landing or a loop by itself.
+//   Portal  the portal is open and STAYS open until the ship flies through it. The level clock is stopped;
+//           PortalPressure escalates the board for as long as the pilot stays (docs/speed-and-loops.md).
+//           A world with a planetfall (PlanetfallCatalog) shows its planet instead: the same stage and pressure until
+//           the ship touches it, then the descent (Planetfall), which calls Advance while its clouds hide the view.
+//           A world left by lift-off (LiftoffCatalog) climbs to space first (Liftoff): the same stage, no pressure,
+//           until its interlude (the flight to the next planet, with a skirmish: LegPlanet, LegSkirmish) brings the
+//           planet on station and opens the gateway (OpenGateway). The last live world's (Desert's, or Spire's once
+//           SpireLive) flies the same way and opens the portal round to Space with the same pressure: the loop is the
+//           pilot's choice too. Never a landing or a loop by itself.
 //
 // Outlasting the gateway: survive PORTAL DANGER 10 and the waiting planet slings the ship past itself, out into Space
 // and the orbit of the world after it, whose planetfall takes it down (OrbitSling, SlingAdvance; PlanetSkip has the
 // rules and docs/planet-skip.md the table).
 //
-// Through the portal: the next planet. After the final world there is no
-// portal: the ship lifts off and the run starts over in Space, the first
-// world of the chain, one loop on (RunLoop, LoopRules; LoopWorld). The score
-// carries on. There is no other ending than the pilot's death.
+// After the final world there is no portal: the ship lifts off and the run starts over in Space, one loop on (RunLoop,
+// LoopRules; LoopWorld). The score carries on. There is no other ending than the pilot's death.
 //
-// On arrival: speed resets to the ship's start speed (or the loop's arrival
-// speed), pauses and star dust carry over. Progress is remembered, so a later
-// run starts on the furthest planet reached (or the world the player chose in
-// Options, PlayerStartWorld) -- except REPLAY, which flies the same run again
-// on the world the pilot died in (RunStartWorld).
+// On arrival: speed resets to the ship's start speed (or the loop's arrival speed), pauses and star dust carry over.
+// Progress is remembered, so a later run starts on the furthest planet reached (or the world chosen in Options,
+// PlayerStartWorld), except REPLAY, which flies the same run again on the world the pilot died in (RunStartWorld).
 //
-// A run that starts from the menu begins with its entry (WorldEntry): the
-// portal arrival in Space, the planet's planetfall on a planet; a replay does
-// not. The level clock starts when the entry hands the ship over.
+// A run that starts from the menu begins with its entry (WorldEntry); a replay does not. The level clock starts when
+// the entry hands the ship over.
 public class WorldManager : MonoBehaviour
 {
     public const string PrefsCurrentWorld = "currentWorld";
@@ -59,7 +43,7 @@ public class WorldManager : MonoBehaviour
 
     // Seconds of unpaused flight a world takes at the baseline pace (see
     // above); each world's distance is what that flight covers.
-    public const float BaselineWorldSeconds = 190f;   // 2026-12-13 user: every level ~30 s longer (was 160; 180 before 2026-11-28)
+    public const float BaselineWorldSeconds = 190f;
 
     [Tooltip("On: a run begins at the furthest planet reached, so a planet you " +
              "have unlocked stays unlocked. Off: every run starts at Space and " +
@@ -70,16 +54,10 @@ public class WorldManager : MonoBehaviour
 
     // Space first; the rest are generated planets. Index is the world number.
     //
-    // Every world shares the one speed cap (SpeedRamp.Cap, HUD 35). What
-    // differs is how fast it gets there (speedRampPerSecond: Ember reaches 35
-    // about twenty seconds before Space), how fast the spawner's phases
-    // arrive (enemyRampScale -- enmiesOnBoard's phases are keyed on the level
-    // clock, not speed, so density keeps escalating after the cap is
-    // reached), and the world's own roster, pilot load and boss.
-    //
-    // speedRampPerSecond is the real per-second ramp below SpeedRamp.EaseKnee
-    // (SpeedRamp ticks it once per frame): HUD speed 15 at about
-    // 46/44/42/40s.
+    // Every world shares the one speed cap (SpeedRamp.Cap, HUD 35). What differs is how fast it gets there
+    // (speedRampPerSecond, the real per-second ramp below SpeedRamp.EaseKnee, ticked once per frame), how fast the
+    // spawner's phases arrive (enemyRampScale: enmiesOnBoard's phases are keyed on the level clock, not speed), and the
+    // world's own roster, pilot load and boss.
     public static readonly WorldTheme[] Worlds =
     {
         new WorldTheme {
@@ -145,13 +123,10 @@ public class WorldManager : MonoBehaviour
 
     // ======================================================================
     //  RELEASE SWITCH for World 8, Spire (the climb tower), on the Tide / Storm pattern.
-    //  false (production today): Spire is not in the chain -- Desert stays the last
-    //  world and its lift-off still loops to Space exactly as before. true: Desert's
-    //  lift-off opens Spire's planetfall and Spire's lift-off starts the loop. Off, the
-    //  developer picker (F8) and the tests can still START a run on Spire (it then
-    //  treats itself as the last world). A property so tests can flip it (and must
-    //  restore it). SpireLive is the chain the rest of the code reads: Desert is
-    //  always live, so it is the switch itself.
+    //  false (production today): Spire is not in the chain: Desert stays the last world and its lift-off still loops to
+    //  Space. true: Desert's lift-off opens Spire's planetfall and Spire's lift-off starts the loop. Off, the developer
+    //  picker (F8) and the tests can still START a run on Spire (it then treats itself as the last world). A property
+    //  so tests can flip it (and must restore it). SpireLive is the chain the rest of the code reads.
     // ======================================================================
     public static bool SpireEnabled { get; set; } = false;
     public static bool DesertLive { get { return true; } }
@@ -651,8 +626,7 @@ public class WorldManager : MonoBehaviour
 
     // The way on from the open stage: the next planet's planetfall if it has
     // one, else the portal; either way the pressure starts. The lift-off
-    // calls it when its interlude is over: Frost's ends on Verdant's planet
-    // approach, Verdant's on Ember's, Ember's on Tide's, Tide's on Storm's, Storm's on Desert's. The last
+    // calls it when its interlude is over, ending on the next world's planet approach. The last
     // live world (LastLiveWorld) has no gateway at all: the loop starts
     // (StartLoop, a loop is never a planetfall and never a portal).
     public void OpenGateway() { OpenGateway(float.NaN, false); }
@@ -743,22 +717,19 @@ public class WorldManager : MonoBehaviour
         return Arrive(destination, loop, wrap, showBanner, crossfade);
     }
 
-    // ORBIT SLINGSHOT (OrbitSling; PlanetSkip has the rules): PORTAL DANGER 10 was survived, so the waiting
-    // gateway's planet swings the ship round itself and on, past itself -- the world the gateway leads to
-    // (PortalDestination) is skipped. OrbitSling calls it while its flash covers the view (`crossfade` false). Null:
-    // nothing changed (no gateway open).
+    // ORBIT SLINGSHOT (OrbitSling; PlanetSkip has the rules): PORTAL DANGER 10 was survived, so the waiting gateway's
+    // planet swings the ship round itself and on, past itself: the world the gateway leads to (PortalDestination) is
+    // skipped. OrbitSling calls it while its flash covers the view (`crossfade` false). Null: nothing changed (no
+    // gateway open).
     //
-    // The sling itself books the LEAVING: the world left is cleared as on any way out (its bonus, once per chain); the
-    // skipped one pays nothing, is not entered and stays locked if never reached (PlanetSkip.RecordSkip, the first
-    // skip ever paid once); passing OVER the run's start world completes the loop; going round the end of the chain
-    // (past Desert or Space) brings every boss back.
+    // The sling books the LEAVING: the world left is cleared as on any way out (its bonus, once per chain); the skipped
+    // one pays nothing, is not entered and stays locked if never reached (PlanetSkip.RecordSkip, the first skip ever paid
+    // once); passing OVER the run's start world completes the loop; going round the end of the chain brings every boss back.
     //
-    // Then the ship is out in SPACE, in the ORBIT of the world after the skipped one: the sky, rails, palette and music
-    // are (or become) Space's -- never the planet's surface -- and that world's planet comes on station there, a gateway
-    // like any other (OrbitWorld): its planetfall's approach and PORTAL DANGER from the start. The pilot flies into it
-    // (Advance: the ARRIVAL, a loop if it is the start world, its presentation under the planetfall's clouds), or
-    // survives DANGER 10 again and is slung past this one too: chains run for as long as the pilot keeps surviving.
-    // Slung into Space itself (from Storm or Desert's orbit), or a planet that can't be drawn: the arrival at once.
+    // Then the ship is out in SPACE, in the ORBIT of the world after the skipped one: sky, rails, palette and music are
+    // Space's and that world's planet comes on station as a gateway (OrbitWorld) with PORTAL DANGER from the start. The
+    // pilot flies into it (Advance: the ARRIVAL, a loop if it is the start world) or survives DANGER 10 again and is
+    // slung past this one too. Slung into Space itself, or a planet that can't be drawn: the arrival at once.
     public string SlingAdvance(bool showBanner, bool crossfade)
     {
         if (!portalOpen) return null;

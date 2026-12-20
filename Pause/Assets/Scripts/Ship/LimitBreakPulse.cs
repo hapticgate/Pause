@@ -1,25 +1,24 @@
 using UnityEngine;
 
-// THE LIMIT BREAK PULSE: a small electric crackle round a limit-broken ship (ShipLimitBreak.IsBroken), in the Space Dock berth
-// and in the run. Procedural, no new art: the Volt Viper's banded arc texture (VoltArcs.ArcArt, point-filtered, so it stays
-// crisp pixel art) on short jagged LineRenderers, plus tiny contact stars, the same vocabulary as VoltArcs / the shot atom ARC.
+// THE LIMIT BREAK PULSE: a small electric crackle round a limit-broken ship (ShipLimitBreak.IsBroken), in the Space Dock
+// berth and in the run. Procedural, no new art: the Volt Viper's banded arc texture (VoltArcs.ArcArt, point-filtered)
+// on short jagged LineRenderers plus tiny contact stars, the same vocabulary as VoltArcs / the shot atom ARC.
 //
-//   PULSE   every PulseEvery seconds Arcs short arcs (ArcSpan of the rim each) crackle round an ellipse just outside the hull,
-//           crawling one way, re-jagging every JagEvery (the flicker), for PulseSeconds; the ring swells by Swell as it fades.
+//   PULSE   every PulseEvery seconds Arcs short arcs (ArcSpan of the rim each) crackle round an ellipse just outside the
+//           hull, re-jagging every JagEvery, for PulseSeconds; the ring swells by Swell as it fades.
 //   IDLE    between pulses one tiny spark star blinks at a random rim point every SparkEvery (SparkSeconds long).
 //   KICK    Kick() starts a pulse now (an OVERCHARGE bonus level in the run, a limit-break purchase in the dock).
 //
-// Ship FX rule (ship-fx-restraint): thin, low glow, never over the hull: the rim sits RimReach x the hull's half-size out and the
-// lines are a hair thinner than a weapon arc (OuterWidth vs VoltArcs.OuterWidth). Points snap to the hull's texel grid so the
-// lines land on whole art pixels. In a run it steps on scaled time (frozen with the world); the dock passes unscaled time.
+// Ship FX rule (ship-fx-restraint): thin, low glow, never over the hull: the rim sits RimReach x the hull's half-size
+// out and the lines are a hair thinner than a weapon arc (OuterWidth vs VoltArcs.OuterWidth). Points snap to the hull's
+// texel grid. In a run it steps on scaled time (frozen with the world); the dock passes unscaled time.
 //
-// THE STORM: a quiet thunderstorm, not a swirl (user, 1.3.0: "the electricity
-// swirling around the ship is bad ... a more subtle thunderstorm flashing"). Between pulses nothing orbits the hull: the
-// PixelLab ring (LimitBreakFxArt.Swirl, one still frame picked at random per strike) is hidden, and the arcs flicker where they
-// strike instead of crawling round the rim. Pulses come at uneven gaps (PulseEvery x PulseSpread) like distant lightning, and
-// each one FLASHES the ring faintly: a stepped double flicker toward white (never past FlashAlpha) for FlashSeconds. A kick in the run (the overcharge bonus) also plays the PixelLab crackle
-// (LimitBreakSmashAudio.Cue.Crackle). The ring sits SwirlReach x the rim out (clear of the hull) and is thin, so bullets read
-// through it. One sprite renderer, frames cut once; a frame only swaps a sprite and a colour: no allocation.
+// THE STORM: a quiet thunderstorm, not a swirl. Between pulses nothing orbits the hull: the PixelLab ring
+// (LimitBreakFxArt.Swirl, one still frame picked at random per strike) is hidden, and the arcs flicker where they
+// strike. Pulses come at uneven gaps (PulseEvery x PulseSpread) and each FLASHES the ring faintly: a stepped double
+// flicker toward white (never past FlashAlpha) for FlashSeconds. A kick in the run also plays the crackle
+// (LimitBreakSmashAudio.Cue.Crackle). The ring sits SwirlReach x the rim out and is thin, so bullets read through it.
+// One sprite renderer, frames cut once; a frame only swaps a sprite and a colour: no allocation.
 [DisallowMultipleComponent]
 public sealed class LimitBreakPulse : MonoBehaviour
 {

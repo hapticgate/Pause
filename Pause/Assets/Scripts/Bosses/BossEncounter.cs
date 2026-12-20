@@ -4,39 +4,25 @@ using UnityEngine.SceneManagement;
 
 // The end-of-level boss fight.
 //
-// WorldManager calls Begin() when a world's level clock runs out, where the
-// portal used to open; the callback it passes opens the portal once the
+// WorldManager calls Begin() when a world's level clock runs out; the callback it passes opens the portal once the
 // encounter is over. All tuning is in BossConfig, the bosses in BossCatalog.
 //
 //   Pending  waits out an ultimate cinematic already running
-//   Intro    the boss's ENTRANCE (BossEntrance), BossConfig.IntroSeconds
-//            of real time. The boss song starts on its first frame; the
-//            world runs in slow motion (moveBackGround asks
-//            EntranceTimeScale) -- frozen as ever while the finger is up --
-//            and it is scripted, so it never spends a pause (score asks
-//            FreePress) and earns nothing. Warning flash; the boss rises out
-//            of the backdrop (BossEmergence) and lands, and its shockwave
-//            clears the board as friendly fire (BossShockwave); its name
-//            card; speed eases to FightSpeed. The pilot cannot be hurt
+//   Intro    the boss's ENTRANCE (BossEntrance), BossConfig.IntroSeconds of real time. The boss song starts on its first
+//            frame; the world runs in slow motion (moveBackGround asks EntranceTimeScale), frozen while the finger is up;
+//            scripted, so it never spends a pause (score asks FreePress) and earns nothing. The pilot cannot be hurt
 //            (ShieldsShip) until the fight begins.
-//   Fight    speed held at FightSpeed: moveBackGround skips its ramp and the
-//            blue atom's +0.05 is filtered (SpeedLocked). Normal enemy
-//            spawning is off (SuspendsSpawning). Pausing, teleporting and
-//            damage all work as usual.
-//            Its health shows as BossConfig.Hearts hearts spinning round it
-//            (BossHearts): each one an equal share (HeartWeight) of its hit
-//            points, gone when that share is spent; the attack phases follow
-//            the hearts as well as the clock (PhaseProgress01).
-//            Exactly BossFreeShotAtoms.Count (2) red free-shot atoms arrive, at about
-//            30% and 65% of the fight, all before the clock runs out (the allowance's
-//            own red atoms wait for the portal).
-//   Outro    the boss explodes (its hit points ran out) or retreats (the
-//            fight clock ran out first) -- whichever came first (BossEndRule).
+//   Fight    speed held at FightSpeed: moveBackGround skips its ramp and the blue atom's +0.05 is filtered (SpeedLocked).
+//            Normal enemy spawning is off (SuspendsSpawning). Pausing, teleporting and damage work as usual.
+//            Its health shows as BossConfig.Hearts hearts spinning round it (BossHearts): each an equal share
+//            (HeartWeight) of its hit points; the attack phases follow the hearts as well as the clock (PhaseProgress01).
+//            Exactly BossFreeShotAtoms.Count (2) red free-shot atoms arrive, at about 30% and 65% of the fight (the
+//            allowance's own red atoms wait for the portal).
+//   Outro    the boss explodes (hit points ran out) or retreats (fight clock ran out first) (BossEndRule).
 //   Done     everything above is released and the portal opens.
 //   Aborted  the player died; the normal death panel takes over.
 //
-// Shared code only ever reads the static hooks below, so a scene with no
-// encounter (the tutorial, the menus) behaves exactly as before.
+// Shared code only ever reads the static hooks below, so a scene with no encounter (the tutorial, the menus) is unaffected.
 [DefaultExecutionOrder(-200)]
 public class BossEncounter : MonoBehaviour, IHpBarSource
 {

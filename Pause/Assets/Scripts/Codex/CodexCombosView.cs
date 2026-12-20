@@ -1,17 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The COMBOS tab of the codex: every ATOMIC FUSION (AtomFusionTable) as one
-// row of a scrolling list under a header strip (how many are found). A row
-// shows the recipe's atoms as small glyphs on the left, then:
+// The COMBOS tab of the codex: every ATOMIC FUSION (AtomFusionTable) as one row of a scrolling list under a header strip (how
+// many are found). A row shows the recipe's atoms as small glyphs on the left, then:
 //
-//   undiscovered   the glyphs blacked out in the codex's ink silhouette (the
-//                  locked look of every codex card), "???" and the row's hint
-//   discovered     the glyphs in colour, the fusion's name, its one-line
-//                  effect, and "FIRED n  BEST CHAIN xN  FOUND 26 OCT 2026"
+//   undiscovered   the glyphs in the codex's ink silhouette, "???" and the row's hint
+//   discovered     the glyphs in colour, the fusion's name, its effect, and "FIRED n  BEST CHAIN xN  FOUND 26 OCT 2026"
 //
-// Same cel cards, ink outlines and palette as the MUSIC tab. Opening the tab
-// clears its NEW dot (FusionDiscoveryStore.MarkSeen).
+// Same look as the MUSIC tab. Opening the tab clears its NEW dot (FusionDiscoveryStore.MarkSeen).
 public sealed class CodexCombosView
 {
     public const float CardBorder = CodexMusicView.CardBorder;

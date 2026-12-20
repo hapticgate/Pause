@@ -1,17 +1,16 @@
 using UnityEngine;
 
-// THE GRAVITY RUN (docs/altitude-change.md, "The gravity run"; 1.3.0): the low section of the altitude change, from the PULL
-// (the dive's first frame, once the cloud cover is up) until the BOSS APPROACH -- the wind-down's "ASCENDING" on an ordinary
-// world, the denied climb's "ASCENDING" on a low boss world (Desert, Tide). An adrenaline rush:
+// THE GRAVITY RUN (docs/altitude-change.md, "The gravity run"): the low section of the altitude change, from the PULL (the
+// dive's first frame, once the cloud cover is up) until the BOSS APPROACH -- the wind-down's "ASCENDING" on an ordinary world,
+// the denied climb's on a low boss world (Desert, Tide). An adrenaline rush:
 //
-//   THE PULL     the dive itself: nothing hits the ship (AltitudeChange.DiveShield) and no elite takes or deals damage --
-//                an elite on the board flees (EliteDogfight), immune (EliteShip.TakeHeartDamage), and starts no attack.
-//   THE ELITES   down low, ALWAYS ENGAGEABLE (ElitesHeld): a dogfight elite holds the board inside the guns' reach -- no
-//                break-off passes, no last-heart hide, no timed retreat, no roaming off the view -- and the guns hit it
-//                GunEliteDamage x as hard, through its shield links and plates.
-//   THE REWARDS  x3 star dust, x2 atoms of every kind, and the drone guns firing x1.5 as fast. (No pickups of
-//                its own: the 1.3.0 rush guns were removed -- user: "normal attoms and drone upgrades is enough".)
-//   THE FEEL     a warm edge tint pulsing on the song's beat, the song driven a touch faster, the speed lines held brighter.
+//   THE PULL     the dive itself: nothing hits the ship (AltitudeChange.DiveShield) and no elite takes or deals damage -- an
+//                elite on the board flees (EliteDogfight), immune (EliteShip.TakeHeartDamage), and starts no attack.
+//   THE ELITES   down low, ALWAYS ENGAGEABLE (ElitesHeld): a dogfight elite holds the board inside the guns' reach (no
+//                break-off passes, last-heart hide, timed retreat or roaming) and the guns hit it GunEliteDamage x as hard,
+//                through its shield links and plates.
+//   THE REWARDS  x3 star dust, x2 atoms of every kind, drone guns firing x1.5 as fast. (No pickups of its own.)
+//   THE FEEL     a warm edge tint pulsing on the song's beat, the song a touch faster, the speed lines brighter.
 //
 // Every number is GravityRunTuning's. Stepped by AltitudeChange with the backdrop's SCALED dt (a PAUSE holds all of it); a
 // frame allocates nothing.

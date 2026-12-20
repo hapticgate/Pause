@@ -1,13 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The game's cut-corner rectangle (45 degree chamfer at the TOP-LEFT and
-// BOTTOM-RIGHT corners only), as a procedural 9-sliced sprite: the shape of
-// the death panel's dp_button plates, for UI that has no authored plate.
-// Built once and cached (no per-frame allocation); point filtered, so the
-// edge is crisp at every phone size. Proportions follow dp_button (192x160 px
-// at 200 ppu, border 48, cut 30): cut = 0.625 of the border.
-// Easy to unify with DeathPanelShapes later: the numbers are the same.
+// The game's cut-corner rectangle (45 degree chamfer at the TOP-LEFT and BOTTOM-RIGHT corners only), as a procedural
+// 9-sliced sprite: the shape of the death panel's dp_button plates, for UI that has no authored plate. Built once and
+// cached (no per-frame allocation); point filtered, so the edge is crisp at every phone size. Proportions follow
+// dp_button (192x160 px at 200 ppu, border 48, cut 30): cut = 0.625 of the border.
 public static class CutCornerShape
 {
     public const int Border = 32, Cut = 20, Size = 2 * Border + 2;   // px (200 ppu: 1 px = 0.5 canvas unit)

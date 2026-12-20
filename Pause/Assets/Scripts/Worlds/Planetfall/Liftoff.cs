@@ -1,49 +1,29 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Lift-off: the way off a planet that has one (LiftoffCatalog: Frost), the
-// planetfall flown backwards. WorldManager starts it where it would open a
-// portal, after the boss: the stage is Portal (the level clock is stopped)
-// but nothing presses -- PortalPressure only opens with the gateway.
+// Lift-off: the way off a planet that has one (LiftoffCatalog: Frost), the planetfall flown backwards. WorldManager
+// starts it where it would open a portal, after the boss: the stage is Portal (the level clock is stopped) but nothing
+// presses (PortalPressure only opens with the gateway).
 //
 //   BEAT       a moment for the boss's wreck; nothing new spawns
-//   RISE       LIFT OFF: input is taken over and the sequence plays
-//              (LiftoffTimeline has every moment): the thrusters flare and
-//              the ground rushes away, the ship climbs through the planet's
-//              two cloud decks under its plasma, and while the clouds hide
-//              the view the backdrop and rails become the space between
-//              planets (Space's). The decks break and fall away, the
-//              planet's horizon lies below the ship and recedes into the
-//              whole globe; the ship settles under the pilot's finger and
-//              control returns. Nothing can hurt the ship (ShieldsShip),
-//              the board was cleared at the take; score, hearts, pickups
-//              and the run carry through untouched.
-//   INTERLUDE  the FLIGHT to the next planet: the planet left sinks away
-//              behind while the next one (LegPlanet) peeks in at the top
-//              edge and grows as the ship closes on it; the Space backdrop
-//              holds back its stations and rocks (SpaceDirector.Quiet) and
-//              every timed spawner stays suspended, but a short skirmish of
-//              the destination's regulars comes in on the way (LegSkirmish)
-//              -- this part is play: weapons, score, star dust and drops as
-//              in a level (WorldTransition is not in progress). Then the
-//              gateway, with the planet on station: WorldManager.OpenGateway
-//              -- its planetfall's approach in that very pose (else the
-//              portal), with its pressure, exactly as after any other boss.
-//              THE CHOICE: fly into it, or stay on the hazardous route;
-//              nothing lands by itself. The world changes only there. The
-//              last live world's (Desert's) flies toward Frost and opens
-//              the portal round to Space the same way (no longer the loop
-//              at once): flown, Space's level begins from its start, one
-//              loop on.
+//   RISE       LIFT OFF: input is taken over and the sequence plays (LiftoffTimeline has every moment): the ship
+//              climbs through the planet's two cloud decks, and while the clouds hide the view the backdrop and rails
+//              become the space between planets (Space's). The decks break, the horizon recedes into the whole globe,
+//              the ship settles under the pilot's finger and control returns. Nothing can hurt the ship
+//              (ShieldsShip); score, hearts, pickups and the run carry through.
+//   INTERLUDE  the FLIGHT to the next planet: the planet left sinks away while the next one (LegPlanet) grows at the top
+//              edge; the Space backdrop holds back its stations and rocks (SpaceDirector.Quiet) and timed spawners stay
+//              suspended, but a short skirmish of the destination's regulars comes in (LegSkirmish): this part is play
+//              (WorldTransition is not in progress). Then the gateway: WorldManager.OpenGateway, its planetfall's
+//              approach in that very pose (else the portal), with its pressure. THE CHOICE: fly into it, or stay on
+//              the hazardous route; nothing lands by itself. The last live world's (Desert's) flies toward Frost and
+//              opens the portal round to Space: Space's level begins from its start, one loop on.
 //
-// Clock: like the planetfall it moves only while the world is running
-// (WorldManager.Flying), on Time.deltaTime, so a lifted finger freezes it
-// and a press during the rise never spends a pause (FreePress). Every
-// renderer is built at the start and reused; a frame allocates nothing.
-// It draws with the planet's planetfall art and Planetfall's own layers
-// and helpers; only the plume is its own. The planet below is the world's ONE
-// planet (PlanetfallArt.Globe: PlanetFlipbooks' sheet turned by PlanetSpin),
-// exactly the planet the planetfall landed on, turning on from the same pose.
+// Clock: like the planetfall it moves only while the world is running (WorldManager.Flying), on Time.deltaTime, so a
+// lifted finger freezes it and a press during the rise never spends a pause (FreePress). Every renderer is built at the
+// start and reused; a frame allocates nothing. It draws with Planetfall's own layers and helpers; only the plume is its
+// own. The planet below is the world's ONE planet (PlanetfallArt.Globe: PlanetFlipbooks' sheet turned by PlanetSpin),
+// turning on from the same pose the planetfall landed on.
 public class Liftoff : MonoBehaviour
 {
     // ---- tunables (the timing is LiftoffTimeline's) ----

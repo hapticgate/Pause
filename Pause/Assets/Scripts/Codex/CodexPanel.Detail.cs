@@ -127,9 +127,7 @@ public partial class CodexPanel
     // canvas units (scale factor 1, a fresh generator), whatever the canvas's own
     // scale is right now -- the same measure the codex's layout tests use -- AND
     // the size OneSizeText will actually draw it at in that box is ReadableLore or
-    // more. (OneSizeText also confirms its size at the drawn scale and with no
-    // slack: the scale-1 measure alone passed a Z Flip cover's 353-unit lore box
-    // that the drawn lore then stepped down to 17 in, with the art left at full size.)
+    // more (OneSizeText confirms its size at the drawn scale and with no slack).
     readonly TextGenerator readableGen = new TextGenerator();
     bool LoreReadable(float cardHeight)
     {
@@ -387,7 +385,7 @@ public partial class CodexPanel
         detailName.text = Codex.DisplayName(entry);
         detailPillLabel.text = CategoryLabel(entry.category);
         detailPill.color = found ? CodexUi.Accent : CodexUi.Locked;
-        detailPillLabel.color = found ? CodexUi.Ink : CodexUi.Muted;   // ink on a locked (indigo) pill was ~1.6:1
+        detailPillLabel.color = found ? CodexUi.Ink : CodexUi.Muted;
         string sub = found ? entry.Subtitle : null;
         detailSubtitle.text = sub ?? string.Empty;
         detailSubtitle.gameObject.SetActive(sub != null);

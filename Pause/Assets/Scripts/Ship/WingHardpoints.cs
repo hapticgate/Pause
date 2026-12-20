@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// Where each hull carries its banked ultimates (WingAmmo): one munition hovering just AHEAD of each wing (user,
-// 2026-12-08: "have the weapons hover in front of the wings so it can be visible"). Measured off the ship's own pixel art
+// Where each hull carries its banked ultimates (WingAmmo): one munition hovering just AHEAD of each wing, so it is visible.
+// Measured off the ship's own pixel art
 // by Art/Weapons~/wing-ammo/tools/wings.py (the painted column at about 0.62 of the half-width) and written here by
 // emit_hardpoints.py: the munition's drawing sits with its bottom 3 px above `wing`, the top of that column's paint (the
 // wing's leading edge). Sprite-rect pixels of the key frame (column 0 of ShipHullArt), x from the rect's left edge, y

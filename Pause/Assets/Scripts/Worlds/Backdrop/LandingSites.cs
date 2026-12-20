@@ -1,63 +1,29 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A spot on a world's background terrain where an elite ship sits parked
-// before it lifts off (EliteShip). The backdrop director that owns the
-// terrain reports them (BackdropDirector.LandingSites); a world with no
-// elites reports none.
+// A spot on a world's background terrain where an elite ship sits parked before it lifts off (EliteShip). The backdrop director
+// that owns the terrain reports them (BackdropDirector.LandingSites); a world with no elites reports none.
 //
-// `anchor` is the set piece the site sits on (it scrolls with the world's
-// parallax), `local` the pad's offset in the anchor's local space, so a
-// parked ship rides along with its volcano / ridge / wreck. `scale` is how
-// big a play-size ship looks down there (its depth), `order` the sorting
-// order just above the piece, `id` keeps two ships off one pad.
+// `anchor` is the set piece the site sits on (it scrolls with the world's parallax), `local` the pad's offset in the anchor's
+// local space, so a parked ship rides along with its volcano / ridge / wreck. `scale` is how big a play-size ship looks down
+// there (its depth), `order` the sorting order just above the piece, `id` keeps two ships off one pad.
 //
-// `kind` says what the pad is (a ground pad on a planet world's terrain, or
-// Space's station / planet / big asteroid) so an elite can ask for the kind
-// it launches from (EliteDef.launchFrom). `emerge`: the ship is not sitting
-// on top of the piece but inside it (a station's hangar, a planet's
-// surface, an asteroid's hollow): hidden while parked -- only one small
-// light blinks at the dock in the launch tell (EliteLaunchTell) -- it flies out
-// without a flash and fades in as it rises (EliteShip).
+// `kind` says what the pad is (a ground pad on a planet world's terrain, or Space's station / planet / big asteroid) so an elite
+// can ask for the kind it launches from (EliteDef.launchFrom). `emerge`: the ship is not sitting on top of the piece but inside it
+// (a station's hangar, a planet's surface, an asteroid's hollow): hidden while parked -- only one small light blinks at the dock
+// in the launch tell (EliteLaunchTell) -- it flies out without a flash and fades in as it rises (EliteShip).
 //
-// Frost's ground sites (FrostDirector) are emerge sites too, each its own
-// kind: an ice-shelf hangar, a rig's lift bay, a relay pad ring, a crawler
-// garage, a silo hatch -- drawn shut until the launch tell opens them.
+// Every world's ground sites (FrostDirector, VerdantDirector, TideDirector, DesertDirector, ...) are emerge sites too, each its
+// own kind, drawn shut until the launch tell opens them. Each world also has four launch-strip sites with a 6-cell strip (docks
+// atlas; the world's Tuning.SiteKinds -- Frost's FrostTuning.SiteKinds, Tide/Ember/Desert/Storm's SiteKinds 5-8): Frost Rig,
+// Silo, Cave, Icebreaker; Tide TideCarrierPad, TideLighthouseSilo, TideSubPen, TideWreckHull; Ember CrucibleSilo, MoatBunker,
+// BrassGantry (not Space's "gantry"), KilnMouth; Desert DesertBuriedBunker, DesertCrawlerHangar, DesertMirrorSilo,
+// DesertCanyonDock; Storm StormAirshipDock, StormRodSilo, StormSkyhookCradle, StormRefineryBay. Their doors open through the launch
+// tell -- a small blinking lamp, no flash -- like Space's docks do (Desert and Storm with dust / vapour in the open bay).
+// Verdant's sites include Hatch, shared with Frost's silo hatch.
 //
-// Frost's four launch sites with a 6-cell launch strip (docks atlas, FrostTuning.SiteKinds): an ice-locked offshore rig (Rig, on water), a
-// cryo silo (Silo, on snow flats), a glacier cave hangar (Cave, on ridges) and an icebreaker deck (Icebreaker, on water). Their doors open
-// through the launch tell -- a small blinking lamp, no flash -- like Space's docks do.
-//
-// Tide's four launch-strip sites (TideTuning.SiteKinds 5-8, docks atlas): a floating carrier pad (TideCarrierPad, "carrierpad"), a lighthouse
-// silo (TideLighthouseSilo, "lighthouse"), a submarine pen (TideSubPen, "subpen") and a wreck hull bay (TideWreckHull, "wreckhull"). They open
-// through the launch tell like Space's docks do.
-//
-// Ember's four launch-strip sites (EmberTuning.SiteKinds 5-8, docks atlas): a crucible silo (CrucibleSilo, "crucible"), a lava-moat
-// bunker (MoatBunker, "bunker"), a brass gantry cradle (BrassGantry, "brassgantry" -- not Space's "gantry") and a kiln mouth (KilnMouth,
-// "kiln"). They open through the launch tell like Space's docks do.
-//
-// Desert's four launch-strip sites (DesertTuning.SiteKinds 5-8, docks atlas): a buried bunker (DesertBuriedBunker, "buriedbunker"), a crawler hangar
-// (DesertCrawlerHangar, "crawlerhangar"), a mirror-array silo (DesertMirrorSilo, "mirrorsilo") and a canyon dock (DesertCanyonDock, "canyondock"). They
-// open through the launch tell like Space's docks do, with dust in the open bay.
-//
-// Storm's four launch-strip sites (StormTuning.SiteKinds 5-8, docks atlas): a floating airship dock (StormAirshipDock, "airshipdock"), a lightning-rod
-// silo (StormRodSilo, "rodsilo"), a skyhook cradle (StormSkyhookCradle, "skyhookcradle") and a refinery bay (StormRefineryBay, "refinerybay"). They
-// open through the launch tell like Space's docks do, with vapour in the open bay.
-//
-// Verdant's (VerdantDirector) are emerge sites too: a root-braced hangar in
-// a giant tree, a river bay on stilts, a petal pod pad, a tower bay and a
-// hatch under the roots (Hatch, shared with Frost's silo hatch).
-//
-// Tide's (TideDirector) are emerge sites too: a trench hatch in the sea floor
-// shoals, a rig deck bay, a reef dock, a vent stack and a wreck bay -- shut
-// until the launch tell opens them.
-//
-// Desert's (DesertDirector) are emerge sites too: a worm burrow hatch in the dunes, a
-// crawler bay, a fused-glass pad, a buried silo and a ruin dock -- shut until the launch
-// tell opens them.
-//
-// Space's backdrop docks (SpaceDocks.cs) are emerge sites too: an orbital shipyard gantry, a carrier hangar, a ring gate and a derelict
-// dock -- drifting set pieces whose doors / iris open through the launch tell. Gantry / Carrier / Gate / Derelict.
+// Space's backdrop docks (SpaceDocks.cs) are emerge sites too -- Gantry / Carrier / Gate / Derelict: drifting set pieces whose
+// doors / iris open through the launch tell.
 public enum LandingKind { Ground, Station, Planet, Asteroid, Hangar, RigBay, PadRing, CrawlerBay, Hatch, RootHangar, RiverBay, PodPad, TowerBay,
                          FoundryHangar, MagmaBay, SlagPad, FurnaceBay,
                          CrucibleSilo, MoatBunker, BrassGantry, KilnMouth,

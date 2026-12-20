@@ -4,27 +4,23 @@ using UnityEngine;
 
 // The +25% bonus of a star dust pack bought through the "short on stardust" offer (DustOffer, DustOfferRules).
 //
-// ARM. The offer's BUY arms the bonus for that pack's product (Arm) right before it opens the store sheet. The arm
-// ends with the buy (SupportPurchase.Pack.EndBuy -> OnBuyEnded): a cancel, a failure or an "already owned" answer
-// disarms it, and so does the grant it pays. Two cases keep it past the end of the sheet:
-//   Play: the purchase arrives PENDING (slow payment). SupportPurchase.Handle calls Promise: the purchase's token id is
-//         remembered and the bonus is paid when that same purchase completes, whenever it does.
-//   App Store: Ask to Buy / deferred has no transaction yet. AppleStoreRouter calls HoldPending: the arm survives the
-//         end of the sheet and is paid by the next fresh purchase of that pack within ArmWindowHours.
-// An arm also survives an app killed mid-sheet (EndBuy never ran): the purchase delivered at the next launch pays it,
-// within ArmWindowHours.
+// ARM. The offer's BUY arms the bonus for that pack's product (Arm) right before it opens the store sheet. The arm ends
+// with the buy (SupportPurchase.Pack.EndBuy -> OnBuyEnded): a cancel, failure or "already owned" answer disarms it, and so
+// does the grant it pays. It survives the end of the sheet in two cases:
+//   Play: the purchase arrives PENDING. SupportPurchase.Handle calls Promise: the token id is remembered and the bonus is
+//         paid when that same purchase completes.
+//   App Store: Ask to Buy / deferred has no transaction yet. AppleStoreRouter calls HoldPending: the next fresh purchase of
+//         that pack within ArmWindowHours pays it.
+// An arm also survives an app killed mid-sheet: the purchase delivered at the next launch pays it, within ArmWindowHours.
 //
 // ONCE. Claim runs ONLY inside SupportPurchase.Handle's fresh-grant branch, in the SAME save as the pack's dust, so a
-// replayed token, a retried consume, an owned-list redelivery or an App Store restore (none of them a fresh grant)
-// never reaches it. On top of that the bonus keeps its own set of paid purchase ids (IapDustLedger.IdOf: a hash of the
-// token), checked first, so even a path that re-grants a pack (developer-mode simulated tokens are not in the IAP
-// ledger) never pays a bonus twice for one purchase.
+// replayed token, retried consume, owned-list redelivery or App Store restore never reaches it. The bonus also keeps its
+// own set of paid purchase ids (IapDustLedger.IdOf), checked first, so even a path that re-grants a pack never pays twice.
 //
-// NOT REAL-MONEY DUST. The bonus is a gift: it is NOT written to IapDustLedger (that records the pack's dust only), so
-// a future season reset refunds it like earned dust (SeasonRefund: the earned rate), not at 100%.
+// NOT REAL-MONEY DUST. The bonus is a gift: it is NOT written to IapDustLedger, so a season reset refunds it like earned
+// dust (SeasonRefund: the earned rate), not at 100%.
 //
-// Device-local PlayerPrefs (the purchase happens on this device): dustOfferArm, dustOfferBonusPaid,
-// dustOfferBonusPromised.
+// Device-local PlayerPrefs: dustOfferArm, dustOfferBonusPaid, dustOfferBonusPromised.
 public static class DustOfferBonus
 {
     public const string ArmKey = "dustOfferArm";
@@ -143,8 +139,8 @@ public static class DustOfferBonus
 
     static void StoreIds(string key, List<string> ids)
     {
-        // Oldest first: past the cap the oldest go (they are long settled; the purchase's own token record and the IAP
-        // ledger still stop a re-grant of the pack itself).
+        // Oldest first: past the cap the oldest go (the purchase's own token record and the IAP ledger still stop a
+        // re-grant of the pack itself).
         while (ids.Count > MaxIds) ids.RemoveAt(0);
         if (ids.Count == 0) PlayerPrefs.DeleteKey(key);
         else PlayerPrefs.SetString(key, string.Join(",", ids));

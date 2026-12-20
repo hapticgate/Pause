@@ -2,19 +2,14 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Tells the store about unlocks and progress, and catches it up later.
+// Tells the store about unlocks and progress, and catches it up later. Gameplay never waits for this.
 //
-// Gameplay never waits for this. An unlock is reported the moment it happens
-// when the store is available; if the pilot is signed out (or the report
-// fails) nothing is lost: the achievement stays unlocked locally with no
-// store mark (ach_s_<id> = 0), and ResyncAll re-reports it once the sign-in
-// succeeds (SocialBridge.SignedIn / CloudSync). That fixes the old behaviour
-// where one-shots reported while signed out were gone for good.
+// An unlock is reported the moment it happens when the store is available; if the pilot is signed out (or the report
+// fails) the achievement stays unlocked locally with no store mark (ach_s_<id> = 0), and ResyncAll re-reports it after
+// sign-in (SocialBridge.SignedIn / CloudSync).
 //
-// Counter progress is batched: a counter change only notes the latest
-// percent (NoteProgress), and FlushReports sends the queue on PrefsSaver's
-// batched save (every ~10 s, and at the end of a run), the way
-// the retired AchievementTiers did. Reports never repeat what the store already confirmed.
+// Counter progress is batched: a change only notes the latest percent (NoteProgress), and FlushReports sends the queue
+// on PrefsSaver's batched save (~10 s, and at the end of a run). Reports never repeat what the store already confirmed.
 public static class AchievementSync
 {
     static readonly Dictionary<AchievementDef, double> pending = new Dictionary<AchievementDef, double>();

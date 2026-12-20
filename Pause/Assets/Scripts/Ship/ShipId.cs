@@ -89,13 +89,9 @@ public static class ShipId
 
     // The one ownership gate. Every roster ship is owned by the saved
     // "boughtship<id>" key; star dust writes it for the 15 standard ships
-    // (shopingShips.TryPurchase), developer mode writes it for all.
-    //
-    // TODO(IAP): Paragon (id 16, PremiumShips) is a real-money ship on both
-    // stores (App Store / Google Play, product id PremiumShips.ParagonProductId,
-    // placeholder). Until that exists nothing in normal play writes its key,
-    // so this returns false for it; the IAP flow will call PremiumShips.Grant
-    // after a verified purchase or restore.
+    // (shopingShips.TryPurchase), developer mode writes it for all. Paragon (id 16,
+    // PremiumShips) is a real-money ship: only PremiumShips.Grant writes its key, after
+    // a verified purchase or restore (ParagonPurchase).
     public static bool IsOwned(int id)
     {
         return id == Starter || (IsValid(id) && PlayerPrefs.GetString(OwnedKey(id)) == "True");

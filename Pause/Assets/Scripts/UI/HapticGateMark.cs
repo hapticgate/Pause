@@ -1,8 +1,8 @@
 using UnityEngine;
 
-// The HapticGate brand (December 2026; the marketing repo's hapticgate/marketing/brand/README.md): the mark is seven
-// horizontal bars, each nudged sideways from the one above like a haptic ripple, in Pause's red set; with it the
-// name, HAPTICGATE, in Martian Mono Bold, ivory on black. It replaced the riveted gate.
+// The HapticGate brand (hapticgate/marketing/brand/README.md in the marketing repo): the mark is seven horizontal bars,
+// each nudged sideways from the one above like a haptic ripple, in Pause's red set; with it the name, HAPTICGATE, in
+// Martian Mono Bold, ivory on black.
 //
 // The mark is drawn in code from the brand's geometry (a 105 x 105 box, seven 81 x 9 bars, 13 apart), so each bar
 // can move on its own and stays crisp at any size; the name is one texture (Resources/HapticGate/hapticgate_wordmark,

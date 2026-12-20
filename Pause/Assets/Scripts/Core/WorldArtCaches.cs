@@ -1,21 +1,15 @@
 using UnityEngine;
 
-// Lets go of one world's lazily made art when the run moves to another world, and of all of it when the run's
-// scene goes.
+// Lets go of one world's lazily made art when the run moves to another world, and of all of it when the run's scene goes.
 //
-// The lazy loaders keep what they slice in static tables (the boss's atlases and shot rims, the enemies' and
-// elites' strips, the pieces enemies break into), and nothing ever took an entry out: every world visited
-// left its textures and sprites resident for the rest of the session (a level added ~250 textures, and the
-// next run started ~290 above the first). Now the tables are emptied at the moment the world changes
-// (ArtWarm.Begin: under the planetfall / lift-off clouds, or at the run's start) and when a scene unloads;
-// the engine's own sweep (AssetSweep at the next covered moment, or the scene load) then frees whatever no
-// live object still shows. Nothing in use is destroyed: a renderer still drawing a released sprite keeps it
-// (and its texture) alive until it stops, and a loader asked again simply slices again. The only objects
-// destroyed outright are the boss's generated shot rims, which the sweep cannot see (HideAndDontSave), once
-// that boss is gone.
+// The lazy loaders keep what they slice in static tables (boss atlases and shot rims, enemy and elite strips, break
+// pieces). They are emptied when the world changes (ArtWarm.Begin) and when a scene unloads; the engine's own sweep
+// (AssetSweep, or the scene load) then frees whatever no live object still shows. Nothing in use is destroyed, and a
+// loader asked again simply slices again. Only the boss's generated shot rims (HideAndDontSave, invisible to the
+// sweep) are destroyed outright, once that boss is gone.
 //
-// Not released: art a whole session shares (the ship's own sheets, pickups, explosions, the hostile shots'
-// outlines and attack atlases, the procedural shapes): a handful of small textures per world, made once.
+// Not released: art a whole session shares (ship sheets, pickups, explosions, hostile shot outlines and attack
+// atlases, procedural shapes): a few small textures per world, made once.
 public static class WorldArtCaches
 {
     // The world whose art the tables hold now (-1: none, the next Enter releases nothing twice).

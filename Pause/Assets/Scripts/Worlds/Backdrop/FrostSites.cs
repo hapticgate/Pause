@@ -1,30 +1,27 @@
 using UnityEngine;
 
-// Frost's DESIGNED SITES (r1, user-approved 2026-11-28: "nice job keep it up with other worlds too"): on a layout with
-// Backdrop3/v<n>/sites/layout.json (v2, v3; the WILD v1 / v4 have none since 2026-11-30, FrostTuning.IsWild: nothing human is
-// dealt on them, so Load returns null there) the static props are no longer scattered at random (FrostProps.cs). Each designed site -- a
-// research station with its radar and snowcat, a runway with a crashed plane, an icebreaker in its lead, a fishing camp, seals
-// on a floe, a frozen-in tanker, bears, a flare strip, a crashed heli, the crashed starship -- is a DECAL painted ONCE onto a
-// window of the clean installed tile (the mid tile is 448 x 896 and repeats across and down, ~4 copies in view, so a prop baked
-// into the tile would show ~4 times a screen):
-//   decal_<site>.png   RGBA at tile-texel scale: alpha 1 on every repainted / prop pixel plus 3 px of IDENTICAL ground, 0 elsewhere
-//                      (and the clear texels hold the tile's own colour, so the bilinear edge blends into the very ground under it);
+// Frost's DESIGNED SITES: on a layout with Backdrop3/v<n>/sites/layout.json (v2, v3; the WILD v1 / v4 have none,
+// FrostTuning.IsWild, so Load returns null there) the static props are no longer scattered at random (FrostProps.cs). Each
+// designed site (research station, runway with a crashed plane, icebreaker in its lead, fishing camp, seals, frozen-in tanker,
+// bears, flare strip, crashed heli, the crashed starship) is a DECAL painted ONCE onto a window of the clean installed tile (the
+// mid tile is 448 x 896 and repeats, ~4 copies in view, so a prop baked into the tile would show ~4 times a screen):
+//   decal_<site>.png   RGBA at tile-texel scale: alpha 1 on every repainted / prop pixel plus 3 px of IDENTICAL ground, 0
+//                      elsewhere (clear texels hold the tile's own colour, so the bilinear edge blends into the ground);
 //   ov_<site>_<k>.png  8 frames side by side of prop k's ANIMATED pixels only (lamps, smoke, a radar sweep), at screen-px scale
 //                      (1080 px reference phone: FrostSites.PxPerTexel screen px a tile texel);
 //   layout.json        per site its anchor x0, y0 (tile texels, mod the tile), w, h, props (kind index into FrostPropsTuning,
-//                      dx / dy the prop point's texel offset from the anchor, the frame's pivot px / py and size), keep-out discs,
-//                      and the ground lamps (FrostGroundLights points) the decal paints over; plus the live creatures' spots.
-//                      Written by the install script from the placement lead's decals.json (kept beside it) / install json.
-// Drawing (FrostDirector below): one site in view at most, the next of the layout (never the previous one) dealt above the view
-// once the last has scrolled off. It is PINNED so its anchor is CONGRUENT to (x0, y0) mod (448, 896) on the tile copy about to
-// scroll in -- every pixel of its ring then equals the tile under it, so there is no seam -- and drawn as ground: the mid layer's
-// sorting order + 1, the mid tile's own graded material and tint (FrostGround, GroundShade), the same scroll. The overlays sit
-// above it, centred on each prop point, UNGRADED and UNSCALED (lamps stay bright), each on its own random phase of
-// FrostPropsTuning.FrameMs[kind], advanced from scaled dt (paused = still); `draw: false` ones are skipped.
-// KEEP-OUT: the drawn decal's box and its discs are claimed on the GroundPlanner (no landmark or dock is dealt onto them), no
-// smoke / steam column rises through it (PlumeHitsProp / PropClear), no dock's launch margin reaches it (SiteHitsProp), and the
-// live creatures (whale, orca, narwhal: the only FrostProps kinds left on these layouts) keep out of every site's box and discs
-// on every copy of the tile. Nothing is allocated per frame.
+//                      dx / dy the prop point's texel offset from the anchor, the frame's pivot px / py and size), keep-out
+//                      discs, and the ground lamps (FrostGroundLights points) the decal paints over; plus the live creatures'
+//                      spots. Written by the install script from the placement lead's decals.json / install json.
+// Drawing (FrostDirector below): one site in view at most, the next of the layout dealt above the view once the last has
+// scrolled off. It is PINNED so its anchor is CONGRUENT to (x0, y0) mod (448, 896) on the tile copy about to scroll in -- every
+// pixel of its ring equals the tile under it, so no seam -- and drawn as ground: the mid layer's sorting order + 1, the mid
+// tile's own graded material and tint (FrostGround, GroundShade), the same scroll. The overlays sit above it, centred on each
+// prop point, UNGRADED and UNSCALED, each on its own random phase of FrostPropsTuning.FrameMs[kind], advanced from scaled dt
+// (paused = still); `draw: false` ones are skipped.
+// KEEP-OUT: the decal's box and discs are claimed on the GroundPlanner (no landmark or dock is dealt onto them), no smoke / steam
+// column rises through it (PlumeHitsProp / PropClear), no dock's launch margin reaches it (SiteHitsProp), and the live creatures
+// keep out of every site's box and discs on every copy of the tile. Nothing is allocated per frame.
 public static class FrostSites
 {
     public const string Folder = "sites/", Layout = "layout";

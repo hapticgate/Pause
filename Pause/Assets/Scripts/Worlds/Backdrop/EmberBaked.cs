@@ -1,25 +1,20 @@
 using UnityEngine;
 
-// Ember's BAKED PROPS (placement r4 + the r5 wrap-seam fixes, user-approved 2026-11-28: "much better blending ... install, make sure live
-// smokes and things are installed correctly"), layouts v1 - v3; v4 since 2026-11-28 (the user's pick: the ORIGINAL layout 4 painting, "blend in
-// the props into that where it makes sense and only some of them"). The static props -- plant, foundry, domes, bunker, quarry, rig, ore train,
-// stilts, crawler, springs, the volcano, the crashed starship -- are PAINTED INTO the layout's ground tile (Backdrop3/v<n>/mid.png, 896 x
-// 4096: the placement lead baked the approved art into the ground with the ground's own light, lava ramp and edge, then darkened the lane
-// for the gameplay guard), so no prop sprite is placed and nothing is scattered (EmberProps deals nothing on these layouts).
-// What stays live is only the ANIMATED pixels of each prop's 8 approved frames -- smoke and steam plumes, lamps and windows, the plant's
-// and foundry's fire, flare stacks, the crater's glow, the springs' steam: Backdrop3/v<n>/overlays.png + .json, every frame cropped to its
-// own pixels and packed (a BackdropAtlas: ov<i>_00..07, each pivoted on its site point), the json's `overlays` naming each site's tile
-// texel. They are drawn
-//   * PINNED to the ground: the frame's top-left at tile texel (x, y) x S - (px, py) screen px from the tile's top-left (S = 1080 x .98 / 896:
-//     the r1 tile drawn at TileZoom), the mid tile's scroll, no parallax, no bob, repeated every tile period and in the tile's columns;
-//   * UNSCALED (one strip px = one screen px of the 1080 px view) and UNGRADED (no BackdropGrade, no variant lift: lamps stay bright), alpha
-//     over the graded ground, just above it (the mid layer's order + 1, under the eruptions, sites, weather and gameplay);
-//   * at FrameMs 125 (8 frames: a 1 s loop), each overlay from its own random phase, advanced by the scaled dt (a paused game is a still frame).
-// Keep-outs: the json's `keepouts`, discs {x, y, r} in tile texels (r = 1.25 x half the prop's drawn size). The planner refuses any footprint
-// touching one (GroundPlanner.KeepOut), so no eruption, ash pall, coal bed, flare stack or launch site is ever placed on a painted prop.
-// A layout's json may carry `tileH` (absent = 896 x 4096) for a painting of another height, so the overlays, the keep-outs and the texel <->
-// ground mapping use the layout's own tile height (the old v4, the 896 x 1792 master painting; since the wild redo, 2026-11-30, every layout
-// is a 896 x 4096 loop). No Ember layout scatters props any more.
+// Ember's BAKED PROPS, layouts v1 - v4. The static props (plant, foundry, domes, bunker, quarry, rig, ore train, stilts, crawler,
+// springs, volcano, crashed starship) are PAINTED INTO the layout's ground tile (Backdrop3/v<n>/mid.png, 896 x 4096, with the
+// ground's own light, lava ramp and edge, the lane darkened for the gameplay guard), so no prop sprite is placed and nothing is
+// scattered (EmberProps deals nothing on these layouts). What stays live is only the ANIMATED pixels of each prop's 8 approved
+// frames (smoke, steam, lamps, fire, flare stacks, glows): Backdrop3/v<n>/overlays.png + .json, every frame cropped and packed
+// (a BackdropAtlas: ov<i>_00..07, each pivoted on its site point), the json's `overlays` naming each site's tile texel. They are
+//   * PINNED to the ground: the frame's top-left at tile texel (x, y) x S - (px, py) screen px (S = 1080 x .98 / 896: the r1
+//     tile drawn at TileZoom), the mid tile's scroll, no parallax or bob, repeated every tile period and in the tile's columns;
+//   * UNSCALED (one strip px = one screen px of the 1080 px view) and UNGRADED (lamps stay bright), alpha over the graded
+//     ground, just above it (the mid layer's order + 1, under the eruptions, sites, weather and gameplay);
+//   * at FrameMs 125 (8 frames: a 1 s loop), each from its own random phase, advanced by the scaled dt (paused = still frame).
+// Keep-outs: the json's `keepouts`, discs {x, y, r} in tile texels (r = 1.25 x half the prop's drawn size). The planner refuses
+// any footprint touching one (GroundPlanner.KeepOut), so nothing is ever placed on a painted prop. A layout's json may carry
+// `tileH` (absent = 896 x 4096) for a painting of another height; overlays, keep-outs and the texel <-> ground mapping use it.
+// No Ember layout scatters props.
 public static class EmberBaked
 {
     public const string Atlas = "overlays";       // v<n>/overlays.png + .json (the sprites, the sites, the keep-outs)

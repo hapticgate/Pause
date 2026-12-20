@@ -1,60 +1,32 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Tide's backdrop: the ship flies at atmosphere level over the ocean planet,
-// under a teal storm-cloud ceiling, looking down on open sea, a field of oil
-// rigs and refineries, a drowned city and the night side's glowing currents.
+// Tide's backdrop: the ship flies at atmosphere level over the ocean planet, under a teal storm-cloud ceiling, looking
+// down on open sea, oil rigs and refineries, a drowned city and the night side's glowing currents.
 //
-//   GROUND     one of four tile sets per landing (BackdropVariants): v1 "The
-//              Hollin Bank" (open sea over a shelf edge, a reef with one buoy: WILD,
-//              TideTuning.Wild -- nothing human is dealt on it), v2 the rig field (rusted
-//              decks, walkways and pipe bridges over dark water), v3 the drowned
-//              city (a lit street grid and tower crowns under shallow water), v4
-//              the NIGHT side (TideTuning.Night: the Hollin Bank at night, WILD too:
-//              drawn darker, plankton emphasised).
-//   PIECES     landmarks (oil rigs, refineries, a crane gantry, tankers and
-//              trawlers, a lighthouse, sunken towers, pump platforms, a wind
-//              turbine, mooring buoys, a bridge section), pipes (straights,
-//              bends, manifolds, bridges, leaks, a pump house) and sea features
-//              (whirlpools, oil slicks, reef heads, wrecks, bubbling vents, flare
-//              stacks, plankton blooms, a salvage crawler), PINNED to the mid
-//              tile and placed where its affinity mask says they belong
-//              (GroundPlanner, TideTuning.Rule): the ground is mostly open
-//              WATER (GroundClass.Water), so platforms, stacks and refineries
-//              stand on the painted decks / city blocks (Built) or the shoals
-//              (Open) and only vessels, whirlpools and slicks float on the water;
-//              on the sea sets (v1, v4: almost no deck) a platform's own foam
-//              base is its ground. Grown as CLUSTERS (TideDirector.SpawnCluster):
-//              a rig with a pipe run to a neighbouring structure; a vent field
-//              (flare stacks and bubbling vents with a reef or wreck beside them
-//              and a smoke pall over the flare); a vessel on the water with a pipe
-//              bridge or a whirlpool; lone pieces -- then a long calm gap. Mixes
-//              per variant (TideTuning.ClusterWeights). Their loops (stack smoke,
-//              flares, steam and bubbles from leaks and vents, surf, beacons) sit
-//              on MEASURED points (TideAmbientCatalog, points.json): smoke exactly
-//              over derrick tips / column tops / flare mouths, all leaning with the
-//              one level wind. Run C (the animated loop atlases) is installed
-//              separately: a loop whose atlas is not there yet simply does not show
-//              (TideAmbientCatalog.Missing lists them).
-//   SITES      the elites' launch sites on the same pinned plane (trench hatch,
-//              rig bay, reef dock, vent stack, wreck bay), shut until the launch
-//              tell opens them.
-//   WEATHER    the CEILING of storm cloud, thick at the start (continuing the
-//              planetfall's teal cloud deck), held CeilingHold s, then clearing
-//              fast, gone by CeilingClearSeconds (CloudCover); then only a light
-//              scattering of wisps and low mist drifting with the wind
-//              (TideTuning.CloudDensity), GUSTS sweeping across now and then, a
-//              rain streak or two and a smoke pall over each flare stack.
+//   GROUND     one of four tile sets per landing (BackdropVariants): v1 "The Hollin Bank" (open sea, WILD,
+//              TideTuning.Wild: nothing human is dealt on it), v2 the rig field, v3 the drowned city, v4 the NIGHT side
+//              (TideTuning.Night: the Hollin Bank at night, WILD too).
+//   PIECES     landmarks, pipes and sea features, PINNED to the mid tile and placed where their affinity mask says
+//              (GroundPlanner, TideTuning.Rule): the ground is mostly open WATER (GroundClass.Water), so platforms,
+//              stacks and refineries stand on painted decks / city blocks (Built) or shoals (Open) and only vessels,
+//              whirlpools and slicks float; on the sea sets (v1, v4) a platform's own foam base is its ground. Grown
+//              as CLUSTERS (TideDirector.SpawnCluster: rig + pipe run, vent field, vessel + bridge or whirlpool, lone
+//              pieces, then a long calm gap; mixes per variant: TideTuning.ClusterWeights). Their loops sit on
+//              MEASURED points (TideAmbientCatalog, points.json), smoke leaning with the one level wind. A loop whose
+//              atlas is missing does not show (TideAmbientCatalog.Missing).
+//   SITES      the elites' launch sites on the same pinned plane, shut until the launch tell opens them.
+//   WEATHER    the storm-cloud CEILING, thick at the start (continuing the planetfall deck), held CeilingHold s, gone
+//              by CeilingClearSeconds (CloudCover); then light wisps and low mist (TideTuning.CloudDensity), GUSTS,
+//              a rain streak or two and a smoke pall over each flare stack.
 //
-// Everything sits far below gameplay (BackdropCatalog.BaseOrder); the pools
-// are fixed and a frame allocates nothing.
+// Everything sits far below gameplay (BackdropCatalog.BaseOrder); the pools are fixed and a frame allocates nothing.
 public static class TideTuning
 {
-    // ---- ALTITUDE (2026-11-28: the user moved every world to the .49 altitude) ---------------------------------------------------
-    // The ground tiles are drawn at TileZoom (2 x GroundZoom, as Desert and Storm: the repainted two-column ground drops straight in; the
-    // present 896 wide tiles simply show at about their old scale) and EVERYTHING that stands on the ground is keyed to GroundZoom
-    // (Spec.pieceZoom): the ground layers' rates, the gaps and bands (x GroundZoom), the piece sizes (x PieceScale: GroundZoom x PieceFit,
-    // as Frost and Desert). The living props (TideProps.cs) are cut at the .49 altitude.
+    // ---- ALTITUDE ---------------------------------------------------------------------------------------------------------------
+    // The ground tiles are drawn at TileZoom (2 x GroundZoom, as Desert and Storm) and EVERYTHING that stands on the ground is keyed
+    // to GroundZoom (Spec.pieceZoom): the ground layers' rates, the gaps and bands (x GroundZoom), the piece sizes
+    // (x PieceScale: GroundZoom x PieceFit, as Frost and Desert). The living props (TideProps.cs) are cut at the .49 altitude.
     public const float GroundZoom = .49f, TileZoom = 2f * GroundZoom, PieceFit = .7f;
     public const float PieceScale = GroundZoom * PieceFit;
     public const float GroundRate = .024f * GroundZoom;               // the mid tile's (and everything pinned to it) parallax rate
@@ -63,22 +35,14 @@ public static class TideTuning
     public const float SpawnAbove = .95f * PieceScale, SpawnBand = .9f * GroundZoom, SpawnRetry = .25f * GroundZoom;
 
     // ---- brightness ----------------------------------------------------------
-    // The Tide art is painted dark with mint foam and lamps (tile value p90
-    // ~.38-.47, v4 ~.30-.40) but its sea is lighter than the enemies fly over
-    // comfortably: against the stand-in cast (Ember's grey char hull, value .42)
-    // the undarkened lanes read 2.4:1 (v1), 2.2:1 (v2), 2.1:1 (v3), 2.3:1 (v4)
-    // and their value p90 reaches .47-.48 -- over the hull. Every world's
-    // gameplay guard is that an enemy body reads 2.5:1 against the rendered lane
-    // and the lane stays darker than the hull (WorldBackdropTest.CheckReadability,
-    // TideBackdropTest), so each set is DRAWN darker by its entry in
-    // VariantBrightness (k < 1 is a darkening curve, BackdropGrade; a layer takes
-    // its Graded share of it): the foam and lamps stay the bright accent. The
-    // world's own lift stays 1 (below BackdropCatalog.Spec.BrightLift: the dark
-    // worlds' thin shot outlines). Re-check when the Tide roster's own palette
-    // lands (add-world phase 12): a lighter hull lets these come back up.
+    // The Tide art is painted dark with mint foam and lamps, but its sea is lighter than the enemies fly over comfortably.
+    // Every world's gameplay guard is that an enemy body reads 2.5:1 against the rendered lane and the lane stays darker than
+    // the hull (WorldBackdropTest.CheckReadability, TideBackdropTest), so each set is DRAWN darker by its entry in
+    // VariantBrightness (k < 1 is a darkening curve, BackdropGrade; a layer takes its Graded share of it): the foam and lamps
+    // stay the bright accent. The world's own lift stays 1 (below BackdropCatalog.Spec.BrightLift: the dark worlds' thin shot
+    // outlines). Re-check when the Tide roster's own palette lands (add-world phase 12): a lighter hull lets these come back up.
     public static float Brightness = 1f;
-    // (v3 .5 -> .7, 2026-11-30: the style repaint of The Drowned Harbour City is painted darker, in the anchors' worn values -- Port Halvard,
-    // Forge City -- so it is drawn less darkened: its lane median value as drawn stays where the old painting's was, ~.11)
+    // (v3 is painted darker, in the anchors' worn values -- Port Halvard, Forge City -- so it is drawn less darkened)
     public static readonly float[] VariantBrightness = { 1f, .7f, .55f, .7f, .55f };   // index = variant (0 none)
     public static readonly bool[] Night = { false, false, false, false, true };
     public static float NightLightBoost = 1.3f;
@@ -103,11 +67,11 @@ public static class TideTuning
     static readonly PieceRule Shoal = new PieceRule(GroundClass.Open | GroundClass.Water, .85f, .3f);   // reefs, wrecks, vents, blooms
     // Docks only stand on a painted deck / rig platform of the backdrop (the wild open-sea sets have none: their docks float, DockRule).
     public static readonly PieceRule DockDeck = new PieceRule(GroundClass.Built, .75f, .3f);
-    // ... except on THE STORY LOOP (v3 "The Drowned Harbour City", 2026-11-29, Art/Worlds/Tide/backdrop_story_v3~/story.md): its quays, moles and
+    // ... except on THE STORY LOOP (v3 "The Drowned Harbour City", Art/Worlds/Tide/backdrop_story_v3~/story.md): its quays, moles and
     // roofs are the painted city itself, all under the keep-out discs (nothing is dealt on a painted structure), and its mask writes no deck. Its
     // docks are the story's floating launch sites, riding at anchor on the open water of the roadstead -- the bay / lagoon, the Crescent's bay,
     // the dock basin (the mask's W outside every disc: TideBaked's planner KeepOut). With the deck rule there it never got one (DockAuditTest).
-    // The second story loop (v2 "The Greyling Field", 2026-11-30) is the same: its rigs', wrecks' and gun barges' decks are painted and under
+    // The second story loop (v2 "The Greyling Field") is the same: its rigs', wrecks' and gun barges' decks are painted and under
     // the keep-out discs, so its docks ride the Outer Water and the Sound's south reach, its open roadstead (DockAuditTest: none came on a deck).
     public static readonly bool[] DocksAfloat = { false, false, true, true, false };     // index = variant (0 none)
     public static readonly PieceRule DockAfloat = new PieceRule(GroundClass.Water, .85f, .3f);
@@ -132,7 +96,7 @@ public static class TideTuning
     // there stands on its own foam base, anywhere free.
     public static readonly bool[] OpenSea = { false, true, false, false, true };
 
-    // THE WILD SETS (user, 2026-11-30: "some of it can just be open seas or just icesheets"; as FrostTuning.Wild): v1 "The Hollin Bank"
+    // THE WILD SETS (as FrostTuning.Wild): v1 "The Hollin Bank"
     // (open sea over a shelf edge, a reef with one buoy) and v4 (the same ground at night) are WILDERNESS. Their ground holds one painted
     // human trace (the buoy) and NOTHING human is dealt on it: no ground piece, cluster, lone piece, pipe run, fire or smoke pall
     // (TideDirector.SpawnCluster deals nothing there; ClusterWeights rows all zero) and no static prop (TideProps: only the whales and
@@ -176,8 +140,8 @@ public static class TideTuning
         // v3 The Drowned Harbour City (the story loop): the city, its quays, cranes, bridge and boats are PAINTED in the ground and
         // kept out of by the baked discs; its mask marks only the open bay / lagoon, the dock basin and the Crescent's bay as water
         // and nothing as deck, so what is dealt is what belongs in a roadstead: ships left riding at anchor, mooring buoys, the slick a drowned
-        // hulk still leaks, the eddy where the river meets the bay (the SEA scene). No rig, no pipe run, no vent field or flare stack (2026-11-30,
-        // the story-placement audit: nothing in the story vents or burns in the bay -- story.md, "Placement").
+        // hulk still leaks, the eddy where the river meets the bay (the SEA scene). No rig, no pipe run, no vent field or flare stack
+        // (nothing in the story vents or burns in the bay -- story.md, "Placement").
         new[] { 0, 0, 1, 0, 0 },   // v3 drowned harbour city: vessels at anchor and the bay's slicks / eddies only
         new[] { 0, 0, 0, 0, 0 },   // v4 The Hollin Bank at night (wild)
     };
@@ -256,9 +220,9 @@ public static class TideTuning
     public static float CeilingClearSeconds = 13f;                              // s: the ceiling is gone (CloudCover's 14: the teal banks read heavier, so <= 10% by 10 s needs it a touch earlier)
     public static float CeilingMin = 4.2f, CeilingMax = 5.6f, CeilingGap = 1.5f, CeilingLowShare = .55f;
     public static float CeilingThicken = 5f;
-    // NOTE: the painted banks are cut flat at the 16 px margin of their cells (Codex run B: bbox 16..239 on every bank), so the
+    // NOTE: the painted banks are cut flat at the 16 px margin of their cells (bbox 16..239 on every bank), so the
     // thickened ceiling shows faint straight seams where banks meet. BackdropGrade's _Feather thins translucent art far too
-    // much to hide them (tried: the ceiling went to a veil); a soft-edged bank re-paint is the fix (reported to the coordinator).
+    // much to hide them (the ceiling went to a veil); a soft-edged bank re-paint is the fix.
     // ... matched to the planetfall's teal deck (tide_cloud_deck: rgb ~66,103,107; the banks are painted
     // greener and darker, ~59,90,79): lifted and tinted toward the deck's blue-teal
     public static float CeilingLift = 1.6f, CeilingSaturation = .95f;
@@ -757,7 +721,7 @@ public partial class TideDirector : PlanetDirector
         return p;
     }
 
-    // PLACEMENT SENSE (2026-12-01, the user: "cannons need to be placed sensibly"): a dealt piece at (x, gy) that would stand in a
+    // PLACEMENT SENSE: a dealt piece at (x, gy) that would stand in a
     // near-straight line with two others standing within one view -- a triangle under SpreadHeight tile texels high whose longest side
     // is within SpreadSpan, PlacementSenseTest's dealt runs -- is not dealt (the cluster just places fewer pieces). Tile texels.
     public const float SpreadSpan = 700f, SpreadHeight = 40f;

@@ -3,16 +3,10 @@ using UnityEngine;
 
 // The NEXT world's art, loaded before the swap needs it.
 //
-// A world change used to hit synchronous Resources.Loads on the frame it happens: every backdrop tile
-// (BackdropSet), the fx / anim atlases, the wrap shader (BackdropTile) and the planetfall's seven textures
-// (PlanetfallArt) -- tens of MB of ASTC on a phone, a visible hitch under the clouds. Now, when the gateway
-// is about to open (WorldManager.OpenPortal), the destination's paths are asked for with Resources.LoadAsync,
-// MaxInFlight at a time, a frame apart; the loaded objects are HELD here, so an asset sweep (AssetSweep)
-// cannot free them before the swap; the swap's loaders ask Load<T>(path), which answers from the held set (a
-// cache hit) and only falls back to the synchronous Resources.Load when the preload isn't there yet (a skip,
-// a developer jump, a slow phone). A key is requested once (a second request for the same world is a no-op: no
-// double loads); a different key, Release or Clear lets go of the hold. Out of play (edit-mode suites) the
-// queue is loaded synchronously by Pump (through SyncLoader, a test seam).
+// When the gateway opens (WorldManager.OpenPortal) the destination's paths (backdrop tiles, fx / anim atlases, wrap shader,
+// planetfall textures) are requested with Resources.LoadAsync, MaxInFlight at a time. The loaded objects are HELD so an
+// asset sweep (AssetSweep) cannot free them; Load<T>(path) answers from the held set, else a synchronous Resources.Load.
+// A key is requested once; a different key, Release or Clear lets go. Out of play, Pump loads the queue synchronously (SyncLoader).
 public static class WorldArtPreload
 {
     public const int MaxInFlight = 1;
@@ -112,7 +106,7 @@ public static class WorldArtPreload
                 Object tex, json;
                 held.TryGetValue(K(typeof(Texture2D), path), out tex);
                 held.TryGetValue(K(typeof(TextAsset), path), out json);
-                if (tex == null || json == null) { atlasAt++; continue; }   // not installed (or the hi-res one was): nothing to cut
+                if (tex == null || json == null) { atlasAt++; continue; }   // not installed: nothing to cut
                 a = BackdropAtlas.Staged((Texture2D)tex, (TextAsset)json);
                 atlases[path] = a;
                 cells -= 8;   // the manifest's parse is this frame's share
@@ -261,11 +255,9 @@ public static class WorldArtPreload
         Target = null;
     }
 
-    // The pump's scene is going away: the hold goes with it, except a run-start hold, which keeps what it already
-    // has. Its unfinished loads are asked for AGAIN in the game scene (RunStarted starts a new pump): the requests in
-    // flight go back on the queue (their handles are let go -- the scene load's own sweep may free an asset nobody
-    // holds yet), so a PLAY pressed before the menu's preload finished no longer leaves the rest to load synchronously
-    // inside the swap.
+    // The pump's scene is going away: the hold goes with it, except a run-start hold, which keeps what it already has.
+    // Its unfinished loads are asked for again in the game scene (RunStarted starts a new pump): requests in flight go
+    // back on the queue and their handles are let go (the scene load's own sweep may free an asset nobody holds yet).
     public static void RunnerGone()
     {
         if (!Pinned) { Clear(); return; }
@@ -332,8 +324,7 @@ public static class WorldArtPreload
     }
 
     // What a planet's director loads beside its atlases while it builds (the reserved ground set's data and loose strips).
-    // These were direct Resources.Loads inside the swap; the loaders now ask Load<T>, and PlanetfallHitchTest fails when a
-    // director starts loading something that is not queued here.
+    // PlanetfallHitchTest fails when a director loads something that is not queued here.
     static void QueueLayoutData(string world, string folder, string tileFolder, int variant)
     {
         if (world == "Space") { Request<Shader>(SpaceAsteroidDrift.AdditiveShader); return; }   // the drift's sparks
@@ -369,11 +360,10 @@ public static class WorldArtPreload
         }
     }
 
-    // The menu, for a run that will begin on `world` with its planetfall (WorldEntry): the planet's backdrop and its
-    // planetfall art are loaded now, a frame apart, and held through the scene load into the game, so
-    // Planetfall.SpawnEntry and the swap under the clouds find them (zero synchronous loads on the happy path).
-    // Skipped on a low-end phone (the hold is tens of MB for as long as the menu is up) and when nothing is to be
-    // preloaded. WorldManager.Start lets go of a hold that is for another world.
+    // The menu, for a run that will begin on `world` with its planetfall (WorldEntry): the planet's backdrop and planetfall
+    // art load now, a frame apart, and are held through the scene load so Planetfall.SpawnEntry and the swap find them.
+    // Skipped on a low-end phone (the hold is tens of MB while the menu is up) and when nothing is to be preloaded.
+    // WorldManager.Start lets go of a hold that is for another world.
     public static bool BeginRunStart(int world)
     {
         if (!Application.isPlaying) return false;
@@ -404,12 +394,10 @@ public static class WorldArtPreload
         return started;
     }
 
-    // WorldManager.Start: the run begins on `world`. A hold from the menu for another world (the pilot changed the
-    // start world, a developer jump, a replay) goes; a planetfall start with no menu hold preloads its own planet now,
-    // so the clouds' swap (ShowEntryWorld, a few seconds on) is a cache hit.
-    // Either way the run-start path now asks for everything the entry's swap uses: the planetfall art, the rails, the
-    // planet's song and its pooled set pieces (BackdropPieceStock, built a few a frame under the entry), on every phone --
-    // a low-end one skips only the MENU's long hold (QueueRunStart), not this short one.
+    // WorldManager.Start: the run begins on `world`. A hold from the menu for another world goes; a planetfall start with
+    // no menu hold preloads its own planet now, so the clouds' swap (ShowEntryWorld) is a cache hit.
+    // Either way it asks for everything the entry's swap uses: the planetfall art, the rails, the planet's song and its
+    // pooled set pieces (BackdropPieceStock), on every phone -- a low-end one skips only the MENU's long hold (QueueRunStart).
     public static void RunStarted(int world, bool planetfall)
     {
         if (Key != null && Key.StartsWith(RunStartPrefix) && Key != RunStartKey(world)) Clear();
@@ -435,11 +423,10 @@ public static class WorldArtPreload
 
     public static string RunStartKey(int world) { return RunStartPrefix + world; }
 
-    // The piece atlases (sprite sheet + manifest) each world's directors ask for when the backdrop is built. They were
-    // loaded synchronously inside the swap (up to 17 atlases for Tide); PerfPass2Test.EveryWorldSwapIsPreloaded builds
-    // every world's set and fails when a director starts asking for one that is not listed here. An atlas listed but
-    // not installed is simply remembered as missing. (The fx / anim atlases are queued by QueueBackdrop itself.)
-    // plus the sea life v2 sheet only while it plays (BackdropCatalog.SeaLifeV2): off, the director never asks for it
+    // The piece atlases (sprite sheet + manifest) each world's directors ask for when the backdrop is built.
+    // PerfPass2Test.EveryWorldSwapIsPreloaded fails when a director asks for one that is not listed here. An atlas
+    // listed but not installed is simply remembered as missing. (The fx / anim atlases are queued by QueueBackdrop itself.)
+    // The sea life v2 sheet is added only while it plays (BackdropCatalog.SeaLifeV2): off, the director never asks for it.
     static string[] SeaLife(string[] atlases, string sea)
     {
         if (!BackdropCatalog.SeaLifeV2) return atlases;
@@ -456,7 +443,7 @@ public static class WorldArtPreload
             case "Space": return new[] { "extras", "neon_frames", "asteroid_fx", "twinkle", "nebula", "debris", "outposts", "docks", SpaceDirector.StoryAtlas, SpaceDirector.LandmarkAtlas,
                                          SpaceAsteroidDrift.AtlasName, SpaceAsteroidDrift.FxAtlasName };
             case "Frost": return SeaLife(new[] { "landmarks", "sites", "weather", "smoke", "steam", "fire_lights", "beacons", "aurora", "docks", "props", FrostPropsTuning.ScarAtlas }, FrostPropsTuning.SeaLifeAtlas);
-            case "Verdant": return new[] { "fires", "sites", "weather", "lights", "smoke", "wildfire", "firesmoke", "leaks" };   // (the round-1 landmarks and pipes retired 2026-11-28)
+            case "Verdant": return new[] { "fires", "sites", "weather", "lights", "smoke", "wildfire", "firesmoke", "leaks" };
             case "Ember": return new[] { "fires", "sites", "weather", "lights", "smoke", "lavafire", "eruption", "leaks", "docks", EmberPropsTuning.ScarAtlas };
             case "Tide": return SeaLife(new[] { "landmarks", "pipes", "fires", "sites", "weather", "smoke", "smoke_2", "flames", "flames_2", "leaks", "leaks_2", "lights", "lights_2", "surf", "surf_2", "surf_3", "surf_4", "docks", TidePropsTuning.Atlas, TidePropsTuning.DiveAtlas }, TidePropsTuning.SeaLifeAtlas);
             case "Storm": return new[] { "landmarks", "sites", "weather", "lightning", "docks", "rotors", StormPropsTuning.Atlas, StormPropsTuning.AloftAtlas };
@@ -467,7 +454,7 @@ public static class WorldArtPreload
     }
 
     // The atlases a world keeps PER GROUND SET (<folder>v<n>/<name>, BackdropSet.VariantAtlas), queued from the reserved set's folder.
-    // (Ember: a layout holds either a scattered props atlas or its baked props' overlays (v1 - v4 since 2026-11-28, EmberBaked); the other is missing.)
+    // (Ember: a layout holds either a scattered props atlas or its baked props' overlays (EmberBaked); the other is missing.)
     public static string[] VariantAtlasesOf(string world)
     {
         return world == "Desert" || world == "Spire" ? new[] { DesertPropsTuning.Atlas, DesertAliveTuning.Atlas } : world == "Ember" ? new[] { EmberPropsTuning.Atlas, EmberBaked.Atlas } :

@@ -56,13 +56,12 @@ using UnityEngine;
 //          + Boosters bought x price: (Dust x2 legacy + 5 min) x 600 + Hazard Clear x 200
 //                                     + (Homing legacy + 5 min) x 1,000 + Atom Rush x 500
 //   refund = floor(spent x 65 / 100), added to the current balance.
-// Today's price tables are used (a few prices were rescaled since launch). Season 2 does not read the IAP ledger: it
-// starts recording with this release, so the 65% above stays exactly as it is.
+// Today's price tables are used.
 //
-// FUTURE RESETS. A later reset should refund min(spent, iapDustSinceReset) at 100% and the rest of the spend (earned
-// dust, the dust offer's bonus included) at 60%: SeasonRefund.For(s) (= Lines(SpentOf(s).Total, s.IapDustSinceReset,
-// SeasonConfig.EarnedRefundPercent)), show it line by line (Season2Popup.ShowBreakdown), then move
-// iapResetSeason to the new season (ResetToStock does) so the next season counts its own packs from zero.
+// REAL-MONEY DUST. The refund is min(spent, iapDustSinceReset) at 100% and the rest of the spend (earned dust, the
+// dust offer's bonus included) at SeasonConfig.EarnedRefundPercent: SeasonRefund.For(s) (= Lines(SpentOf(s).Total,
+// s.IapDustSinceReset, SeasonConfig.EarnedRefundPercent)), shown line by line (Season2Popup.ShowBreakdown); then
+// iapResetSeason moves to the new season (ResetToStock does) so the next season counts its own packs from zero.
 //
 // ONCE. The device keeps season / lastVersionCode / s2Refunded keys, and the cloud save carries them
 // (ProgressSnapshot). The cloud merge (Merge, from CloudSync.Reconcile) handles a Season 1 save meeting Season 2:

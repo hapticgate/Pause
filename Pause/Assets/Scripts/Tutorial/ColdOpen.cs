@@ -1,31 +1,28 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// THE FIRST PAUSE, drawn (docs/tutorial.md): the playable cold open that a first launch's TAP TO START goes into,
-// on top of the home screen's intro (HomeIntro) and its Space, before the first real run.
+// THE FIRST PAUSE, drawn (docs/tutorial.md): the playable cold open that a first launch's TAP TO START goes into, on
+// top of the home screen's intro (HomeIntro) and its Space, before the first real run.
 //
-// ColdOpenSim is the clock and the rules (pure, fake-clock tested); this class reads the finger, builds the pieces
-// and places them each frame. Nothing here is new art: the ship is Neon Comet's own hull frame, the boss is the
-// Space boss's body drawn dim through the intro's neon shader, the curtain is its shot, and the bars, signs, ring,
-// freeze and pips are drawn in code in the intro's neon red and white. Pink is the Space cue, and this is Space.
+// ColdOpenSim is the clock and the rules (pure, fake-clock tested); this class reads the finger, builds the pieces and
+// places them each frame. No new art: the ship is Neon Comet's hull frame, the boss is the Space boss's body drawn dim
+// through the intro's neon shader, the curtain is its shot, and bars, signs, ring, freeze and pips are drawn in code
+// in the intro's neon red and white.
 //
-// The ship rides above the finger; the signs sit in the top band and move to the bottom when the finger is high, so
-// a prompt is never under it. A tap on a sign puts it out. SKIP (Android Back does the same) is on screen only for a
-// replay of a passed tutorial or the update's pull-only lesson: the first launch cannot be skipped (SkipAllowed).
-// 1.3.0: TWO LESSONS (ColdOpenSim.pullLesson). After the blink past the curtain the boss stays, the ship's own charge
-// drawing (WeaponArt) fills at its nose, PULL BACK lights, and THE SLINGSHOT shows the pull (2026-12-13: players kept
-// tapping): a ghost fingertip presses under the ship, drags straight down on an elastic band from the ship's wings, the
-// ship stretches back with it, and the band snaps; chevrons run down the ship's sides. It plays with the finger lifted
-// too. A held finger gets a live band that tightens as it comes down, and taps in a row light a stronger hint (the
-// demonstration grows, draws its track, and the line says DON'T TAP); one real pull of the held finger
-// (PullBackDetector) fires a shot into the boss.
-// The tutorial counts as done (HasDoneTut) the moment that shot fires (the moment the curtain is passed, with the
-// lesson off), or on SKIP; then the first real run
-// loads, where the first-time hints (FirstTimeHints) name everything else as it appears. The way out is the game's
-// own gateway: the vortex opens at the ship, the ship dives in (the exit, ColdOpenHandOff.Exit*), and the run begins
-// with its portal arrival at the same place (SKIP leaves at once; the run's arrival is then its whole gateway).
-// There is no song here: the home music the intro started fades out as the cold open takes the screen (MusicFadeSeconds)
-// and stays silent through it; the run's own music starts with the run, as after any PLAY.
+// The ship rides above the finger; the signs sit in the top band and move to the bottom when the finger is high. A
+// tap on a sign puts it out. SKIP (Android Back does the same) is on screen only for a replay of a passed tutorial or
+// the update's pull-only lesson: the first launch cannot be skipped (SkipAllowed).
+//
+// TWO LESSONS (ColdOpenSim.pullLesson). After the blink past the curtain the boss stays, the ship's own charge
+// drawing (WeaponArt) fills at its nose, PULL BACK lights, and THE SLINGSHOT shows the pull: a ghost fingertip drags
+// down on an elastic band from the ship's wings, the ship stretches back, and the band snaps. A held finger gets a
+// live band; repeated taps light a stronger hint (DON'T TAP); one real pull (PullBackDetector) fires a shot into the
+// boss. The tutorial counts as done (HasDoneTut) the moment that shot fires (or the curtain is passed, with the lesson
+// off), or on SKIP; then the first real run loads, where FirstTimeHints name everything else as it appears. The way
+// out is the game's own gateway: the vortex opens at the ship, the ship dives in (ColdOpenHandOff.Exit*), and the run
+// begins with its portal arrival at the same place (SKIP leaves at once).
+// No song here: the home music fades out as the cold open takes the screen (MusicFadeSeconds); the run's own music
+// starts with the run.
 public class ColdOpen : MonoBehaviour
 {
     public const string DoneKey = "HasDoneTut";          // (ProgressSnapshot.TutorialKey: synced, merged by OR)
@@ -71,7 +68,7 @@ public class ColdOpen : MonoBehaviour
     // Tests (TestHarness.Sandbox pins false, so every suite written for the one-lesson cold open runs as it always
     // has; the pull-back suites and previews set true). Null in the game: the feature flag decides.
     public static bool? PullLessonOverride;
-    // FIRST LAUNCH CANNOT BE SKIPPED (user, 2026-12-13: "folks cannot skip it either"): while the tutorial has never been
+    // FIRST LAUNCH CANNOT BE SKIPPED: while the tutorial has never been
     // passed (Done false: the first launch, or PLAY before it was ever passed) there is no SKIP button and Android Back is
     // consumed and does nothing. A replay of a passed tutorial (Options > Tutorial) and the update's pull-only lesson
     // (TriggerLesson: an existing pilot) keep SKIP. Decided once, in Build. Tests (TestHarness.Sandbox pins true, so the
@@ -447,7 +444,7 @@ public class ColdOpen : MonoBehaviour
         brt.pivot = new Vector2(.5f, 0f);
         brt.offsetMin = Vector2.zero; brt.offsetMax = new Vector2(0f, SubUnits + 8f);
 
-        // SKIP is the game's themed button (ThemedButton; user, 2026-12-14), drawn as the shared BACK is: the cut-corner dp_button
+        // SKIP is the game's themed button (ThemedButton), drawn as the shared BACK is: the cut-corner dp_button
         // plate in the NEUTRAL (bone) accent, BOLD BONE Orbitron at one fitted size (OneSizeText) with an ink stroke, the same
         // cartoon press (CelPress), click and light haptic (BackButton.Feedback). Its tap area (the plate and SkipPad round it) is
         // over 44 pt; it sits top right inside the safe area (Layout).

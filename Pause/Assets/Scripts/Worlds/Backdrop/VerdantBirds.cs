@@ -1,23 +1,23 @@
 using UnityEngine;
 
-// Verdant's LIVE BIRDS (the alive pass, 2026-11-30, user: "have the doves for swamp be props that fly around"): small flocks of white wading
-// birds (egrets) that stand and wade at their roosts, take off together, fly slow arcs over the delta (flapping, then gliding) and land
-// again at another roost of their flock; one or two often stay behind, wading. The layout's own data (Backdrop3/v<n>/birds.json: v2 Hullhaven's
-// marshes and polders, v1 the Highland Edge's gravel bars on the Lower River), like the herd (VerdantBeasts.cs) and Desert's circling vultures (DesertAlive.cs):
-//   * ART: Backdrop3/v<n>/birds.png, cells of cellW x cellH screen px at the .49 altitude, drawn FACING UP: row 0 the flight (frames 0..5 one
-//     wingbeat, 6..7 the glide), row 1 the flight's shadow (the same 8), row 2 standing (0 stand, 1 peck) and their shadows (2, 3). Drawn by
+// Verdant's LIVE BIRDS: small flocks of white wading birds (egrets) that stand and wade at their roosts, take off
+// together, fly slow arcs over the delta (flapping, then gliding) and land at another roost of their flock. The layout's
+// own data (Backdrop3/v<n>/birds.json: v2 Hullhaven's marshes, v1 the Highland Edge's gravel bars), like the herd
+// (VerdantBeasts.cs) and Desert's circling vultures (DesertAlive.cs):
+//   * ART: Backdrop3/v<n>/birds.png, cells of cellW x cellH screen px at the .49 altitude, drawn FACING UP: row 0 flight
+//     (frames 0..5 wingbeat, 6..7 glide), row 1 its shadow, row 2 standing (0 stand, 1 peck) and shadows (2, 3). Drawn by
 //     Art/Worlds/src~/story_sketch/alive.py (in code, no PixelLab).
-//   * DATA: flocks (n birds, their roost discs {x, y, r} in tile texels: open marsh, drowned polders, the mere's shallows -- each hand-placed
-//     from the story), avoid discs (the town, the hull, the karst post, the paddies, the dyke and its pump house, the fishing camp and its
-//     weir: no bird ever stands or lands in one) and the flight's speed and timings.
-//   * RULE (Flock, seeded: the same seed flies the same birds): a flock stands standMin..+standRange s, then flies to another of its roosts:
-//     each bird leaves 0..1.2 s after the first (a ragged take-off), on a quadratic arc bowed to one side (bow x the distance), at `speed`
-//     texels/s eased at both ends, rising to an altitude of alt x the distance (12..48 texels) and coming down to its own landing spot in the
-//     roost (inside the disc, outside every avoid disc, 7 texels from every other bird); it flaps at take-off and landing and in bursts on
-//     the way (flapFor s of wingbeats, glideFor s gliding). The birds of a roost that are not leaving stay (stayChance each, at most one).
-//   * DRAWING: pinned to the ground like the herd (repeated every tile height), turned to the heading; a flying bird is drawn at its ground
-//     point x (1 + altitude / 160) and its shadow falls to the lower right (light from the upper left) by .45 / .6 x the altitude; graded as
-//     the mid tile. Allocation-free per frame; a paused game holds them still (the director's scaled dt).
+//   * DATA: flocks (n birds, hand-placed roost discs {x, y, r} in tile texels), avoid discs (no bird stands or lands in
+//     one) and the flight's speed and timings.
+//   * RULE (Flock, seeded: the same seed flies the same birds): a flock stands standMin..+standRange s, then flies to
+//     another roost: each bird leaves 0..1.2 s after the first, on a quadratic arc bowed to one side (bow x the
+//     distance), at `speed` texels/s eased at both ends, rising to alt x the distance (12..48 texels), landing at its own
+//     spot in the roost (inside the disc, outside every avoid disc, 7 texels from every other bird); it flaps at take-off
+//     and landing and in bursts (flapFor / glideFor s). Birds of a roost that are not leaving stay (stayChance each, at
+//     most one).
+//   * DRAWING: pinned to the ground like the herd (repeated every tile height), turned to the heading; a flying bird is
+//     drawn at its ground point x (1 + altitude / 160), its shadow falls to the lower right (light from the upper left)
+//     by .45 / .6 x the altitude; graded as the mid tile. Allocation-free; a paused game holds them still.
 public static class VerdantBirds
 {
     public const string File = "birds";

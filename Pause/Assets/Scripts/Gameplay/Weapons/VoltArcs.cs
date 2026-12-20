@@ -2,20 +2,18 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // THE ELECTRIC ARC between two linked objects (Volt Viper's chain lightning: ship -> first target -> next target ..., or
-// ship -> spark -> spark when no enemy is around). One pooled arc is a jagged polyline drawn twice, a bright thin core
-// over a wider faint outer line, plus a tiny star-shaped spark at each end. It re-jags every JagEvery seconds (a flicker),
-// lives about LinkLife seconds and fades out.
+// ship -> spark -> spark when no enemy is around). One pooled arc is a jagged polyline drawn twice (bright thin core
+// over a wider faint outer line) plus a star-shaped spark at each end; it re-jags every JagEvery seconds, lives about
+// LinkLife seconds and fades.
 //
-// Ship FX rule (ship-fx-restraint): thin and low glow, never covering the hull. Clearer through crisp contrast and motion
-// (the re-jag, the flicker, the contact stars), not through bloom: the core is a pale sodium-white 0.06 units wide, the
-// outer line teal at ~30 % alpha 0.16 wide, the contact stars sodium orange. No pink.
+// Ship FX rule (ship-fx-restraint): thin, low glow, never covering the hull. Pale sodium-white core, low-alpha teal
+// outer line, sodium orange contact stars. No pink.
 //
-// Art (Vfx/Lines/VoltViper_arc.png, 32 x 16 texels, tiled along the arc): stepped neon bands (white core, cyan, electric
-// blue) with pulses of current, drawn on the outer line at full strength; the separate core line is then switched off.
-// Without the texture the old pale core + faint teal outer is drawn. Visual only: widths, timing and paths are unchanged.
+// Art (Vfx/Lines/VoltViper_arc.png, 32 x 16 texels, tiled along the arc) goes on the outer line at full strength with
+// the core line off; without the texture a pale core + faint teal outer is drawn. Visual only.
 //
-// Plain LineRenderers (so the kill cam records them), built once and reused: the pool is capped at MaxArcs and, over cap,
-// steals the oldest arc. Stepped by ShipAttackRunner.Step on gameplay time, so a paused world freezes the arcs mid-flicker.
+// Plain LineRenderers (so the kill cam records them), pooled and capped at MaxArcs (over cap steals the oldest arc).
+// Stepped by ShipAttackRunner.Step on gameplay time, so a paused world freezes the arcs.
 public sealed class VoltArc
 {
     public bool Live;
@@ -36,7 +34,7 @@ public static class VoltArcs
     public const int Segments = 8;               // points of the polyline
     public const float LinkLife = .22f;          // how long a chain link stays up, fading (0.15-0.25 s)
     public const float JagEvery = .045f;         // re-jag interval: the flicker
-    public const float CoreWidth = .08f, OuterWidth = .24f, StarSize = .32f, StarWidth = .05f;   // were .06 / .16 / .2 / .035: the chain read small on a phone
+    public const float CoreWidth = .08f, OuterWidth = .24f, StarSize = .32f, StarWidth = .05f;
     public const float OuterAlpha = .3f;
 
     // sodium-white core, teal outer, sodium orange contact stars (the Volt Viper palette in WeaponStyleTable)

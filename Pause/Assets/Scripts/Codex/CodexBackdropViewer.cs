@@ -6,20 +6,16 @@ using UnityEngine.UI;
 
 // The full-screen review of one unlocked backdrop, opened by tapping its card in the codex BACKDROPS tab.
 //
-// WHAT IT SHOWS  The REAL in-game backdrop: a BackdropSet of the world's chosen variant with its atlases
-//                and director (set pieces, ambient loops, weather, Storm's lightning under StormLightning's
-//                own photosensitivity caps), scrolled slowly like a run's first seconds
-//                (WorldBackdrop.ScrollVelocity(0)) on unscaled time. No bespoke art and no UI boxes around it:
-//                a title, the world and position, variant dots, two arrows and a BACK button.
-// HOW            The set lives off to the side of the world (OffsetX) and is drawn by the viewer's own
-//                orthographic camera into a screen-sized RenderTexture shown full screen on the viewer's
-//                overlay canvas. The menu backdrop, the scene and the codex panel underneath are not touched
-//                (the opaque image hides and blocks them).
-// STEPPING       Swipe left = next, swipe right = previous (also the on-screen arrows, and the arrow keys on a
-//                keyboard) through every unlocked backdrop in world order, wrapping at the ends. A step dips
-//                through black (the old set is destroyed before the next is built, so only one is ever alive).
-// BACK           BACK / Escape / Android back closes it (BackNavigator layer above the codex); the codex list
-//                is still there. Closing destroys the set, the camera, the RenderTexture and the canvas.
+// WHAT IT SHOWS  The REAL in-game backdrop: a BackdropSet of the world's chosen variant with its atlases and director
+//                (set pieces, ambient loops, weather, Storm's lightning under StormLightning's photosensitivity caps),
+//                scrolled slowly (WorldBackdrop.ScrollVelocity(0)) on unscaled time. No bespoke art and no UI boxes: a
+//                title, world and position, variant dots, two arrows and a BACK button.
+// HOW            The set lives off to the side of the world (OffsetX), drawn by the viewer's own orthographic camera into a
+//                screen-sized RenderTexture shown on the viewer's overlay canvas; the scene and codex underneath are untouched.
+// STEPPING       Swipe or arrows (arrow keys too) step through every unlocked backdrop in world order, wrapping. A step dips
+//                through black; the previous set is destroyed before the next is built, so only one is ever alive.
+// BACK           BACK / Escape / Android back closes it (BackNavigator layer above the codex) and destroys the set, camera,
+//                RenderTexture and canvas.
 public sealed class CodexBackdropViewer : MonoBehaviour
 {
     // ---- constants ----
@@ -329,7 +325,7 @@ public sealed class CodexBackdropViewer : MonoBehaviour
         halfH = halfW * (float)rtH / Mathf.Max(1, rtW);
     }
 
-    // Replaces the shown set with the backdrop `b`'s (the old one is destroyed first).
+    // Replaces the shown set with the backdrop `b`'s (the previous one is destroyed first).
     void Build(CodexBackdrop b)
     {
         DestroySet();

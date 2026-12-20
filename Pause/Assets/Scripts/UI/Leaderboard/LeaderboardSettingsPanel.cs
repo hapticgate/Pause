@@ -246,9 +246,9 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         PrivacyButton = AddButton(ref y, "Privacy", PrivacyCaption, AkiraPalette.Muted, OnPrivacyPressed, false);
 
         content.sizeDelta = new Vector2(0f, y);
-        // The last control's foot (y less its trailing gap). When it fits once the view also takes the bottom gap, the
-        // view grows to it and nothing scrolls: a control is never left cut by a sliver at the view's foot (2026-12-01:
-        // the confirm step on a 480x854 phone left PRIVACY 1.6 units under the view, a 71 px target).
+        // The last control's foot (y less its trailing gap). When it fits once the view also takes the bottom gap, the view
+        // grows to it and nothing scrolls: a control is never left cut by a sliver at the view's foot (e.g. the confirm step on
+        // a 480x854 phone leaving PRIVACY under the view).
         float foot = y - ContentGap;
         bool scrolls = foot > viewH + BottomGap + .5f;
         float h = scrolls ? viewH : Mathf.Max(viewH, foot);

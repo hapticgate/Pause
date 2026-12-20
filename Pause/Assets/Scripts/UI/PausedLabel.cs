@@ -1,21 +1,16 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// A very small "PAUSED" caption sitting just above the in-run pause icon (the
-// "paused" SpriteRenderer that moveStarsBackground shows while the finger is
-// lifted and PausedOverlayAnim flips through).
+// A very small "PAUSED" caption just above the in-run pause icon (the "paused" SpriteRenderer that
+// moveStarsBackground shows while the finger is lifted and PausedOverlayAnim flips through).
 //
-// It is lettered after the home screen's PAUSE logo (Art/UI/Title/pause_title_2.png,
-// which is never touched): the logo's red fill (lighter at the top, deeper at
-// the foot), its thin white contour, its solid muted-red drop shadow knocked
-// down-right, and its soft red halo. The logo face itself isn't shipped as a
-// font, so the caption uses the game's UI face, Orbitron Bold, in capitals
-// like the logo.
+// Lettered after the home screen's PAUSE logo (Art/UI/Title/pause_title_2.png, never touched): the logo's red fill
+// (lighter at the top), thin white contour, solid muted-red drop shadow down-right, and soft red halo. The logo face
+// isn't shipped as a font, so the caption uses the UI face, Orbitron Bold, in capitals.
 //
-// It lives on a child of the icon, so it shows and hides with it, and pops in
-// on the icon's own ticks (squash, stretch, rest; PausedOverlayAnim.Tick) on
-// unscaled time, the world being frozen. A world-space canvas with no
-// GraphicRaycaster and nothing raycastable: it can never take a touch.
+// It lives on a child of the icon, so it shows and hides with it, and pops in on the icon's own ticks (squash,
+// stretch, rest; PausedOverlayAnim.Tick) on unscaled time. A world-space canvas with no GraphicRaycaster: it can
+// never take a touch.
 public class PausedLabel : MonoBehaviour
 {
     public const string ObjectName = "PausedLabel";

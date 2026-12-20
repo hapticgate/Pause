@@ -1,20 +1,17 @@
 using UnityEngine;
 
-// The quiet shot sound every hostile PROJECTILE makes when it is fired (roster shots, elite shots, boss shots, rail-mine lasers), so the
-// player hears that something was shot. Never played for beams, jets, waves (their own AttackAudio cues) or the player's own shots.
+// The quiet shot sound every hostile PROJECTILE makes when fired (roster, elite and boss shots, rail-mine lasers). Never
+// played for beams, jets, waves (their own AttackAudio cues) or the player's own shots.
 //
-// Two cues, the user's own recordings (Resources/Audio/Attack/EnemyShot/laser.wav and gunshot.wav, trimmed from the originals by
-// Audio/EnemyShotSrc~/build_enemy_shot.py):
+// Two cues (Resources/Audio/Attack/EnemyShot/laser.wav and gunshot.wav, built by Audio/EnemyShotSrc~/build_enemy_shot.py):
 //   Laser  a single / slow shot (the default)
-//   Gun    rapid fire: an attacker (one source) that fires BurstShots shots with each less than BurstGap after the previous one is in a
-//          burst, and its shots play the gun clip, chained -- retriggered at most every GunInterval so it reads as continuous fire
-//          rather than a voice per bullet.
-// With no clip files the Laser falls back to a tiny synthesized downward-sweep blip (and the Gun to the same blip), so a missing file is
-// never silent-by-accident or a crash.
+//   Gun    rapid fire: an attacker (one source) firing BurstShots shots each less than BurstGap after the previous is in a
+//          burst; its shots play the gun clip, retriggered at most every GunInterval so it reads as continuous fire.
+// With no clip files both fall back to a tiny synthesized blip, so a missing file is never a crash.
 //
-// Plays through a few shared AudioSources, so it follows the Effects bus (AudioListener.volume, SoundSettings); it is skipped outright
-// while Effects is off. Barrages are capped: shots closer than the cue's interval to the last played one are dropped, and at most
-// MaxPerWindow play per WindowSeconds. Each play gets a little pitch and volume variation.
+// Plays through a few shared AudioSources, so it follows the Effects bus (AudioListener.volume, SoundSettings) and is
+// skipped while Effects is off. Barrages are capped: shots closer than the cue's interval to the last played one are
+// dropped, and at most MaxPerWindow play per WindowSeconds. Each play gets a little pitch and volume variation.
 public static class PewSound
 {
     public enum Kind { Laser, Gun }

@@ -1,35 +1,25 @@
 using UnityEngine;
 
-// THE CLOUD THE DIVE PUNCHES THROUGH, AND THE CLOUDS AT THE SHIP'S HEIGHT (docs/altitude-change.md, "The descent" and "Clouds at
-// the ship's height"; user, playtest of #615: "make the descending animation last at least 2 seconds with clouds").
+// THE CLOUD THE DIVE PUNCHES THROUGH, AND THE CLOUDS AT THE SHIP'S HEIGHT (docs/altitude-change.md, "The descent" and
+// "Clouds at the ship's height").
 //
-// ONE HAND (user, 1.3.0: "i like these clouds [the planetfall ceiling over the jungle] i dont like these clouds [script-drawn
-// pixel blobs with hard drop shadows] can we use the first clouds i showed you for around the level and for gravity rush? and
-// for gravity pull maybe a mix of both to make it feel like the decent is impactful"). Every bank here is the WORLD'S OWN
-// painted cloud: the soft banks of its ceiling (the deck the planetfall drops through) and its wisps, drawn with the world's
-// own materials and tints (BackdropDirector.SoftClouds: Storm's thunderheads, Frost's snow cloud, Desert's dust haze, Tide's
-// sea mist, Verdant's spore cloud, Ember's ash). Borrowed from the live backdrop, never copied: no texture is made or read for
-// them. The only crisp pixels left are the dive's small, fast streaks and the whiteout's texel (a 16 x 40 atlas).
+// Every bank is the WORLD'S OWN painted cloud (BackdropDirector.SoftClouds: Storm's thunderheads, Frost's snow cloud, Desert's
+// dust haze, ...), borrowed from the live backdrop and never copied: no texture is made or read. The only crisp pixels are the
+// dive's streaks and the whiteout's texel (a 16 x 40 atlas).
 //
-// THE DIVE (the mix). Three layers of soft banks lie between the ship's cruise altitude and the ground. As the dive starts they
-// are under the ship, small and far; as it drops they rush UP and OUTWARD past the camera in perspective, each bank growing as
-// it nears and thinning (its alpha) as it goes by -- the near layer first, then the mid, then the far one, so the three
-// separate as the ship falls. At the middle of the dive the ship punches through: a brief world-tinted whiteout (WhiteoutDive
-// at PunchAt), a whoosh (AltitudeSfx.Whoosh, its peak on the punch) and a small camera kick; then crisp pixel streaks stream off
-// the edges of the view (speed and parallax, never a bank) into the first moment of the low pass. The climb plays the same
-// banks backwards and lighter: they come down over the view, close in under the ship and are left below it.
+// THE DIVE. Three layers of soft banks lie between cruise altitude and the ground. As the dive starts they are small and far;
+// as it drops they rush UP and OUTWARD past the camera, growing as they near and thinning as they pass, near layer first. At
+// mid-dive the ship punches through: a world-tinted whiteout (WhiteoutDive at PunchAt), a whoosh (AltitudeSfx.Whoosh) and a
+// camera kick; then crisp streaks stream off the view's edges into the low pass. The climb plays the same banks backwards
+// and lighter.
 //
-// AT THE SHIP'S HEIGHT (user, 2026-12-01: "have the clouds stay and drift away slowly vs just disappear ... and sometimes just in
-// general have the clouds be there"). The same pool also draws the AIR BANKS: the LINGER (the climb's banks stay below the ship,
-// scroll slowly down, drift sideways with parallax and fade away over AltitudeTuning.LingerSeconds), the CRUISE GROUPS (now and
-// then, through calm cruise, a few soft banks under the ship, a thin wisp layer and sometimes a near bank at its height slide
-// down past it) and the RUSH GROUPS (the gravity run down low: a lighter, faster group now and then, for the speed of it).
-// Never drawn over play (ShipPlaneOrder is under the weather), see-through at the ship's height, out of the way of the cloud
-// shadows on the ship and capped with them (AltitudeTuning.AirCoverCap). AltitudeChange says when (AirInput).
+// AT THE SHIP'S HEIGHT the same pool draws the AIR BANKS: the LINGER (the climb's banks stay below the ship and fade over
+// AltitudeTuning.LingerSeconds), the CRUISE GROUPS (now and then, a few soft banks and wisps slide down past the ship) and the
+// RUSH GROUPS (lighter, faster, in the gravity run). Never drawn over play (ShipPlaneOrder is under the weather), see-through
+// at the ship's height, and capped with the cloud shadows (AltitudeTuning.AirCoverCap). AltitudeChange says when (AirInput).
 //
 // Pooled: 15 banks, 10 wisps and the whiteout are made once; a frame only moves, scales, tints and re-sprites them (no
-// allocation per frame: AltitudeChangeTest, AltitudeAirCloudsTest). Stepped with the backdrop's scaled dt and the pass's own
-// progress: a PAUSE holds it as a still frame.
+// allocation: AltitudeChangeTest, AltitudeAirCloudsTest). Stepped with the backdrop's scaled dt: a PAUSE holds a still frame.
 public sealed class AltitudeClouds
 {
     // ---- timing (fractions of the move) ----

@@ -9,21 +9,13 @@ using GooglePlayGames.BasicApi.SavedGame;
 
 // Google Play Games Services v2 (play-games-plugin-for-unity 2.x).
 //
-// v2 signs the player in automatically and silently at launch when they have
-// used Play Games before; Authenticate() just reports that result. A player
-// who never signed in to this game gets SIGN_IN_REQUIRED there (v2 suppresses
-// its own prompt), so ManuallyAuthenticate() -- which shows Google's sign-in
-// UI -- runs when the player taps SIGN IN (AccountLink: the Options Account
-// row, the leaderboard panel, the store screens).
+// v2 signs the player in silently at launch when they have used Play Games before; Authenticate() just reports that result.
+// A player who never signed in gets SIGN_IN_REQUIRED (v2 suppresses its own prompt), so ManuallyAuthenticate(), which shows
+// Google's sign-in UI, runs when the player taps SIGN IN (AccountLink). v2 has no sign-out API; see AccountLink for Pause's
+// own SIGN OUT.
 //
-// v2 has no sign-out API (PlayGamesPlatform.SignOut was removed); see
-// AccountLink for Pause's own SIGN OUT.
-//
-// Activating the platform also makes Unity's Social API (which SocialBridge
-// uses for achievements and leaderboards) talk to Play Games.
-//
-// Saved Games must be switched on for the game in the Play Console, or every
-// snapshot call fails (sign-in itself is unaffected).
+// Activating the platform also makes Unity's Social API (SocialBridge's achievements and leaderboards) talk to Play Games.
+// Saved Games must be switched on in the Play Console, or every snapshot call fails (sign-in is unaffected).
 public sealed class PlayGamesAccount : IPlayerAccount, IAccountProfile
 {
     public const string SaveName = "pause_progress";

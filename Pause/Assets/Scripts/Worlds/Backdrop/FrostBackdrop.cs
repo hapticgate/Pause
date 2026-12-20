@@ -1,75 +1,43 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Frost's backdrop: the ship flies at atmosphere level just under the cloud
-// ceiling, HIGH over a frozen ocean, its coast and ice-bound industry
-// (FrostTuning.GroundZoom: the ground drawn at .49 of the view's width and
-// repeated across, creeping by at .49 of its old rate). Nothing space-like:
-// no stars, planets, stations or rocks.
+// Frost's backdrop: the ship flies at atmosphere level just under the cloud ceiling, HIGH over a frozen ocean, its coast and
+// ice-bound industry (FrostTuning.GroundZoom: the ground drawn at .49 of the view's width and repeated across). Nothing
+// space-like: no stars, planets, stations or rocks.
 //
-//   GROUND     one of four tile sets per landing (FrostBackdropSelection):
-//              sky / far / mid tiles and the floe / frost-streak flow strip,
-//              which is pinned to the mid tile like everything on it.
-//   LANDMARKS  rigs, platforms, refineries, relays, causeways, icebreakers,
-//              cliffs, derricks, convoys (landmarks atlas) on one ground
-//              plane PINNED to the mid tile and placed where its affinity
-//              mask says they belong (GroundPlanner, FrostTuning.Rule): the
-//              2026-11 redraw draws each on its own slab of snow / rock, so
-//              each stands with its whole slab, and a clear rim round it, on
-//              a FLAT TOP -- an ice plate, a snow flat, a plateau (mask O,
-//              frost_redraw/flat_masks.py) -- never on a cliff face, the
-//              floe rubble, across a gorge or a lead, never on the painted
-//              quays, plants or props (mask B); a cliff stands on a flat top
-//              with open water just beyond it; on the glacier (v4) nothing
-//              hangs over a crevasse. Footprints never
-//              overlap; never the same family twice running, mixed per
-//              variant (FrostTuning.FamilyWeights). Their ambient loops --
-//              beacons and strobes on the drawn lamps, searchlights, lit
-//              windows, smoke from drawn stacks, a fire on a slab's snow
-//              beside the building -- are FrostAmbientCatalog's emitters.
-//   SITES      the elites' launch sites on the same ground plane (sites
-//              atlas): ice-shelf hangar, rig lift bay, relay pad ring,
-//              crawler garage, silo hatch. Drawn shut; the launch tell opens
-//              them (open drawing, lamp row blinking) while the elite
-//              emerges; they close again behind it. Four more come with a
-//              6-cell launch strip each (docks atlas): an ice-locked offshore
-//              rig and an icebreaker deck in the leads, a cryo silo on the
-//              snow flats, a glacier cave hangar on the ridges. They play
-//              idle (the elite's one small blinking launch light is the tell:
-//              EliteLaunchTell, drawn by the ship at the pad) -> doors opening
-//              -> open -> closing through the launch (FrostTuning.LaunchCellAt)
-//              -- never a flash, flare, halo or ring, and no blink cell of
-//              the site's own.
-//   WEATHER    the CLOUD CEILING (cloud banks thick over the view at the
-//              start -- the planetfall drops through it -- held for
-//              FrostTuning.CeilingHold s, then clearing fast, gone by
-//              CeilingClearSeconds; see CloudCover), then only a light
-//              scattering of cloud wisps and low mist drifting with the wind
-//              (FrostTuning.CloudDensity), snow fields at three depths, and BLIZZARD gusts:
-//              translucent diagonal sheets sweeping across every so often.
-//   PROPS      rare living accents on the same ground plane (FrostProps.cs): whales and orcas surfacing in the leads, an
-//              icebreaker churning through, a research station, an abandoned lab, a crashed plane, their lamps lit.
+//   GROUND     one of four tile sets per landing (FrostBackdropSelection): sky / far / mid tiles and the floe / frost-streak
+//              flow strip, pinned to the mid tile like everything on it.
+//   LANDMARKS  rigs, platforms, refineries, relays, causeways, icebreakers, cliffs, derricks, convoys (landmarks atlas) on one
+//              ground plane PINNED to the mid tile and placed where its affinity mask says (GroundPlanner, FrostTuning.Rule):
+//              each stands with its whole slab and a clear rim on a FLAT TOP (mask O, frost_redraw/flat_masks.py) -- never on a
+//              cliff face, floe rubble, across a gorge or lead, or on painted quays, plants or props (mask B); a cliff stands
+//              on a flat top with open water just beyond it; on the glacier (v4) nothing hangs over a crevasse. Footprints never
+//              overlap; never the same family twice running (FrostTuning.FamilyWeights). Their ambient loops are
+//              FrostAmbientCatalog's emitters.
+//   SITES      the elites' launch sites on the same ground plane (sites atlas). Drawn shut; the launch tell opens them (open
+//              drawing, lamp row blinking) while the elite emerges; they close again behind it. Four more come with a 6-cell
+//              launch strip each (docks atlas): they play idle (the elite's one small blinking launch light is the tell:
+//              EliteLaunchTell) -> doors opening -> open -> closing through the launch (FrostTuning.LaunchCellAt) -- never a
+//              flash, flare, halo or ring, and no blink cell of the site's own.
+//   WEATHER    the CLOUD CEILING (thick at the start -- the planetfall drops through it -- held FrostTuning.CeilingHold s, then
+//              clearing fast, gone by CeilingClearSeconds; see CloudCover), then a light scattering of wisps and low mist
+//              (FrostTuning.CloudDensity), snow fields at three depths, and BLIZZARD gusts: translucent diagonal sheets.
+//   PROPS      rare living accents on the same ground plane (FrostProps.cs): whales and orcas in the leads, an icebreaker, a
+//              research station, an abandoned lab, a crashed plane, their lamps lit.
 //   SITES      the designed sites (FrostSites.cs, r1): decals painted into the mid tile's ground, one in view at a time, pinned
 //              congruent to the tile, with their animated overlays; on these layouts they replace the static props.
 //   AURORA     a faint animated overlay; strong only over the glacier night.
 //
-// Everything sits far below gameplay (BackdropCatalog.BaseOrder), so no
-// weather ever covers an enemy or a bullet; the pools are fixed and a frame
-// allocates nothing.
+// Everything sits far below gameplay (BackdropCatalog.BaseOrder), so no weather ever covers an enemy or a bullet; the pools are
+// fixed and a frame allocates nothing.
 public static class FrostTuning
 {
     // ---- brightness: THE knob -------------------------------------------
-    // The art is painted dark (backdrop forms at HSV value <= .33); it is
-    // lifted at draw time (BackdropGrade.shader) so the level reads brighter
-    // without regrading a PNG. 1 = as painted; 1.7 lifts the ground's
-    // midtones by ~+50% (shadows x1.7, highlights rolling off below white,
-    // hue kept). The sky / far layers, mist, wisps, aurora and plumes take a
-    // share of it (BackdropCatalog's .Graded); lights are never lifted.
-    // "A bit brighter / darker" = change this one number. History: 1.7 (user,
-    // 2026-10-08 "too dark"), 1.95 (2026-10-11 "too night-timey"). Ceiling: the
-    // drawn-art caps in WorldBackdropTest (value p90 .55, tile luminance .24,
-    // chroma .26) hold up to ~1.95; 2.3 = +15% frame luminance, 2.55 = +21%
-    // need those caps raised (and Saturation eased to 1.0 for chroma).
+    // The art is painted dark (backdrop forms at HSV value <= .33); it is lifted at draw time (BackdropGrade.shader). 1 = as
+    // painted; 1.7 lifts the ground's midtones by ~+50% (hue kept). The sky / far layers, mist, wisps, aurora and plumes take a
+    // share of it (BackdropCatalog's .Graded); lights are never lifted. "A bit brighter / darker" = change this one number.
+    // Ceiling: the drawn-art caps in WorldBackdropTest (value p90 .55, tile luminance .24, chroma .26) hold up to ~1.95; beyond
+    // that they need raising (and Saturation eased to 1.0 for chroma).
     public static float Brightness = 1.95f;
     public static float Saturation = 1.05f;        // nudge on the lifted tones so the ice stays blue-cyan
     public static float PlumeShare = .6f;          // smoke / steam loops' share of the lift
@@ -83,29 +51,25 @@ public static class FrostTuning
 
     // ---- ALTITUDE: THE zoom knob ----------------------------------------
     // How big the ground is drawn: the tiles (sky / far / mid / flow) at this share of the view's width
-    // (BackdropCatalog.Spec.groundZoom; BackdropTile repeats them across as well as down). User, 2026-11-27: "too zoomed in,
-    // the player needs to be at atmosphere level ... much higher"; at .55: "if we can zoom out about 25% more that be great".
-    // .41 = .55 x .75: the ground seen from ~2.4x the old height, ~6x the ground area in view. 2026-11-28 the user brought every
-    // world 20% closer: .49 (~2x the old height, ~4.2x the ground area in view). A tile is then ~540 screen px wide on a 1080 px
-    // phone; the tiles are installed near the size they are seen at -- the 896 px masters halved to 448 px (cut for .41: ~1.2
-    // screen px a texel at .49), one texel per 2 px art cell, drawn bilinear (frost_redraw/install_tiles.py, WorldBackdropImport.IsFrostHdTile):
-    // point sampling the 896 px art at ~2x minification would skip every other texel and the ground would shimmer as it
-    // scrolls. Everything on the ground scales with the zoom so it stays registered: the ground layers' rates (farther
-    // ground creeps by slower: the same ground distance per second in tile terms), the pinned pieces' sizes, gaps and spawn
-    // bands, the sites' launch size, the cover boulders (CoverBoulders.GroundZoom).
+    // (BackdropCatalog.Spec.groundZoom; BackdropTile repeats them across as well as down). .49: a tile is ~540 screen px wide on a
+    // 1080 px phone; the tiles are installed near the size they are seen at (the 896 px masters halved to 448 px, one texel per
+    // 2 px art cell, drawn bilinear: frost_redraw/install_tiles.py, WorldBackdropImport.IsFrostHdTile), because point sampling at
+    // ~2x minification would skip every other texel and shimmer as it scrolls. Everything on the ground scales with the zoom so it
+    // stays registered: the ground layers' rates, the pinned pieces' sizes, gaps and spawn bands, the sites' launch size, the cover
+    // boulders (CoverBoulders.GroundZoom).
     public const float GroundZoom = .49f;
-    // THE STORY LOOPS (2026-11-29, user: each variant "a real place with a real story"): v2 "Port Halvard, the ice-bound coast" is ONE
+    // THE STORY LOOPS: v2 "Port Halvard, the ice-bound coast" is ONE
     // two-column ground loop, 896 x 4096 texels, as Tide / Verdant / Desert / Ember draw theirs -- land to the west, sea to the
     // east, one continuous coast, which a 448 px tile repeated across the view cannot hold. Its tiles are drawn at TileZoom
     // (2 x GroundZoom) of the view's width (BackdropCatalog.Spec.variantTileZoom): a texel is the same size on screen as the
     // 448 px tiles' at GroundZoom, and everything standing on the ground stays keyed to GroundZoom (the altitude is unchanged).
     public const float TileZoom = 2f * GroundZoom;
-    // (2026-11-30) v3 "Jernberg, the mine at the head of the Ore Line" (Art/Worlds/Frost/backdrop_story_v3~) is the second story loop, the same format;
+    // v3 "Jernberg, the mine at the head of the Ore Line" (Art/Worlds/Frost/backdrop_story_v3~) is the second story loop, the same format;
     // v1 "The Long Lead" and v4 "The Varr Ice Stream" are wild story loops of the same kind (896 x 4096 at TileZoom): every layout is a loop.
     public static readonly float[] VariantTileZoom = { 0f, TileZoom, TileZoom, TileZoom, TileZoom };     // index = variant (0 none); 0: GroundZoom
     public static readonly int[] TileTexels = { 448, 896, 896, 4096, 896, 4096, 896, 4096, 896, 4096 };   // per variant: width, height of its mid tile
     public static bool IsLoop(int variant) { return variant >= 0 && variant < VariantTileZoom.Length && VariantTileZoom[variant] > 0f; }
-    // THE WILD LOOPS (user, 2026-11-30: "some of it can just be open seas or just icesheets"): v1 "The Long Lead" (open pack ice, a
+    // THE WILD LOOPS: v1 "The Long Lead" (open pack ice, a
     // long open-water lead, a polynya, a berg) and v4 "The Varr Ice Stream" (a glacier ice stream at night) are WILDERNESS. Their
     // ground holds one painted human trace (v1 a drifting survey beacon on the Old Floe, v4 a buried radio mast) and nothing human is
     // dealt on it: no landmark (FamilyWeights rows all zero), no static prop and no designed site (FrostProps / FrostSites: only the
@@ -116,26 +80,23 @@ public static class FrostTuning
     public static float TileTexelsW(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1)]; }
     public static float TileTexelsH(int variant) { return TileTexels[2 * Mathf.Clamp(variant, 0, TileTexels.Length / 2 - 1) + 1]; }
     // The ground (far / mid tiles, the floe strip) drawn this much darker than graded: a tint, a step of its own on top of the
-    // art and its grade (FrostTuning.Brightness), so a colour regrade of the tiles can drop or retune it. .85 (2026-11-28) did
-    // not rescue the pale shots over the finer ground (HostileProjectileTest's worst moved 8 -> 4 px) and the render read
-    // dim / muddy: the shots and hearts are fixed on their own side now (EliteDef.boldShots on the whiteout sentinel's
-    // shard, Spec.boldHearts), and the ground is only a touch shaded.
+    // art and its grade (FrostTuning.Brightness), so a colour regrade of the tiles can drop or retune it. The shots and hearts
+    // are fixed on their own side (EliteDef.boldShots on the whiteout sentinel's shard, Spec.boldHearts), so the ground is only
+    // a touch shaded.
     public const float GroundShade = .92f;
     public const float GroundRate = .024f * GroundZoom;                // the mid tile's (and everything pinned to it) parallax rate
     // The pieces standing on the ground (landmarks, launch sites, with their lamps and loops, which ride them) are drawn at
-    // this share of their old size against the ground art on top of the zoom: a slab must fit a flat plate top of the redrawn
-    // tiles with a clear rim round it (PieceRule.rim, flat_masks.py). .6 at zoom .55; from .41 on it is .7 so they stay readable
-    // (~65 screen px a 256 cell at .41, ~78 at .49): the flat plates still hold them -- in tile terms ~75-85% of the
-    // pieces .6 placed (v2's busy harbour ~65%), the audit's frost_fix/compare_v*.png.
+    // this share of their size against the ground art on top of the zoom: a slab must fit a flat plate top of the redrawn
+    // tiles with a clear rim round it (PieceRule.rim, flat_masks.py). .7 keeps them readable
+    // (~78 screen px a 256 cell at .49): the flat plates still hold them.
     public const float PieceFit = .7f;
     public const float PieceScale = GroundZoom * PieceFit;             // a pinned piece's world size vs. before the zoom
 
     // ---- ground plane ----
     // world units: a 256 cell at its old 1.45..1.75 (~1:1 on a phone) x PieceScale
     public static float LandmarkMin = 1.45f * PieceScale, LandmarkMax = 1.75f * PieceScale;
-    // scrolled ground distance between spawns, in world units (x GroundZoom: the same ground of the tile between two tries
-    // as before; the pool, not the gap, caps how many stand in view). (The old spacing-only spawn also waited for the top
-    // of the view to clear; the planner only keeps footprints apart, so the gap carries the density.)
+    // scrolled ground distance between spawns, in world units (x GroundZoom: the same ground of the tile between two tries;
+    // the pool, not the gap, caps how many stand in view). The planner only keeps footprints apart, so the gap carries the density.
     public static float GapMin = .8f * GroundZoom, GapMax = 2.4f * GroundZoom;
     public const int GroundPool = 24;                                  // landmarks alive at once (in view and just under it: ~6x the old ground)
     public static float SiteMin = 1.5f * PieceScale, SiteMax = 1.7f * PieceScale;
@@ -147,8 +108,8 @@ public static class FrostTuning
     // THE SPREAD on a story loop (v2 Port Halvard, v3 Jernberg): what the company left stands where its story puts it, one thing to a
     // place -- never a crowd stacked down one plot. A dealt landmark or launch pad keeps SpreadMin tile texels from every other one
     // standing, and makes no near-straight line of three (a triangle under SpreadHeight texels high) with any two of them within
-    // SpreadSpan (one view): the deal just looks again further on (the user's playtest, 2026-12-01: six pieces piled in a column down
-    // Jernberg's tailings). Tile texels, as BackdropStoryLoopTest's DesertSpread measures the Desert's placed props.
+    // SpreadSpan (one view): the deal just looks again further on. Tile texels, as BackdropStoryLoopTest's DesertSpread
+    // measures the Desert's placed props.
     public static readonly bool[] Spread = { false, false, true, true, false };   // index = variant (0 none)
     public const float SpreadMin = 250f, SpreadSpan = 700f, SpreadHeight = 40f;
     public static bool Spreads(int variant) { return variant >= 0 && variant < Spread.Length && Spread[variant]; }
@@ -193,23 +154,14 @@ public static class FrostTuning
         new[] { 0, 0, 0, 0, 0, 0, 0, 0, 0 },   // v4 The Varr Ice Stream (wild: glacier night)
     };
 
-    // ---- WHERE A PIECE MAY STAND (GroundPlanner; mask.txt per variant from
-    // Art/Worlds/Frost/backdrop_v3/src~/frost_redraw/flat_masks.py: 64 x 128
-    // cells of 14 px read off the drawing itself. O = FLAT open ground: the lit
-    // tops of the ice plates, snow flats and glacier plateaus; C = everything
-    // else that is land: cliff faces, floe rubble, ridges, slopes; W open
-    // water / harbour basin / gorge / crevasse; B painted quays, roads, plant
-    // and the props painted on the ice -- crates, tents, braziers).
-    // The 2026-11 redraw draws EVERY landmark as a building / wreck / spire
-    // standing on its own slab of snow or rock, so every one stands on a FLAT
-    // TOP: its whole slab (PieceRule.foot: the rules are read under the slab,
-    // not under the roof) on O -- every one of its footprint samples -- with a
-    // clear rim of O round it (PieceRule.rim: RimScale x the footprint, all
-    // but one of its 16 samples), so no slab hangs over a cliff edge, a
-    // gorge, a lead or the rubble between plates. (2026-11-27, user: "still
-    // placed randomly over cliffs and stuff": the old rule took O or C at
-    // .95, and C held the cliff faces and rubble.) Fewer pieces where the
-    // ground has few flat tops (v2's busy harbour) rather than bad ones.
+    // ---- WHERE A PIECE MAY STAND (GroundPlanner; mask.txt per variant from Art/Worlds/Frost/backdrop_v3/src~/frost_redraw/flat_masks.py:
+    // 64 x 128 cells of 14 px read off the drawing itself. O = FLAT open ground (lit tops of ice plates, snow flats, glacier
+    // plateaus); C = other land (cliff faces, floe rubble, ridges, slopes); W open water / harbour basin / gorge / crevasse;
+    // B painted quays, roads, plant and props painted on the ice).
+    // EVERY landmark is a building / wreck / spire on its own slab of snow or rock, so every one stands on a FLAT TOP: its whole
+    // slab (PieceRule.foot: every footprint sample) on O, with a clear rim of O round it (PieceRule.rim: RimScale x the footprint,
+    // all but one of its 16 samples), so no slab hangs over a cliff edge, gorge, lead or rubble. Fewer pieces where the ground has
+    // few flat tops (v2's busy harbour) rather than bad ones.
     public static readonly bool[] Glacier = { false, false, false, false, true };   // index = variant (0 none)
     public const float LandNeed = 1f;        // of the footprint samples: every one (21 samples)
     public const float RimScale = 1.15f, RimNeed = .9f, RimRelaxed = .75f;   // the clear rim: its ring's size and share
@@ -283,7 +235,7 @@ public static class FrostTuning
     }
 
     // launch sites: drawings (closed, open) and how often each comes
-    // Entries 0-4 are the old two-drawing sites (sites atlas); 5-8 the launch-strip ones (docks atlas: <name>_00..05, DocksAtlas), for which
+    // Entries 0-4 are the two-drawing sites (sites atlas); 5-8 the launch-strip ones (docks atlas: <name>_00..05, DocksAtlas), for which
     // SiteClosed / SiteOpen name the idle and the open cell (the rule: SiteRule, or DockRule by kind with DockGrade.Strict off).
     public static readonly string[] SiteNames = { "hangar", "rigbay", "padring", "crawlerbay", "hatch", "rig", "silo", "cave", "icebreaker" };
     public static readonly string[] SiteClosed = { "hangar_closed", "rigbay_closed", "padring_idle", "crawlerbay_closed", "hatch_closed", "rig_00", "silo_00", "cave_00", "icebreaker_00" };
@@ -291,10 +243,10 @@ public static class FrostTuning
     public static readonly LandingKind[] SiteKinds = { LandingKind.Hangar, LandingKind.RigBay, LandingKind.PadRing, LandingKind.CrawlerBay, LandingKind.Hatch,
                                                        LandingKind.Rig, LandingKind.Silo, LandingKind.Cave, LandingKind.Icebreaker };
     public static readonly int[] SiteWeights = { 3, 2, 2, 3, 2, 2, 2, 2, 2 };
-    // where the elite comes out: fractions of the drawing's bounds from its centre (y up); the first five re-measured on the 2026-11
-    // sites redraw (the open drawing's bay / ring centre), again on the HD rebuild (sources_hd). The launch-strip sites' are the pad pixels of
-    // Codex's masters (build_art.py: .5 across; .5 / .519 / .4375 / .514 down the 768 px cell): the dark bay the elite rises from; kept for
-    // the 2026-11 docks redraw, whose bays (rig / icebreaker: the scripted iris at the pad) hold them (frost_redraw/check_atlases.py).
+    // where the elite comes out: fractions of the drawing's bounds from its centre (y up); the first five measured on the open
+    // drawing's bay / ring centre (sources_hd). The launch-strip sites' are the pad pixels of
+    // Codex's masters (build_art.py: .5 across; .5 / .519 / .4375 / .514 down the 768 px cell): the dark bay the elite rises from;
+    // their bays (rig / icebreaker: the scripted iris at the pad) hold them (frost_redraw/check_atlases.py).
     public static readonly Vector2[] SitePads =
     {
         new Vector2(-.02f, 0f), new Vector2(0f, .11f), new Vector2(0f, 0f), new Vector2(0f, -.02f), new Vector2(-.05f, -.01f),
@@ -306,7 +258,7 @@ public static class FrostTuning
     public const int LaunchCells = 6, LaunchIdle = 0, LaunchBlink = 1, LaunchOpening = 2, LaunchOpen = 3, LaunchHold = 4, LaunchClosing = 5;
     public const int FirstLaunchSite = 5;                      // SiteNames[FirstLaunchSite..] have a strip
     // The rig and the icebreaker deck are drawn in a frozen lead: the glacier (v4) has no sea, so they never come there (nothing that floats
-    // is drawn over its crevasses: FrostBackdropTest); its silo and cave, and the old five, do.
+    // is drawn over its crevasses: FrostBackdropTest); its silo and cave, and the first five, do.
     // Also: the offshore rig, the icebreaker deck and the rig bay float on open water, so no dock is ever one of them (the elites that name
     // them fall back to the dock that is on screen).
     public static bool SiteFits(int kind, int variant) { return !DockGrade.Strict ? !(IsGlacier(variant) && (SiteKinds[kind] == LandingKind.Rig || SiteKinds[kind] == LandingKind.Icebreaker)) : SiteKinds[kind] != LandingKind.Rig && SiteKinds[kind] != LandingKind.Icebreaker && SiteKinds[kind] != LandingKind.RigBay; }
@@ -790,8 +742,7 @@ public partial class FrostDirector : PlanetDirector
             if (p == null) return false;
             lastFamily = fam;
             p.kind = fam;
-            // The icebreaker and the convoy are PINNED like every other landmark: they used to creep over the ice on a velocity of
-            // their own (up to 0.3 u in 6 s), which read as a vehicle sliding over the ground it stands on.
+            // The icebreaker and the convoy are PINNED like every other landmark: nothing creeps over the ice on a velocity of its own.
             ambient.Attach(p, name, groundRng);
             return true;
         }
@@ -847,7 +798,7 @@ public partial class FrostDirector : PlanetDirector
 
     // A spot for `rule` in the band (a causeway's rule also wants both
     // landfalls on land: PieceRule ends, checked by the planner). 48 tries for
-    // every piece: a whole slab on land is rarer than the old shares were.
+    // every piece: a whole slab on land is rare.
     bool Spot(PieceRule rule, float size, double lo, double hi, out float x, out double gy)
     {
         return planner.Find(rule, size, XMin(size), XMax(size), lo, hi, groundRng, out x, out gy, 48);

@@ -1,16 +1,11 @@
 using UnityEngine;
 
-// Steps an engine plume through its ship's exhaust flipbook
-// (ShipExhaustStyle: 24 fps ticks, on 2s with a 1-tick smear). Drawn frames
-// replace the old single painted flame; ShipThruster / DockLaunchFlame still
-// set the plume's size.
+// Steps an engine plume through its ship's exhaust flipbook (ShipExhaustStyle: 24 fps ticks, on 2s with a 1-tick
+// smear). ShipThruster / DockLaunchFlame set the plume's size.
 //
-// Scaled time, like the hull's own idle flipbook (ShipHullAnimator): when
-// the world freezes (timeScale 0, the game's pause) the plume holds its
-// drawing. The thruster still shrinks it to a pilot light.
-//
-// The plume wears the ship's skin (ExhaustRemap): re-applied whenever a
-// skin changes (ExhaustRemap.Version), paused or not.
+// Scaled time, like the hull's idle flipbook (ShipHullAnimator): when the world freezes (timeScale 0) the plume holds
+// its drawing (the thruster still shrinks it to a pilot light). The plume wears the ship's skin (ExhaustRemap),
+// re-applied whenever a skin changes (ExhaustRemap.Version), paused or not.
 public class ShipFlameFlipbook : MonoBehaviour
 {
     SpriteRenderer target;

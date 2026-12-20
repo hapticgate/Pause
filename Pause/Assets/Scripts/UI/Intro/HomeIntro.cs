@@ -3,27 +3,18 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The one-shot intro that plays ON TOP of the home screen at a cold start
-// ("the ripple becomes the pause", docs/intro.md): the HapticGate mark -- its
-// seven red bars -- arrives on black with the brand's tap ripple, HAPTICGATE
-// types itself in under it, a softer tap ripples it again, then it folds:
-// each bar flies, turns a quarter and lands on one of the PAUSE logo's two
-// pause bars while the black lifts off the home screen's own backdrop -- the
-// world the game would load into (MenuBackdropSelection.ColdStart). The sign
-// flickers on like neon and, as it surges, the dark lifts off that world. On Space
-// (and only there) the moon lights over it. TAP TO START blinks, and the tap
-// hands the screen over: the moon (if any) leaves, the logo docks to its
-// authored pose and the buttons roll up into place over the same backdrop.
-// Then this object deletes itself and the home screen is exactly what it
-// always was.
+// The one-shot intro that plays ON TOP of the home screen at a cold start ("the ripple becomes the pause",
+// docs/intro.md): the HapticGate mark -- its seven red bars -- arrives on black with the brand's tap ripple,
+// HAPTICGATE types itself in under it, a softer tap ripples it again, then it folds: each bar flies, turns a quarter and
+// lands on one of the PAUSE logo's two pause bars while the black lifts off the home screen's own backdrop
+// (MenuBackdropSelection.ColdStart). The sign flickers on like neon. On Space (only) the moon lights over it. TAP TO
+// START blinks, and the tap hands the screen over: the moon leaves, the logo docks to its authored pose and the buttons
+// roll up over the same backdrop. Then this object deletes itself and the home screen is as authored.
 //
-// IntroSim is the clock and every curve (pure, fake-clock tested); this class
-// only builds the sprites and places them each frame. All time is unscaled.
-// Nothing in the scene is edited: the real menuTitle is only hidden
-// (forceRenderingOff) while a stand-in built from the SAME sprite plays the
-// ignition, and the menu canvas is held by a CanvasGroup. The backdrop is the
-// menu's own, untouched (only pushed in with the world, and its pace set by
-// the cold open).
+// IntroSim is the clock and every curve (pure, fake-clock tested); this class only builds the sprites and places them
+// each frame. All time is unscaled. Nothing in the scene is edited: the real menuTitle is only hidden
+// (forceRenderingOff) while a stand-in built from the SAME sprite plays the ignition, and the menu canvas is held by a
+// CanvasGroup. The backdrop is the menu's own, untouched (only pushed in with the world, its pace set by the cold open).
 public class HomeIntro : MonoBehaviour
 {
     public const string ShaderPath = "Intro/IntroNeon";
@@ -36,7 +27,7 @@ public class HomeIntro : MonoBehaviour
 
     // Sound (docs/intro.md). Every cue is also raised on SoundCue (tests).
     //   MarkTapCue   each ripple of the mark before the fold: a soft synthesised thump (IntroAudio.PlayTap)
-    //   GateCue      the user's HapticGate clip (GateAudio.PlayOpen), once, its latch hit on the fold
+    //   GateCue      the HapticGate clip (GateAudio.PlayOpen), once, its latch hit on the fold
     //   GateFadeCue  it fades out under the music at the surge (GateFadeSeconds)
     //   NeonBuzzCue  the bars buzzing on (IntroAudio.PlayBars)
     //   NeonTickCue  each letter striking: a tick and a short buzz (IntroAudio.PlayLetter)
@@ -63,7 +54,7 @@ public class HomeIntro : MonoBehaviour
     public static System.Func<bool> FirstLaunch = () => !ColdOpen.SkipAllowed;
     static bool LessonOnly { get { return !ColdOpen.Due && TriggerLesson.Due; } }
 
-    // The cold open's red (its dropping pause bars, the hint bars; once the old gate's seam).
+    // The cold open's red (its dropping pause bars, the hint bars).
     public static readonly Color SeamRed = new Color32(0xff, 0x2a, 0x2a, 0xff);
     // The PAUSE logo's own bar red (pause_title_2.png, the pause bars' fill): the mark's bars take it as they land.
     public static readonly Color LogoBarRed = new Color32(0xd4, 0x0d, 0x0e, 0xff);

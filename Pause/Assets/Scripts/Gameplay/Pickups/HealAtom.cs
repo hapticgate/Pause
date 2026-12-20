@@ -85,11 +85,9 @@ public class HealAtom : MonoBehaviour
 
     void Update()
     {
-        // The animation lives in PickupFlipbook (sprite overlays). Nothing here
-        // may touch transform.localScale: an old pulse around 1.0 threw away
-        // the ~0.04 fit scale set in Spawn and drew the atom ~25x too large.
-        // A backstop (AtomWander removes it one unit under the view): well
-        // under the visible bottom on every screen (it was a fixed -12).
+        // The animation lives in PickupFlipbook (sprite overlays). Nothing here may touch transform.localScale: a pulse
+        // around 1.0 would throw away the ~0.04 fit scale set in Spawn and draw the atom ~25x too large.
+        // A backstop (AtomWander removes it one unit under the view): well under the visible bottom on every screen.
         if (transform.position.y < CameraFit.ViewBottom - DespawnBelowView) Pooled.Destroy(gameObject);
     }
 

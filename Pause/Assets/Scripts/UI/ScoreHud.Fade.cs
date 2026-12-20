@@ -1,19 +1,18 @@
 using UnityEngine;
 
-// SEE-THROUGH WHILE FLYING (user, 2026-12-13: "make the score board really transparent when the players finger is on the
-// screen so they can see incoming enemies, and when paused it can go back into its current opaqueness").
+// SEE-THROUGH WHILE FLYING: the score board goes really transparent while the player's finger is on the screen so they
+// can see incoming enemies, and returns to full opacity when paused.
 //
-// One CanvasGroup on the board's panel (the read-out's rows, their plate and the STATUS row; never the popups, which live
-// on the canvas) takes its alpha down to FlyingAlpha while the world runs (WorldManager.Flying: the finger down, or no
-// PAUSES left; the game's own signal, no second input path) over FadeOutSeconds, and back to full the moment the world
-// stops (PAUSE: the finger lifted) over FadeInSeconds, on UNSCALED time (a PAUSE stops scaled time). It never touches
-// blocksRaycasts or interactable.
+// One CanvasGroup on the board's panel (the read-out's rows, plate and STATUS row; never the popups, which live on the
+// canvas) takes its alpha down to FlyingAlpha while the world runs (WorldManager.Flying: finger down, or no PAUSES
+// left) over FadeOutSeconds, and back to full when the world stops over FadeInSeconds, on UNSCALED time. It never
+// touches blocksRaycasts or interactable.
 //
-// While faded, a heart lost or gained, or the ULT READY lamp lighting, brings the board back to full for NoticeSeconds,
-// then it fades again: those moments are still seen.
+// While faded, a heart lost or gained, or the ULT READY lamp lighting, brings the board back to full for
+// NoticeSeconds, then it fades again.
 //
-// Never faded: the tutorial run (startMenu.youAreInTutorial), a dead pilot and the death crash (the death panel), and
-// anything that is not the run (the board only exists in gameS1; the cold open and the menus have none).
+// Never faded: the tutorial run (startMenu.youAreInTutorial), a dead pilot and the death crash, and anything that is
+// not the run (the board only exists in gameS1).
 public partial class ScoreHud
 {
     public const float FlyingAlpha = .25f;

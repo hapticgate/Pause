@@ -2,53 +2,36 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// THE DENIED CLIMB'S LIE AND THE HACK (docs/altitude-change.md "The denied climb"; user, 2026-11-30: "make sure some weird
-// chars show up in screen before showing the scary messages to make it feel more hackie vibe", then "show the assending
-// text first then the jibbrish then dengined").
+// THE DENIED CLIMB'S LIE AND THE HACK (docs/altitude-change.md "The denied climb").
 //
 // On a low boss world (the Desert, the Tide) the climb is tried and denied (AltitudePass: Stall, Locks). Its text is a
-// three-beat story, all on the WorldBanner card's own spot, on the world's scaled clock (a PAUSE holds it):
+// three-beat story on the WorldBanner card's own spot, on the world's scaled clock (a PAUSE holds it):
 //
-//   ASCEND   AscendLead (1 s) before the pull-up: "ASCENDING" comes up as an ordinary climb's card (the classic banner's
-//            slab and type, its own pop-in poses) and holds, so the player believes the climb is on
-//   GLITCH   the pull-up starts (Stall, StallRiseSeconds .8 s): the card is hacked. "ASCENDING" corrupts letter by letter
-//            (CorruptTo), then the lock line ("ASCENT DENIED" over "THE SAND HAS US" / "HULL SNAGGED") decodes in its
-//            place -- every letter cycling random glyphs and locking in, left to right, title then subtitle (DecodeFrom to
-//            DecodeTo) -- with the slab flickering and jolting, a red / cyan split under the type and corrupted fragments
-//            flickering over the safe area on 24 fps ticks: hex ("0x7F", "0xDEAD"), error codes ("ERR#41", "SEGV", "NULL"),
-//            mojibake ("Ã¶â€", "Â¿Â¶"), symbol runs ("#%&@", "×÷×") and shade bars (the ░ ▒ ▓ █ look: 25 / 50 / 75 / 100 %
-//            alpha blocks, as the face has no block glyphs) in bone, red and cyan, dense at first, gone by NoiseUntil.
-//            READABLE (user, playtest 2026-11-30 on the Tide: "the weird jibrish didnt show"): every fragment and bar wears a
-//            thin ink keyline and a hard ink drop (Keyline: they read over the Tide's dark sea and the Desert's pale sand
-//            alike, nothing behind them is dimmed); the type is NoiseFontSize (34) units, not the first cut's 26; each
-//            fragment HOLDS HoldTicks ticks (half the slots turn over on every tick, so the screen still churns at 24 fps
-//            but no fragment is a one-frame blip); full density runs to NoiseFullUntil; the glitch's clock takes at most
-//            MaxGlitchStep a frame, so a hitch as the pull-up starts (the stall roll, the stall's sound, glyphs rasterised)
-//            cannot skip the noise; and the fragments' glyphs are rasterised as "ASCENDING" comes up (Warm), not on the
-//            glitch's first frame.
-//   DENIED   the lock (Reveal): the exact line hands over to WorldBanner.Show (Style.Alarm: the slam), on the same frame as
-//            the hit (AltitudeDenied: the impact and the klaxon, the shake, the red pulses, the music cut, the haptics)
+//   ASCEND   AscendLead (1 s) before the pull-up "ASCENDING" comes up as an ordinary climb card, so the player believes it
+//   GLITCH   the pull-up starts (Stall, StallRiseSeconds): the card is hacked. "ASCENDING" corrupts letter by letter
+//            (CorruptTo), then the lock line ("ASCENT DENIED" over "THE SAND HAS US" / "HULL SNAGGED") decodes in its place
+//            (DecodeFrom to DecodeTo), with the slab flickering, a red / cyan split under the type and corrupted fragments
+//            (hex, error codes, mojibake, symbol runs, shade bars) flickering over the safe area on 24 fps ticks, dense at
+//            first, gone by NoiseUntil. Fragments wear a thin ink keyline and hard drop (Keyline) so they read over dark sea
+//            and pale sand; each HOLDS HoldTicks ticks; full density runs to NoiseFullUntil; the glitch clock takes at most
+//            MaxGlitchStep a frame so a hitch cannot skip the noise; fragment glyphs are rasterised early (Warm).
+//   DENIED   the lock (Reveal): the exact line hands over to WorldBanner.Show (Style.Alarm), on the same frame as the hit
+//            (AltitudeDenied)
 //
-// THE CARD (DangerCard; user, 2026-12-01: "for ascend denied I want something more danger feeling, and it flashing", then
-// the boss card mock for "ascend and descend"): every beat is drawn on the danger card (DangerCardArt, the same component
-// as DangerCard.Show). The lie is the climb's calm INFO card ("ALTITUDE // CLIMB" over "ASCENDING", teal tab); the moment
-// "ASCENDING" is fully corrupted (CorruptTo) the hack takes the card over: it turns DANGER red, its kicker reads "WARNING //
-// ALTITUDE LOCKED", and its tab, border and bar strobe red / blood at TagPalette.StrobeHz on the glitch's own clock (so a
-// PAUSE holds it) -- the card only, never the screen -- and the danger card it hands over to carries the same strobe on.
+// THE CARD (DangerCard): every beat is drawn on the danger card (DangerCardArt). The lie is the calm INFO card ("ALTITUDE //
+// CLIMB" over "ASCENDING", teal tab); once "ASCENDING" is fully corrupted the card turns DANGER red ("WARNING // ALTITUDE
+// LOCKED") and its tab, border and bar strobe at TagPalette.StrobeHz on the glitch's own clock -- the card only, never the
+// screen -- and the danger card it hands over to carries the same strobe on.
 //
-// Nothing here touches the play: the cannons and the dogfighting elites keep coming through all three beats
-// (AltitudePass.Hostile), and nothing dims the field -- only the card and thin fragments are drawn.
+// Nothing here touches the play: cannons and dogfighting elites keep coming (AltitudePass.Hostile), and nothing dims the field.
 //
-// GLYPHS: only what the face can draw. The banner face is Orbitron Bold, whose cmap (checked by AltitudeGlitchTest straight
-// from the .ttf) has Basic Latin except '^', Latin-1 letters and a few symbols (× ÷ ¿ ¡ £ ¢ € ¶ °) -- no box drawing, no
-// blocks, no ∆, ¥, © or ¼. Any other face (LegacyRuntime when Orbitron is not loaded) gets the plain ASCII pools.
-// FIT: a cycling glyph is never wider than the letter it stands in for (measured advances), so a corrupting or decoding
-// line is never wider than the settled one, which WorldBanner.Layout already fits inside the safe area; every fragment and
-// bar is placed inside the safe area with WorldBanner.SafeMargin to spare (AltitudeGlitchTest: iPhone 15, 1080x1920,
-// 1080x2520, 1080x2640, iPad).
-// COST: the view (one canvas, a slab, 18 Texts, 10 Images) is built once and reused; per tick only strings and rects change.
-// The keylines are mesh effects on those (no extra objects).
-// Glyph advances are read once per face from its glyph info (no TextGenerator at all). No render textures.
+// GLYPHS: only what the face can draw. The banner face is Orbitron Bold, whose cmap (checked by AltitudeGlitchTest from the
+// .ttf) has Basic Latin except '^', Latin-1 letters and a few symbols -- no box drawing, blocks, ∆, ¥, © or ¼. Any other face
+// gets the plain ASCII pools.
+// FIT: a cycling glyph is never wider than the letter it replaces, so the line is never wider than the settled one, which
+// WorldBanner.Layout already fits in the safe area; fragments stay inside it with WorldBanner.SafeMargin (AltitudeGlitchTest).
+// COST: the view (one canvas, a slab, 18 Texts, 10 Images) is built once; per tick only strings and rects change. Keylines
+// are mesh effects (no extra objects). Glyph advances are read once per face from its glyph info. No render textures.
 public class AltitudeGlitchText : MonoBehaviour
 {
     public enum Stage { Idle = 0, Ascend = 1, Glitch = 2 }

@@ -4,12 +4,9 @@ using UnityEngine.SceneManagement;
 // Keeps gameS1's "Destroyer" (the trigger strip that removes whatever scrolls
 // off the bottom, destoryAnything) below whatever the camera currently shows.
 //
-// It sat at a fixed y of -7: 2 u under the authored size-5 view. CameraFit
-// grows the view on tall phones (bottom edge ~-7.6 on 9:24), so hazards and
-// pickups were removed while still visible. It now sits Clearance below
-// CameraFit.ViewBottom on every screen (-8 on the authored view: one unit
-// lower than before, so a chaser spawned just under the view
-// -- enmiesOnBoard.TrySpawnChaser, up to ViewBottom - 2 -- starts clear of it).
+// CameraFit grows the view on tall phones (bottom edge ~-7.6 on 9:24), so it sits Clearance below CameraFit.ViewBottom
+// on every screen (-8 on the authored view), which also keeps a chaser spawned just under the view
+// (enmiesOnBoard.TrySpawnChaser, up to ViewBottom - 2) clear of it.
 public class BelowCameraDestroyer : MonoBehaviour
 {
     public const float Clearance = 3f;

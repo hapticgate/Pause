@@ -1,24 +1,18 @@
 using UnityEngine;
 
-// ELITES CRASH INTO THE CANNONS (user, 2026-11-30: "when we kill elites elites should crash down into the cannons to disable
-// them"; and again: "when elites are shot down they shrink in size and fly down into the cannon and crash into the cannon
-// while smoking and cause cannons to disable as part of the process"). GroundCannonTuning has the knobs.
+// ELITES CRASH INTO THE CANNONS. GroundCannonTuning has the knobs.
 //
-// WHO FALLS. Every elite the PILOT shoots down (PilotKill: a shell's, a rail's or a crash's kill does not count) while
-// the cannons are up -- the low pass, or the dive once they have been seeded -- falls as a wreck. With a live cannon on
-// screen it rolls GroundCannonTuning.EliteCannonKillChance (about 40%, user 2026-12-13; it was a sure thing before) on the
-// wrecks' own seeded stream (SeedWreckRoll): a hit goes for a cannon -- the nearest to where it was shot down, one ahead of the ship preferred, one that
-// another wreck is already falling onto only when there is no other. It falls to open ground only when no live cannon is
-// on screen, or when its roll missed (the cannon fights on). (It was rare before: a wreck only went for a cannon within 1.7 u of where it would have fallen on its own,
-// and the cannons are few and far apart -- AltitudeLowPassTest.WreckOdds measures it.)
+// WHO FALLS. Every elite the PILOT shoots down (PilotKill: a shell's, a rail's or a crash's kill does not count) while the
+// cannons are up -- the low pass, or the dive once they are seeded -- falls as a wreck. With a live cannon on screen it rolls
+// GroundCannonTuning.EliteCannonKillChance on the wrecks' own seeded stream (SeedWreckRoll): a hit goes for the cannon nearest
+// where it was shot down (one ahead of the ship preferred, one another wreck is falling onto only when there is no other). It
+// falls to open ground when no live cannon is on screen or the roll missed. AltitudeLowPassTest.WreckOdds measures the rate.
 //
-// HOW IT READS. Its own hull, darkened, over WreckSeconds: shrinking away from the camera, spinning, a fire flickering on
-// it and a thick trail of smoke with embers behind it, on a curve -- out along its momentum and bowed to the side first,
-// then hooking in onto the gun (which rides the ground: the curve's end follows it). On the cannon: a large blast, a
-// camera kick, the explosion's sound; the cannon is charred, knocked askew, scorched round and smoking for the rest of the
-// pass, and it neither turns nor fires again. The elite's own death goes small for it (EliteDeath: no break-up, no
-// debris, no death strip -- the hull is what falls). Everything pooled: a kill, a fall and a crash allocate nothing.
-// The pilot's weapons never see the cannons: nothing here has a collider.
+// HOW IT READS. Its own hull, darkened, over WreckSeconds: shrinking away from the camera, spinning, burning, with a thick smoke
+// trail, on a curve that hooks in onto the gun (which rides the ground: the curve's end follows it). On the cannon: a large
+// blast, camera kick and the explosion's sound; the cannon stays charred, askew and smoking for the pass and never turns or
+// fires again. The elite's own death goes small (EliteDeath: no break-up, debris or death strip -- the hull is what falls).
+// Everything pooled: a kill, a fall and a crash allocate nothing. The pilot's weapons never see the cannons (no colliders).
 public static partial class GroundCannons
 {
     struct WreckState
@@ -57,7 +51,7 @@ public static partial class GroundCannons
     public static int WreckRolls { get; private set; }           // pilot kills that rolled for a cannon (one was on screen)
     public static int WreckRollMisses { get; private set; }      // ... and missed: they crashed on open ground, the cannon lives
     // THE ROLL: the share of pilot kills with a live cannon on screen that go down onto it (EliteCannonKillChance); tests may
-    // override it (1: the old sure thing, for the tests of where a wreck lands). Its own stream, seeded: placement's rng is untouched.
+    // override it (1: always, for the tests of where a wreck lands). Its own seeded stream: placement's rng is untouched.
     public static System.Func<float> CannonKillChanceOverride;
     public static float CannonKillChance { get { return CannonKillChanceOverride != null ? CannonKillChanceOverride() : GroundCannonTuning.EliteCannonKillChance; } }
     static System.Random wreckRng = new System.Random(System.Environment.TickCount);

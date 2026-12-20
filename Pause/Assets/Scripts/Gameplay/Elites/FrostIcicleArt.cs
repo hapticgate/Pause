@@ -1,11 +1,11 @@
 using UnityEngine;
 
-// THE WHITEOUT SENTINEL'S ICICLE BARRAGE, PAINTED (user-approved 2026-11-28, "crystal spears": "the new attack stuff is good").
+// THE WHITEOUT SENTINEL'S ICICLE BARRAGE, PAINTED ("crystal spears").
 //
 // Resources/Attacks/Frost/frost_attack_icicle.png, 768 x 128 (PixelLab, Frost cue: icy white-cyan, no pink, clear of the shield
 // pickup's cyan 178), read through AttackArt.CellAt at 128 px per unit:
 //
-//   Glyph       the lane telegraph: a frost-chevron sigil (replaces the 9 x 20 procedural "cap bar over a spike", EliteFxArt.Icicle)
+//   Glyph       the lane telegraph: a frost-chevron sigil (the procedural fallback is EliteFxArt.Icicle)
 //   Form a-c    the icicle growing down from the top of its lane just before it drops (hangs from the top edge of its rect)
 //   Spear       the falling icicle (tip UP: a shot's art faces its flight, EliteShot.Face); the Shell's hit radius is unchanged
 //   Break a-d   the shatter (128 cells, one frame of reference): played where the icicle ends (hit, shot down)

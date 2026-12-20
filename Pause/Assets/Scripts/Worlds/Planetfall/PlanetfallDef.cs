@@ -120,11 +120,7 @@ public static class PlanetfallCatalog
         limbApexPx = 355f,
         limbEdgePx = 722f,
         entryFrames = 12,
-        // The reentry fire (12-cell loop, no opening): a white-hot cap on the
-        // nose and wing edges, the glow hugging the hull, a tapering wake
-        // trailing below. It is fitted to a 147 px arrowhead hull whose
-        // middle is the pivot, 256, 338; the hull drawn over it hides the
-        // glow underneath. Source: Art/Worlds/Frost/descent/src~/reentry.
+        // The reentry fire: the same 12-cell loop and 147 px hull fit as Frost's.
         entryShipPx = new Vector2(256f, 338f),
         entryHolePx = 147f,
         entryHoleX = null,
@@ -156,11 +152,7 @@ public static class PlanetfallCatalog
         limbApexPx = 353f,
         limbEdgePx = 718f,
         entryFrames = 12,
-        // The reentry fire (12-cell loop, no opening): a white-hot cap on the
-        // nose and wing edges, the glow hugging the hull, a tapering wake
-        // trailing below. It is fitted to a 147 px arrowhead hull whose
-        // middle is the pivot, 256, 338; the hull drawn over it hides the
-        // glow underneath. Source: Art/Worlds/Frost/descent/src~/reentry.
+        // The reentry fire: the same 12-cell loop and 147 px hull fit as Frost's.
         entryShipPx = new Vector2(256f, 338f),
         entryHolePx = 147f,
         entryHoleX = null,
@@ -193,11 +185,7 @@ public static class PlanetfallCatalog
         limbApexPx = 355f,
         limbEdgePx = 720f,
         entryFrames = 12,
-        // The reentry fire (12-cell loop, no opening): a white-hot cap on the
-        // nose and wing edges, the glow hugging the hull, a tapering wake
-        // trailing below. It is fitted to a 147 px arrowhead hull whose
-        // middle is the pivot, 256, 338; the hull drawn over it hides the
-        // glow underneath. Source: Art/Worlds/Frost/descent/src~/reentry.
+        // The reentry fire: the same 12-cell loop and 147 px hull fit as Frost's.
         entryShipPx = new Vector2(256f, 338f),
         entryHolePx = 147f,
         entryHoleX = null,
@@ -235,11 +223,7 @@ public static class PlanetfallCatalog
         limbApexPx = 355f,
         limbEdgePx = 720f,
         entryFrames = 12,
-        // The reentry fire (12-cell loop, no opening): a white-hot cap on the
-        // nose and wing edges, the glow hugging the hull, a tapering wake
-        // trailing below. It is fitted to a 147 px arrowhead hull whose
-        // middle is the pivot, 256, 338; the hull drawn over it hides the
-        // glow underneath. Source: Art/Worlds/Frost/descent/src~/reentry.
+        // The reentry fire: the same 12-cell loop and 147 px hull fit as Frost's.
         entryShipPx = new Vector2(256f, 338f),
         entryHolePx = 147f,
         entryHoleX = null,
@@ -258,9 +242,9 @@ public static class PlanetfallCatalog
     // planet: bone-gold sand under a thin dust haze, a crescent dune-sea scar, a dark
     // salt-glass basin, a snapped orbital ring and two wind-swept dust plumes
     // (Art/Worlds/Desert/descent~/manifest.json). Numbers from the manifest: disc
-    // centre 553.1, 544.4, radius 386.7; the limb is the user-picked R1250 variant
+    // centre 553.1, 544.4, radius 386.7; the limb is the R1250 variant
     // (an exact circle of radius 1250: horizon apex row 355 in the centre column,
-    // 887 at both sides -- NOT the 720 of the original set); the opening is 146 px
+    // 887 at both sides); the opening is 146 px
     // wide, 165 tall at y 338, centre x wandering 253 .. 260.
     public static readonly PlanetfallDef Desert = new PlanetfallDef
     {
@@ -276,11 +260,7 @@ public static class PlanetfallCatalog
         limbApexPx = 355f,
         limbEdgePx = 887f,
         entryFrames = 12,
-        // The reentry fire (12-cell loop, no opening): a white-hot cap on the
-        // nose and wing edges, the glow hugging the hull, a tapering wake
-        // trailing below. It is fitted to a 147 px arrowhead hull whose
-        // middle is the pivot, 256, 338; the hull drawn over it hides the
-        // glow underneath. Source: Art/Worlds/Frost/descent/src~/reentry.
+        // The reentry fire: the same 12-cell loop and 147 px hull fit as Frost's.
         entryShipPx = new Vector2(256f, 338f),
         entryHolePx = 147f,
         entryHoleX = null,

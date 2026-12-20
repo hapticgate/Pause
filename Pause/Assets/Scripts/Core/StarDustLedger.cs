@@ -1,18 +1,8 @@
 using UnityEngine;
 
-// Credits the star dust earned in a run to the saved total.
-//
-// Dust used to reach PlayerPrefs only from the death screen, so leaving a run
-// any other way -- Menu, Replay, Back, backgrounding or killing the app --
-// threw away everything collected in it. Worse, Replay and Menu zero
-// score.totalCurrency before the scene changes, so that field can't be
-// trusted at the moment a run is torn down.
-//
-// The ledger keeps its own record: the saved balance when the run began plus
-// what the run has earned since. Every commit writes that *absolute* value,
-// so committing again -- or the death screen also writing
-// score.totalCurrency, which is the same sum -- can never add the run's dust
-// a second time.
+// Credits the star dust earned in a run to the saved total, however the run ends (death, Menu, Replay, Back, backgrounding, kill).
+// Replay and Menu zero score.totalCurrency before the scene changes, so the ledger keeps its own record: the balance saved when the
+// run began plus what it has earned. Every commit writes that *absolute* value, so committing twice never double-counts.
 public static class StarDustLedger
 {
     // Misspelt, but it's the key every existing install has its dust under.

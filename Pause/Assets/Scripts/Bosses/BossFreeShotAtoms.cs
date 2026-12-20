@@ -1,37 +1,26 @@
 using UnityEngine;
 
-// The boss fight's free-shot atoms: during every boss fight exactly Count (2)
-// red (pause) atoms arrive, one at about 30% and one at about 65% of the fight
-// (jittered), both before the boss escapes (the fight clock,
-// BossConfig.FightSeconds, runs out). Each hands the player a CHARGED free
-// main-weapon shot (ShipPowerController.FreeShot; its hit budget is
-// ChargedBudget instead of 1, see ShipAttackRunner.FireFree). The boss itself has no
-// per-firing cap any more (BossTarget is uncapped), so the budget only matters to capped
-// targets; a free shot against the boss is an ordinary firing.
+// The boss fight's free-shot atoms: during every boss fight exactly Count (2) red (pause) atoms arrive, at about 30% and
+// 65% of the fight (jittered), both before the boss escapes (BossConfig.FightSeconds). Each hands the player a CHARGED
+// free main-weapon shot (ShipPowerController.FreeShot; hit budget ChargedBudget, see ShipAttackRunner.FireFree). The boss
+// has no per-firing cap (BossTarget is uncapped), so the budget only matters to capped targets.
 //
-// Count is also the hard cap on red atoms per encounter
-// (BossEncounter.TryReserveRedAtom, MaxRedAtomsPerFight): the plan and every
-// other red-atom source go through that one reservation.
+// Count is also the hard cap on red atoms per encounter (BossEncounter.TryReserveRedAtom, MaxRedAtomsPerFight): the plan
+// and every other red-atom source go through that one reservation.
 //
-// BossEncounter rolls the plan when the fight begins (Roll) and spawnGoodStuff
-// asks each running frame whether one is due (BossEncounter.TakeDueFreeAtom).
-// The times are on the fight clock (world time: a pause or frozen world holds
-// them), drawn from UnityEngine.Random (seedable, like the rest of the
-// spawners), inside [StartMargin, FightSeconds - EndMargin] and at least
-// MinSpacing apart. A short window fits fewer; an atom that is due while
-// another atom's AtomSpacing gap is still running waits for it, so EndMargin
-// must stay >= AtomSpacing.Gap. Nothing is released once the boss is destroyed
-// or has run out of clock. The normal red atoms are held back for the fight so
-// the count stays exactly Count (spawnGoodStuff).
+// BossEncounter rolls the plan when the fight begins (Roll) and spawnGoodStuff asks each running frame whether one is due
+// (BossEncounter.TakeDueFreeAtom). Times are on the fight clock (a pause or frozen world holds them), drawn from
+// UnityEngine.Random inside [StartMargin, FightSeconds - EndMargin] and at least MinSpacing apart; an atom due while
+// another's AtomSpacing gap is running waits, so EndMargin must stay >= AtomSpacing.Gap. Nothing is released once the boss
+// is destroyed or out of clock. The normal red atoms are held back for the fight so the count stays exactly Count.
 public static class BossFreeShotAtoms
 {
     // ---- tuning ----
     public const int Count = 2;              // at most BossEncounter.MaxRedAtomsPerFight
     public static readonly float[] Shares = { .30f, .65f };   // of the fight, where each lands
     public const float ShareJitter = .04f;   // +-, of the fight
-    // Hit budget of one of these shots against capped targets (a normal firing: 1).
-    // With only 2 atoms (was 7) the fight would lose ~5 hits of damage; each
-    // now carries 1.5, so the pair is worth 3 full hits (was up to 7).
+    // Hit budget of one of these shots against capped targets (a normal firing: 1). With only 2 atoms per fight, each
+    // carries 1.5, so the pair is worth 3 full hits.
     public const float ChargedBudget = 1.5f;
     public const float StartMargin = 3f;     // none in the fight's first seconds
     public const float EndMargin = 5f;       // ... nor in the last (>= AtomSpacing.Gap; time to catch it too)

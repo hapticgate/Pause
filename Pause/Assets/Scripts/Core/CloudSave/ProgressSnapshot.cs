@@ -118,9 +118,9 @@ public class ProgressSnapshot
     public int boostHomingBought, boostHomingUsedMs;
     // Atom Rush charges (Boosters.Kind.AtomRush) bought and spent. Additive, merged by MAX like the hazard-clear pair.
     public int boostRushBought, boostRushUsed;
-    // boostDustBought / boostHomingBought above are the LEGACY 10-minute purchases (Boosters.*BoughtLegacyKey: the old keys, so an
-    // older build still reads them). Purchases since the 5-minute change (Nov 2026) go here instead. Additive, no schema bump (an
-    // older blob lacks them = 0), merged by MAX like the rest.
+    // boostDustBought / boostHomingBought above are the LEGACY 10-minute purchases (Boosters.*BoughtLegacyKey: the legacy keys, so
+    // an older build still reads them); 5-minute purchases go here instead. Additive, no schema bump (an older blob lacks
+    // them = 0), merged by MAX like the rest.
     public int boostDustBought5m, boostHomingBought5m;
     // Season markers (Season2Migration, SeasonConfig). Additive, no schema bump. `season` is the game season this
     // progress is in: a blob WITHOUT the field (every save written before Season 2) parses as 0 (TryParse), i.e.
@@ -181,14 +181,10 @@ public class ProgressSnapshot
         return keys;
     }
 
-    // True once the snapshot holds value the player would miss: star dust, a
-    // reached world, a best score, a bought ship (the starter does not count)
-    // or skin. A snapshot without any (fresh install, cleared data, or one that
-    // has only played the tutorial) must never win a "newer" comparison against a
-    // cloud save, nor be uploaded over one. Selections (spawn ship, start world,
-    // equipped skins), the tutorial flag, the codex and derived achievement
-    // counters deliberately do not count: they appear on a brand-new install
-    // within seconds (and merge by union / max anyway).
+    // True once the snapshot holds value the player would miss: star dust, a reached world, a best score, a bought ship (not
+    // the starter) or skin. A snapshot without any (fresh install, cleared data, tutorial only) must never win a "newer"
+    // comparison against a cloud save nor be uploaded over one. Selections, the tutorial flag, the codex and derived achievement
+    // counters deliberately do not count: they appear on a new install within seconds (and merge by union / max anyway).
     public bool HasProgress()
     {
         if (adFree || boostDustBought > 0 || boostClearBought > 0 || boostHomingBought > 0 || boostDustBought5m > 0 || boostHomingBought5m > 0) return true;

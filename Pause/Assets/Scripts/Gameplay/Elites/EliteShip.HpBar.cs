@@ -35,7 +35,7 @@ public partial class EliteShip
         Bar = EnemyHpBar.Attach(gameObject, this, HpBarKind.Elite, Def != null ? Def.WorldIndex : WorldManager.CurrentIndex, Def != null ? Def.hullRadius : .5f);
     }
 
-    // Quarter units a blow of `amount` hearts removes (exact HP with the fraction carried: a bar's tick is a tick), or the old round-up.
+    // Quarter units a blow of `amount` hearts removes (exact HP with the fraction carried: a bar's tick is a tick), or a round-up.
     int UnitsFor(float amount)
     {
         if (!barMode) return HeartDamage.Units(amount);

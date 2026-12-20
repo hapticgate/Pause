@@ -1,94 +1,62 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// An elite enemy ship: a named, hunting craft with its own personality
-// (EliteBrain), its own attack (EliteAttack) and two hearts.
+// An elite enemy ship: a named, hunting craft with its own personality (EliteBrain), its own attack (EliteAttack) and two hearts.
 //
 // LIFE CYCLE (EliteState)
-//   Parked   sitting on a landing site on the world's background terrain
-//            (LandingSites): small, hazy and dim, behind gameplay, no
-//            collider, not a target. In its last second the engine lights
-//            blink on -- the tell that it is about to launch. It waits a
-//            little longer (lights still blinking) while the air it would
-//            rise into is busy.
-//   LiftOff  dust and heat shimmer at the pad, the engines ignite and it
-//            rises; scale, brightness and sorting interpolate from the
-//            background's depth up to the play layer. Still no collider.
-//            Its join point is chosen now, clear of traffic and away from
-//            the pilot, slides if traffic arrives, and it hovers just under
-//            the play layer if there is no clear spot yet (EliteEvasion).
-//            Space has no ground: its sites are INSIDE a station, a planet
-//            or a big asteroid (LandingSite.emerge). Docked there the hull
-//            is hidden -- only the engine lights blink in the launch tell --
-//            and the lift-off opens with a dock flare instead of dust, the
-//            ship flying out from half its docked size, fading in.
-//   Join     fully in the play layer: the collider, the hazard tag, the
-//            hearts and its SpawnSpace footprint switch on, and it swoops
-//            in from the side / behind to its pursuit position. Never ends
-//            on top of the pilot (EliteDirector picks the lift-off's end
-//            well away), and attacks wait out an escape window.
-//   Follow   its brain flies it (interceptor, gunship, striker, hauler,
-//            skirmisher, siege), dodging what the board throws at it:
-//            EliteEvasion reads the board ahead and Navigate turns the
-//            brain's wish into a spot it can reach without being hit.
-//   Attack   the tell drawing for tellSeconds, then the action drawing
-//            while its attack plays (a dash, a broadside, a dive ...).
-//   Dead     its hearts ran out: the death FX (pluggable, EliteDeath),
-//            the pilot's reward, gone.
-// A hit (any damage) shows the hit drawing for a few ticks and costs a
-// heart, which darts to the impact and crumbles (EliteHearts, HeartOrbit).
+//   Parked   sitting on a landing site on the world's background terrain (LandingSites): small, hazy, dim, behind gameplay, no
+//            collider, not a target. In its last second the engine lights blink (the launch tell); it waits longer, lights still
+//            blinking, while the air it would rise into is busy.
+//   LiftOff  dust and heat shimmer at the pad, engines ignite, it rises; scale, brightness and sorting interpolate from the
+//            background's depth up to the play layer. Still no collider. Its join point is chosen now, clear of traffic and away from
+//            the pilot, slides if traffic arrives, and it hovers just under the play layer if there is no clear spot (EliteEvasion).
+//            Space has no ground: its sites are INSIDE a station, a planet or a big asteroid (LandingSite.emerge); docked, the hull
+//            is hidden (only the engine lights blink) and the lift-off opens with a dock flare instead of dust, the ship flying out
+//            from half its docked size, fading in.
+//   Join     fully in the play layer: collider, hazard tag, hearts and SpawnSpace footprint switch on, and it swoops in from the side /
+//            behind to its pursuit position. Never ends on top of the pilot (EliteDirector picks the lift-off's end well away);
+//            attacks wait out an escape window.
+//   Follow   its brain flies it, dodging what the board throws at it (EliteEvasion reads the board ahead, Navigate turns the brain's
+//            wish into a spot it can reach without being hit).
+//   Attack   the tell drawing for tellSeconds, then the action drawing while its attack plays.
+//   Dead     its hearts ran out: the death FX (pluggable, EliteDeath), the pilot's reward, gone.
+// A hit shows the hit drawing for a few ticks and costs a heart, which darts to the impact and crumbles (EliteHearts, HeartOrbit).
 //
-// DRAWINGS. Which strip cell shows in each state is the def's EliteCells
-// map. The Ember layout loops idle 0..3 and has tell / action / hit cells;
-// a flight layout (Frost's Rimebreaker, Verdant's Resin Warden) has real
-// parked / lift-off cells, banks into sideways moves with its bank cells,
-// switches to its damaged cell for good once it has lost a heart, and --
-// having no tell / action / hit cells -- winds up with a charge glow at its
-// muzzles and a squash and lean, fires with muzzle flashes and a recoil,
-// and flashes its current frame when hit.
+// DRAWINGS. Which strip cell shows in each state is the def's EliteCells map. A flight layout (Frost's Rimebreaker, Verdant's Resin
+// Warden) has real parked / lift-off cells, banks with its bank cells, switches to its damaged cell once it has lost a heart, and,
+// having no tell / action / hit cells, winds up with a charge glow at its muzzles and a squash and lean, fires with muzzle flashes
+// and a recoil, and flashes its frame when hit.
 //
-// ENDING. An elite that is still alive Def.engageSeconds (45) after it
-// joined retreats (Retreat): it stops attacking, spools up its thrusters and
-// boosts off the screen by one of its exits (EliteShip.Exit.cs) and is removed --
-// ESCAPED: the pilot LOSES half of what its kill would have paid (RunScore
-// .OnEliteEscaped, floored at 0), no dust, no codex, no achievement. The clock
-// runs on the world's clock (a pause freezes it) and stops while it hides.
+// ENDING. An elite still alive Def.engageSeconds (45) after it joined retreats (Retreat): it stops attacking, spools up and boosts
+// off by one of its exits (EliteShip.Exit.cs) -- ESCAPED: the pilot LOSES half of what its kill would have paid (RunScore
+// .OnEliteEscaped, floored at 0), no dust, no codex, no achievement. The clock runs on the world's clock (a pause freezes it) and
+// stops while it hides. The last seconds are an exit warning (ExitWarning: pulsing hull and engines, no new attacks).
 // A lost heart is a visible FLINCH (knock-back and shudder, FlinchSeconds), never a disappearance; the script (EliteScript.cs) may
 // move the fight into a new phase. A non-armoured elite with Def.hurtHide makes ONE scripted exit-and-return at its last heart
-// (Hide: out by the script's side, Script.LastExitSeconds away, back in from the opposite side). The last seconds of the engagement
-// are an exit warning (ExitWarning: pulsing hull and engines, no new attacks) before the escape boost.
-// Otherwise elites die by crashing -- into
-// rocks, enemies, mines, other elites and the side rails -- or to the
-// pilot. They read the board and dodge (EliteEvasion; `avoidance` is their
-// skill at it), but what arrives inside their reaction time or a
-// committed dash beats them, and they do NOT teleport with the pilot: a
-// pause-teleport leaves them flying where they thought the ship was
-// (perception), the best way to bait them into something. Their shots hit
-// everything (friendly fire, EliteShots) without paying the pilot.
+// (Hide: out by the script's side, Script.LastExitSeconds away, back in from the opposite side).
+// Otherwise elites die by crashing (rocks, enemies, mines, other elites, side rails) or to the pilot. They read the board and dodge
+// (EliteEvasion; `avoidance` is their skill), but what arrives inside their reaction time or a committed dash beats them, and they
+// do NOT teleport with the pilot: a pause-teleport leaves them flying where they thought the ship was (perception). Their shots
+// hit everything (friendly fire, EliteShots) without paying the pilot.
 //
 // ROAMING. A brain with Roams (the Space Rift Lancer and Orbit Reaver) flies its own paths off the view and back: its goal is not
-// clamped to the view, it plans no evasions (the reflex still pushes it off what is about to hit it) and the rails do not crash it;
-// while it is outside the board it is untouchable, like a hiding elite (no collider, no hazard tag, not a target).
+// clamped to the view, it plans no evasions (the reflex still pushes it off what is about to hit it), the rails do not crash it,
+// and outside the board it is untouchable, like a hiding elite.
 //
 // DAMAGE. ELITES ARE MINI-BOSSES:
-//   * the pilot's weapons -- a player weapon, the ultimate, the red atom's free shot or a secret power
-//     land back to back with no repeat-hit delay. Coin bullets use direct quarter-heart values;
-//     other attacks remove one heart per hit;
-//   * a pause jump landing on it (TeleportFx -> TeleportStrike) is NOT an instant kill: it costs exactly
-//     ONE heart (grace or not) with a "PAUSE BLOCKED" popup, and the elite then ignores further blinks for
-//     BlinkGuardSeconds (one blink = one hit, never a chain kill in an instant); at its last heart the blink
-//     brings it down as an ordinary kill;
-//   * touching the pilot (collisionDetection -> Rammed; the pilot loses a heart too unless shielded), a crash,
-//     a rail, another elite, friendly fire: one heart, then GraceSeconds (half a second) in which none of
-//     these crash / contact sources hurt it again (it keeps it from being ground down by one overlap);
-//   * a shielded ram (blue atom / Cloak) is a boss ram (BossRam): BossRam.RamWeight (a whole heart) per ram, BossRam.RamShieldCost of
-//     shield, paced by BossRam.EliteRamBlockSeconds (0.5 s) instead of the heart windows; grace never blocks it.
-// Every kill, crash or lure included, pays ScoreRules.EliteDown (times the running kill chain's
-// multiplier, RunScore.OnElite) + EliteDownDust with an "ELITE DOWN" popup.
+//   * the pilot's weapons (a player weapon, the ultimate, the red atom's free shot, a secret power) land back to back with no
+//     repeat-hit delay. Coin bullets use direct quarter-heart values; other attacks remove one heart per hit;
+//   * a pause jump landing on it (TeleportFx -> TeleportStrike) is NOT an instant kill: exactly ONE heart (grace or not) with a
+//     "PAUSE BLOCKED" popup, then BlinkGuardSeconds of immunity to further blinks; at its last heart the blink is an ordinary kill;
+//   * touching the pilot (collisionDetection -> Rammed; the pilot loses a heart too unless shielded), a crash, a rail, another
+//     elite, friendly fire: one heart, then GraceSeconds (half a second) in which none of these hurt it again;
+//   * a shielded ram (blue atom / Cloak) is a boss ram (BossRam): BossRam.RamWeight (a whole heart) per ram, BossRam.RamShieldCost
+//     of shield, paced by BossRam.EliteRamBlockSeconds (0.5 s) instead of the heart windows; grace never blocks it.
+// Every kill, crash or lure included, pays ScoreRules.EliteDown (times the running kill chain's multiplier, RunScore.OnElite) +
+// EliteDownDust with an "ELITE DOWN" popup.
 //
-// Positions are world (screen) space: like the chaser it holds its place in
-// the world while the board pours past it. Stepped by EliteSystem on the
-// world's clock -- frozen at timeScale 0 -- with no per-frame allocation.
+// Positions are world (screen) space: like the chaser it holds its place while the board pours past. Stepped by EliteSystem on the
+// world's clock (frozen at timeScale 0), with no per-frame allocation.
 public enum EliteState { Parked, LiftOff, Join, Follow, Attack, Dead, Retreat, Hide }   // Retreat: flying home / off the top, still hittable; Hide: off-screen after a hit, untouchable (appended: the order of the first six is load-bearing for old tests)
 public enum EliteDamage { PlayerWeapon, Teleport, ShieldRam, PlayerContact, Crash, Rail, FriendlyFire, Domino, Combo, ShoveCrash }   // Combo: a DEATH COMBO link (DeathCombo), one heart, respects grace; ShoveCrash: a body the shield shockwave shoved crashed into it (ShoveCrash), one heart, respects grace
 
@@ -106,7 +74,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
     // A pause jump onto an elite costs TeleportHearts (2) hearts, then the elite ignores blinks this long (world clock: a pause freezes it too),
     // so one blink -- or blinks repeated inside a pause -- can never take more than one heart at once.
     public const float BlinkGuardSeconds = .5f;
-    // A pause jump onto an elite costs this many hearts (owner, 2026-11-23: the pause attack hits harder than a weapon); with fewer left it kills.
+    // A pause jump onto an elite costs this many hearts (the pause attack hits harder than a weapon); with fewer left it kills.
     public const int TeleportHearts = 2;
     public const string PauseBlockedWord = "PAUSE BLOCKED";
     // The same word for a shield bash the elite survives (a partial ram, or one the hit window refused), at most once per elite per this long.

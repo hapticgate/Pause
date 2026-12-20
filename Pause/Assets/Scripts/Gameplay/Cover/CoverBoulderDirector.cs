@@ -82,9 +82,8 @@ public class CoverBoulderDirector : MonoBehaviour
     }
 
     // One running frame of scheduling (dt explicit for tests). STORY-DRIVEN: a landform only ever comes at an AUTHORED SITE of the
-    // live backdrop layout (LandformSites, Backdrop3/v<n>/landforms.json), as that site's spot of the ground comes into view -- never
-    // at a random time or a random place, and on every pass of the loop at the same spot. (It used to come every 45-90 s, at a random
-    // x, whatever ground was under it: half over a river, across a road, over a painted prop's keep-out.)
+    // live backdrop layout (LandformSites, Backdrop3/v<n>/landforms.json), as that site's spot of the ground comes into view --
+    // never at a random time or place, and on every pass of the loop at the same spot.
     public void Tick(float dt)
     {
         int w = CurrentWorld;

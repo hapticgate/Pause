@@ -1,17 +1,15 @@
 using UnityEngine;
 
 // Legacy beat-runner tuning (previews / fallback). Mapped songs use BossMusicDirector.
-// BEAT SYNC KNOBS, one row per boss (index-aligned with WorldManager.Worlds / BossPatternTables). While the boss's
-// track is playing (BossBeat.Source), the pattern runner fires each stream's volleys on the beat grid and a pattern
-// starts on a bar line; with no beat map or no music every boss keeps its old cooldown timers and these numbers do
-// nothing. The shapes, colours and per-stream speeds stay in BossPatternTables.
+// BEAT SYNC KNOBS, one row per boss (index-aligned with WorldManager.Worlds / BossPatternTables). While the boss's track
+// plays (BossBeat.Source), the pattern runner fires each stream's volleys on the beat grid and a pattern starts on a bar
+// line; with no beat map or music every boss keeps its cooldown timers and these numbers do nothing.
 //
-//   beatsScale   every stream's beats-between-volleys times this (1 = about the old pace: the old interval rounded to a
-//                sixteenth / half beat; 2 = half as many waves). Per-stream override: PatternStream.beats.
-//   speedScale   bullet speed times this while beat-synced (1 = the old travel speed)
-//   barWaitMax   a pattern waits for the next BAR line if that is at most this many seconds away, else for the next
-//                beat (the boss holds its tell pose a little longer; it never fires early)
-//   enabled      false keeps this boss on its old timers
+//   beatsScale   every stream's beats-between-volleys times this (1 = the timer interval rounded to a sixteenth / half
+//                beat). Per-stream override: PatternStream.beats.
+//   speedScale   bullet speed times this while beat-synced (1 = the timer travel speed)
+//   barWaitMax   a pattern waits for the next BAR line if at most this many seconds away, else for the next beat
+//   enabled      false keeps this boss on its timers
 public sealed class BeatTuning
 {
     public float beatsScale = 1f;

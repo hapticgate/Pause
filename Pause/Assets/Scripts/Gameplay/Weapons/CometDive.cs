@@ -1,15 +1,12 @@
 using UnityEngine;
 
-// Neon Comet's ultimate, COMET DIVE (user, 2026-12-08: COMET STREAK's two straight bolts looked like the drones' own
-// straight shots, so players could not tell whether the ultimate had fired).
+// Neon Comet's ultimate, COMET DIVE (its two bolts must not read as the drones' own straight shots).
 //
-// Each comet (ShipLoadout shots: 2, more with upgrades, StreakAngle's lanes, Stagger apart) is a huge blazing comet with
-// a roaring crimson tail (PixelLab, Resources/Weapons/CometDive.png: Frames drawings of one comet, cycled on 2s so the
-// tail flickers like fire). It leaves the nose angled ArcDegrees out to its side, swings back into its lane at
-// TurnDegrees a second and DIVES: it starts at StartSpeed of the loadout's speed and accelerates to DiveSpeed of it. It
-// crashes through Pierce ordinary enemies in its line (plus the ship's signature pierce, ShipSignatures.CometPierce),
-// sheds a burning trail of embers as it goes, and ends in a crash burst. Boss and elite damage are unchanged: a comet
-// stops at the first one and delivers its share (1 / shots), as the streak did.
+// Each comet (ShipLoadout shots: 2, more with upgrades, StreakAngle's lanes, Stagger apart) is a blazing comet with a
+// crimson tail (PixelLab, Resources/Weapons/CometDive.png: Frames drawings cycled on 2s). It leaves the nose angled
+// ArcDegrees out, swings into its lane at TurnDegrees a second and DIVES, accelerating from StartSpeed to DiveSpeed of
+// the loadout's speed. It pierces Pierce ordinary enemies (plus ShipSignatures.CometPierce), sheds embers and ends in
+// a crash burst; at the first boss or elite it stops and delivers its share (1 / shots).
 //
 // The projectile is AttackProjectile (Kind.Straight with SetDive); this class is its tuning and art.
 public static class CometDive

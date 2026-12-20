@@ -1,23 +1,20 @@
 using UnityEngine;
 
-// The 1.3.0 update's one-time lesson for EXISTING pilots: the cold open with only its second lesson, PULL BACK
+// The one-time lesson for EXISTING pilots: the cold open with only its second lesson, PULL BACK
 // (docs/pullback-ultimate.md, docs/tutorial.md).
 //
-// WHO. A pilot whose save had finished the tutorial (the real HasDoneTut, ProgressSnapshot.RealTutorialDone) and who
-// has never been taught the pull: on their first TAP TO START after the update the cold open plays in its pull-only
-// form (ColdOpenSim.pullOnly: the bars drop into their ship, the boss is there, the ultimate charges, PULL BACK, one
-// pull fires it). No HOLD, no curtain, no TAP PAST IT: they know those. Then the run, as after any cold open.
+// WHO. A pilot whose save had finished the tutorial (ProgressSnapshot.RealTutorialDone) and who has never been taught
+// the pull: on their first TAP TO START the cold open plays in its pull-only form (ColdOpenSim.pullOnly: the bars drop
+// into their ship, the boss is there, the ultimate charges, PULL BACK, one pull fires it). No HOLD, no curtain, no TAP
+// PAST IT. Then the run, as after any cold open.
 //
 // DONE (DoneKey), whichever way it ends: the pull (UltimateSettings.OnTutorialPull moves them to PULL BACK unless they
-// chose a mode in Options, as a tutorial replay does) or SKIP (AUTO stays, and so does the one-time "New: pull back to
-// fire" chip, UltimateSettings.OfferKey). Any cold open that carries the pull lesson marks it too, so a new pilot (who
-// learns it in the full cold open) and a replay from Options never get it again.
+// chose a mode in Options) or SKIP (AUTO stays, and so does the one-time "New: pull back to fire" chip,
+// UltimateSettings.OfferKey). Any cold open that carries the pull lesson marks it too.
 //
-// SYNCED like the tutorial flag: DoneKey is one of ProgressSnapshot.CounterKeys (merged by the larger value = OR), so a
-// second device that pulls a save where it is done never plays it.
+// SYNCED like the tutorial flag: DoneKey is one of ProgressSnapshot.CounterKeys (merged by the larger value = OR).
 //
-// NEVER: in developer mode (its unlocked-everything tutorial flag is not the pilot's, and nothing there marks the lesson), or
-// while the full cold open is due (a new pilot gets both lessons there).
+// NEVER: in developer mode (its unlocked-everything tutorial flag is not the pilot's), or while the full cold open is due.
 public static class TriggerLesson
 {
     public const string DoneKey = "triggerLessonDone";   // int 1: taught (synced: ProgressSnapshot.CounterKeys)

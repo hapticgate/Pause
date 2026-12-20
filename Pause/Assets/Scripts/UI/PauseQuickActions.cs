@@ -7,17 +7,12 @@ using UnityEngine.EventSystems;
 // It is shared by an ordinary pause and the death screen so the controls keep
 // the same place and remain above the death dialog's raycast blocker.
 //
-// Clones of replayWhenPausedButton/mainMenuWhenPausedButton rather than new
-// buttons from scratch. The originals remain hidden templates. The live
-// copies sit on their own high-sorting canvas, above both gameplay and the
-// death popup, and call buttonClicks directly (see Start).
+// Clones of replayWhenPausedButton/mainMenuWhenPausedButton rather than new buttons from scratch; the originals remain
+// hidden templates. The live copies sit on their own high-sorting canvas, above both gameplay and the death popup, and
+// call buttonClicks directly (see Start).
 //
-// Icons: the templates' sprites (a 512x478 clip-art "redo" arrow and a
-// padded hamburger) were squeezed into a non-square rect without
-// preserveAspect, so they rendered stretched, at two different optical sizes,
-// and blurred by mipmaps + compression. The live copies use a matched pair
-// rasterized from SVG sources (Assets/Art/UI/Icons/src~, see render.sh
-// there): square, same plate, same stroke weight, uncompressed and mip-free.
+// Icons: a matched pair rasterized from SVG sources (Assets/Art/UI/Icons/src~, see render.sh there): square, same plate,
+// same stroke weight, uncompressed and mip-free.
 public class PauseQuickActions : MonoBehaviour
 {
     // Reference-resolution units on an 800x1000 ScaleWithScreenSize canvas
@@ -223,15 +218,11 @@ public class PauseQuickActions : MonoBehaviour
         var leave = leaveClone.GetComponent<Button>();
         if (clicks != null)
         {
-            // The old persistent listeners lived behind a paused/death canvas
-            // and were easy to block. These live copies call the action
-            // directly, above every gameplay raycast blocker.
+            // The live copies call the action directly, above every gameplay raycast blocker.
             //
-            // A fresh event each, not RemoveAllListeners: Instantiate copies
-            // the source's PERSISTENT onClick (buttonClicks.replay /
-            // mainMenuButton, wired in the scene), which RemoveAllListeners
-            // never touches -- so every tap ran the action twice and loaded
-            // the scene twice back to back.
+            // A fresh event each, not RemoveAllListeners: Instantiate copies the source's PERSISTENT onClick (buttonClicks.replay /
+            // mainMenuButton, wired in the scene), which RemoveAllListeners never touches -- so every tap would run the action twice
+            // and load the scene twice back to back.
             if (replay != null)
             {
                 replay.onClick = new Button.ButtonClickedEvent();

@@ -43,11 +43,11 @@ public static class HomeButtonFit
 
     // ---- the label size, from one measured size ----------------------------------------------------------
     //
-    // The labels used to best-fit (and HugWidth tried every size from the max down): each size tried asks the dynamic
-    // font for the label's glyphs at that size times the canvas scale, all in one frame. Every device scale added its
-    // own run of sizes to Orbitron-Bold's atlas until it overflowed 4096 ("Failed to update dynamic font", glyphs
-    // dropped; ResponsiveLayoutTest's home@r-mac-900x1400). As everywhere else (OneSizeText), the text is measured
-    // once at one small size at scale 1 and the label gets one fixed fontSize (no best-fit), checked at its drawn size.
+    // Best-fit labels ask the dynamic font for the label's glyphs at every size tried, times the canvas scale, in one
+    // frame; each device scale added its own run of sizes to Orbitron-Bold's atlas until it overflowed 4096 ("Failed to
+    // update dynamic font", glyphs dropped; ResponsiveLayoutTest's home@r-mac-900x1400). As everywhere else
+    // (OneSizeText), the text is measured once at one small size at scale 1 and the label gets one fixed fontSize (no
+    // best-fit), checked at its drawn size.
 
     // A label sized here keeps its allowed range in resizeTextMinSize / resizeTextMaxSize, with best-fit off.
     public static void SetRange(Text t, int min, int max)

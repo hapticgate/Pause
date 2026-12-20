@@ -11,16 +11,14 @@ public interface IBeatSource
     int DownbeatBeat { get; }        // beat index mod BeatsPerBar that is the bar line
 }
 
-// THE LATENCY KNOB (per device): how long after the audio source reports a position you actually hear it. Positive =
-// the sound reaches the ear late, so the game treats the music as that much earlier. Stored in PlayerPrefs so a
-// calibration screen (or a developer) can set it per device.
+// THE LATENCY KNOB (per device): how long after the audio source reports a position you actually hear it. Positive = the
+// sound reaches the ear late, so the game treats the music as that much earlier. Stored in PlayerPrefs so a calibration
+// screen (or a developer) can set it per device.
 //
-// With nothing saved the knob is the mixer's own OUTPUT LATENCY: AudioSettings.dspTime and AudioSource.timeSamples
-// are the mixer's clock, and what the mixer renders now leaves the speaker one DSP ring buffer later (bufferLength *
-// numBuffers samples: 43..85 ms on phones). Read as 0 it had every boss wave leave that much before the hit it was
-// meant for, which the first boss's sparse intro exposes (one bass hit a bar to judge it by; the drop's sixteenths
-// hide it). The hardware's own tail (an Android HAL buffer) is not visible from here: that part is still the saved
-// calibration's job, which replaces the estimate rather than adding to it.
+// With nothing saved the knob is the mixer's own OUTPUT LATENCY: dspTime and timeSamples are the mixer's clock, and what
+// it renders now leaves the speaker one DSP ring buffer later (bufferLength * numBuffers samples: 43..85 ms on phones).
+// The hardware's own tail (an Android HAL buffer) is not visible from here: the saved calibration replaces the estimate
+// rather than adding to it.
 public static class BeatCalibration
 {
     public const string Key = "beat_latency_ms";
@@ -74,15 +72,13 @@ public static class BeatCalibration
 
 // The beat clock: follows a looping music track's play position and turns it into a beat position.
 //
-// The audio source's own position (timeSamples) only moves in buffer-sized steps, and frame time is not the audio
-// clock, so the clock is ANCHORED: at every sample it predicts where the track should be from AudioSettings.dspTime
-// (the audio thread's clock, which does not stutter with frames) and nudges the anchor 10 % of the way to what the
-// source reports; a bigger disagreement (a seek, the loop wrapping under it) re-anchors at once. Between samples
-// BeatNow extrapolates from dspTime, so a beat is exact to the frame it is read in.
+// The audio source's timeSamples only moves in buffer-sized steps and frame time is not the audio clock, so the clock is
+// ANCHORED: at every sample it predicts the track position from AudioSettings.dspTime (which does not stutter with
+// frames) and nudges the anchor 10 % of the way to what the source reports; a bigger disagreement (a seek, the loop
+// wrapping) re-anchors at once. Between samples BeatNow extrapolates from dspTime, so a beat is exact to the frame.
 //
-// The beat counter is monotonic across loop wraps (each wrap adds a whole number of bars, BeatMap.BeatsPerLoop) so
-// "next beat" bookkeeping never runs backwards. The class is plain C# apart from reading AudioSettings.dspTime
-// through `Now`, which the tests replace.
+// The beat counter is monotonic across loop wraps (each adds whole bars, BeatMap.BeatsPerLoop) so "next beat" bookkeeping
+// never runs backwards. Plain C# apart from reading AudioSettings.dspTime through `Now`, which the tests replace.
 public interface IMusicBeatSource : IBeatSource
 {
     MusicMoment MusicNow { get; }
@@ -141,8 +137,7 @@ public sealed class BeatClock : IMusicBeatSource
 
     // One reading of the source: its clip position (seconds) while it is playing.
     // The anchor is kept UNWRAPPED (clip time + whole loops * duration). The source's wrapped reading is lifted to the
-    // loop nearest the prediction, so a snap or a nudge right at the loop point can neither drop nor double a loop
-    // (the old code counted wraps separately from the re-anchor and lost / doubled one when the two disagreed).
+    // loop nearest the prediction, so a snap or a nudge right at the loop point can neither drop nor double a loop.
     public void Sample(double dsp, double clipTime, bool isPlaying)
     {
         if (!isPlaying) { Halt(); return; }

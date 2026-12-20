@@ -1,19 +1,16 @@
 using UnityEngine;
 
 // THE DENIED CLIMB, as a hit (docs/altitude-change.md "The denied climb"; low boss worlds: the Desert, the Tide). The pull-up
-// has stalled, the lock slams shut (AltitudePass.Locks) and from that instant, on the world's scaled clock (a PAUSE holds
-// all of it):
+// has stalled, the lock slams shut (AltitudePass.Locks) and from that instant, on the world's scaled clock (a PAUSE holds it):
 //
-//   0.00  THE HIT    the deep impact and the klaxon (AltitudeSfx.Denied) over the boss warning's own announce; the hit
-//                    shake (HitFeedback: the hard jolt); the banner slams in (WorldBanner.Style.Alarm); a firm haptic;
-//                    the music is CUT (AltitudeFeel.Duck: the filter shut to DeniedDuckCutoff)
-//   0.00-1.0  THE RUMBLE  the camera keeps shaking, DeniedRumble dying away over DeniedRumbleSeconds (CameraKick, under
-//                    its own ceiling so the board stays readable); haptic pulses every DeniedHapticStep, firm then lighter
+//   0.00  THE HIT    the deep impact and klaxon (AltitudeSfx.Denied); the hit shake (HitFeedback); the banner slams in
+//                    (WorldBanner.Style.Alarm); a firm haptic; the music is CUT (AltitudeFeel.Duck: DeniedDuckCutoff)
+//   0.00-1.0  THE RUMBLE  the camera keeps shaking, DeniedRumble dying over DeniedRumbleSeconds (CameraKick, under its own
+//                    ceiling); haptic pulses every DeniedHapticStep, firm then lighter
 //   0 / .42 / .84  THE ALARM  DeniedPulses red pulses on the screen's edges (HitFeedback.Flash)
-//   0.55  THE SLAM   the music comes back all at once, on the song's next beat when it has a clock, with one more kick
+//   0.55  THE SLAM   the music returns all at once, on the song's next beat when it has a clock, with one more kick
 //
-// and the ship itself fights it (AltitudeShipFx: nose up, the thrusters sputtering, then dragged back down). Every strength
-// is a knob in AltitudeTuning. There is no reduced-motion setting in the game; the red flash and the hit shake are
+// The ship fights it too (AltitudeShipFx). Every strength is a knob in AltitudeTuning. The red flash and hit shake are
 // HitFeedback's (HitFeedback.Enabled), the vibration is OPTIONS > VIBRATION's (Haptics).
 public static class AltitudeDenied
 {

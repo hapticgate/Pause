@@ -2,15 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The Shop's WATCH AD (+AdController.ShopAdDust) may be watched MaxPerWindow times in any rolling WindowHours
-// (user, 1.3.0: "only allow it to be played twice every 6 hours"). A watch counts only when its dust was paid
-// (AdController.PayShop -> Record): an ad closed early or failed costs nothing. The Double Dust offer after a run is
-// not limited here.
+// The Shop's WATCH AD (+AdController.ShopAdDust) may be watched MaxPerWindow times in any rolling WindowHours. A watch
+// counts only when its dust was paid (AdController.PayShop -> Record): an ad closed early or failed costs nothing. The
+// Double Dust offer after a run is not limited here.
 //
-// Saved locally (PlayerPrefs "shopAdWatches": the paid watches' UTC unix seconds, comma-separated, only the ones still
-// inside the window are kept). A clock set back so a stored watch sits in the future does not block for longer than
-// one window: such a stamp is treated as made now at most, and is saved as that (the first read after the clock went
-// back), so the window then runs out with real time instead of staying "just watched" until the clock catches up.
+// Saved locally (PlayerPrefs "shopAdWatches": the paid watches' UTC unix seconds, comma-separated, only those inside the
+// window kept). A stamp in the future (clock set back) is treated as made now at most and saved as that on the first
+// read, so the window runs out with real time instead of staying "just watched".
 public static class ShopAdLimit
 {
     public const int MaxPerWindow = 2;

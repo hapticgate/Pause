@@ -1,34 +1,26 @@
 using UnityEngine;
 
-// THE PAUSE CHECK (docs/boss-rhythm-patterns.md): once a phase each boss throws a BURST of 2 or 3 sealed rows, back to back -- rows
-// of its own shots, rail to rail, with no lane. It is the deliberate exception to "every pattern can be dodged without a pause":
-// the game is called Pause, and this is the boss asking for one. It comes like any other attack: the boss's tell pose, then the
-// rows -- no klaxon, no line marked across the lane, no marked weak spot, no long hang. A row leaves the boss's muzzles, settles
-// on its line for a breath (holdSeconds) and falls; the next one follows a few beats behind it.
+// THE PAUSE CHECK (docs/boss-rhythm-patterns.md): once a phase each boss throws a BURST of 2 or 3 sealed rows back to back,
+// rail to rail, with no lane. It is the deliberate exception to "every pattern can be dodged without a pause": the game is
+// called Pause, and this is the boss asking for one. It comes like any attack (tell pose, then the rows): no klaxon, no
+// marked line or weak spot. A row leaves the boss's muzzles, settles on its line for holdSeconds and falls.
 //
-// EVERY BOSS DOES IT ITS OWN WAY (Build): its own muzzles (BossWaveSources' wall parts), its own shot drawing, how many rows
-// (2 or 3), how many beats apart, the row's shape on its line (SealShape: flat, tilted, arched, a V, a ragged zigzag) and how it
-// lets go (SealFall: all at once, a wipe from one side, the two ends first like closing jaws). A row is one stream; the burst is
-// the pattern; each row lands on the song's beat grid (BossPatternRunner.BeginBeats: `rowBeats` apart, from the landing).
+// Every boss builds it its own way: muzzles (BossWaveSources), shot drawing, row count (2 or 3), rowBeats apart, SealShape
+// (flat, tilted, arched, V, zigzag) and SealFall (all at once, a wipe, closing jaws). Each row lands on the song's beat grid
+// (BossPatternRunner.BeginBeats).
 //
 // THE WAYS THROUGH, for every row
-//   1  a PAUSE      lift the finger (the world freezes), press on the far side of the row: the pause-blink puts the ship there
-//                   (movePlayer: the ship lands on the finger). Rows are far enough apart (MinGapSeconds) that there is always
-//                   room between one row and the next inside the ship's rows to land in.
-//   2  a HOLE       every shot of a row is an ordinary boss shot: a drone bullet, an ultimate, a sentry or a blink landing ends
-//                   the shot it meets (HostileShots.ShootDown -- nothing new), and a shot of the row that is gone takes its two
-//                   neighbours with it: ONE hit is a hole three shots wide (HoleFor, over 1.4 u clear). Once a row has formed and
-//                   the row before it has gone past the ship, the ship's active drones are readied (IPatternHost.SealRowArmed ->
-//                   FloatieBattery.ReadyWithin): each fires at once, and a bullet going up from the ship meets THAT row, which
-//                   now spans the lane between the ship and the boss with time to spare (SealArmLead).
-//   3  the WEAK SPOT when the player has NO pause left (IPatternHost.PlayerCanPause), the two shots of the armed row nearest the
-//                   ship crumble by themselves -- the moment the row is armed, or the moment the last pause is spent. So a player
-//                   without pauses, without drones and without a charged ultimate still has a hole in front of them in every
-//                   row: a row is never a guaranteed hit. Nothing marks it beforehand; the hole opening is the cue.
+//   1  a PAUSE   lift the finger (the world freezes), press on the far side of the row: the pause-blink puts the ship there
+//                (movePlayer). Rows are MinGapSeconds apart, so there is always room to land between them.
+//   2  a HOLE    every row shot is an ordinary boss shot: a drone bullet, ultimate, sentry or blink landing ends it
+//                (HostileShots.ShootDown) and takes its two neighbours too, so ONE hit is a hole three shots wide (HoleFor).
+//                Once a row has formed and the previous row has passed, the ship's drones are readied
+//                (IPatternHost.SealRowArmed -> FloatieBattery.ReadyWithin) and fire at once (SealArmLead).
+//   3  the WEAK SPOT when the player has NO pause left (IPatternHost.PlayerCanPause), the two shots of the armed row nearest
+//                the ship crumble by themselves, so a row is never a guaranteed hit. The hole opening is the cue.
 //
-// WHEN (BossSpecials): it takes the place of a signature pattern -- so the burst lands on a bar line that is a phrase line of the
-// song, and on the first one after the song turns into a drop when there is one -- at most ONCE per phase of the fight (three a
-// fight), never as the fight's opener.
+// WHEN (BossSpecials): it takes the place of a signature pattern, on a phrase-line bar (the first after a drop when there is
+// one), at most ONCE per phase (three a fight), never as the opener.
 public enum SealShape { Flat, Tilt, Arch, Vee, Zigzag }
 public enum SealFall { Together, Wipe, Pincer }
 

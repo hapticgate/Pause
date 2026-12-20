@@ -7,17 +7,15 @@ using UnityEngine;
 //   Warn   --(WarnSeconds of flight)--> Dive --(DiveSeconds)--> Low
 //   Low    --(WindDownSeconds before the climb: WIND-DOWN, "ASCENDING" -- the cannons stop, the elites break off)
 //          --(the plan's climb second, or ClimbLeadSeconds before the boss, or a forced climb)--> Climb --(ClimbSeconds)--> Done
-//          The climb ends as the boss warning comes up ("we raise up and see the boss incoming").
-//   LOW BOSS worlds (AltitudeTuning.LowBoss: Desert, Tide): the pass comes later (the plan's dive) and never climbs out.
-//          LowBossAttemptLead before the boss the climb is TRIED AND DENIED: "ASCENDING" (the threats keep coming), then
-//          Stall -- the pull-up starts (StallRiseSeconds, up to StallDepth of the way; the screen is hacked), locks
-//          (Locks: the jolt, "ASCENT DENIED", the alarm) and the ship drops back (StallDropSeconds) to Low. The boss warning
-//          (15 s on these worlds) then plays DOWN LOW with the pass still running -- cannons, elites, the shower, x1.5 --
-//          until the boss comes out of the ground (bossRunning): PassOver, the threats stand down, the fight is flown low.
-//          After the boss the lock breaks: a forced climb (Restores: "ALTITUDE RESTORED", a barrel roll) and the way out.
+//          The climb ends as the boss warning comes up.
+//   LOW BOSS worlds (AltitudeTuning.LowBoss: Desert, Tide): the pass comes later and never climbs out. LowBossAttemptLead before
+//          the boss the climb is TRIED AND DENIED: "ASCENDING", then Stall (the pull-up starts, StallRiseSeconds, up to StallDepth
+//          of the way; the screen is hacked), locks (Locks: the jolt, "ASCENT DENIED", the alarm) and the ship drops back
+//          (StallDropSeconds) to Low. The boss warning then plays DOWN LOW with the pass still running until the boss comes out of
+//          the ground (bossRunning): PassOver, the threats stand down, the fight is flown low. After the boss the lock breaks: a
+//          forced climb (Restores: "ALTITUDE RESTORED", a barrel roll) and the way out.
 //
-// Every move is timed by the dt it is stepped with, which is the backdrop's SCALED time: a PAUSE (timeScale 0) mid-dive
-// holds the zoom exactly where it is, and the dive carries on from there when the world runs again.
+// Every move is timed by the dt it is stepped with, the backdrop's SCALED time: a PAUSE mid-dive holds the zoom exactly where it is.
 public enum AltitudePhase { Cruise, Warn, Dive, Low, Climb, Done, Stall }
 
 public struct AltitudeInput
@@ -57,7 +55,7 @@ public class AltitudePass
     public bool Rewarding => ReachedLow && !PassOver && !Standby;
     // The threats (cannons, dogfighting elites) are live: down low, before the wind-down. On a LOW BOSS world they never stand
     // down before the boss: the bombardment and the elites carry on through "ASCENDING", the hack, the denied climb and the
-    // warning (user, 2026-11-30: "continue to get bombarded and elites showing up"), until the boss comes out of the ground.
+    // warning, until the boss comes out of the ground.
     public bool Hostile => !PassOver && !Standby && (StaysLow ? Phase == AltitudePhase.Low || Phase == AltitudePhase.Stall : Phase == AltitudePhase.Low && !WindDown);
     // LOW BOSS worlds: the denied climb's beat is on (from "ASCENDING" to the drop back; the threats carry on through it),
     // the climb has been denied (Locked), and the lock has broken after the boss (Restores).

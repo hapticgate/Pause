@@ -1,56 +1,34 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// SpawnSpace: the one place gameplay spawners ask "where may this enemy go?"
-// so no two enemies ever sit on top of each other -- not at spawn, and not
-// later when they move differently.
+// SpawnSpace: the one place gameplay spawners ask "where may this enemy go?", so no two enemies sit on top of each
+// other, at spawn or later when they move differently.
 //
 // ---- the model -------------------------------------------------------------
 //
-// BOARD SPACE. Everything that scrolls with the board (rocks, fighters,
-// heavies, aliens, rail mines, pickups) moves down at the same rate
-// (moveBackGround.speed x 30 u/s), so relative to each other they only move
-// by what their own pattern adds on top of the scroll. Footprints are
-// therefore compared in board space: world coordinates at this instant, as
-// seen by an observer riding the scroll. A plain scroller's swept area is
-// just its body; a weaving rock's is the band it weaves across; a chaser,
-// which holds its place in the world while the board pours past it, rises
-// through board space at the scroll speed.
+// BOARD SPACE. Everything that scrolls moves down at moveBackGround.speed x 30 u/s, so footprints are compared as an
+// observer riding the scroll sees them. A chaser, which holds its place in the world, rises at the scroll speed.
 //
-// FOOTPRINTS. Every live enemy carries a SpawnFootprint (EnemyFactory adds
-// it): its body half-extents (the drawn silhouette or collider, whichever is
-// larger -- BodyHalf) and, optionally, its movement pattern as an
-// IMovementFootprint. The planner inflates every rect by Margin.
+// FOOTPRINTS. Every live enemy carries a SpawnFootprint (EnemyFactory adds it): body half-extents (BodyHalf) and
+// optionally its movement as an IMovementFootprint. The planner inflates every rect by Margin.
 //
 // TWO KINDS OF PATTERN.
-//   board-locked  (SelfSteering == false) -- the scroll plus a pattern the
-//                 planner can bound ahead of time (straight, weave, rail).
-//                 These are kept apart purely by placement: a spawn is only
-//                 accepted where its sweep meets no live sweep in any time
-//                 window (SweepWindows), so they can never meet later.
-//   self-steering (SelfSteering == true) -- reacts to the player at run time
-//                 (ChaserEnemy). The planner keeps spawns off its near-future
-//                 path (windows starting before SteerHorizon), and the
-//                 pattern resolves its own moves every frame through
-//                 ResolveSteer(), which never lets it step into anyone.
+//   board-locked  (SelfSteering == false) -- scroll plus a pattern bounded ahead of time (straight, weave, rail); kept
+//                 apart by placement alone: a spawn fits only where its sweep meets no live sweep (SweepWindows).
+//   self-steering (SelfSteering == true) -- reacts to the player (ChaserEnemy); spawns stay off its near-future path
+//                 (windows before SteerHorizon) and it resolves its own moves via ResolveSteer(), never into anyone.
 //
 // ---- adding a new movement / attack pattern ---------------------------------
 //
-//   1. Implement IMovementFootprint on the pattern (a component, or a plain
-//      class the component delegates to -- see WeavePlan). SweptBounds must
-//      cover every point the body may occupy, in board space, between `from`
-//      and `to` seconds of flight from now. If the pattern can't predict its
-//      timing (e.g. it keys off Time.time, which runs during pauses while
-//      the board doesn't), return the whole envelope regardless of window.
-//   2. Live: SpawnFootprint.Bind(go, pattern) once the pattern is attached.
-//   3. Spawning: build a SpawnCandidate with the same pattern (a reusable
-//      instance for its parameters -- no allocation per try) and ask
-//      SpawnSpace.Fits() for each candidate spot; if nothing fits, defer.
-//   4. A pattern that steers at run time returns SelfSteering = true and
-//      routes each frame's move through ResolveSteer().
+//   1. Implement IMovementFootprint (on the component or a plain class it delegates to -- see WeavePlan). SweptBounds
+//      must cover every point the body may occupy, in board space, between `from` and `to` seconds from now; if
+//      timing is unpredictable (e.g. Time.time, which runs during pauses) return the whole envelope.
+//   2. Live: SpawnFootprint.Bind(go, pattern) once attached.
+//   3. Spawning: build a SpawnCandidate with a reusable pattern instance and ask SpawnSpace.Fits() per spot; defer if
+//      nothing fits.
+//   4. A run-time steering pattern returns SelfSteering = true and routes each move through ResolveSteer().
 //
-// Nothing here allocates per call: the registry is a static list kept by
-// SpawnFootprint's OnEnable/OnDisable, and every query is a plain loop.
+// Nothing here allocates per call: the registry is a static list kept by SpawnFootprint's OnEnable/OnDisable.
 public interface IMovementFootprint
 {
     // Board-space bounds of everything the body may cover from `from` to
@@ -97,11 +75,8 @@ public static class SpawnSpace
     // Clearance kept around every body, on each side (world units).
     public const float Margin = .06f;
 
-    // Time windows (seconds of flight from now) the sweeps are compared in:
-    // two footprints conflict only if they overlap in the same window, so a
-    // future pattern with predictable timing (a dash at t = 1s) only blocks
-    // the space it really uses, when it uses it. The last window runs for
-    // the rest of the enemy's life on the board.
+    // Time windows (seconds of flight from now) the sweeps are compared in: two footprints conflict only if they overlap
+    // in the same window. The last window runs for the rest of the enemy's life on the board.
     public static readonly float[] SweepWindows = { 0f, .3f, 1f, Lifetime };
     public const float Lifetime = 1e4f;
 
@@ -277,24 +252,16 @@ public static class SpawnSpace
 
     // ---- self-steering -----------------------------------------------------
 
-    // For a self-steering pattern (ChaserEnemy): given where it stood at the
-    // start of this frame and where it wants to be now, returns a position
-    // whose body is clear of every other enemy's envelope -- board-locked
-    // ones at their whole sweep (a weaving rock's band), other steerers at
-    // their body. Call it after the board-locked movers have run (LateUpdate,
-    // or in order in a simulation). Tries, in order:
-    //   the wish; the wish's sideways part with the scroll carrying it
-    //   (sidestepping `dodgeStep` either way); being carried with the board
-    //   (always clear of every board-locked envelope if it started clear);
-    //   holding still (clear of steerers that already moved).
+    // For a self-steering pattern (ChaserEnemy): given where it stood at the start of this frame and where it wants to be
+    // now, returns a position whose body is clear of every other enemy's envelope. Call it after the board-locked movers
+    // have run (LateUpdate, or in order in a simulation). Tries, in order: the wish; the wish's sideways part with the
+    // scroll carrying it (sidestepping `dodgeStep` either way); being carried with the board; holding still.
     public static Vector2 ResolveSteer(SpawnFootprint self, Vector2 from, Vector2 wish, float scrollStep, float dodgeStep)
     {
         if (!RegularsAvoid) return wish;
         Vector2 half = self.half;
-        // Hysteresis: one that gave way last frame only goes back to its wish once that is clear
-        // with YieldBand to spare. The neighbour is carried along with the board, so the spot it
-        // was carried out of is clear again a frame later; without the band it stepped back into
-        // it, was carried out again, and so on: a vibration the size of one scroll step.
+        // Hysteresis: one that gave way last frame only goes back to its wish once that is clear with YieldBand to
+        // spare; otherwise it steps back into the neighbour it was just carried out of and vibrates.
         if (ClearForSteerer(self, wish, self.yielded ? half + Vector2.one * YieldBand : half)) { self.yielded = false; return wish; }
         self.yielded = true;
 
@@ -335,26 +302,12 @@ public static class SpawnSpace
         return carried;
     }
 
-    // ---- SOFT AVOIDANCE (the way free movers now keep off each other) -----------
+    // ---- SOFT AVOIDANCE (how free movers keep off each other) -----------
     //
-    // ResolveSteer is a ladder of hard tests re-run every frame: the wish, the
-    // wish sideways, a step left, a step right, carried, held -- each an on / off
-    // envelope check. Two bodies close together flipped between rungs frame to
-    // frame (and a chaser poking at the edge of a falling rock's probe, or a
-    // pilot's band cut in and out as a hazard crossed its look window, did the
-    // same): the shake on the dense boards (EnemyAvoidanceTest has the numbers).
-    //
-    // Soft avoidance replaces that with ONE continuous rule. Another body
-    // within SoftReach of touching pushes the steerer sideways with a force that
-    // rises smoothly (smoothstep) from nothing at the edge of the reach to
-    // SoftSpeed at touching and to SoftDeepSpeed deep inside; the push is
-    // low-passed (SoftTau) and its change capped (SoftAccel), so no choice can
-    // flip faster than that; the sign comes from the sideways offset plus a
-    // tiny stable bias (never a coin toss at dead centre). It never forbids a
-    // step: a body that drives on into a neighbour (a fleeing pilot, a chaser
-    // on its line) is not stopped -- FriendlyFire's crash resolves it -- and a
-    // pair stacked on one spot is parted by the deep push (FriendlyFire usually
-    // gets there first). One loop over the enemy list a call, no allocation.
+    // One continuous rule replaces ResolveSteer's on/off ladder, whose rung flips shook dense boards (EnemyAvoidanceTest).
+    // A body within SoftReach of touching pushes the steerer sideways, smoothstep from 0 at the reach's edge to SoftSpeed
+    // at touching and SoftDeepSpeed deep inside; low-passed (SoftTau), change capped (SoftAccel), sign from the sideways
+    // offset plus a tiny stable bias. It never forbids a step (FriendlyFire's crash resolves it). One loop, no allocation.
     public static bool Soft = true;
     public const float SoftReach = .25f;        // u beyond touching where the push starts (zero there)
     public const float SoftSpeed = 1.2f;        // u/s of drift at touching

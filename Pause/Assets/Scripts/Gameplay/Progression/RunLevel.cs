@@ -1,19 +1,17 @@
 using UnityEngine;
 
-// DUST LEVEL-UPS (FeatureFlags.DustLevelUp, ON by default since 1.5.0; docs/dust-levelup.md).
+// DUST LEVEL-UPS (FeatureFlags.DustLevelUp, ON by default; docs/dust-levelup.md).
 //
-// With the flag on, a run has a LEVEL. Star dust drops only from enemy deaths (DustDrops); every piece caught is worth its
-// face value in experience (1 / 3 / 5; the wallet gets the pickup's usual value), and the experience fills the level bar on the score board
-// (LevelBarHud). A full bar is a level-up: the bar empties (the overflow carries), the level goes up one and a
-// pick-1-of-3 drone upgrade opens (DronePicks, PickSource.LevelUp, the Enemy odds). The level is the run's: BeginRun
-// puts it back to 1.
+// With the flag on, a run has a LEVEL. Star dust drops only from enemy deaths (DustDrops); every piece caught is
+// worth its face value in experience (1 / 3 / 5; the wallet gets the pickup's usual value), and the experience fills
+// the level bar on the score board (LevelBarHud). A full bar is a level-up: the bar empties (the overflow carries),
+// the level goes up one and a pick-1-of-3 drone upgrade opens (DronePicks, PickSource.LevelUp, the Enemy odds). The
+// level is the run's: BeginRun puts it back to 1.
 //
-// THE CURVE (Need): experience to go from `level` to the next. A gentle start, then a real grind:
+// THE CURVE (Need): experience to go from `level` to the next:
 //   levels 1..SteepFrom   FirstNeed + EarlyStep x k + EarlyCurve x k^2  (k = level - 1):  10 23 40 61 86 115 148
 //   past SteepFrom        the level before x LateGrowth (x1.35 a level):  200 270 364 491 663 896 1209 1632 ...
-// (Scaled up with the thicker shower of 2026-12-14 -- about 1.65x the experience a second -- so the levels arrive when
-// they did: the first within the first ten seconds, the middle ones about one a minute, and from level 8 each takes
-// minutes.) DustLevelUpTest prints the curve and the simulated arrival times.
+// DustLevelUpTest prints the curve and the simulated arrival times.
 public static class RunLevel
 {
     // The flag itself (the dev page, tests).
@@ -69,7 +67,7 @@ public static class RunLevel
     // The experience of one caught piece: its face value.
     public static int PointsOf(DustSize size) { return DustDropTuning.Points(size); }
 
-    // THE FIRST-EVER RUN LEVELS SLOWLY (user, 2026-12-14: "just slow down the first time ever play and tutoral"). While the
+    // THE FIRST-EVER RUN LEVELS SLOWLY. While the
     // first real run after the cold open is still eased (FirstFlightRamp.Easing: its 75 s in World 1), a caught piece
     // counts FirstFlightXpShare of its experience (the fraction carries, so the bar still creeps with every catch), and
     // at most FirstFlightLevelUps level-up can be earned: past that the bar waits just short of full until the easing

@@ -4,10 +4,8 @@ using UnityEngine;
 // The pause-teleport: lift your finger, touch somewhere else, and the ship
 // blinks across the screen.
 //
-// Until now that was a silent position snap. This gives it a departure and
-// arrival flash, and lets the ship clear whatever it materialises on top of --
-// so teleporting into a cluster is a real offensive option rather than a way to
-// die instantly.
+// It gives the blink a departure and arrival flash, and lets the ship clear whatever it materialises on top of -- so
+// teleporting into a cluster is a real offensive option rather than a way to die instantly.
 public class TeleportFx : MonoBehaviour
 {
     [Tooltip("Anything tagged Enimey or Astr this close to the landing point is " +
@@ -84,7 +82,7 @@ public class TeleportFx : MonoBehaviour
     {
         if (runner != null) return;
         runner = new GameObject("~TeleportFx").AddComponent<TeleportFx>();
-        // (one runner for the session: a scene load no longer throws away its voice and rigs)
+        // (one runner for the session: a scene load keeps its voice and rigs)
         if (Application.isPlaying) DontDestroyOnLoad(runner.gameObject);
         pool.Clear();
     }
@@ -125,23 +123,16 @@ public class TeleportFx : MonoBehaviour
         return f;
     }
 
-    // Erases every hazard the ship materialised on top of. Each is a real
-    // kill, paid like any other (collisionDetection.AwardDestroyedTarget:
-    // kill points + ScoreRules.TeleportKillBonus with the chain and speed
-    // multipliers, the "+N" popup, secret meter, codex, achievements, dust),
-    // but blown apart with the teleport's own "erased by the pause" blast
-    // (TeleportKillFx) instead of the weapons' cel explosion.
+    // Erases every hazard the ship materialised on top of. Each is a real kill, paid like any other
+    // (collisionDetection.AwardDestroyedTarget: kill points + ScoreRules.TeleportKillBonus with multipliers, popup,
+    // secret meter, codex, achievements, dust), but blown apart with the teleport's own blast (TeleportKillFx).
     //
-    // An ELITE is not erased: it is a mini-boss (EliteShip.TeleportStrike) --
-    // the blink costs it exactly one heart ("PAUSE BLOCKED"), then it ignores
-    // blinks for EliteShip.BlinkGuardSeconds; only its last heart makes the
-    // blink a kill (paid as an elite, ScoreRules.EliteDown, no blink bonus).
+    // An ELITE is not erased: the blink costs it exactly one heart ("PAUSE BLOCKED"), then it ignores blinks for
+    // EliteShip.BlinkGuardSeconds (EliteShip.TeleportStrike); only its last heart makes the blink a kill (paid as an
+    // elite, ScoreRules.EliteDown, no blink bonus).
     //
-    // The boss is not a hazard here: its body hitbox (an IShipAttackTarget)
-    // is left alone -- a blink never costs it a hit point, as before, and no
-    // longer knocks out its hitbox for the respawn delay either. Its shots
-    // and lane beams are plain hazards and are erased (boss shots pay
-    // ScoreRules.BossShot, beams nothing, exactly as a shielded ram does).
+    // The boss body hitbox (an IShipAttackTarget) is left alone: a blink never costs it a hit point. Its shots and
+    // lane beams are plain hazards and are erased (boss shots pay ScoreRules.BossShot, beams nothing, like a shielded ram).
     public static int Strike(Vector3 at)
     {
         Physics2D.SyncTransforms();

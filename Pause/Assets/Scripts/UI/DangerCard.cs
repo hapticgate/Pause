@@ -1,8 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// THE DANGER CARD (user, 2026-12-01, from the boss card mock: "for bosses and warning stuff like ascend and descend we can
-// show the warning like this and remove the 100%"): the one banner for real danger.
+// THE DANGER CARD: the one banner for real danger (bosses, ascend / descend warnings). No percentage read-out.
 //
 //   +--------+------------------------------------------+
 //   |  /!\   |          WARNING // BOSS                 |   kicker: small, the role's text colour
@@ -12,13 +11,13 @@ using UnityEngine.UI;
 //
 // The tab, the border and the bar are in the role's accent (TagPalette: DANGER red, or INFO teal for the climb's calm
 // card); on a danger card they strobe accent / blood at TagPalette.StrobeHz on a clock that holds while the world is
-// frozen -- the card only, never the screen. There is no percentage read-out.
+// frozen -- the card only, never the screen.
 //
 // API: DangerCard.Show(kicker, title, seconds[, role, effect]) puts a card up on the banner's spot (WorldBanner's card,
 // fitted to every screen by WorldBanner.LayoutCard: the type shrinks, then wraps, then shrinks again, and every pose stays
 // inside the safe area). "TITLE\nsub" sets a smaller second line. DangerCard.Kicker("WARNING", "BOSS") builds a kicker.
 // The art (DangerCardArt) is shared with the boss warning's banner (BossWarningHud) and the denied climb's hack card
-// (AltitudeGlitchText), so all three are one component.
+// (AltitudeGlitchText).
 public static class DangerCard
 {
     public enum Effect { None = 0, TypeOn = 1 }

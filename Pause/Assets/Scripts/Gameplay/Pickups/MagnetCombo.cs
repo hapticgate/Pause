@@ -1,53 +1,33 @@
 using UnityEngine;
 
-// The magnet + shield combo, as pure rules (MagnetPull applies them; the
-// tests pin them).
+// The magnet + shield combo, as pure rules (MagnetPull applies them; the tests pin them).
 //
-//   MAGNET ALONE   every goodie on screen (star dust AND the other atoms) is
-//                  hauled into the hull. No enemy, rock, mine or shot moves.
-//   SHIELD ALONE   nothing is pulled (the shield is unchanged).
-//   BOTH           the goodies as above, AND every plain enemy and every
-//                  free-flying hazard (rocks / asteroids, tag Astr, Kind.Rock)
-//                  on screen is sucked in toward the hull; the shield destroys what
-//                  touches it (collisionDetection's ordinary shield kill, so
-//                  the score, dust, combo, achievements and death effects are
-//                  the usual ones).
+//   MAGNET ALONE   every goodie on screen (star dust AND the other atoms) is hauled into the hull. No enemy, rock,
+//                  mine or shot moves.
+//   SHIELD ALONE   nothing is pulled.
+//   BOTH           the goodies as above, AND every plain enemy and free-flying hazard on screen (Kind.Enemy: plain
+//                  enemies, free mines; Kind.Rock: tag Astr, not elite-owned, not scenery) is sucked in toward the
+//                  hull; the shield destroys what touches it (collisionDetection's ordinary shield kill, so score,
+//                  dust, combo, achievements and death effects are the usual ones).
 //
-// "Both" is decided LIVE, every frame, from the two states as they are right
-// now -- magnet pull running, blue-atom shield up -- never latched at a
-// pickup. So the order the two were caught in (magnet then shield, shield
-// then magnet, either one re-caught while the other runs) cannot change the
-// result, and the moment either one ends the enemy pull ends with it.
+// "Both" is decided LIVE, every frame, from the two states as they are now -- never latched at a pickup -- so the
+// order they were caught in cannot change the result, and when either ends the enemy pull ends with it.
 //
-// SYNC / CHAINING. Catching either atom while the other power runs restarts
-// BOTH to the same full SyncSeconds, so the two always end together. It is a
-// reset, never an addition (no time is banked beyond one full SyncSeconds),
-// and it can be re-triggered any number of times: by design a lucky pilot can
-// chain shields and magnets and keep the vacuum going indefinitely. Neither
-// atom ever creates the other power: a magnet with no shield up is just a
-// magnet, a shield with no magnet running just a shield (AfterPickup).
+// SYNC / CHAINING. Catching either atom while the other power runs restarts BOTH to the same full SyncSeconds, so
+// they end together. It is a reset, never an addition, and can be re-triggered any number of times: by design a
+// lucky pilot can keep the vacuum going indefinitely. Neither atom ever creates the other power (AfterPickup).
 //
-// RANGE. Both pulls reach every body inside the pull field (PullRect): the
-// visible rect shrunk about its centre to AreaShare (90%) of its area, i.e.
-// each side x sqrt(0.9) = 0.949, from the live camera (orthographic size and
-// aspect), with each half clamped to sane limits.
+// RANGE. Both pulls reach every body inside the pull field (PullRect): the visible rect shrunk about its centre to
+// AreaShare (90%) of its area, from the live camera, with each half clamped to sane limits.
 //
-// CALLOUT. The combo is announced big (CalloutFor): the full COMBO words the
-// moment both are up (whichever atom completes it), "CHAIN xN" on every
-// re-chain after that; nothing without a HUD, in the tutorial or in the kill
-// cam's replay. A magnet or shield on its own shows its normal pickup word.
+// CALLOUT. The combo is announced big (CalloutFor): the full COMBO words the moment both are up, "CHAIN xN" on
+// every re-chain; nothing without a HUD, in the tutorial or in the kill cam's replay. A magnet or shield on its own
+// shows its normal pickup word.
 //
-// "Hazards" = Kind.Enemy (plain enemies, free mines) and Kind.Rock (tag Astr,
-// not elite-owned, not scenery). Both are pulled and shield-killed the same
-// way; the shield's ordinary contact already destroys any Enimey / Astr body.
-//
-// Never pulled, combo or not: bosses (and their body hitboxes), elites (the
-// mini-bosses keep their own rules: a shielded ram still costs them hearts,
-// EliteShip.ShieldRam), anything an elite owns and flies (a Tender's drones,
-// a hauler's boulder: ClearTarget.Mother, rock or not), hostile shots and
-// beams, rail mines (RailMineMount owns their position: they stay clamped on
-// their rail; the shield still destroys one it touches, and NOVA's clear
-// destroys them in range), backdrop scenery. Nothing in the tutorial is pulled in.
+// Never pulled, combo or not: bosses (and their body hitboxes), elites (a shielded ram still costs them hearts,
+// EliteShip.ShieldRam), anything an elite owns and flies (ClearTarget.Mother), hostile shots and beams, rail mines
+// (RailMineMount owns their position; the shield still destroys one it touches, and NOVA's clear destroys them in
+// range), backdrop scenery. Nothing in the tutorial is pulled in.
 public static class MagnetCombo
 {
     public enum Kind

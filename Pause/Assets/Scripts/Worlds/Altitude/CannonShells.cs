@@ -3,39 +3,32 @@ using UnityEngine;
 // THE CANNON BARRAGE as plain numbers (GroundCannonTuning; docs/altitude-change.md): no Unity objects, so the tests and the
 // fairness budget fly exactly what the game flies. GroundCannons draws it and arms the hitboxes it says are lethal.
 //
-// THE SHELL. It leaves the muzzle `delay` seconds after its salvo was laid and arrives `flight` seconds later (.62-1.01 s:
-// its type's .55-.9 s x RiseStretch) at `target`, a fixed point of the play layer. With h = (time since launch) / flight and
-// u = Progress(h), the share of its WAY it has come (it eases out of the barrel over the first RiseEase of the flight, then
-// flies at its old steady speed: GroundCannonTuning.RiseStretch; a flak's fragment, flying on from its split, has u = h):
+// THE SHELL leaves the muzzle `delay` seconds after its salvo was laid and arrives `flight` seconds later (.62-1.01 s) at
+// `target`, a fixed point of the play layer. With h = (time since launch) / flight and u = Progress(h), the share of its WAY
+// it has come (it eases out of the barrel over the first RiseEase, then flies steady: GroundCannonTuning.RiseStretch; a flak
+// fragment flying on from its split has u = h):
 //
-//     drawn at    = Path(u) of the way from its muzzle to its landing point
-//     drawn size  = Scale(u) = 1 / (1/StartScale - (1/StartScale - 1) c(u)), c = 1 - (1-u)^2: .1 at the muzzle, 1 on arrival:
-//                   1 / its distance from the camera, the distance closing fast and easing in -- a third half-way, nine
-//                   tenths at 90%, and no balloon at the end (capped besides: GroundCannonTuning.DrawnSize)
-//     it can hit  only from u >= HitFrom (.971: GroundCannonTuning), its dangerous moment, whatever its drawn size, until
-//                 LingerSeconds after arrival
+//     drawn at   = Path(u) of the way from its muzzle to its landing point
+//     drawn size = Scale(u) = 1 / (1/StartScale - (1/StartScale - 1) c(u)), c = 1 - (1-u)^2: .1 at the muzzle, 1 on arrival
+//                  (1 / distance from the camera; capped: GroundCannonTuning.DrawnSize)
+//     it can hit only from u >= HitFrom (.971), until LingerSeconds after arrival
 //
-// so a .75 s type flies .84 s, is harmless for the first .82 s and can hit for the last .02 s plus the .07 s impact frame --
-// the same last .02 s as before the slow rise, at the same speed.
+// WHAT THE PILOT IS TOLD. The muzzle glints GlintSeconds before its salvo; every shell is seen coming the whole flight; a
+// small faint landing marker shows for the last MarkerSeconds (.3 s). No bullseye, no long lock.
 //
-// WHAT THE PILOT IS TOLD. The cannon's muzzle glints GlintSeconds before its salvo; every shell is seen coming the whole
-// flight; and a small faint landing marker shows for the last MarkerSeconds (.3 s). No bullseye, no long lock.
+// THE SALVO is a SHAPE with a way out, laid all at once and fired in VOLLEYS: one shell from each tube at once, volleys tubes x
+// `gap` apart (.1 s early in the pass, .05 s at its end): a strafing column, a row running off to one side, a slanted walking
+// line, a wall with a gap, a ring round the ship, a fan of fragments. Salvos from different cannons overlap: every shell lives
+// in the one pool below.
 //
-// THE SALVO. One cannon's salvo is a SHAPE with a way out, laid all at once and fired in VOLLEYS like its art: one shell from
-// each of its tubes at once, each from its own mouth (a battery's three tubes: three at a time), the volleys tubes x `gap`
-// apart (the barrage's cadence: .1 s early in the pass, .05 s at its end -- the same shells a second, whatever the tubes): a column strafing through the ship (the long guns: sidestep it), a row
-// running off to one side, a slanted walking line, a wall with a gap, a ring round the ship, a fan of fragments. Salvos from
-// different cannons overlap in the air: every shell of every cannon lives in the one pool below.
+// THE BUDGET (Add -> Budget): before a salvo is fired, a walker slower than the ship (BudgetSpeed 5 u/s; the ship flies 7)
+// flies the whole pool -- everything in the air plus the new salvo -- from where the ship is. It knows a landing point only
+// BudgetSight (SightSeconds less BudgetReaction: .33 s) before impact and walks to SafeX: the nearest spot of the lane none of
+// the known points covers. A NEW shell that would hit that walker is dropped from the salvo, so what IS fired can always be
+// dodged: its tube still fires it, as a harmless AIRBURST half-way up. TotalLaid / TotalDropped count both.
 //
-// THE BUDGET (Add -> Budget): before a salvo is fired, a walker slower than the ship (BudgetSpeed 5 u/s; the ship flies 7,
-// and its pilot can PAUSE and blink besides) flies the whole pool -- everything already in the air plus the new salvo -- from
-// where the ship is. It knows a landing point only BudgetSight (SightSeconds less BudgetReaction: .33 s) before the impact,
-// and walks to SafeX: the nearest spot of the lane none of the points it knows covers. A NEW shell that would hit that
-// walker is dropped from the salvo, so what IS fired can always be dodged: its tube still fires it, as a harmless AIRBURST
-// half-way up (a volley is always one shell a tube). TotalLaid / TotalDropped count both (the drop rate).
-//
-// AIRBURSTS. Every flak fragment and every BurstEvery-th volley of the other guns bursts in the air at its point -- flash,
-// smoke puff, shrapnel ring (GroundCannons) -- and can hit only within BurstRadius of it.
+// AIRBURSTS. Every flak fragment and every BurstEvery-th volley of the other guns bursts in the air at its point (GroundCannons)
+// and can hit only within BurstRadius of it.
 public struct CannonShell
 {
     public bool on;
@@ -237,7 +230,7 @@ public sealed class CannonVolley
         mz = mouths; mzN = Mathf.Max(1, Mathf.Min(mouthCount, mouths != null ? mouths.Length : 0));
         if (mouths == null || mouths.Length == 0) { oneMouth[0] = Vector2.zero; mz = oneMouth; mzN = 1; }
         tubes = def.Tubes;
-        // its type's flight (the old one), and the muzzle shells' -- stretched by the slow rise, arriving at the same speed
+        // its type's steady flight, and the muzzle shells' -- stretched by the slow rise, arriving at the same speed
         float steady = Mathf.Max(GroundCannonTuning.MinFlight, def.flight * FlightScale);
         float flight = steady * GroundCannonTuning.RiseStretch;
         float gap = GroundCannonTuning.ShotGap(intensity);

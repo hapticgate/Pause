@@ -2,35 +2,20 @@ using UnityEngine;
 
 // The blue-atom shield, wrapped round the hull like a glove.
 //
-// Replaces the old round bubble (ShipShieldBubble). The shape comes from
-// ShieldContour -- the hull's own silhouette grown by a few pixels and
-// faceted -- cached per ship type, so every roster ship and any future one
-// gets a fitted shield with nothing authored per hull. Drawn as one mesh
-// (one draw call) in flat Akira-palette cel style: a translucent flat fill,
-// a ring of hex energy plates, a crisp teal energy line and an ink stroke
-// outside it, all rendered BEHIND the hull so the ship's own art and
-// silhouette are never covered.
-//
-// Animation is contour-driven and stepped like a flipbook (held key poses):
-//   Show()    anticipation flash at the nose (squash -> stretch -> glint),
-//             then the shield zips round both sides of the hull in ~0.25 s
-//             with a bone-hot leading edge (drawn squash/stretch is in the flipbook).
+// ShieldContour (the hull's own silhouette grown a few pixels and faceted, cached per ship type) means every hull
+// gets a fitted shield with nothing authored per ship. One mesh, flat Akira-palette cel style, drawn BEHIND the hull
+// so the ship's art is never covered. Animation is contour-driven and stepped like a flipbook:
+//   Show()    nose anticipation flash, then the shield zips round both sides in ~0.25 s.
 //   idle      highlight dashes march round the outline; a brief flicker.
-//   Absorb()  impact frame (whole line white for a beat), an impact flipbook
-//             at the hit point, a hard ripple running both ways round the
-//             outline, and the plates there crack.
+//   Absorb()  impact frame, impact flipbook at the hit point, ripple both ways round the outline, plates crack.
 //   expiring  the last ExpireWindow seconds blink with an accelerating beat.
-//   Hide()    the plates shatter into pooled flat shards (ShieldShards) and
-//             the release shockwave shoves the board away (ShieldShockwave).
+//   Hide()    plates shatter into pooled shards (ShieldShards); the release shockwave is ShieldShockwave.
 //
-// Gameplay is unchanged: collisionDetection still owns the 5.8 s timer and
-// the "destroy whatever touches you while atomCheck" rule. While the shield
-// is up the ship's hit zone grows: a roster ship swaps its tight hull polygon
-// for ShipHitbox's baked shield zone (the shield line + ShipHitbox.ShieldMargin);
-// any other hull swaps its box for the shield outline unioned with that box
-// (ColliderPath). Either way hazards are absorbed where the shield visibly is.
+// Gameplay is unchanged: collisionDetection owns the 5.8 s timer and the "destroy whatever touches you" rule. While
+// up, the hit zone grows: a roster ship uses ShipHitbox's baked shield zone (shield line + ShipHitbox.ShieldMargin);
+// any other hull uses the shield outline unioned with its box (ColliderPath).
 //
-// Everything advances on scaled time, so it all freezes with the game.
+// Everything advances on scaled time, so it freezes with the game.
 public class ShipShield : MonoBehaviour
 {
     public enum Phase { Off, Anticipation, Zip, Idle }

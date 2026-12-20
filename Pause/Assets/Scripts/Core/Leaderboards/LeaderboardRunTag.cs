@@ -1,29 +1,21 @@
 using UnityEngine;
 
-// The note kept with a score: which ship the run STARTED with, how many
-// hearts it started with, how many it FINISHED with and how many pauses it had
-// left, and the skin (colour) the ship wore.
-// "s<ship>h<hearts>e<end>p<pauses>k<skin>", e.g. "s7h4e2p3k2" (a run that died
-// ends on e0; no k part = the default skin) -- URL-safe and far under Play Games' 64-character score-tag
-// limit. Everything after the h part is optional: tags an older build wrote
-// ("s7h4", "s7h4e2") still read, with what they lack unknown. A later build may
-// add more "<letter><digits>" fields; a reader skips the ones it does not know
-// (so "s7h4e2p3q9" still reads) rather than rejecting the whole tag.
+// The note kept with a score: which ship the run STARTED with, how many hearts it started and FINISHED with, how many pauses
+// it had left, and the skin the ship wore: "s<ship>h<hearts>e<end>p<pauses>k<skin>", e.g. "s7h4e2p3k2" (a run that died ends on
+// e0; no k part = default skin). URL-safe and far under Play Games' 64-character tag limit. Everything after the h part is
+// optional (older tags still read, with what they lack unknown), and a reader skips "<letter><digits>" fields it does not know
+// rather than rejecting the tag.
 //
-// Run columns, after k: "d<star dust in hundredths>w<worlds cleared>u<power-up bits>r<run score>", e.g.
-// "s7h4e2p3k2d123456w12u3". Play Games keeps one sort value per board, so a row's other numbers ride in its tag.
-//   - every NORMAL-board run writes d, w and r (the main leaderboard shows score, dust and worlds from one run, whichever
-//     of the three boards is being read); no u.
+// Run columns, after k: "d<star dust in hundredths>w<worlds cleared>u<power-up bits>r<run score>", e.g. "s7h4e2p3k2d123456w12u3".
+// Play Games keeps one sort value per board, so a row's other numbers ride in its tag.
+//   - every NORMAL-board run writes d, w and r (so the main leaderboard shows score, dust and worlds from one run); no u.
 //   - a POWER-UPS run writes d (all the dust it earned), w and u; no r (its score is the board value).
-// The longest tag an in-range run can write is about 45 characters (PowerUpsLeaderboardTest pins it), under the 64 limit.
-// A reader that predates a letter skips it, and a tag without the letters (older builds) reads as "not recorded".
+// The longest in-range tag is about 45 characters (PowerUpsLeaderboardTest pins it). A tag without the letters reads as
+// "not recorded".
 //
-//   Android  the tag is the Play Games score tag, so every player's row shows
-//            their own ship and hearts.
-//   iOS      Unity's Social API has no Game Center score context, so other
-//            players' rows have no tag (blank); the player's own row is filled
-//            from the device-local record LeaderboardService keeps next to the
-//            submitted score.
+//   Android  the tag is the Play Games score tag, so every player's row shows their own ship and hearts.
+//   iOS      Unity's Social API has no Game Center score context, so other players' rows have no tag; the player's own row
+//            is filled from the device-local record LeaderboardService keeps next to the submitted score.
 //
 public static class LeaderboardRunTag
 {

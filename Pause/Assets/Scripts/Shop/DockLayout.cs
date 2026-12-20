@@ -1,16 +1,13 @@
 using UnityEngine;
 
 // The SPACE PARKING LOT: where the bays go, as pure arithmetic over the visible width -- testable without a scene.
-// The art kit is authored in pixels (Art/UI/Dock/src~/lot); Px is one kit pixel in world units, so a bay is 96 x 128
-// px.
+// The art kit is authored in pixels (Art/UI/Dock/src~/lot); Px is one kit pixel in world units, so a bay is 96 x 128 px.
 //
-// One unit, repeated: a VERTICAL RUNWAY with a bay column on each side. Ships are backed in with their noses pointing
-// sideways into the runway; the runway has a dashed centre line. Narrow views (phones, a foldable's cover pane) get one
-// runway; wider views get two side by side (never more). The unit is scaled to fit the width but never grown past
-// MaxScale, so a big screen centres the lot with margins instead of blowing the bays up.
+// One unit, repeated: a VERTICAL RUNWAY with a bay column on each side, ships backed in with noses pointing sideways
+// into it. Narrow views (phones, a foldable's cover pane) get one runway; wider views get two (never more). The unit
+// is scaled to fit the width but never grown past MaxScale, so a big screen centres the lot with margins.
 //
-// Numbering runs runway by runway: a runway holds bays 1-8 (01/02 across the top, then 03/04 ...), the next one 9-16,
-// so every runway reads exactly like the phone's single runway.
+// Numbering runs runway by runway: a runway holds bays 1-8 (01/02 across the top, then 03/04 ...), the next one 9-16.
 // The way a parked ship's nose points (its bay is backed in on the opposite side).
 public enum Facing { Up, Down, Right, Left }
 
@@ -31,7 +28,7 @@ public struct DockLayout
     public const float BayW = BayWpx * Px, BayL = BayLpx * Px, Lane = LanePx * Px, Rail = RailPx * Px, GroupGap = GroupGapPx * Px;
     public const float BayGap = BayGapPx * Px, RowPitch = (BayWpx + BayGapPx) * Px;
 
-    // The old name: a Rows-mode bay (nose-up frame).
+    // A Rows-mode bay (nose-up frame).
     public static readonly Vector2 BaySize = new Vector2(BayW, BayL);
 
     // The saved grid the hearts (row) and start speed (column) rules read is three columns wide whatever is drawn.

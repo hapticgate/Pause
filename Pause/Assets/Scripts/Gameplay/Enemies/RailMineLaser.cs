@@ -1,89 +1,47 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A rail mine's laser ("have the rail mines shoot a laser"): a straight
-// beam from the mine's rail across the whole lane to the opposite rail, at a
-// random angle off horizontal each shot ("shot at different angles too,
-// randomly"). Driven by the mine's EnemyBrain (EnemyAttack.Laser):
+// A rail mine's laser: a straight beam from the mine's rail across the whole lane to the opposite rail, at a
+// random angle off horizontal each shot. Driven by the mine's EnemyBrain (EnemyAttack.Laser):
 //
-//   Aim    the brain's windup (the mine's waking -> charging loop and charge
-//          light, as before); for its last AimSeconds a thin blinking aim
-//          line shows exactly where the beam will burn. Harmless.
+//   Aim    the brain's windup (waking -> charging loop and charge light); for its last AimSeconds a thin blinking
+//          aim line shows exactly where the beam will burn. Harmless.
 //   Beam   BeamSeconds of sustained beam: the only phase with a hitbox.
 //   Cool   CoolSeconds of flicker as it dies out. Harmless.
 //
-// LOOK, THEMED. Ember (flame-thrower), Frost (cryo beam), Verdant (thorned vine), Tide (water jet), Storm (lightning arc) and Desert (sun-glass lance) each fire their own
-// painted mine atlas (<w>_attack_minebeam.png, the mineflame layout, AttackArt.MineBeam / MineFlameArt.ForWorld): pilot, aim line, beam loop,
-// muzzle burst, rail impact and haze in that world's material, all with the pink hostile cue. Where that atlas is missing: Space, Frost and Verdant
-// fire their world's own painted laser kit (Resources/Attacks/<World>/<w>_attack_laser*.png via
-// AttackArt.BossLaser: Space's ion beam, Frost's ice beam with crystal shards, Verdant's thorned vine beam), laid on the mine's geometry
-// (PlaceKitAim / PlaceKitBeam). Tide and Storm then have no installed kit (Tide's is staged under Attacks/Tide~)
-// and keep the boss-cell beam below. The older description follows.
+// LOOK, THEMED. Ember (flame-thrower), Frost, Verdant, Tide, Storm and Desert each fire their own painted mine atlas
+// (<w>_attack_minebeam.png, the mineflame layout, AttackArt.MineBeam / MineFlameArt.ForWorld). Where it is missing,
+// Space, Frost and Verdant fire their world's painted laser kit (Resources/Attacks/<World>/<w>_attack_laser*.png via
+// AttackArt.BossLaser), laid on the mine's geometry (PlaceKitAim / PlaceKitBeam); Tide and Storm keep the boss-cell
+// beam: the world boss's laser art (BossArt lane telegraph cell, two beam cells, BossAttackFx's muzzle flash and
+// rail spark) with a white core (lime in Verdant). The boss beams' hot pink sits inside the player's red band
+// (HostileGlow.IsPlayerRed, 334 deg), so the mine's copy has every such pixel turned to neon magenta (MagentaHue),
+// built once per world (MineLaserArt). Ember's flame-thrower is MineFlameArt (pure art: timings, angle stream,
+// hitbox and Span geometry are the code here).
 //
-// The world boss's own laser art (BossArt: the lane telegraph cell
-// for the aim line, the two beam cells, BossAttackFx's muzzle flash and rail
-// spark), so it is the same hard-edged pixel beam as the boss lasers, with a
-// white core (lime in Verdant, that world's laser). The boss beams' hot pink
-// sits inside the player's red band (HostileGlow.IsPlayerRed, 334 deg), so
-// the mine's copy of those cells has every such pixel turned to neon
-// magenta (MagentaHue), keeping its saturation and brightness: built once
-// per world (MineLaserArt), never per fire or per frame.
+// GEOMETRY. Every frame (LateUpdate, after RailMineMount places the mine) the beam is laid from the mine's MUZZLE
+// (its glowing core, RailMineArt.CoreOffset, mirrored for a right-hand mine) across the lane at this shot's Angle,
+// to the opposite rail's drawn inner face (BossRails.DrawnInnerEdge, RailInset included): Length = (face - muzzle)
+// / cos Angle. Both ends of the drawn quads are cut along the rails' vertical, so the far end lies flush on the
+// opposite face at every angle: each quad is the sheared parallelogram muzzle -> face, built as a rotate-scale-rotate
+// pair (Span). It rides the board with the mine and is blocked by nothing but the rails.
 //
-// EMBER'S MINE IS A FLAME-THROWER instead (MineFlameArt, world 3 only; Tide
-// keeps the cells above): a pilot flame at the muzzle grows through the
-// windup like a gas flare building, the aim line is a dashed gas jet, the
-// beam is six looping frames of white-yellow core, orange body and a deep
-// red-orange edge with pink rim and ember specks over a faint heat haze,
-// with a ragged muzzle burst and a scorch at the far rail. Pure art: the
-// timings, angle stream, hitbox and Span geometry are the code above, unchanged.
+// ANGLE. Drawn when the windup starts (Arm), so the aim line shows exactly the line the beam will burn: uniform in
+// +/-MaxAngleDeg off horizontal (positive: rising toward the far rail), never within MinAngleChangeDeg of the
+// previous shot's. From the laser's own xorshift stream (NextAngle), seeded from UnityEngine.Random's state without
+// drawing from it (the HazardSize approach). Direction is (-side cos A, sin A), side +1 for the right rail.
+// Sprites, hitbox, Touches, Burn and a blink's LandsOn all follow the one rotated segment From (muzzle) -> To.
 //
-// GEOMETRY. Every frame (LateUpdate, after RailMineMount places the mine:
-// DefaultExecutionOrder) the beam is laid from the mine's MUZZLE -- its
-// glowing core, RailMineArt.CoreOffset, mirrored for a right-hand mine --
-// across the lane at this shot's Angle, to the opposite rail's drawn inner
-// face (BossRails.DrawnInnerEdge: the measured rails, or where WorldPainter
-// puts them on this screen, RailInset included): Length = (face - muzzle)
-// / cos Angle. Everything pivots on the core, so a tilted beam still
-// leaves the mine's head (it used to pivot on the rail face behind the
-// mine, 0.26 u outboard of the core: at 35 deg it crossed the core 0.18 u
-// off and left the sphere near its rim). Both ends of the drawn quads (the
-// beam, the aim line) are cut along the rails' vertical, so the far end
-// lies flush on the opposite face at every angle (a square-cut end left a
-// wedge of gap on one side): each quad is the sheared parallelogram
-// muzzle -> face, built as a rotate-scale-rotate pair (Span). It rides the
-// board with the mine and is blocked by nothing but the rails.
-//
-// ANGLE. Drawn when the windup starts (Arm), so the blinking aim line shows
-// exactly the line the beam will burn: uniform in +/-MaxAngleDeg off
-// horizontal (positive: rising toward the far rail), never within
-// MinAngleChangeDeg of the previous shot's. From the laser's own xorshift
-// stream (NextAngle), seeded from UnityEngine.Random's state without
-// drawing from it (the HazardSize approach), so every other seeded stream is
-// consumed exactly as before. Mirrored left / right: the direction is
-// (-side cos A, sin A), side +1 for the right rail. Everything -- the
-// sprites, the hitbox, Touches, Burn, a blink's LandsOn -- follows the one
-// rotated segment From (the muzzle) -> To (the far face).
-//
-// DAMAGE. The pilot: a trigger BoxCollider2D tagged "Enimey" on a child
-// (HitboxName), HitThickness across the beam, enabled in the Beam phase
-// only -- collisionDetection's normal hostile hit: a heart (the beam is not
-// spent on the hull: it burns on and the heart's i-frames carry the ship
-// through), or, shielded, absorbed (EliteShip.ShieldRam -> EraseHitbox ends
-// the beam); a blink erases it only when the hull lands ON it (BlinkStrike:
-// not anywhere in the jump's 0.95 u blast circle). The fatal hit destroys
-// the hitbox and ends the beam. Nothing else near the ship touches it.
-// Other hazards: TARGETS ARE DECIDED IN ONE PLACE, Burn(): when
-// HurtsOtherEnemies is on, every ClearTarget hazard the live beam's rect
-// touches (FriendlyFire.HostileFireCanHit: not the boss, not shot hitboxes,
-// not a target still in its spawn-in protection, never its own mine; off in
-// the tutorial and during a player death) takes FriendlyFire.HostileHit --
-// the hostile-fire hit, a kill or an elite's heart, unpaid, within the
+// DAMAGE. A trigger BoxCollider2D tagged "Enimey" on a child (HitboxName), HitThickness across the beam, enabled in
+// the Beam phase only -- collisionDetection's normal hostile hit: a heart (the beam burns on; the heart's i-frames
+// carry the ship through), or, shielded, absorbed (EliteShip.ShieldRam -> EraseHitbox ends the beam); a blink
+// erases it only when the hull lands ON it (BlinkStrike). The fatal hit destroys the hitbox and ends the beam.
+// Other hazards: TARGETS ARE DECIDED IN ONE PLACE, Burn(): when HurtsOtherEnemies is on, every ClearTarget hazard
+// the live beam's rect touches (FriendlyFire.HostileFireCanHit) takes FriendlyFire.HostileHit -- unpaid, within the
 // frame's kill cap -- at most once per pulse.
 //
-// PAUSE / 60 FPS. Timers only advance through Step(dt), which the brain
-// calls on running frames, so a frozen world freezes the laser. Pooled
-// (RailMineLasers, at most Max), every sprite looked up once per fire;
-// nothing allocates per frame.
+// PAUSE / 60 FPS. Timers only advance through Step(dt), which the brain calls on running frames, so a frozen world
+// freezes the laser. Pooled (RailMineLasers, at most Max), sprites looked up once per fire; no per-frame allocation.
 [DefaultExecutionOrder(10)]   // LateUpdate after RailMineMount (0) has placed the mine this frame
 public class RailMineLaser : MonoBehaviour
 {
@@ -560,14 +518,10 @@ public class RailMineLaser : MonoBehaviour
         return false;
     }
 
-    // Lays a unit sprite (art, under its frame) as the parallelogram from
-    // the muzzle to the far face: in the laser's frame (local +y along the
-    // beam) its edges are (0, len) along the beam and (w, k) across it,
-    // k = -w dir.y / dir.x, so the across edge is the rails' vertical (both
-    // ends flush with a rail face) and the beam is w wide. A transform
-    // cannot shear, so the linear map [[w, 0], [k, len]] is split as
-    // R(phi) S(sx, sy) R(theta) (the closed-form 2x2 SVD): the frame takes
-    // R(phi) S, the art R(theta).
+    // Lays a unit sprite (art, under its frame) as the parallelogram from the muzzle to the far face: edges (0, len)
+    // along the beam and (w, k) across it, k = -w dir.y / dir.x, so the across edge is the rails' vertical. A
+    // transform cannot shear, so the linear map [[w, 0], [k, len]] is split as R(phi) S(sx, sy) R(theta) (the
+    // closed-form 2x2 SVD): the frame takes R(phi) S, the art R(theta).
     public static void Span(Transform art, float w, float len, Vector2 dir, Sprite sprite = null)
     {
         len = Mathf.Max(.001f, len);
@@ -582,7 +536,7 @@ public class RailMineLaser : MonoBehaviour
         frame.localScale = new Vector3(q + r, Mathf.Max(1e-5f, q - r), 1f);
         art.localPosition = Vector3.zero;
         art.localRotation = Quaternion.Euler(0f, 0f, (a2 - a1) * .5f * Mathf.Rad2Deg);
-        // (Ember's flame strips are not one unit square and are normalised to one; the boss cells, which are not exactly one either, are laid as they always were: sprite null)
+        // (Ember's flame strips are not one unit square and are normalised to one; the boss cells, which are not exactly one either, are laid as is: sprite null)
         Vector3 unit = Vector3.one;
         if (sprite != null)
         {
@@ -727,10 +681,8 @@ public class RailMineLaser : MonoBehaviour
     // A pause jump (TeleportFx.Strike -> EliteShip.TeleportStrike) found
     // this hitbox inside its BlastRadius (0.95 u). That blast is sized for a
     // body; the beam is one long thin hitbox crossing the whole lane, so the
-    // circle used to catch it from a landing well clear of it -- the beam
-    // vanished whenever a jump landed near its row. It is erased only when
-    // the landed hull itself is on the beam (LandsOn). True: it was a mine
-    // laser's hitbox (handled, erased or not).
+    // circle would catch it from a landing well clear of it. It is erased only when the landed hull itself is on the beam
+    // (LandsOn). True: it was a mine laser's hitbox (handled, erased or not).
     public static bool BlinkStrike(GameObject go, Vector3 at)
     {
         if (go == null || !go.TryGetComponent(out RailMineLaserHitbox hb)) return false;
@@ -768,7 +720,7 @@ public class RailMineLaserHitbox : MonoBehaviour
 // The mine laser's sprites for a world. Ember (flame), Frost, Verdant, Tide and Storm wear their own painted atlas (MineFlameArt). The worlds
 // without one (Space: its painted ion kit; Desert and any unpainted world: the boss's laser cells) are recoloured by MineCue.
 //
-// NO PINK ON A RAIL MINE (user, 2026-10-11): the mine's windup, beam and impact carry no pink. The painted atlases were remapped once
+// NO PINK ON A RAIL MINE: the mine's windup, beam and impact carry no pink. The painted atlases were remapped once
 // (Art/Attacks/MineBeams~/recolor_nopink.py); the kit / boss cells are remapped here, once per world and cached, with the same
 // constants (Space is NOT remapped: its mine laser stays the painted hot pink). Each other world's warning reads in its own colours instead: Frost icy white-cyan, Verdant bright green-white,
 // Ember amber / orange-white, Tide aqua-white, Storm electric white-violet, Desert sun-white.
@@ -782,9 +734,9 @@ public static class MineCue
 
     public static int Slot(int world) => Mathf.Clamp(world, 0, Worlds - 1);
 
-    // User, 2026-10-12: Space is the one world whose mine laser is PINK; white(-violet) is Storm's. So Space is never remapped.
+    // Space is the one world whose mine laser is PINK; white(-violet) is Storm's. So Space is never remapped.
     public static bool KeepsPink(int world) => world <= 0 && !LegacySpaceWhite;
-    // preview only: the old Space look (pink remapped to ion white-blue), for before-pictures
+    // preview only: set to remap Space's pink to ion white-blue as well
     public static bool LegacySpaceWhite;
 
     // The pink family of a boss / kit cell: ANY visibly pinkish pixel -- hue 280..352 at a chroma of at least 9/255 and not dark (saturated

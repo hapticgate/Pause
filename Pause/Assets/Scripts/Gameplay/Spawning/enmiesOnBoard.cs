@@ -3,9 +3,7 @@ using UnityEngine;
 /*
     Spawns enemies at different intervals onto the board.
 
-    Previously every enemy type spawned in every phase -- only the prefab art
-    swapped as speed rose, so the *mix* never changed. Phases now describe which
-    enemy types are in play and how often, so each phase introduces something new.
+    Phases describe which enemy types are in play and how often, so each phase introduces something new.
 
     Leave `phases` empty in the Inspector to use the defaults built in Start().
  */
@@ -50,13 +48,8 @@ public class enmiesOnBoard : MonoBehaviour {
         public Vector2 extraInterval = new Vector2(2.5f, 4.5f);
     }
 
-    // Which enemies spawn comes from EnemyRoster: each world (Space, Frost,
-    // Verdant, Ember) has its own cast filling the same roles, picked from
-    // the *current* world at every spawn, so a portal switches the set and the
-    // tutorial (no WorldManager) gets Space. The old per-phase asteroid
-    // prefab arrays (astroid1-5) were retired with their aestroid_* art,
-    // and the old alien1 invader prefab with its art: aliens always come
-    // from the current world's roster (no art, no alien line).
+    // Which enemies spawn comes from EnemyRoster: each world has its own cast filling the same roles, picked from the
+    // *current* world at every spawn, so a portal switches the set and the tutorial (no WorldManager) gets Space.
 
     [Tooltip("Left empty (the default), the current world's rail mine is built from EnemyRoster.")]
     public GameObject mine;
@@ -86,11 +79,8 @@ public class enmiesOnBoard : MonoBehaviour {
     private float mineDelayTimer;
     private float chaserDelayTimer;
 
-    // Drives SelectPhase() -- only accumulates while actually flying, so a
-    // level's difficulty escalation can't be dodged by never letting go of
-    // the (finger-down) touch, and continues climbing even after
-    // moveBackGround.speed has hit its per-world cap, unlike the old speed-
-    // keyed phases, which flattened out completely once speed stopped rising.
+    // Drives SelectPhase() -- only accumulates while actually flying, so a level's difficulty escalation can't be
+    // dodged by never letting go of the (finger-down) touch.
     private float elapsedFlightSeconds;
 
     private int astroidSelector; // level of the game
@@ -103,14 +93,11 @@ public class enmiesOnBoard : MonoBehaviour {
     readonly System.Collections.Generic.List<Transform> liveMines =
         new System.Collections.Generic.List<Transform>();
 
-    // A new world begins with a short, scenic fly-in. A ship that already
-    // launches at SPEED 10+ skips that beat and reaches the encounter pace.
+    // A new world begins with a short, scenic fly-in. A ship that already launches at SPEED 10+ skips that beat.
     //
-    // The window belongs to each WORLD ARRIVAL, not to the scene: it starts
-    // again when a portal brings the ship to the next world (or back round
-    // to Space on a loop), unless the ship arrives at SPEED 10+. Nothing spawns in it
-    // -- hazards, pilots, chasers, the deferred queue -- and when it ends the
-    // slots come in one after another (StaggerAfterCalm), never as a burst.
+    // The window belongs to each WORLD ARRIVAL, not to the scene: it starts again when a portal brings the ship to the
+    // next world (or back round to Space on a loop), unless the ship arrives at SPEED 10+. Nothing spawns in it, and
+    // when it ends the slots come in one after another (StaggerAfterCalm), never as a burst.
     public const int FastArrivalHudSpeed = 10;
     public const float CalmArrivalSeconds = 8f;
     bool openingEncounterPrimed;
@@ -126,8 +113,7 @@ public class enmiesOnBoard : MonoBehaviour {
         return (WorldManager.Instance != null ? WorldManager.CurrentIndex : 0) + 16 * RunLoop.Index;
     }
 
-    // A new world (a portal, a loop): the calm arrival again, unless the
-    // ship is already fast. Whatever was queued for the old world is dropped.
+    // A new world (a portal, a loop): the calm arrival again, unless the ship is already fast. Whatever was queued is dropped.
     void BeginArrival()
     {
         arrivalKey = ArrivalKey();
@@ -157,17 +143,14 @@ public class enmiesOnBoard : MonoBehaviour {
     }
 
     void Start () {
-        // rock sizes come from their own stream, seeded off this one without
-        // consuming it (HazardSize.Seed): the spawner's draws are as they were
+        // rock sizes come from their own stream, seeded off this one without consuming it (HazardSize.Seed)
         HazardSize.Seed();
 
         if (phases == null || phases.Length == 0)
             phases = DefaultPhases();
 
-        // The extras, chaser and mine come from EnemyRoster per world (see
-        // ChooseExtraDef / spawnChaser / spawnMine); the fields stay as
-        // inspector overrides. The retired mine.prefab no longer exists, so
-        // there is no Resources fallback to load for an unset field.
+        // The extras, chaser and mine come from EnemyRoster per world (see ChooseExtraDef / spawnChaser / spawnMine);
+        // the fields stay as inspector overrides.
 
         phase = phases[0];
         astroidSelector = 0;
@@ -194,28 +177,9 @@ public class enmiesOnBoard : MonoBehaviour {
 
     // Escalating mix: each phase adds a type rather than just reskinning.
     //
-    // Thresholds and intervals retuned 2026-09-07: reported as feeling way
-    // too sparse on Space specifically as the run speeds up. Two compounding
-    // causes -- Space's speedRampPerSecond/maxSpeed (0.00115/0.46) mean speed
-    // never actually reaches its cap within a single 300s level, so the
-    // player's sense of "things speeding up" builds continuously from second
-    // one; but Space also has the lowest enemyRampScale (1.00, the baseline
-    // every other world ramps faster than), so at the old thresholds it did
-    // not reach the denser phases until 150-220s in -- half to three-quarters
-    // of the entire level -- leaving speed and density badly out of step for
-    // most of a run. Thresholds are now compressed (Chaos at 130s instead of
-    // 220s) so density ramps in step with speed instead of trailing it, and
-    // every phase's spawn intervals are tightened on top of that so the
-    // board reads as busier at every stage, not just once Chaos hits. Still
-    // tuned against a 300s (5 minute) level at phaseRampScale 1 (Space);
-    // every other world reaches Chaos sooner still.
-    //
-    // 2026-10-04: worlds are a distance now (~120s at a stock start), and the
-    // phases run on the world's level clock (PhaseClockSeconds), so Chaos at
-    // 130s never came before Space's boss. It starts at 105s of the 120s
-    // level: the last ~1/8 of Space, earlier in each later world
-    // (enemyRampScale; Ember ~78s) and earlier again on loops -- always
-    // before the boss, at any start speed.
+    // Worlds are a distance (~120s at a stock start) and the phases run on the world's level clock
+    // (PhaseClockSeconds). Chaos starts at 105s of the 120s level: the last ~1/8 of Space, earlier in each later world
+    // (enemyRampScale; Ember ~78s) and earlier again on loops -- always before the boss, at any start speed.
     public const float AuthoredLevelSeconds = 120f;
     public const float ChaosStartSeconds = 105f;
 
@@ -235,7 +199,6 @@ public class enmiesOnBoard : MonoBehaviour {
             },
             new SpawnPhase {
                 name = "Debris", activeAfterSeconds = 20f,
-                // (user, 2026-12-08: "enemies need to come from behind a lot more": chasers from the second phase on, and twice as often)
                 rails = true, mines = true, chasers = true, bigEnemy = true, smallEnemy = true, midAstroid = true,
                 railInterval = new Vector2(0.55f, 0.85f),
                 mineInterval = new Vector2(6f, 9f),
@@ -262,7 +225,7 @@ public class enmiesOnBoard : MonoBehaviour {
                 midAstroid = true, smallAstroid = true, bigAstroid = true, aliens = true,
                 railInterval = new Vector2(0.4f, 0.7f),
                 mineInterval = new Vector2(4f, 7f),
-                chaserInterval = new Vector2(3.5f, 5f),       // was 7 .. 10
+                chaserInterval = new Vector2(3.5f, 5f),
                 enemyInterval = new Vector2(0.9f, 1.8f),
                 heavyInterval = new Vector2(4.5f, 7f),
                 astroidInterval = new Vector2(1.1f, 2.2f),
@@ -274,7 +237,7 @@ public class enmiesOnBoard : MonoBehaviour {
                 midAstroid = true, smallAstroid = true, bigAstroid = true, aliens = true,
                 railInterval = new Vector2(0.4f, 0.65f),
                 mineInterval = new Vector2(3.5f, 6f),
-                chaserInterval = new Vector2(2.5f, 4f),       // was 5 .. 8
+                chaserInterval = new Vector2(2.5f, 4f),
                 enemyInterval = new Vector2(0.5f, 1.1f),
                 heavyInterval = new Vector2(4f, 6f),
                 astroidInterval = new Vector2(0.6f, 1.4f),
@@ -314,10 +277,8 @@ public class enmiesOnBoard : MonoBehaviour {
         }
     }
 
-    // The clock the phases run on. In gameS1 it is the world's level clock
-    // (WorldManager.LevelClockSeconds), normalized to the authored 120-second phase clock, so
-    // every world -- and every visit -- goes through the phases again, a
-    // faster start just as a stock one, proportionally sooner. Without a
+    // The clock the phases run on. In gameS1 it is the world's level clock (WorldManager.LevelClockSeconds), normalized
+    // to the authored 120-second phase clock, so every world and every visit goes through the phases again. Without a
     // WorldManager (tutorial, headless tests) it is the seconds flown.
     float PhaseClockSeconds()
     {
@@ -328,18 +289,13 @@ public class enmiesOnBoard : MonoBehaviour {
     void SelectPhase()
     {
         float effectiveTime = PhaseClockSeconds() * Mathf.Max(0.01f, phaseRampScale);
-        // Searched from the end: elapsed time only ever grows, so the
-        // correct phase is the *latest* one whose threshold has been
-        // reached, not the first (ascending-search made sense for the old
-        // speed thresholds, which could sit still or even dip; time never
-        // does).
+        // Searched from the end: elapsed time only ever grows, so the correct phase is the *latest* one whose threshold has been reached.
         for (int i = phases.Length - 1; i >= 0; i--)
         {
             if (i == 0 || effectiveTime >= phases[i].activeAfterSeconds)
             {
                 phase = phases[i];
-                // the phase index, capped at the fifth phase as the old
-                // five-slot prefab arrays capped it (ChooseExtraDef reads it)
+                // the phase index, capped at the fifth phase (ChooseExtraDef reads it)
                 astroidSelector = Mathf.Clamp(i, 0, 4);
                 return;
             }
@@ -348,15 +304,10 @@ public class enmiesOnBoard : MonoBehaviour {
 
     // ---- placement (SpawnSpace) -------------------------------------------
     //
-    // Every enemy goes through SpawnSpace before it is built: its footprint
-    // -- its body plus the band its movement pattern sweeps (a rock's weave)
-    // -- must stay clear of every live enemy's, and of every pickup's when
-    // there is a choice. A spawn that finds no clear spot (another x or
-    // weave, or a short lift above the spawn line, still off screen) is
-    // deferred and retried every frame for up to MaxDeferSeconds instead of
-    // landing on top of something. The board scrolls past fast enough that
-    // nearly all of them land within a few frames, so density stays where
-    // the timers put it (SpawnSpaceTest measures it).
+    // Every enemy goes through SpawnSpace before it is built: its footprint (body plus the band its movement pattern
+    // sweeps) must stay clear of every live enemy's, and of every pickup's when there is a choice. A spawn that finds no
+    // clear spot is deferred and retried every frame for up to MaxDeferSeconds instead of landing on top of something.
+    // Nearly all land within a few frames, so density stays where the timers put it (SpawnSpaceTest measures it).
 
     public enum SlotKind { Rock, Big, Alien, Extra, Mine, Chaser }
 
@@ -377,8 +328,7 @@ public class enmiesOnBoard : MonoBehaviour {
     readonly Deferred[] deferred = new Deferred[MaxDeferred];
     int deferredCount;
 
-    // Running totals (tests, tuning): enemies built, spawns that had to
-    // wait, and the few that waited too long and were let go.
+    // Running totals (tests, tuning): enemies built, spawns that had to wait, and the few let go after waiting too long.
     public int SpawnedCount { get; private set; }
     public int DeferredTotal { get; private set; }
     public int DroppedTotal { get; private set; }
@@ -418,13 +368,8 @@ public class enmiesOnBoard : MonoBehaviour {
         for (int i = 0; i < deferredCount; )
         {
             deferred[i].age += dt;
-            // While a portal is kept waiting (PortalPressure.Active) the
-            // threat ceiling holds for a deferred spawn too: with the board
-            // full it waits (and lapses like any other). Without this the
-            // backlog the pressure's spawn rate builds landed all at once,
-            // far past the ceiling and the body cap. (Outside the wait the
-            // board is left exactly as it was tuned: there a deferred spawn
-            // only overshoots by one or two.)
+            // While a portal is kept waiting (PortalPressure.Active) the threat ceiling holds for a deferred spawn too,
+            // so the backlog the pressure's spawn rate builds cannot land all at once past the ceiling and body cap.
             sizeDraw = deferred[i].sizeDraw;
             bool done = (!PortalPressure.Active || EnemyDensity.RoomFor(EnemyDensity.Hud)) &&
                         TrySpawn(deferred[i].kind, deferred[i].x);
@@ -578,7 +523,7 @@ public class enmiesOnBoard : MonoBehaviour {
         }
         if (def.role == EnemyRole.Rock)
         {
-            // a rock falls a little faster at high power (HazardScaling, capped); its place was found by TryPlace as ever
+            // a rock falls a little faster at high power (HazardScaling, capped)
             var fall = go.GetComponent<moveEnimes>();
             if (fall != null) fall.SpeedScale = HazardScaling.SpeedNow;
         }
@@ -661,27 +606,11 @@ public class enmiesOnBoard : MonoBehaviour {
         return Mathf.Sign(wallX == 0f ? (left ? -1f : 1f) : wallX) * safeLimit;
     }
 
-    // Continuous spawn-rate multiplier, layered on top of the phase system
-    // above (which still controls which enemy *types* are active). Steps
-    // every 10 seconds of active flight, the same for every world/level:
-    //   0-60s:  climbs from 1x to 2x (six 10s steps)
-    //   60s-(level end minus 30s): keeps climbing, 2x toward 2.5x
-    //   final 30s of the level: flat 3x, regardless of how long the level is
-    // Applied by dividing rolled delays (Roll() below), so higher density
-    // means shorter delays -- more spawns per minute, on every active type
-    // at once, not just the ones a phase newly unlocks.
-    //
-    // Roll() also divides by LaneMetrics.Density (x1 on every phone; a wider
-    // lane on a foldable / tablet / window spawns in proportion to its width,
-    // up to x2 -- see LaneMetrics for the formula), and multiplies in
-    // LoopDifficulty.DensityScale: x1 on a first
-    // pass, x1.1 / x1.2 / x1.3 on later loops (LoopRules.DensityScale;
-    // WorldManager sets it), and PortalPressure.DensityScale: x1 except while
-    // a portal is open and waiting, when it climbs without limit. However
-    // dense, every spawn still goes through SpawnSpace (no enemy on top of
-    // another), the threat ceiling (EnemyDensity.MaxThreats) and SpawnLane
-    // (each row keeps a ship-width gap): a spawn with no room waits a few
-    // frames for the board to scroll on (RetryDeferred).
+    // Continuous spawn-rate multiplier layered on the phase system above (which picks the active enemy *types*). Steps
+    // every 10 s of active flight, same for every world/level: 1x to 2x over the first 60 s, then 2x toward 2.5x, flat 3x
+    // for the final 30 s. Applied by dividing rolled delays in Roll(), which also divides by LaneMetrics.Density and
+    // multiplies in LoopDifficulty.DensityScale and PortalPressure.DensityScale. However dense, every spawn still goes
+    // through SpawnSpace, EnemyDensity.MaxThreats and SpawnLane; a spawn with no room waits a few frames (RetryDeferred).
     const float DensityTickSeconds = 10f;
     const float DensityFirstMinute = 60f;
     const float DensityFinalStretch = 30f;
@@ -871,9 +800,8 @@ public class enmiesOnBoard : MonoBehaviour {
     }
 
     // will create a line of animated enimies that the player is able to doge through
-    // (Each alien weaves on its own amplitude from its first frame, so the
-    // "line" only ever decided how many come; each one is placed -- or
-    // deferred -- on its own. The old in-lane filter keeps the count.)
+    // (Each alien weaves on its own amplitude from its first frame, so the "line" only decides how many come; each one
+    // is placed -- or deferred -- on its own.)
     void spawnAnimatedEnimeOne()
     {
         // (With behaviours the line is a real line: AlienLineSpacing apart,
@@ -938,12 +866,9 @@ public class enmiesOnBoard : MonoBehaviour {
         return placed && SpawnedCount > before;
     }
 
-    // Phase index -> fighter tier window: the extras start in phase 2, which
-    // fields tiers 1-2; phase 3 tiers 1-3; phase 4 tiers 2-4. From phase 2 a
-    // quarter of the picks are the world's rocks or its heavy instead (where
-    // the Kenney meteors used to fold in).
-    // Later loops shift the window up (LoopRules.TierShift: +1, then +2), so
-    // a loop meets the nastier hulls from its first fighters on.
+    // Phase index -> fighter tier window: the extras start in phase 2, which fields tiers 1-2; phase 3 tiers 1-3;
+    // phase 4 tiers 2-4. From phase 2 a quarter of the picks are the world's rocks or its heavy instead.
+    // Later loops shift the window up (LoopRules.TierShift: +1, then +2).
     public const float HelicopterChance = .14f;
 
     public static EnemyDef ChooseExtraDef(int world, int phaseIndex)
@@ -1114,21 +1039,12 @@ public class RailMineMount : MonoBehaviour, IMovementFootprint
 
     // ---- the ride (a laser mine keeps pace with the ship, fires, falls behind) ----
     //
-    // The board scrolls down with the speed (up to 10.5 u/s at the cap), so a
-    // mine that simply came down with it swept past the ship's rows in a
-    // blink and got little or no shot. An armed laser mine now:
-    //   Falling   comes down with the board, as any hazard does;
-    //   Holding   once it reaches the ship's firing band it RIDES UP ITS RAIL:
-    //             Ride adds the board's step back every frame (counter-scroll),
-    //             so it stays put against the screen, in HoldBand of
-    //             ship.y + HoldAboveShip, easing along with the ship; it fires
-    //             its ShotsPerRide lasers there (the brain: aim tell, beam,
-    //             ShotGapSeconds apart);
-    //   Released  both shots done: the Ride stops, the board carries it away
-    //             (and FallAccel hurries it), out through the Destroyer strip.
-    // Only the mine's height moves; it stays clamped on its rail and its lane
-    // lives while it rides (RailLaneScroller.Riders). The ride's clock is the
-    // brain's running frames (StepRide), so a pause or a transition freezes it.
+    // An armed laser mine is Falling (down with the board), then Holding: at the ship's firing band it RIDES UP ITS RAIL
+    // (Ride adds the board's step back each frame), staying within HoldBand of ship.y + HoldAboveShip and easing along with
+    // the ship while it fires ShotsPerRide lasers (aim tell, beam, ShotGapSeconds apart). Then Released: the board carries
+    // it away (FallAccel hurries it) out through the Destroyer strip. Only its height moves; it stays clamped on its rail
+    // and its lane lives while it rides (RailLaneScroller.Riders). The clock is the brain's running frames (StepRide), so
+    // a pause or transition freezes it.
     public const float HoldAboveShip = 0f;    // its hold row: this far above the ship (0: level with it)
     public const float HoldBand = 1.5f;       // it stays within this of the hold row
     public const float RideSpeedCap = 13f;    // u/s it may slide against the board (the fastest scroll is 10.5)
@@ -1146,12 +1062,9 @@ public class RailMineMount : MonoBehaviour, IMovementFootprint
     public bool Riding => RideState == RidePhase.Holding;
     public float HoldRow(Transform ship) => ship.position.y + HoldAboveShip;
 
-    // AIM LOCK. Until its first laser begins, the mine follows the ship's row.
-    // From the start of that windup (its aim tell: the line the player reads)
-    // to the end of the last laser, the row it holds is FROZEN where the ship
-    // was, and the beam's angle was drawn at that windup and never follows
-    // either. It keeps riding the rail (counter-scrolling the board toward the
-    // frozen row, the free-room rule intact); only the ship-tracking stops.
+    // AIM LOCK. Until its first laser begins, the mine follows the ship's row. From the start of that windup (its aim
+    // tell) to the end of the last laser, the row it holds is FROZEN where the ship was, and the beam's angle never
+    // follows either. It keeps riding the rail (counter-scrolling toward the frozen row, the free-room rule intact).
     public bool AimLocked { get; private set; }
     public float LockedRow { get; private set; }
     // The row it is riding to: the frozen one while a sequence is under way.
@@ -1208,14 +1121,10 @@ public class RailMineMount : MonoBehaviour, IMovementFootprint
         }
     }
 
-    // The mine moves against the board only into room that is free. Every
-    // other body scrolls with the board, so a mine that holds (or hurries off)
-    // sweeps through whatever the board brings, and its slide (Patrol / Creep)
-    // was only ever cleared where it was spawned. It may move `move` against
-    // the board only where its whole slide envelope, a step further the same
-    // way (and the board's step beyond), stays clear of every other enemy's
-    // envelope (SpawnSpace's own rule). Otherwise it goes with the board for
-    // the frame, as an ordinary hazard does, and tries again the next.
+    // The mine moves against the board only into room that is free. It may move `move` against the board only where
+    // its whole slide envelope, a step further the same way (and the board's step beyond), stays clear of every other
+    // enemy's envelope (SpawnSpace's own rule). Otherwise it goes with the board for the frame, as an ordinary hazard
+    // does, and tries again the next.
     float Slip(float move, float scroll)
     {
         if (Mathf.Abs(move) < 1e-5f) return 0f;
@@ -1246,10 +1155,8 @@ public class RailMineMount : MonoBehaviour, IMovementFootprint
         return AlignmentError <= tolerance;
     }
 
-    // Use this rather than assigning rail directly for runtime spawns: it
-    // captures the mine's intentional spacing from the rail's spawn point.
-    // The public fields remain available for old prefabs and editor probes;
-    // LateUpdate captures their offset lazily on the first frame.
+    // Use this rather than assigning rail directly for runtime spawns: it captures the mine's intentional spacing
+    // from the rail's spawn point. LateUpdate captures the offset lazily on the first frame for prefabs and probes.
     public void MountTo(Transform targetRail)
     {
         rail = targetRail;
@@ -1263,9 +1170,8 @@ public class RailMineMount : MonoBehaviour, IMovementFootprint
         if (art != null && mounted) art.flipX = lockedX > 0f;
         Board(targetRail);
 
-        // EnemyFactory retains the legacy straight-line mover so prefab and
-        // targeting contracts stay intact.  Once mounted, it must not be the
-        // mine's movement authority: this mount follows the rail instead.
+        // EnemyFactory retains the legacy straight-line mover so prefab and targeting contracts stay intact. Once
+        // mounted it must not be the mine's movement authority: this mount follows the rail instead.
         var looseScroller = GetComponent<moveItemEnmInStrightLine>();
         if (looseScroller != null) looseScroller.enabled = !mounted;
         // the rail is its mover now (a switched-off scroller would read as held)
@@ -1297,8 +1203,7 @@ public class RailMineMount : MonoBehaviour, IMovementFootprint
             Board(rail);
         }
 
-        // A lane has left the board (or was otherwise removed).  Do not let
-        // its mine become a detached, invisible-wall hazard in mid-field.
+        // A lane has left the board (or was otherwise removed): do not let its mine become a detached hazard.
         if (mounted && rail == null)
         {
             Destroy(gameObject);
@@ -1326,14 +1231,9 @@ public class RailLaneScroller : MonoBehaviour
     float placedInset = float.NaN;
     public const float EndY = -12f;
 
-    // The mines riding this lane. The spawner mounts every mine on the
-    // NEAREST live lane on its side -- often one spawned seconds earlier and
-    // far down the board -- and a mine whose lane is gone destroys itself
-    // (RailMineMount). So the lane must outlive its mines: it used to go at
-    // EndY whatever rode it, and a mine mounted 10 u above it vanished,
-    // without a blast, as it came down past the ship's rows. It goes once it
-    // is past EndY and nothing rides it (the mines leave the board on their
-    // own: the Destroyer strip under the view).
+    // The mines riding this lane. The spawner mounts every mine on the NEAREST live lane on its side, and a mine whose
+    // lane is gone destroys itself (RailMineMount), so the lane must outlive its mines: it goes once it is past EndY and
+    // nothing rides it (the mines leave the board on their own: the Destroyer strip under the view).
     readonly System.Collections.Generic.List<RailMineMount> riders = new System.Collections.Generic.List<RailMineMount>(4);
 
     public void Board(RailMineMount mine)

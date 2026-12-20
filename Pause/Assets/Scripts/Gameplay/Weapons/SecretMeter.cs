@@ -1,16 +1,10 @@
 using UnityEngine;
 
-// The secret power's meter: a small hex badge riding beside the hull, on the
-// side away from the ultimate's gun, showing the power's icon.
-//
-// Distinct from the attack's ChargeIndicator in front of the nose: smaller,
-// beside rather than ahead, and drawn as a badge (flat cel hex, ink outline,
-// the icon lit segment by segment as the meter fills -- SecretMeter.png).
-// Ready tell: the full badge swells on its held key pose and pulses on 2s
-// (drawn, not tweened) while it waits for its trigger. Firing shows the
-// one-tick flash drawing, then it starts again from empty.
-//
-// Gameplay time: holds still while the world is paused.
+// The secret power's meter: a small hex badge beside the hull, on the side away from the ultimate's gun, showing the
+// power's icon. Smaller than the ChargeIndicator and drawn as a badge (flat cel hex, ink outline, the icon lit segment
+// by segment as the meter fills -- SecretMeter.png).
+// Ready tell: the full badge swells on its held key pose and pulses on 2s (drawn, not tweened) while it waits for its
+// trigger; firing shows the one-tick flash drawing, then it restarts from empty. Gameplay time: holds still when paused.
 public class SecretMeter : MonoBehaviour
 {
     public const float WorldSize = .3f;

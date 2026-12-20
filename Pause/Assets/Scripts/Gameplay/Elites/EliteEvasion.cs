@@ -1,64 +1,38 @@
 using UnityEngine;
 
-// The elites' eyes and judgement: what on the board can hurt them in the next
-// moments, and where to fly to stay out of it. (docs/enemy-behaviours.md,
-// "Elite evasion", has the design and the measured before / after.)
+// The elites' eyes and judgement: what on the board can hurt them in the next moments, and where to fly to stay out of it.
+// (docs/enemy-behaviours.md, "Elite evasion", has the design and the measured before / after.)
 //
-// SENSE, once a step for every elite together (EliteSystem.Step): one flat
-// list of threats -- position, velocity, radius, when it is live -- built
-// from registries that already exist, with no physics query, no lookup and
-// no allocation:
-//   * every hazard body (ClearTarget.Live: rocks, enemies, mines, chasers),
-//     moving at the velocity it was MEASURED at since the last step, so a
-//     weave, a brake, a lunge and a chaser all read true;
-//   * a roster enemy's body dash once it is telegraphed (EnemyBrain's
-//     windup): the stretch of board it is about to cross;
-//   * every elite shot in the air, an elite's own included once it could
-//     hit it, a landed resin pool, and the marked spot a lobbed glob is
-//     about to land on;
-//   * the altitude change's cannon shells (GroundCannons): each landing point, from the moment the shell
-//     leaves its muzzle, live only through the shell's hit window (CannonVolley.Lethal) -- a shell hits
-//     an elite too (hostile fire);
-//   * the pilot's own shots, only if PlayerShotAwareness is raised above 0.
-// Roster enemies' shots count too (hostile fire: they cost an elite a heart).
-// Other elites, the rails and the pilot are read per ship in Plan.
+// SENSE, once a step for all elites (EliteSystem.Step): one flat list of threats (position, velocity, radius, when live) from
+// existing registries, with no physics query, lookup or allocation:
+//   * every hazard body (ClearTarget.Live: rocks, enemies, mines, chasers), at the velocity MEASURED since the last step;
+//   * a roster enemy's body dash once telegraphed (EnemyBrain's windup);
+//   * every elite shot in the air (an elite's own once it could hit it), a landed resin pool, and the spot a lobbed glob will land on;
+//   * the altitude change's cannon shells (GroundCannons): each landing point, live only through the shell's hit window
+//     (CannonVolley.Lethal); a shell hits an elite too (hostile fire);
+//   * the pilot's own shots, only if PlayerShotAwareness is above 0.
+// Roster enemies' shots count too. Other elites, the rails and the pilot are read per ship in Plan.
 //
-// PLAN, per elite, every ReactionSeconds (its reaction delay; EliteShip.
-// Navigate): the brain says where it WANTS to be. If the way there is clear
-// it flies exactly that -- its own pattern, untouched. If not, candidate
-// spots round the ship (a fine comb sideways, each a little higher and a
-// little lower) are each flown on paper -- the swing of its velocity at its
-// real acceleration, the run to the spot, then holding there -- against
-// every threat's straight-line path, in closed form, and against the rails.
-// It takes the cheapest: a hit inside its commit window (CommitShare of the
-// look-ahead) costs most, the sooner the worse; a hit read further off only
-// makes a lane less attractive; then a tight squeeze, then distance from
-// the brain's wish. So it sidesteps, climbs, drops back or holds, and goes
-// back to its pattern the moment that is clean. The ship steers to the spot
-// with its own arrive / accelerate / turn limits (sharper while evading,
-// capped): it swerves, it does not teleport, and what arrives inside its
-// reaction time still catches it.
+// PLAN, per elite, every ReactionSeconds (EliteShip.Navigate): the brain says where it WANTS to be. If the way is clear it flies
+// exactly that. If not, candidate spots round the ship (a comb sideways, each a little higher and lower) are each flown on paper
+// (velocity swing at its real acceleration, the run, then holding) against every threat's straight-line path and the rails, and it
+// takes the cheapest: a hit inside its commit window (CommitShare of the look-ahead) costs most, the sooner the worse; a hit further
+// off only makes a lane less attractive; then a tight squeeze, then distance from the brain's wish. It goes back to its pattern
+// the moment that is clean. It swerves, it does not teleport, and what arrives inside its reaction time still catches it.
 //
-// LIFT-OFF asks the same question about the air it would join (BestJoin):
-// it waits on its pad for a clear moment, slides its join point as it rises
-// and hovers just under the play layer -- still out of reach, as the whole
-// lift-off always was -- until the spot is clear (each wait capped).
+// LIFT-OFF asks the same about the air it would join (BestJoin): it waits on its pad for a clear moment, slides its join point as
+// it rises and hovers just under the play layer (out of reach) until the spot is clear (each wait capped).
 //
-// THE SPAWN SHADOW (EliteShip.SpawnShadow, read by SpawnSpace.Fits): the
-// spawner drops nothing new into the column an elite is flying. The board
-// only guarantees one ship-wide gap a row, wherever it falls; an elite is
-// wider and far slower sideways than the pilot's finger, so without this a
-// fast board walls it in however well it reads it (the probe shows both).
+// THE SPAWN SHADOW (EliteShip.SpawnShadow, read by SpawnSpace.Fits): the spawner drops nothing new into the column an elite is
+// flying; an elite is wider and far slower sideways than the pilot's finger, so a fast board would otherwise wall it in.
 //
-// Friendly fire is unchanged: everything here is avoidance. A committed
-// dash, what is behind the pilot when it dashes, a blink that loses the
-// pilot, another elite's shot it could not get clear of and a crowded board
-// still hurt and kill elites.
+// Friendly fire is unchanged: everything here is avoidance. A committed dash, a blink that loses the pilot, another elite's shot it
+// could not clear and a crowded board still hurt and kill elites.
 public static class EliteEvasion
 {
     // ---- TUNABLES (every number of the evasion lives here) ----------------
 
-    // Off: elites fly exactly as they did before (the old reflex only).
+    // Off: elites use only the push-away reflex (ReflexWeight).
     public static bool Enabled = true;
 
     // How far ahead an elite reads the board, seconds, for the most skilled
@@ -104,7 +78,7 @@ public static class EliteEvasion
     // an elite is flying (hull-wide, from the ship to where it means to
     // be), as far up the board as the scroll covers in this many seconds:
     // what arrives faster than a pilot could possibly move aside. 0: off
-    // (the spawner then only keeps off the ship itself, as it always did).
+    // (the spawner then only keeps off the ship itself).
     public static float SpawnShadowSeconds = 1.2f;
     public static float SpawnShadowPad = .12f;
     public static float SpawnShadowLead = 1f;    // how far towards its goal the column stretches (u)
@@ -129,7 +103,7 @@ public static class EliteEvasion
     // An attack held because a dash line is blocked or a friendly elite is
     // in the line of fire: seconds before it looks again.
     public static float HoldFireSeconds = .3f;
-    // The old push-away reflex stays as a last resort, at this share.
+    // The push-away reflex stays as a last resort, at this share.
     public static float ReflexWeight = .15f;
     // DODGING THE PILOT'S SHOTS. 0: never (the default: an elite is there to
     // be shot). Up to 1: the pilot's projectiles count as threats with this
@@ -598,20 +572,12 @@ public static class EliteEvasion
     }
 }
 
-// The lift-off's glide (pure: EliteShip drives it with the real board, the
-// tests with a scripted one). The lift-off arcs from the pad to its join
-// point `To`; in its second half it keeps re-reading the air at its aim and
-//   - changes its aim only when the aim has turned unsafe AND a spot is
-//     clearly cheaper (ReaimMargin), at most MaxReaims times a lift: on a
-//     chaotic board the aim no longer wanders frame to frame;
-//   - eases `To` towards the aim with a critically damped spring capped at
-//     EliteEvasion.LiftSlideSpeed: a change of aim is a continuous curve,
-//     never a step in velocity;
-//   - slows its climb to a hover (and picks it back up) over RateEase
-//     seconds instead of stopping dead, while the aim is not clear or `To`
-//     is still sliding (both inside the same LiftHoldMax budget).
-// With clear air none of this does anything: the same arc, to the same
-// spot, in exactly LiftSeconds.
+// The lift-off's glide (pure: EliteShip drives it with the real board, the tests with a scripted one). The lift-off arcs from the pad to
+// its join point `To`; in its second half it keeps re-reading the air at its aim and
+//   - changes its aim only when the aim has turned unsafe AND a spot is clearly cheaper (ReaimMargin), at most MaxReaims times a lift;
+//   - eases `To` towards the aim with a critically damped spring capped at EliteEvasion.LiftSlideSpeed: never a step in velocity;
+//   - slows its climb to a hover (and back) over RateEase seconds while the aim is not clear or `To` is still sliding (inside LiftHoldMax).
+// With clear air none of this does anything: the same arc, to the same spot, in exactly LiftSeconds.
 public struct EliteLiftGlide
 {
     public const float SmoothTime = .25f;    // the spring's smoothing time (s)

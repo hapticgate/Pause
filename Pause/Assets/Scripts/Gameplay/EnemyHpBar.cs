@@ -13,13 +13,13 @@ public interface IHpBarSource
 public enum HpBarKind { Ordinary, Elite, Boss }
 
 // THE HEALTH BAR (flag enemy_hp_bars). One thin bar over an ordinary enemy, an elite or the boss.
-//   * No outline or border on the enemy: the bar is only its own thin dark BACK and a FILL. The fill is the world cue colour (WorldCue.Body: pink only in
-//     Space) while the red bar stands, and turns blue, then pale crystal, while that armour layer is the outermost one (the outer layer is lost first).
-//   * An ordinary enemy shows it only once it is DAMAGED (a buried burrower never); an elite and the boss always while in play.
-//   * PERF: each bar is exactly TWO SpriteRenderers (back + fill) on ONE shared white sprite and the default sprite material, so all bars batch. There is
-//     NO per-frame work: a bar is drawn by Refresh(), which its owner calls when it is hit (and once when it joins); the fill is a scale. The two
-//     renderers come from one shared pool (at most MaxBars alive, the rest are skipped), are parented to their owner while it shows (so they follow it for free,
-//     sized against its scale) and go back to the pool when it is released or dies. No Canvas, no Text.
+//   * No outline or border: only a thin dark BACK and a FILL. The fill is the world cue colour (WorldCue.Body) while
+//     the red bar stands, then blue, then pale crystal, while that armour layer is the outermost one.
+//   * An ordinary enemy shows it only once DAMAGED (a buried burrower never); an elite and the boss always while in play.
+//   * PERF: exactly TWO SpriteRenderers (back + fill) on ONE shared white sprite and the default material, so all
+//     bars batch. NO per-frame work: Refresh() draws it when the owner is hit (and once on join); the fill is a
+//     scale. Renderers come from one shared pool (at most MaxBars), are parented to the owner while shown and go
+//     back to the pool when it is released or dies. No Canvas, no Text.
 public sealed class EnemyHpBar : MonoBehaviour
 {
     public const int MaxBars = 24;

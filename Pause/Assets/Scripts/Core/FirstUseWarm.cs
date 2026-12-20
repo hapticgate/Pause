@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The second "first-use hitch" sweep. Things the game used to load, slice, decode or build on the frame it first
-// needed them -- the first shot's clip, the ship's weapon sheet, the first pause's sprites, the first death panel's
+// The "first-use hitch" sweep. Things the game would otherwise load, slice, decode or build on the frame it first
+// needs them -- the first shot's clip, the ship's weapon sheet, the first pause's sprites, the first death panel's
 // button copy, the first liftoff's shader, the fusion strips -- are done here ahead of time, ONE STEP A FRAME, during
 // the menu idle and the run's calm start (the same idea as ArtWarm / WorldArtPreload / BoostJet.Prewarm).
 //
@@ -11,7 +11,7 @@ using UnityEngine;
 // asset is HELD here so a later Resources.Load of the same path answers from memory) and an optional `post` that
 // runs on the main thread once the asset is resident (slice the sprites, create the AudioSource, force a clip
 // decode, copy a texture). Budget: at most ONE step per frame, and each post is the same small piece of work the
-// first use used to do (a Sprite.Create of a sheet, a 100 x 40 texture copy, a clip decode kick), never several
+// first use would do (a Sprite.Create of a sheet, a 100 x 40 texture copy, a clip decode kick), never several
 // stacked on one frame; with nothing queued Pump costs one comparison. Steps are keyed: asking again is a no-op.
 //
 // Out of play (edit-mode suites) Pump loads synchronously, one step per call, so a test can count steps.

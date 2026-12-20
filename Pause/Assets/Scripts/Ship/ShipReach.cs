@@ -2,51 +2,32 @@ using UnityEngine;
 
 // Where the player's ship may fly: the one place its reach is decided.
 //
-// HOW TOUCH MAPS TO THE SHIP (movePlayer): absolute, not relative. Every
-// frame a finger is down the ship's centre is put FingerOffset above the
-// finger (so the thumb never covers the hull), clamped to this range; the
-// first touch after a lift is a teleport to that spot. Lifting the finger
-// pauses the game.
+// HOW TOUCH MAPS TO THE SHIP (movePlayer): absolute, not relative. Every frame a finger is down the ship's centre is put
+// FingerOffset above the finger (so the thumb never covers the hull), clamped to this range; the first touch after a
+// lift is a teleport to that spot. Lifting the finger pauses the game.
 //
-// The range used to be the constant y -4.15 .. 4.5, written for the
-// authored 10 u view (camera half-height 5). The camera is width-fitted
-// (CameraFit), so on phones it shows 13.2 u (16:9) to 18.2 u (22:9), and the
-// constant left the bottom 19% - 26% and the top 16% - 25% of those screens
-// out of reach. It is now a share of the view the device actually shows:
+// The range is a share of the view the device actually shows: the camera is width-fitted (CameraFit), so phones show
+// 13.2 u (16:9) to 18.2 u (22:9), and a constant range written for the authored 10 u view would leave a fifth or more of
+// the screen out of reach.
 //
-//   BOTTOM  the ship fully drawn (hull and exhaust: HullBelow under its
-//           centre) BottomMargin above the safe area's bottom -- the home
-//           indicator / gesture bar / 3-button bar -- on every screen. (A
-//           finger can't usually go lower than the screen's edge anyway:
-//           that puts the ship FingerOffset up, which is higher on phones
-//           with no bottom inset.)
-//   TOP     the ship's top edge (its centre + HullAbove) sits TopGap under
-//           the HUD top band's lowest edge (PlayField.Frame.bandBottom: the
-//           score read-out, the home / replay icons, already below any
-//           cutout / status bar) -- right under the score board, on every
-//           screen shape. It used to stop TopShare (70%) of the way up the
-//           view, which left the top 17% - 21% of a phone's play area (the
-//           band and the strip under it) unreachable. The ship may overlap
-//           the HUD's pieces never; it draws under them (HUD canvases sort
-//           above the world) and taps on them still win (movePlayer).
-//           While a boss is up, an UNSHIELDED ship stays under the boss
-//           (BossCeilingFor: 65% of the view or lower, under its muzzles);
-//           a shielded one (blue atom / Cloak) may fly all the way up and
-//           ram it (BossRam), and is eased back down as the shield ends
-//           (BossOpenFallSpeed).
-//   SIDES   +/-HalfWidth: the hull's side (ShipScale.HullHalfWidth) just
-//           reaches the rails' drawn inner edge (BossRails.InnerEdge), never
-//           over it. The rails move out where the screen has room
-//           (RailInset), and on a screen wider than a phone's view to the
-//           screen's edges (LaneMetrics), and the reach with them.
+//   BOTTOM  the ship fully drawn (hull and exhaust: HullBelow under its centre) BottomMargin above the safe area's
+//           bottom (home indicator / gesture bar / 3-button bar) on every screen.
+//   TOP     the ship's top edge (its centre + HullAbove) sits TopGap under the HUD top band's lowest edge
+//           (PlayField.Frame.bandBottom, already below any cutout / status bar), right under the score board. The ship
+//           draws under the HUD's pieces (HUD canvases sort above the world) and taps on them still win (movePlayer).
+//           While a boss is up, an UNSHIELDED ship stays under the boss (BossCeilingFor: 65% of the view or lower,
+//           under its muzzles); a shielded one (blue atom / Cloak) may fly all the way up and ram it (BossRam), and is
+//           eased back down as the shield ends (BossOpenFallSpeed).
+//   SIDES   +/-HalfWidth: the hull's side (ShipScale.HullHalfWidth) just reaches the rails' drawn inner edge
+//           (BossRails.InnerEdge), never over it. The rails move out where the screen has room (RailInset), and on a
+//           screen wider than a phone's view to the screen's edges (LaneMetrics), and the reach with them.
 //
-// The range follows the live camera and safe area every frame (a foldable
-// folding, a rotation): it is a pure function of them, so it changes
-// exactly when they do and allocates nothing.
+// The range is a pure function of the live camera and safe area (a foldable folding, a rotation): it changes exactly
+// when they do and allocates nothing.
 public static class ShipReach
 {
     // ---- tunables ----
-    // false: the old constant reach (LegacyBottom .. LegacyTop) on every screen.
+    // false: the constant reach (LegacyBottom .. LegacyTop) on every screen.
     public static bool FitToView = true;
     public const float LegacyBottom = -4.15f, LegacyTop = 4.5f;
     // The ship's top edge stops this far under the HUD band's bottom (world u).
@@ -64,16 +45,12 @@ public static class ShipReach
     public const float AuthoredHullAbove = .3f;
     public static float HullBelow => AuthoredHullBelow * ShipScale.Live;
     public static float HullAbove => AuthoredHullAbove * ShipScale.Live;
-    // The ship's centre sits this far above the finger (HeartOrbit.ThumbBelow).
-    // The one number every touch controller uses (movePlayer,
-    // Planetfall's hand-back): 1.25 u, 25% above the 1.0 u it
-    // was, so the thumb sits further from the hull. The reach itself (rail
-    // clamps, floor, ceiling) does not depend on it.
+    // The ship's centre sits this far above the finger (HeartOrbit.ThumbBelow): the one number every touch controller
+    // uses (movePlayer, Planetfall's hand-back), so the thumb sits well clear of the hull. The reach itself (rail clamps,
+    // floor, ceiling) does not depend on it.
     //
-    // 1.25 u (BaseFingerOffset) plus ExtraFingerMm (1 mm of PHYSICAL screen)
-    // converted to world units live: mm -> px by the screen's dpi
-    // (FallbackDpi when it reports 0), px -> u by the camera's view height
-    // over the screen height. Device-independent: the same gap on every phone.
+    // BaseFingerOffset (1.25 u) plus ExtraFingerMm (1 mm of PHYSICAL screen) converted live: mm -> px by the screen's dpi
+    // (FallbackDpi when it reports 0), px -> u by the camera's view height over the screen height. Device-independent.
     public const float BaseFingerOffset = 1.25f;
     public const float ExtraFingerMm = 1f;
     public const float FallbackDpi = 320f;
@@ -99,12 +76,10 @@ public static class ShipReach
         if (screenHeightPx < 1f) return 0f;
         return mm * dpi / 25.4f * (viewHeightU / screenHeightPx);
     }
-    // Sideways: the ship's centre stays within +/- this. It was the constant
-    // 2.4 (LegacyHalfWidth), which let a 0.58 u hull poke 0.08 u into the
-    // drawn rails (inner edge 2.61 then); now the hull's side stops on the
-    // rails' inner edge: 2.38 (16:9) .. 2.57 (19.5:9 and taller, tablets) at
-    // the main game's 1.35x ship, 2.49 .. 2.68 at the normalised size (the 80%
-    // rails: inner edge 3.02 .. 3.21).
+    // Sideways: the ship's centre stays within +/- this, so the hull's side stops on the rails' inner edge: 2.38 (16:9) ..
+    // 2.57 (19.5:9 and taller, tablets) at the main game's 1.35x ship, 2.49 .. 2.68 at the normalised size (the 80% rails:
+    // inner edge 3.02 .. 3.21). LegacyHalfWidth is the fixed 2.4, which lets a 0.58 u hull poke 0.08 u into the drawn rails
+    // (inner edge 2.61).
     public const float LegacyHalfWidth = 2.4f;
     public static float HalfWidthFor(float railInnerEdge, float hullHalfWidth)
     {
@@ -136,7 +111,7 @@ public static class ShipReach
         return Mathf.Max(top, BottomFor(f) + MinSpan);
     }
 
-    // The highest an atom floats (the old reach: PickupTopShare of the view).
+    // The highest an atom floats (PickupTopShare of the view).
     public static float PickupTopFor(PlayField.Frame f)
     {
         return Mathf.Max(f.At(PickupTopShare), BottomFor(f) + MinSpan);

@@ -1,56 +1,26 @@
 using UnityEngine;
 
-// THE SIGNATURE BULLET PATTERNS: NINE per boss (five shapes, two GEOMETRIC waves and two FAST rhythm patterns), themed to its world and its body, IN ADDITION to the boss's own rotation (its
-// lasers, vines, flames and waves all stay). Phase 1 unlocks the first two, phase 2 the next two, phase 3 the last
-// (BossSignatureTuning); the fast patterns (BossRhythmPatterns: whirls, flip fans, stutter bursts, curtain sweeps, counted in
-// sixteenths of the song) come one at phase 1 and one at phase 2, and BossSpecials prefers one on a drop / peak of the song. The shapes live here; the pace (AttackRate, phase rate, the live cap) in BossSignatureTuning; the maths
-// in BossSignaturePatterns (the first nine stream kinds) and BossTrigPatterns (the trig library: golden-angle spirals,
-// spirographs, Lissajous weaves, breathing rings, forks, mirrored claws, helices) and BossFormations3D (tilted hoops, globes,
-// funnels, a knot and a cube turning in space). No two bosses share a set.
+// THE SIGNATURE BULLET PATTERNS: NINE per boss (five shapes, two GEOMETRIC waves, two FAST rhythm patterns), themed to its
+// world and body, IN ADDITION to the boss's own rotation. Phase 1 unlocks the first two, phase 2 the next two, phase 3 the
+// last (BossSignatureTuning); the fast patterns (BossRhythmPatterns) come one at phase 1 and one at phase 2, and BossSpecials
+// prefers one on a drop / peak. Shapes live here, pace in BossSignatureTuning, maths in BossSignaturePatterns, BossTrigPatterns
+// and BossFormations3D. No two bosses share a set.
 //
-// GENERATED from the design tables the patterns were measured and previewed with (bp_tables.py -> bp_gen.py: every pattern's
-// free run and live count were checked on the Python port of the runner before it was written here). Edit the numbers here
-// freely: BossSignatureTest measures every one of them again.
+// GENERATED from the design tables (bp_tables.py -> bp_gen.py; free run and live count were checked on the Python port of the
+// runner). Edit the numbers freely: BossSignatureTest measures every one of them again.
 //
-// Art ids reuse the boss's own Resources/Bosses/<Key>_attackshots.png rows (the same flat 2D sprites its rotation uses), so a
-// world's patterns wear its own material and cue colours. The 3D FORMATIONS (Ring3D, Globe, Vortex, Knot, Cube:
-// BossFormations3D) are rigid bodies of those flat bullets turning in space, projected onto the play plane: the depth is in how
-// the formation moves, and a shot on its near side is only drawn a little larger and in front (BossShotDepth).
+// Art ids reuse the boss's own Resources/Bosses/<Key>_attackshots.png rows. The 3D FORMATIONS (Ring3D, Globe, Vortex, Knot,
+// Cube: BossFormations3D) are rigid bodies of those flat bullets turning in space; a near-side shot is only drawn a little
+// larger and in front (BossShotDepth).
 //
-// THE BEAT: with the boss song playing, every stream's volleys land on the song's grid (BossPatternRunner.StepBeats), `swell`
-// more shots leave on each bar line (on every beat of a drop / peak), `barTurn` turns the shape bar by bar and `barFlip`
-// reverses its spin each bar.
+// THE BEAT: with the boss song playing, volleys land on the song's grid (BossPatternRunner.StepBeats), `swell` more shots
+// leave on each bar line, `barTurn` turns the shape bar by bar and `barFlip` reverses its spin.
 //
-//   Void Archon          twin helix (Helix) | armillary rings (Ring3D) | orbital spirograph (Spiro) | void cube (Cube) | twin eight (Orbit)
-//   Hoarfrost Leviathan  glacier breath (Pulse) | snow globe (Globe+Vortex) | frost fracture (Fork) | blizzard vortex (Tornado) | icicle maw (AccelFan+Hook)
-//   Bloom Queen          sunflower spores (Phyllo) | vine knot (Knot) | thorn briar (Fork) | bloom rose (Rose) | acid pincers (Hook)
-//   Cinder Drake         wing sweep (Hook) | fire tunnel (Vortex) | heat wave (WaveWall) | cinder wheel (Arms) | ember ram (AccelFan+Hook)
-//   Iron Kraken          whirlpool torus (Ring3D) | ebb and flow (Pulse) | riptide braid (Braid) | tentacle lash (Lissa) | maelstrom (Spiro)
-//   Tempest Engine       forked lightning (Fork) | plasma globe (Globe+Vortex) | tesla lissajous (Lissa) | storm eye (Halo) | ball lightning (Phyllo)
-//   Dune-Eater           sand serpent (Sine) | scarab pincers (Hook) | sand funnel (Vortex) | sirocco spiral (Phyllo) | dune surge (WaveWall)
+// THE GEOMETRIC WAVES (sixth and seventh of each row: BossGeometryPatterns): each kind is worn by two bosses with their own
+// numbers, and every one keeps the safe lane.
 //
-// THE GEOMETRIC WAVES (the sixth and seventh of each row, phase 2 and phase 3: BossGeometryPatterns): real maths in the boss's own
-// style -- Fibonacci fans, factorial / doubling bursts, star polygons, Sierpinski rows, prime-gap fans, two-source interference,
-// logarithmic spirals. Each kind is worn by two bosses with their own numbers; every one keeps the safe lane like any signature.
-//
-//   Void Archon          void star (Star {7/3}) | event ripples (Interfere, the two pods)
-//   Hoarfrost Leviathan  ice fractal (Sierpinski, 8 rows) | frost hexagram (Star {6/2})
-//   Bloom Queen          fibonacci bloom (FiboRing to 13) | seed multiplier (Factorial 1 2 6 24, capped 12)
-//   Cinder Drake         magma doubling (Factorial 1 2 4 8 16) | prime slugs (PrimeRow, 6 primes)
-//   Iron Kraken          tidal interference (Interfere, two arms) | nautilus (LogSpiral, 2 arms)
-//   Tempest Engine       prime static (PrimeRow, 7 primes) | fractal lightning (Sierpinski, 16 rows)
-//   Dune-Eater           dune nautilus (LogSpiral, 3 arms) | golden dunes (FiboRing to 8)
-//
-// THE FAST PATTERNS (the last two of each row; every stream fires on the sixteenth grid, `mask` = the sixteenths of the bar it
-// plays, `crash` = the ring on a phrase line; speeds 4.3 u/s for the Archon to 5 u/s for the Dune-Eater: the first boss is no warm-up):
-//
-//   Void Archon          pulsar whirl (Whirl) | ion stutter (Stutter)
-//   Hoarfrost Leviathan  hail stutter (Stutter) | whiteout sweep (Sweep)
-//   Bloom Queen          pollen flurry (FlipFan) | thorn whirl (Whirl)
-//   Cinder Drake         spark flurry (FlipFan) | backdraft sweep (Sweep)
-//   Iron Kraken          sonar stutter (Stutter, a 3-3-2 tresillo) | undertow sweep (Sweep, mirrored)
-//   Tempest Engine       strobe stutter (Stutter) | cyclone whirl (Whirl)
-//   Dune-Eater           sandblast flurry (FlipFan) | haboob scissors (Sweep, mirrored)
+// THE FAST PATTERNS (the last two of each row): every stream fires on the sixteenth grid, `mask` = the sixteenths of the bar
+// it plays, `crash` = the ring on a phrase line; speeds run 4.3 u/s (Archon) to 5 u/s (Dune-Eater): no warm-up boss.
 public static class BossSignatureTables
 {
     public const int Bosses = 7;

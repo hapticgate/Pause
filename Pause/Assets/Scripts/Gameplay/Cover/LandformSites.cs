@@ -1,21 +1,18 @@
 using UnityEngine;
 
-// THE AUTHORED SITES of a backdrop layout's decorative LANDFORMS (CoverBoulders: the ice mountain, tree mass, obsidian spire, sea stack,
-// mesa). Story-driven placement: a landform is terrain, so it stands where the layout's story puts it and nowhere else -- never at a
-// random spot of the view, never re-rolled when the loop comes round. The data lives beside the variant's mask:
+// THE AUTHORED SITES of a backdrop layout's decorative LANDFORMS (CoverBoulders). Story-driven placement: a landform stands where
+// the layout's story puts it and nowhere else, never at a random spot or re-rolled when the loop comes round. The data lives
+// beside the variant's mask:
 //
 //   Backdrop3/v<n>/landforms.json   {tileW, tileH, sites: [{shape, x, y, reason}]}
 //
-// x, y: the landform's centre in texels of the variant's ground tile (row 0 = the tile image's top), `shape` the table's shape index
-// (CoverBoulderTable: it must be one the layout allows), `reason` its one-line story reason (the loop's story.md placement table).
-// No file, or no sites: no landform comes over that layout. Every shipped layout has none today (2026-12-02): each story paints its
-// big terrain -- the berg, the nunataks, the Old Mother, the gun stacks, the Black Knoll -- into the loop itself, and a sticker
-// mountain on top of it has no story reason.
+// x, y: the landform's centre in texels of the variant's ground tile (row 0 = the tile image's top), `shape` the table's shape
+// index (CoverBoulderTable: it must be one the layout allows), `reason` its one-line story reason. No file, or no sites: no
+// landform. Every shipped layout has none: each story paints its big terrain into the loop itself.
 //
 // Problem() is the placement check (LandformSitesTest / PropPinTest): a site must lie wholly inside the tile (never across its side
-// seams or the loop's wrap), wholly on ground its kind may stand on (never on the classes CoverBoulderEntry.notOn names: a river,
-// lava, a road, built ground, a painted feature -- each world's mask letters mean its own ground), and clear of every
-// keep-out (the painted props' discs, the live props, the story's gun ground).
+// seams or the loop's wrap), wholly on ground its kind may stand on (never the classes CoverBoulderEntry.notOn names), and clear of
+// every keep-out (painted props' discs, live props, the story's gun ground).
 public sealed class LandformSites
 {
     public const string File = "landforms";

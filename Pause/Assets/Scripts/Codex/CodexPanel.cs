@@ -3,32 +3,19 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The codex view, opened from the credits screen: category tabs, a scrollable
-// grid of cards (sprite + name) and a detail view (large sprite, name,
-// category and lore). Undiscovered entries show as a dark silhouette named
-// "???" with no lore.
+// The codex view, opened from the credits screen: category tabs, a scrollable grid of cards (sprite + name) and a detail view
+// (large sprite, name, category, lore). Undiscovered entries show as a dark silhouette named "???" with no lore. It opens on
+// ACHIEVEMENTS (first tab); LOG is the last.
 //
-// ENEMIES and HAZARDS are one vertically scrolling list in world sections
-// (SPACE, FROST, VERDANT, EMBER, TIDE, STORM, DESERT, then BOSSES for enemies), each under a flat
-// cel header bar in that world's enemy light with a found/total counter.
-// The current section's header stays pinned to the top of the list while
-// you scroll through it (pushed up by the next one), and a row of jump chips
-// above the list smooth-scrolls to any section. The BOSSES section lists all
-// seven bosses from the start; unmet ones show as the locked silhouette ("???") and the
-// counter reads met/7. The codex opens on ACHIEVEMENTS (first tab); LOG is the last tab.
+// ENEMIES and HAZARDS are one vertically scrolling list in world sections (SPACE ... DESERT, then BOSSES for enemies), each
+// under a cel header bar with a found/total counter. The current header stays pinned (pushed up by the next) and jump chips
+// above the list smooth-scroll to any section. BOSSES lists all seven from the start; unmet ones are locked silhouettes.
 //
-// Built entirely at runtime on its own overlay canvas as flat 80s-anime cels
-// in the Akira palette (CodexPalette): thick ink outlines, flat fills, hard
-// angular corners, Kaneda red for selection. Every rect comes from
-// ComputeLayout(safe area), which is what CodexTest checks across aspect
-// ratios. All motion runs on unscaled time and nothing allocates per frame.
+// Built entirely at runtime on its own overlay canvas as flat cels in the Akira palette (CodexPalette). Every rect comes from
+// ComputeLayout(safe area), which CodexTest checks across aspect ratios. Motion runs on unscaled time; nothing allocates per frame.
 //
-// Every card's art and the detail art play the entry's idle animation
-// (CodexAnimator, resolved through the game's own art loaders by
-// CodexAnimations); the detail view also plays the occasional attack tell.
-// Locked entries animate as the ink silhouette. Only cards inside the list's
-// viewport tick, nothing ticks behind the detail view, and a closed panel is
-// inactive, so nothing animates at all.
+// Card and detail art play the entry's idle animation (CodexAnimator via CodexAnimations); the detail view also plays the
+// occasional attack tell. Only cards inside the viewport tick, nothing ticks behind the detail view or a closed panel.
 public partial class CodexPanel : MonoBehaviour
 {
     // ---- Layout constants (canvas units) ----
@@ -208,8 +195,7 @@ public partial class CodexPanel : MonoBehaviour
     }
 
     // The wide variant: header, divider and BACK as above; between them the tabs stand in a rail on the
-    // left (ACHIEVEMENTS alone on top, then two to a row) and the body fills the pane to its right, the
-    // whole height the stacked tabs used to take.
+    // left (ACHIEVEMENTS alone on top, then two to a row) and the body fills the pane to its right.
     static Layout WideLayout(Layout l, float iw, float left, float bottom)
     {
         l.tabRowHeight = WideTabRowHeight;

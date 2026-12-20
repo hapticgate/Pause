@@ -2,24 +2,14 @@ using UnityEngine;
 
 // THE THEMED BOSS TABLES (docs/world-attacks-design.md section 7; plan phase 1g).
 //
-// Each boss goes from 3 to 5 attacks: today's three plus two new ones in the world's material, sorted by
-// minPhase so the unlocked attacks are a prefix:
-//
+// Each boss goes from 3 to 5 attacks: its three plus two new ones in the world's material, sorted by minPhase so the
+// unlocked attacks are a prefix:
 //   phase 1  attack 0 + the new signature              (2)
 //   phase 2  + attack 1                                (3)
 //   phase 3  + attack 2 + the new final attack         (5, rotating)
 //
-//   Void Archon          chin cannon, ion arcs  | core burst | pod lasers, scan line
-//   Hoarfrost Leviathan  icicle spray, icicle drop | glare beams | blowhole hail, cold blast
-//   Bloom Queen          stinger thorns, vine lash | spore bloom | acid cannons, trunk toss
-//   Cinder Drake         fire breath, flame sweep | furnace slugs | jaw flamethrower, eruption columns
-//   Iron Kraken          port cluster, thunder strike | beak jet | starboard cluster, surf wave
-//   Tempest Engine       coil lightning, crown lane strike | crown hail | eye beam, chain-lightning sweep
-//   Dune-Eater           grit fan, burrower strike | dune lob | lens beam, sandstorm wall
-//
-// A table only fights when BossDef.themedAttacks is on (default off); the default tables are untouched. The
-// new attacks share the existing attacks' tell poses: each lights the part it fires from (the Archon's pods, the
-// Leviathan's jaw / crown, the Drake's jaw / furnace, the Kraken's beak), and the expanded atlases (Space, Tide)
+// A table only fights when BossDef.themedAttacks is on (default off); the default tables are untouched. The new attacks
+// share the existing attacks' tell poses, each lighting the part it fires from, and the expanded atlases (Space, Tide)
 // show that pose's own per-part tell stages (BossArt.TellFrame).
 public static class BossThemed
 {

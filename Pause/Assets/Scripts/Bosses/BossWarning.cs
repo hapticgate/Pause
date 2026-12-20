@@ -3,39 +3,25 @@ using UnityEngine;
 
 // BOSS INCOMING: the last half minute before a world's boss is a countdown.
 //
-// A level ends by DISTANCE (WorldManager), not by a timer, the player
-// freezes the world all the time (pausing is the game) and speed moves
-// (the ramp, a blue atom's +5, resume slow-mo). So "30 seconds before the
-// boss" is an estimate: WorldManager.SecondsLeftInWorld, the seconds of
-// running flight the distance left takes on the speed curve from the
-// current speed. Everything here is measured in those FLIGHT seconds -- the
-// same dt the level clock eats (Time.deltaTime on a flying frame) -- so:
+// A level ends by DISTANCE (WorldManager), not a timer, the player freezes the world all the time and speed moves (the
+// ramp, a blue atom's +5, resume slow-mo). So "30 seconds before the boss" is an estimate: WorldManager.SecondsLeftInWorld,
+// the seconds of running flight the distance left takes on the speed curve. Everything here is measured in those FLIGHT
+// seconds (the dt the level clock eats), so:
 //
-//   paused / frozen     dt is 0: the countdown holds, and so does every
-//                       animation of the warning (they run on the same clock)
-//   resume slow-mo      timeScale 0.6: the count runs 0.6x in real time,
-//                       exactly as the world (and the boss's arrival) does
-//   speed changes       the estimate moves (it is taken on the natural
-//                       speed; a blue atom's boost eats the distance faster,
-//                       so the estimate falls faster while it lasts). The number
-//                       on screen never follows it in a jump: it only ever
-//                       counts DOWN, at between MinRate and MaxRate of a
-//                       second per flight second, closing the gap to the
-//                       estimate over ConvergeSeconds (or over what is left,
-//                       when less is) -- so it lands on zero as the boss does.
+//   paused / frozen     dt is 0: the countdown and every animation of the warning hold
+//   resume slow-mo      timeScale 0.6: the count runs 0.6x in real time, as the world and the boss's arrival do
+//   speed changes       the estimate moves (taken on the natural speed; a blue atom's boost eats distance faster). The
+//                       number on screen never jumps with it: it only counts DOWN, at between MinRate and MaxRate of a
+//                       second per flight second, closing the gap over ConvergeSeconds (or what is left), so it lands
+//                       on zero as the boss does.
 //
-// It fires once per level visit, the first time the estimate is at or under
-// LeadSeconds, and cannot fire again until that boss has come (or the pilot
-// died): every world's boss, and the bosses met again on a loop. Never while
-// a portal is open and waiting (WorldManager.Stage == Portal): the level
-// clock is stopped there and this visit's boss is done.
-// A level entered with less than the lead left gets a shortened warning
-// (a shorter banner, or none, and the count starts where it is). Not in the
-// tutorial, which has no WorldManager and no boss.
+// It fires once per level visit, the first time the estimate is at or under LeadSeconds, and cannot fire again until that
+// boss has come (or the pilot died): every world's boss, and bosses met again on a loop. Never while a portal is open
+// (WorldManager.Stage == Portal). A level entered with less than the lead left gets a shortened warning (a shorter
+// banner, or none, and the count starts where it is). Not in the tutorial, which has no WorldManager and no boss.
 //
-// This file is the timing and the rules (BossCountdown, no Unity objects, so
-// edit-mode tests step it); BossWarningHud draws it; BossWarningAudio is the
-// sound. Every tunable is in BossWarningConfig, right below.
+// This file is the timing and the rules (BossCountdown, no Unity objects, so edit-mode tests step it); BossWarningHud
+// draws it; BossWarningAudio is the sound. Every tunable is in BossWarningConfig, right below.
 public static class BossWarningConfig
 {
     // ---- when ----
@@ -98,7 +84,7 @@ public static class BossWarningConfig
 
     // ---- colour ----
     // One neon accent per world (index = world): each boss's own identity (BossEncounterTest keeps them apart). The
-    // warning itself no longer wears them: it is TagPalette's DANGER red on every world (BossWarningHud).
+    // warning itself is TagPalette's DANGER red on every world (BossWarningHud).
     public static readonly Color[] Accents =
     {
         new Color(1f, .18f, .53f),      // Space: magenta (the Archon's flash)

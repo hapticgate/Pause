@@ -88,7 +88,7 @@ public sealed class PatternSim : IMusicPatternHost
     public void SealRowArmed(int stream, float leadSeconds) { armed.Add((stream, leadSeconds)); }
 
     // The stage on a w x h screen's lane (tests at several aspects): the rails, the ship's reach and the view pushed
-    // out by LaneMetrics.WideExtraFor, the density by LaneMetrics.DensityFor. A phone leaves the stage as it was.
+    // out by LaneMetrics.WideExtraFor, the density by LaneMetrics.DensityFor. A phone leaves the stage unchanged.
     public void FitLane(float w, float h)
     {
         float extra = LaneMetrics.WideExtraFor(w, h);
@@ -239,12 +239,11 @@ public sealed class PatternSim : IMusicPatternHost
 
     // ---- the survivable-path solver ----
     //
-    // A time-expanded flood fill: the set of places the ship can be (a grid over its zone) after each step is the set it
-    // could reach (at `shipSpeed`) from the places it could be a step ago, minus every cell a shot touches (the ship's
-    // radius + the shot's + `margin`). The pattern is SURVIVABLE from a start when the set is never empty. Omniscient
-    // (it knows every shot in advance), so it proves a way exists, not that a human finds it; the dodge bot (DodgeBot) and
-    // the greedy-bot ladder test cover reaction. Shots that aim at the ship (aimed, pincer, seeds, bombs) depend on where
-    // the ship goes, so a caller who wants the static field only leaves those streams out of the pattern it passes.
+    // A time-expanded flood fill: the places the ship can be (a grid over its zone) after each step are those reachable
+    // (at `shipSpeed`) from the places a step ago, minus every cell a shot touches (ship radius + shot radius + `margin`).
+    // The pattern is SURVIVABLE from a start when the set is never empty. Omniscient, so it proves a way exists, not that a
+    // human finds it (the dodge bot and the greedy-bot ladder test cover reaction). Shots that aim at the ship depend on
+    // where it goes, so a caller who wants the static field leaves those streams out.
     public const float ShipRadius = .28f;
     public const float Cell = .14f;
 
