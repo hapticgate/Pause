@@ -37,10 +37,10 @@ Pause rocks_500,me.hapticgate.pause.ach_rocks_500,5,No,No,Rock Breaker,Destroy 1
 Pause mines_25,me.hapticgate.pause.ach_mines_25,5,No,No,Minesweeper,Destroy 50 rail mines.,Destroy 50 rail mines.,mines_25_1024.png
 Pause chain_10,me.hapticgate.pause.ach_chain_10,5,No,No,Chain Reaction,Reach a 15-kill chain.,Reach a 15-kill chain.,chain_10_1024.png
 Pause mega_domino,me.hapticgate.pause.ach_mega_domino,10,Yes,No,MEGA DOMINO,Trigger a MEGA DOMINO.,Trigger a MEGA DOMINO.,mega_domino_1024.png
-Pause codex_10,me.hapticgate.pause.ach_codex_10,5,No,No,Curious Pilot,Discover 20 Codex entries.,Discover 20 Codex entries.,codex_10_1024.png
-Pause codex_50,me.hapticgate.pause.ach_codex_50,5,No,No,Cartographer,Discover 75 Codex entries.,Discover 75 Codex entries.,codex_50_1024.png
+Pause codex_10,me.hapticgate.pause.ach_codex_10,5,No,No,Curious Pilot,Discover 20 Atlas Log entries.,Discover 20 Atlas Log entries.,codex_10_1024.png
+Pause codex_50,me.hapticgate.pause.ach_codex_50,5,No,No,Cartographer,Discover 75 Atlas Log entries.,Discover 75 Atlas Log entries.,codex_50_1024.png
 Pause codex_field_guide,me.hapticgate.pause.ach_codex_field_guide,10,No,No,Field Guide,Fully catalogue one world's enemies and hazards.,Fully catalogue one world's enemies and hazards.,codex_field_guide_1024.png
-Pause codex_complete,me.hapticgate.pause.ach_codex_complete,35,No,No,Completionist,Discover every Codex entry.,Discover every Codex entry.,codex_complete_1024.png
+Pause codex_complete,me.hapticgate.pause.ach_codex_complete,35,No,No,Completionist,Discover every Atlas Log entry.,Discover every Atlas Log entry.,codex_complete_1024.png
 Pause ship_first,me.hapticgate.pause.ach_ship_first,5,No,No,Hangar Debut,Buy your first ship.,Buy your first ship.,ship_first_1024.png
 Pause ship_half,me.hapticgate.pause.ach_ship_half,15,No,No,Squadron,Own half the hangar.,Own half the hangar.,ship_half_1024.png
 Pause ship_all,me.hapticgate.pause.ach_ship_all,40,No,No,Fleet Admiral,Own every ship.,Own every ship.,ship_all_1024.png

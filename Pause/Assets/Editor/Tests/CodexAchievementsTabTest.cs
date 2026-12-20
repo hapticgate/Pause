@@ -120,8 +120,8 @@ public static class CodexAchievementsTabTest
         var v = panel.Achievements;
         Check("the tab opens the achievements view and hides the entry grid", panel.AchievementsOpen && v.Active);
         Check("74 cards in 7 sections", v.VisibleCards == 74 && v.SectionCount == 7);
-        Check("sections: JOURNEY, BOSSES, ELITES, COMBAT, PAUSE, CODEX, COLLECTION",
-              string.Join(",", Enumerable.Range(0, v.SectionCount).Select(i => v.SectionAt(i).label)) == "JOURNEY,BOSSES,ELITES,COMBAT,PAUSE,CODEX,COLLECTION");
+        Check("sections: JOURNEY, BOSSES, ELITES, COMBAT, PAUSE, ATLAS LOG, COLLECTION",
+              string.Join(",", Enumerable.Range(0, v.SectionCount).Select(i => v.SectionAt(i).label)) == "JOURNEY,BOSSES,ELITES,COMBAT,PAUSE,ATLAS LOG,COLLECTION");
         Check("section counters read 0/n", v.SectionAt(0).counter == "0/" + v.SectionAt(0).defs.Count);
         Check("the header counter reads 0 / 74 UNLOCKED", panel.Counter.text.StartsWith("0 / 74"));
         Check("strip: 0/74 UNLOCKED, nothing to collect, COLLECT ALL off",
@@ -594,9 +594,9 @@ public static class CodexAchievementsTabTest
         else
         {
             home.Refresh();
-            why = BadgeRidesWord(rig, home, "Codex");
+            why = BadgeRidesWord(rig, home, "Atlas Log");
             if (why == null) why = BadgeRidesWord(rig, home, "Discoveries");
-            if (why == null) why = BadgeRidesWord(rig, home, "Codex");
+            if (why == null) why = BadgeRidesWord(rig, home, "Atlas Log");
             if (why == null)
             {
                 // a tap at the badge must still land on the button

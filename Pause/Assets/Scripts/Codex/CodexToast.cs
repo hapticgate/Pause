@@ -50,7 +50,7 @@ public class CodexToast : MonoBehaviour
         public Sprite sprite;
         public CodexEntry entry;
     }
-    public const string EntryHeading = "NEW CODEX ENTRY";
+    public const string EntryHeading = "NEW ATLAS LOG ENTRY";
     readonly Item[] queue = new Item[QueueSize];
     int queueHead, queueCount;
     float shownAt = -1f;

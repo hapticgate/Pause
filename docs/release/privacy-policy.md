@@ -16,7 +16,7 @@ This policy explains what the Android game Pause (package `me.hapticgate.pause`)
 
 ## What stays on your device
 
-Pause saves your progress on your phone: star dust, ships and skins you own, the worlds you have reached, your best scores, Codex discoveries, achievement progress, and settings such as the sound switch. This is stored in the game's private storage on your device. It is not sent to us. Uninstalling the game deletes it (unless you use cloud save, below).
+Pause saves your progress on your phone: star dust, ships and skins you own, the worlds you have reached, your best scores, Atlas Log discoveries, achievement progress, and settings such as the sound switch. This is stored in the game's private storage on your device. It is not sent to us. Uninstalling the game deletes it (unless you use cloud save, below).
 
 ## Google Play Games Services (optional sign-in)
 

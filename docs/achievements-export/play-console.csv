@@ -37,10 +37,10 @@ Order,Name,Description,Points,Incremental steps (blank = standard),Initial state
 36,Minesweeper,Destroy 50 rail mines.,5,50,Revealed,mines_25.png
 37,Chain Reaction,Reach a 15-kill chain.,5,,Revealed,chain_10.png
 38,MEGA DOMINO,Trigger a MEGA DOMINO.,10,,Hidden,mega_domino.png
-39,Curious Pilot,Discover 20 Codex entries.,5,20,Revealed,codex_10.png
-40,Cartographer,Discover 75 Codex entries.,5,75,Revealed,codex_50.png
+39,Curious Pilot,Discover 20 Atlas Log entries.,5,20,Revealed,codex_10.png
+40,Cartographer,Discover 75 Atlas Log entries.,5,75,Revealed,codex_50.png
 41,Field Guide,Fully catalogue one world's enemies and hazards.,10,,Revealed,codex_field_guide.png
-42,Completionist,Discover every Codex entry.,35,,Revealed,codex_complete.png
+42,Completionist,Discover every Atlas Log entry.,35,,Revealed,codex_complete.png
 43,Hangar Debut,Buy your first ship.,5,,Revealed,ship_first.png
 44,Squadron,Own half the hangar.,15,8,Revealed,ship_half.png
 45,Fleet Admiral,Own every ship.,40,,Revealed,ship_all.png

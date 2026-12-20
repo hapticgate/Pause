@@ -191,7 +191,7 @@ public static class SeasonConfig
     public const string PopupMessage = "Welcome to Season 3! Your stardust has been refunded and the scoreboard has been reset for the new season.";
     public const string PopupButton = "LET'S GO";
     // The small line under the refund: what else started fresh (Season2Migration.ResetToStock), and what did not.
-    public const string PopupNote = "YOUR JOURNEY STARTS AGAIN FROM SPACE. SHIPS, COLOURS, UPGRADES, BOOSTERS AND THE CODEX START FRESH. ACHIEVEMENTS ARE KEPT.";
+    public const string PopupNote = "YOUR JOURNEY STARTS AGAIN FROM SPACE. SHIPS, COLOURS, UPGRADES, BOOSTERS AND THE ATLAS LOG START FRESH. ACHIEVEMENTS ARE KEPT.";
 
     // ---- the line-by-line refund (SeasonRefund.Breakdown; Season2Popup.ShowBreakdown) ----
     public const string BreakdownTitle = "NEW SEASON";

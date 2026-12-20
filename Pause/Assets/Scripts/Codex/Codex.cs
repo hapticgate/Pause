@@ -228,8 +228,8 @@ public static class Codex
         RaiseNewChanged();
         if (Application.isPlaying && SceneManager.GetActiveScene().name == "gameS1")
         {
-            if (song && IsSongPending(trackId)) CodexToast.Announce(CodexToast.EntryHeading, "NEW MUSIC - COLLECT IN CODEX", null);
-            else if (dust > 0) CodexToast.Announce(CodexToast.EntryHeading + "   +" + dust + " STAR DUST", "NEW BACKDROP", null);
+            if (song && IsSongPending(trackId)) CodexToast.Announce(CodexToast.EntryHeading, "NEW MUSIC - COLLECT IN ATLAS LOG", null);
+            else if (dust > 0) CodexToast.Announce("NEW ATLAS LOG   +" + dust + " STAR DUST", "NEW BACKDROP", null);
         }
         return true;
     }
@@ -633,7 +633,7 @@ public static class Codex
         if (dust <= 0 || Paid().Contains(id)) return 0;
         PrefsSaver.MarkDirty();
         RaiseNewChanged();
-        if (Application.isPlaying) CodexToast.Announce(CodexToast.EntryHeading, f.name + " COMBO - COLLECT IN CODEX", null);
+        if (Application.isPlaying) CodexToast.Announce(CodexToast.EntryHeading, f.name + " COMBO - COLLECT IN ATLAS LOG", null);
         return dust;
     }
 
@@ -854,9 +854,9 @@ public static class Codex
         return dust;
     }
 
-    public const string BackPayHeading = "CODEX REWARD";
+    public const string BackPayHeading = "ATLAS LOG REWARD";
 
-    static string BackPayText(int dust) { return "+" + dust + " STAR DUST FOR YOUR CODEX"; }
+    static string BackPayText(int dust) { return "+" + dust + " STAR DUST FOR YOUR ATLAS LOG"; }
 
     static void EnsureLoaded()
     {

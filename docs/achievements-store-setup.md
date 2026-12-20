@@ -91,10 +91,10 @@ Order,Name,Description,Points,Incremental steps (blank = standard),Initial state
 29,Minesweeper,Destroy 25 rail mines.,10,25,Revealed,mines_25.png
 30,Chain Reaction,Reach a 10-kill chain.,10,,Revealed,chain_10.png
 31,MEGA DOMINO,Trigger a MEGA DOMINO.,15,,Hidden,mega_domino.png
-32,Curious Pilot,Discover 10 Codex entries.,5,10,Revealed,codex_10.png
-33,Cartographer,Discover 50 Codex entries.,10,50,Revealed,codex_50.png
+32,Curious Pilot,Discover 10 Atlas Log entries.,5,10,Revealed,codex_10.png
+33,Cartographer,Discover 50 Atlas Log entries.,10,50,Revealed,codex_50.png
 34,Field Guide,Fully catalogue one world's enemies and hazards.,15,,Revealed,codex_field_guide.png
-35,Completionist,Discover every Codex entry.,35,,Revealed,codex_complete.png
+35,Completionist,Discover every Atlas Log entry.,35,,Revealed,codex_complete.png
 36,Hangar Debut,Buy your first ship.,5,,Revealed,ship_first.png
 37,Squadron,Own half the hangar.,15,8,Revealed,ship_half.png
 38,Fleet Admiral,Own every ship.,40,,Revealed,ship_all.png
@@ -164,10 +164,10 @@ Pause rocks_500,me.sinaserati.Pause.ach_rocks_500,10,No,No,Rock Breaker,Destroy 
 Pause mines_25,me.sinaserati.Pause.ach_mines_25,10,No,No,Minesweeper,Destroy 25 rail mines.,Destroy 25 rail mines.,mines_25_1024.png
 Pause chain_10,me.sinaserati.Pause.ach_chain_10,10,No,No,Chain Reaction,Reach a 10-kill chain.,Reach a 10-kill chain.,chain_10_1024.png
 Pause mega_domino,me.sinaserati.Pause.ach_mega_domino,15,Yes,No,MEGA DOMINO,Trigger a MEGA DOMINO.,Trigger a MEGA DOMINO.,mega_domino_1024.png
-Pause codex_10,me.sinaserati.Pause.ach_codex_10,5,No,No,Curious Pilot,Discover 10 Codex entries.,Discover 10 Codex entries.,codex_10_1024.png
-Pause codex_50,me.sinaserati.Pause.ach_codex_50,10,No,No,Cartographer,Discover 50 Codex entries.,Discover 50 Codex entries.,codex_50_1024.png
+Pause codex_10,me.sinaserati.Pause.ach_codex_10,5,No,No,Curious Pilot,Discover 10 Atlas Log entries.,Discover 10 Atlas Log entries.,codex_10_1024.png
+Pause codex_50,me.sinaserati.Pause.ach_codex_50,10,No,No,Cartographer,Discover 50 Atlas Log entries.,Discover 50 Atlas Log entries.,codex_50_1024.png
 Pause codex_field_guide,me.sinaserati.Pause.ach_codex_field_guide,15,No,No,Field Guide,Fully catalogue one world's enemies and hazards.,Fully catalogue one world's enemies and hazards.,codex_field_guide_1024.png
-Pause codex_complete,me.sinaserati.Pause.ach_codex_complete,35,No,No,Completionist,Discover every Codex entry.,Discover every Codex entry.,codex_complete_1024.png
+Pause codex_complete,me.sinaserati.Pause.ach_codex_complete,35,No,No,Completionist,Discover every Atlas Log entry.,Discover every Atlas Log entry.,codex_complete_1024.png
 Pause ship_first,me.sinaserati.Pause.ach_ship_first,5,No,No,Hangar Debut,Buy your first ship.,Buy your first ship.,ship_first_1024.png
 Pause ship_half,me.sinaserati.Pause.ach_ship_half,15,No,No,Squadron,Own half the hangar.,Own half the hangar.,ship_half_1024.png
 Pause ship_all,me.sinaserati.Pause.ach_ship_all,40,No,No,Fleet Admiral,Own every ship.,Own every ship.,ship_all_1024.png
