@@ -280,7 +280,7 @@ public sealed class CloudSync
         backups.Save();
 
         result.Apply();
-        Season2Migration.AfterReconcile(season, s1Backup != null);
+        Season2Migration.AfterReconcile(season, s1Backup != null, switched);
         if (switched)
         {
             AchievementSync.ClearSyncMarks();
@@ -380,7 +380,9 @@ public sealed class CloudSync
         var snapshot = ProgressSnapshot.Capture(LocalSavedAt());
         // A device that never played has nothing worth uploading, and must never
         // replace an account's save with empty values.
-        if (!snapshot.HasProgress()) { dirty = false; return; }
+        // (A reset that left nothing to show, zero dust and no tutorial, still uploads its marker: else the account's old
+        // save stays unmarked and the next device to restore it is refunded again.)
+        if (!snapshot.HasProgress() && !Season2Migration.RefundSettled(snapshot)) { dirty = false; return; }
         string key = snapshot.ContentKey();
         uploading = true;
         uploadStartedAt = now;
@@ -408,6 +410,15 @@ public sealed class CloudSync
         PlayerPrefs.SetString(LocalSavedAtKey, content.HasProgress() ? clock().ToString() : "0");
         PrefsSaver.MarkDirty();
         dirty = true;
+    }
+
+    // A reset (Season2Migration.RunAtBoot) is not a player change: for a device whose progress was already dated, the
+    // content hash is brought up to date WITHOUT a new stamp, so the next RecordLocalChanges leaves the old time alone
+    // and the merge with the account's save is decided by who really played last.
+    public static void KeepLocalStamp()
+    {
+        if (LocalSavedAt() <= 0) return;
+        PlayerPrefs.SetString(LocalHashKey, Hash(ProgressSnapshot.Capture(0).ContentKey()));
     }
 
     public static long LocalSavedAt()

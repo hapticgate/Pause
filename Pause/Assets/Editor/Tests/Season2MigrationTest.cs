@@ -54,6 +54,7 @@ public static class Season2MigrationTest
             ReleaseGate();
             Season3Reset();
             Season3DroneLog();
+            Season3Review();
             Season3FreshInstall();
             Season3CrashMidReset();
             Season3CloudMerges();
@@ -961,6 +962,75 @@ public static class Season2MigrationTest
         var settled = Snap(900, 50f, new[] { 1 }, null, SeasonConfig.CurrentSeason, true);
         var merged = Season2Migration.Merge(settled, cloud, null, out o);
         Check("S3 cloud: a stale Season 2 drone log never comes back into a Season 3 save", string.IsNullOrEmpty(merged.droneLog));
+        Season2Migration.PopupShown();
+    }
+
+    // The astra review of PR 664.
+    static void Season3Review()
+    {
+        // 6: an explicit Season 2 stamp beats the version heuristic (a tester's pre-reset 1.5.0 build is season 2, code 10042)
+        SeedSeason2Save();
+        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode);
+        long refund = Formula(ExpectedSpent(), 3350);
+        Check("S3 review: season 2 stamped with the 1.5.0 version code is still reset, once",
+              Season2Migration.RunAtBoot() == Season2Migration.BootResult.Migrated && Mathf.Approximately(Dust(), 1000f + refund));
+        Season2Migration.PopupShown();
+        var tester = Snap(100, 5f, new[] { 1, 2 }, null, 2, false);
+        tester.lastVersionCode = SeasonConfig.Season3VersionCode;
+        Check("S3 review: the same combination in a cloud blob is behind", Season2Migration.IsBehind(tester) && !Season2Migration.RefundSettled(tester));
+
+        // 1: iapResetSeason 3 is settlement evidence even when an older build dropped refundedSeason (and kept season 2)
+        var rewritten = Snap(100, 5f, new[] { 1 }, null, 2, false);
+        rewritten.iapResetSeason = 3;
+        Check("S3 review: iapResetSeason 3 settles the refund and marks the save current",
+              Season2Migration.RefundSettled(rewritten) && Season2Migration.EffectiveSeason(rewritten) == 3);
+
+        // 7: the planet-skip masks reset with the worlds
+        SeedSeason2Save();
+        PlayerPrefs.SetInt(PlanetSkip.ReachedKey, 7);
+        PlayerPrefs.SetInt(PlanetSkip.SkippedKey, 2);
+        Season2Migration.RunAtBoot();
+        Check("S3 review: reached / skipped world masks are cleared with the worlds",
+              PlayerPrefs.GetInt(PlanetSkip.ReachedKey, 0) == 0 && PlayerPrefs.GetInt(PlanetSkip.SkippedKey, 0) == 0);
+        var masks = Snap(100, 5f, new[] { 1 }, null, 2, false);
+        masks.reachedWorlds = 7; masks.skippedWorlds = 2;
+        Season2Migration.ResetWorlds(masks);
+        Check("S3 review: ResetWorlds clears both masks on the snapshot", masks.reachedWorlds == 0 && masks.skippedWorlds == 0);
+        Season2Migration.PopupShown();
+
+        // 5: a reset save with nothing left (zero dust, no tutorial) is still settled: it never repeats
+        var zero = new ProgressSnapshot { season = SeasonConfig.CurrentSeason, refundedSeason = SeasonConfig.CurrentSeason, season2Refunded = true };
+        var s2Cloud = Snap(100, 800f, new[] { 1, 2 }, new[] { 201 }, 2, false);
+        s2Cloud.season2Refunded = true;
+        Season2Migration.MergeOutcome o;
+        var merged = Season2Migration.Merge(zero, s2Cloud, null, out o);
+        Check("S3 review: an empty but reset save meeting the old cloud save is not reset or refunded again",
+              !Season2Migration.HasData(zero) && Season2Migration.RefundSettled(zero) && !o.migrated && o.refund == 0
+              && merged.boughtShips.SequenceEqual(new[] { 1 }) && merged.refundedSeason == 3);
+
+        // 2: the reset does not date the save as a new player change
+        SeedSeason2Save();
+        PlayerPrefs.SetString(CloudSync.LocalSavedAtKey, "1000");
+        PlayerPrefs.SetString(CloudSync.LocalHashKey, "before-reset");
+        Season2Migration.RunAtBoot();
+        Check("S3 review: a dated device keeps its stamp and its hash follows the reset (no 'newer' balance from the reset itself)",
+              CloudSync.LocalSavedAt() == 1000 && PlayerPrefs.GetString(CloudSync.LocalHashKey, "") != "before-reset");
+        SeedSeason2Save();
+        PlayerPrefs.SetString(CloudSync.LocalHashKey, "before-reset");
+        Season2Migration.RunAtBoot();
+        Check("S3 review: a device that was never dated is left alone", PlayerPrefs.GetString(CloudSync.LocalHashKey, "") == "before-reset");
+        Season2Migration.PopupShown();
+
+        // 8: a message flagged for the previous account is replaced, not summed
+        Season2Migration.FlagPopup(1000, false);
+        Season2Migration.AfterReconcile(new Season2Migration.MergeOutcome { migrated = true, refund = 40, rule = "x" }, false, true);
+        Check("S3 review: after an account switch the incoming account's refund replaces the pending one", Season2Migration.PopupAmount == 40);
+        Season2Migration.FlagPopup(1000, false);
+        Season2Migration.AfterReconcile(new Season2Migration.MergeOutcome { migrated = false, rule = "same season" }, false, true);
+        Check("S3 review: an already-current incoming account drops the previous account's message", !Season2Migration.PopupPending);
+        Season2Migration.FlagPopup(1000, false);
+        Season2Migration.AfterReconcile(new Season2Migration.MergeOutcome { migrated = true, refund = 40, rule = "x" }, false, false);
+        Check("S3 review: the same account still adds (a cloud restore after the launch reset)", Season2Migration.PopupAmount == 1040);
         Season2Migration.PopupShown();
     }
 

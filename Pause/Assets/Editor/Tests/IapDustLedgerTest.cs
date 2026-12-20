@@ -419,6 +419,17 @@ public static class IapDustLedgerTest
             var r2Base = Season2Migration.Merge(migrated, cloudNewerBase, localS1, out o);
             Check("replay, cloud newer: its balance already holds the pack, nothing added twice (only the refund difference)",
                   Mathf.Approximately(r2.currency, r2Base.currency + packExtra));
+
+            // Reverse direction: the newer cloud balance does NOT hold a pack only this device was granted. Its dust must not
+            // be subtracted from the migrated balance while the ledger keeps the purchase (it would never come back).
+            var packLocal = Season2Migration.FakeOldSave(); packLocal.savedAtUtc = 150; packLocal.currency = 950f; packLocal.iapDustPurchases = new[] { x };
+            var packMigrated = Season2Migration.Clone(packLocal); Season2Migration.Migrate(packMigrated); packMigrated.savedAtUtc = 160;
+            var cloudNoPack = Season2Migration.FakeOldSave(); cloudNoPack.savedAtUtc = 900; cloudNoPack.currency = 100f;
+            var r3 = Season2Migration.Merge(packMigrated, cloudNoPack, packLocal, out o);
+            Check("replay, cloud newer without the pack: the pack's 850 is kept (balance not reduced), ledger holds it",
+                  o.usedS1Backup && r3.currency + 0.5f >= packMigrated.currency && r3.iapDustPurchases.Contains(x));
+            var r3b = Season2Migration.Merge(r3, cloudNoPack, null, out o);
+            Check("replay: a second sync with that cloud save changes nothing", Mathf.Approximately(r3b.currency, r3.currency));
         }
         finally { SeasonConfig.OverrideRunningVersionCodeForTests(null); }
     }
