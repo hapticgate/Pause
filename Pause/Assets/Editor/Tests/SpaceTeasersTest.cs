@@ -3,7 +3,6 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Profiling;
 
 // EVERY WORLD'S PLANET TURNS, AND SPACE TEASES THEM.
 //
@@ -26,10 +25,10 @@ public static class SpaceTeasersTest
 
     public static void Run() { TestHarness.Exit(Execute()); }
 
-    // Editor memory of the teasers' textures (DXT on the Mac; ASTC 6x6 on a phone is smaller): the far sheets of every
-    // world plus the one hi-res sheet (the next world's) the sky holds. The Space folder's own budget
-    // (WorldBackdropTest.SpaceTextureBudgetBytes) measures the backdrop's files, which the teasers do not touch.
-    public const long TeaserBudgetBytes = 28L * 1024 * 1024;
+    // Phone memory of the teasers' textures (ASTC 6x6): the far sheets of every world (~0.6 MB each) plus the one hi-res sheet
+    // (the next world's, 7.5 MB). The Space folder's own budget (WorldBackdropTest.SpaceTextureBudgetBytes) measures the
+    // backdrop's files, which the teasers do not touch.
+    public const long TeaserBudgetBytes = 14L * 1024 * 1024;
 
     public static int Execute()
     {
@@ -331,7 +330,7 @@ public static class SpaceTeasersTest
         Check("the near planets (the hero tier) are the NEXT world's, from its hi-res sheet", nearIsNext);
         Check("the far field is the other worlds, from the shared far sheets", farIsFar);
         Check("each turns through PlanetSpin, never a flipbook", noFlipbook);
-        Check("at most one hi-res sheet is held for the sky (" + maxLoaded + ") and one far sheet per world (" + maxFar + ")", maxLoaded <= 1 && maxFar <= roster.Count);
+        Check("at most one hi-res sheet is held for the sky (" + maxLoaded + ") and at most four far sheets, only while shown (" + maxFar + ")", maxLoaded <= 1 && maxFar <= 4);
 
         // the rotation plays: a teaser's turn clock advances and its view with it
         BackdropPiece pick = null;
@@ -350,16 +349,17 @@ public static class SpaceTeasersTest
         }
         else Check("a teaser is in the sky to watch turn", false);
 
-        // memory: the far sheets of every world plus the one hi-res sheet stay within the teaser budget
+        // memory, as a phone holds it (ASTC 6x6, 16 bytes a 6x6 block; the far sheets carry mips): every world's far sheet plus
+        // the one hi-res sheet. (Measured from the sizes, not Profiler: the editor's own format differs by platform.)
         long bytes = 0;
         foreach (int w in roster)
         {
             var far = Resources.Load<Texture2D>(PlanetFlipbooks.FarPathOf(w));
-            if (far != null) bytes += Profiler.GetRuntimeMemorySizeLong(far);
+            if (far != null) bytes += (long)((far.width + 5) / 6) * ((far.height + 5) / 6) * 16 * 4 / 3;
         }
         var near = Resources.Load<Texture2D>(PlanetFlipbooks.PathOf(1));
-        if (near != null) bytes += Profiler.GetRuntimeMemorySizeLong(near);
-        Check("the teasers' textures (all far sheets + one hi-res) fit " + (TeaserBudgetBytes >> 20) + " MB (" + (bytes >> 10) + " KB)", bytes > 0 && bytes <= TeaserBudgetBytes);
+        if (near != null) bytes += (long)((near.width + 5) / 6) * ((near.height + 5) / 6) * 16;
+        Check("the teasers' textures (all far sheets + one hi-res, ASTC 6x6) fit " + (TeaserBudgetBytes >> 20) + " MB (" + (bytes >> 10) + " KB)", bytes > 0 && bytes <= TeaserBudgetBytes);
 
         set.Destroy();
         Check("leaving Space lets every teaser sheet go (hi-res " + PlanetFlipbooks.LoadedCount + ", far " + PlanetFlipbooks.FarLoadedCount + ")",

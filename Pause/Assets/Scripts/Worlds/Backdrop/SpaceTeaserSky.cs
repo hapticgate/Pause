@@ -38,6 +38,7 @@ public partial class SpaceDirector
         }
         int w = teaserBag.Peek(next);
         if (w < 1) return true;
+        TrimFar(w);
         if (teaserFar[w] == null) teaserFar[w] = PlanetFlipbooks.AcquireFar(w);
         frames = teaserFar[w];
         if (frames != null) world = w;
@@ -67,6 +68,23 @@ public partial class SpaceDirector
         teaserNearRequested = false;
         teaserNearFrames = null;
         teaserNearWorld = -1;
+    }
+
+    // Far sheets are held only while a planet in the sky shows them (plus the one about to spawn): at most the planet pool's size
+    // (3) resident, never all of the worlds'.
+    void TrimFar(int keep)
+    {
+        for (int w = 0; w < teaserFar.Length; w++)
+        {
+            var f = teaserFar[w];
+            if (f == null || w == keep) continue;
+            bool shown = false;
+            foreach (var p in planets.items)
+                if (p.active && p.worldSpin && p.sr.sprite != null && System.Array.IndexOf(f, p.sr.sprite) >= 0) { shown = true; break; }
+            if (shown) continue;
+            PlanetFlipbooks.ReleaseFar(w);
+            teaserFar[w] = null;
+        }
     }
 
     // Leaving Space: every sheet the teasers hold goes back.
