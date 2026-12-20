@@ -88,6 +88,7 @@ public static class AllTests
         ("CodexPayoutTest", CodexPayoutTest.Execute),
         ("DamageLogTest", DamageLogTest.Execute),
         ("KillCamTest", KillCamTest.Execute),
+        ("PerfHotPathsTest", PerfHotPathsTest.Execute),
         ("KillCamTelegraphTest", KillCamTelegraphTest.Execute),
         ("CodexMusicTest", CodexMusicTest.Execute),
         ("CodexShipBulletsTest", CodexShipBulletsTest.Execute),

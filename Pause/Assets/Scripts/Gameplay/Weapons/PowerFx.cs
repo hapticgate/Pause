@@ -21,11 +21,17 @@ public static class PowerFx
         }
     }
 
+    // One sprite per file, made once (it used to Create a new Sprite on every call and never destroy it).
+    static readonly System.Collections.Generic.Dictionary<string, Sprite> sprites = new System.Collections.Generic.Dictionary<string, Sprite>();
+
     static Sprite Load(string file)
     {
+        if (sprites.TryGetValue(file, out var cached) && cached != null) return cached;
         var tex = Resources.Load<Texture2D>("Vfx/Kenney/" + file);
         if (tex == null) return null;
-        return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        sprites[file] = sprite;
+        return sprite;
     }
 
     static GameObject Piece(string file, Vector3 at, Color tint, float scale, int order = 70)

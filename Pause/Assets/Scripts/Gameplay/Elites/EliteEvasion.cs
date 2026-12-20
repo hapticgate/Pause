@@ -199,7 +199,7 @@ public static class EliteEvasion
         float top = EliteSystem.ViewTop + SenseAboveView, bottom = EliteSystem.ViewBottom - 1f;
         Vector2 board = new Vector2(0f, -scroll);
 
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int i = 0; i < live.Count; i++)
         {
             var t = live[i];

@@ -12,6 +12,9 @@ using UnityEngine;
 public static class PrefsSaver
 {
     public const float SaveInterval = 10f;
+    // While the world is moving (a run in flight) a save is held back: the disk write is a main-thread hitch. It goes out when the
+    // world freezes (pause, pick popup, level end, menus), or at the latest after this many seconds.
+    public const float FlightCeiling = 60f;
 
     static bool dirty;
     static float lastSaveAt;
@@ -39,9 +42,12 @@ public static class PrefsSaver
 
     // Saves only if something is pending and the last save was long enough
     // ago. Returns true when it actually wrote.
-    public static bool SaveIfDue(float now)
+    public static bool SaveIfDue(float now, bool worldFrozen = true)
     {
-        if (!dirty || now - lastSaveAt < SaveInterval) return false;
+        if (!dirty) return false;
+        float since = now - lastSaveAt;
+        if (since < SaveInterval) return false;
+        if (!worldFrozen && since < FlightCeiling) return false;
         SaveNow();
         lastSaveAt = now;
         return true;

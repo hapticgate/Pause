@@ -21,7 +21,8 @@ public class PrefsSaverRunner : MonoBehaviour
         // when the codex reads it (Settle returns at once with nothing pending).
         KillCamArchive.Settle();
         if (!PrefsSaver.Dirty) return;
-        PrefsSaver.SaveIfDue(Time.unscaledTime);
+        // only while the world is frozen (paused, a popup, level end, menus), or at the ceiling: a save mid-flight is a hitch
+        PrefsSaver.SaveIfDue(Time.unscaledTime, Time.timeScale < .01f || !StarDustLedger.IsActive);
     }
 
     void OnApplicationPause(bool paused)

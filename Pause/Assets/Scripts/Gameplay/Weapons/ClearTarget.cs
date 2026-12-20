@@ -29,6 +29,15 @@ public class ClearTarget : MonoBehaviour, IPoolReset
     // they need into their own buffer before acting (ShipTargets.Collect).
     public static List<ClearTarget> Live => live;
 
+    // The registry without the pickups (star dust, cores, hearts: everything tagged "pickUp", which also carries a mover). The per-frame
+    // shot-vs-body loops walk this one: a pickup is never a hazard, and a shower of 100-300 dust pieces made every bullet pay a native
+    // tag lookup per piece, per frame. It is a superset of the hazards: only what is tagged "pickUp" when it enables is left out, so a body
+    // that is tagged Untagged for a while (a parked elite) stays in and the callers' own Valid / tag checks still decide.
+    static readonly List<ClearTarget> hazards = new List<ClearTarget>();
+    public static List<ClearTarget> Hazards => hazards;
+    public const string PickupTag = "pickUp";
+    bool inHazards;
+
     float radius = -1f;
 
     // Scenery that still takes a hit (a hit-taking backdrop body): the ship's weapons
@@ -200,10 +209,12 @@ public class ClearTarget : MonoBehaviour, IPoolReset
         DustCache = -1;
         PullLocked = false;
         if (!live.Contains(this)) live.Add(this);
+        if (!inHazards && !CompareTag(PickupTag)) { hazards.Add(this); inHazards = true; }
     }
 
     void OnDisable()
     {
         live.Remove(this);
+        if (inHazards) { hazards.Remove(this); inHazards = false; }
     }
 }

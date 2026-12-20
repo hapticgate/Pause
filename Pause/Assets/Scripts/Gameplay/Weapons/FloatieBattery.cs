@@ -436,12 +436,14 @@ public class FloatieBattery : MonoBehaviour
 
     // The squad's flow (DroneOrbit): who flies, and the hull's size and place, once a frame.
     HeartOrbit hearts;
+    SpriteRenderer hullRenderer;
     void StepOrbit(float dt)
     {
         if (!DroneOrbit.Enabled) return;
         int mask = 0;
         for (int i = 0; i < count; i++) if ((i == 0 || !DroneSquad.IsKnockedOut(i)) && !DroneForms.OutOfFlow(i)) mask |= 1 << i;   // (wave 2: a blade, a plate, a dropped sentry leave the flow)
-        var hr = GetComponent<SpriteRenderer>();
+        if (hullRenderer == null) hullRenderer = GetComponent<SpriteRenderer>();
+        var hr = hullRenderer;
         Vector2 e = hr != null && hr.sprite != null ? (Vector2)hr.sprite.bounds.extents : new Vector2(.4f, .5f);
         float scale = Mathf.Max(.0001f, Mathf.Abs(transform.lossyScale.x));
         if (hearts == null) hearts = GetComponentInChildren<HeartOrbit>(true);
