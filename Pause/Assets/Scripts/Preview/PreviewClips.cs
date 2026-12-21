@@ -12,7 +12,7 @@ using UnityEngine;
 //
 // IDS (all lower case; ids match files case-insensitively, the index keeps each file's own spelling):
 //   ships      ult-<key>-stock   ult-<key>-full   power-<key>      <key> = ShipId.KeyOf(id), e.g. ult-neoncomet-stock
-//   drones     form-orbitblade-l1   form-orbitblade-mastery   shot-burn-l1   perk-echo-mastery   fusion-buzzsawhalo
+//   drones     form-orbitblade-l1   form-orbitblade-l7   module-echo   fusion-buzzsawhalo (E1)   fusion-buzzsawhalo-e3   fusion-<legendary>
 //   atoms      atomfusion-bloom
 // A missing clip is not an error: the view shows its fallback (the dock's flipbook, the codex's still art).
 public static class PreviewClips

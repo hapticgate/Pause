@@ -31,6 +31,10 @@ public static class ShipPreviewCapture
     // SHIPPREVIEW_SHIPS picks the ships (ids)
     public static void CaptureShip() { Start(); }
 
+    // the roster clips (drones, modules, evolutions, fusions): SHIPPREVIEW_ROSTER=drones,modules,evolutions,fusions,baseline
+    // (ShipPreviewRunner.Roster.cs); scripts/ship-preview-capture.sh with SHIPPREVIEW_METHOD=CaptureRoster, then scripts/preview-clips-encode.py
+    public static void CaptureRoster() { Start(); }
+
     static void Start()
     {
         Debug.Log("[SHIPPREVIEW] start (batch " + Application.isBatchMode + ")");

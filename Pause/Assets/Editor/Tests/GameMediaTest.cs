@@ -38,6 +38,11 @@ public static class GameMediaTest
                 if (!f.Replace('\\', '/').StartsWith("Assets/StreamingAssets/PreviewVideos/")) clips++;
         Check("no video files under Assets outside StreamingAssets/PreviewVideos (" + clips + " found)", clips == 0);
         Check("no StreamingAssets/Video folder", !Directory.Exists("Assets/StreamingAssets/Video"));
+        // the preview clips stay inside the budget (docs/preview-videos.md: hard cap 30 MB for all of them)
+        long bytes = 0;
+        if (Directory.Exists("Assets/StreamingAssets/PreviewVideos"))
+            foreach (string f in Directory.GetFiles("Assets/StreamingAssets/PreviewVideos", "*.mp4")) bytes += new FileInfo(f).Length;
+        Check("the preview clips total at most 30 MB (" + (bytes / 1048576f).ToString("0.0") + " MB)", bytes <= 30L * 1048576);
     }
 
     static void Code()
