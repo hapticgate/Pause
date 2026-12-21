@@ -1,6 +1,6 @@
 #!/bin/bash
 # Launch the Mac app as a brand-new player: every local save is wiped first
-# (PlayerPrefs, the persistentDataPath files: progress, codex, kill-cam archive,
+# (PlayerPrefs, the persistentDataPath files: progress, atlas log, kill-cam archive,
 # Season 2 marker, tutorial and hint flags), so the gate, the cold open and the
 # first-time hints play every time.
 #

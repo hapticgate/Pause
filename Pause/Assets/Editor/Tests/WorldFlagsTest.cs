@@ -54,7 +54,7 @@ public static class WorldFlagsTest
         {
             WorldManager.CurrentIndex = current; PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, highest);
             DeveloperUnlocks.SetEnabled(dev);
-            Codex.Reload();
+            AtlasLog.Reload();
         }
         Debug.Log("[FLAGS] failures: " + fails);
         return fails;
@@ -67,7 +67,7 @@ public static class WorldFlagsTest
         try
         {
             WorldManager.SpireEnabled = false;
-            CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests();
+            AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests();
             bool turns = true;
             for (int w = 1; w < WorldManager.Worlds.Length; w++)
                 turns &= PlanetFlipbooks.PathOf(w) != null && Exists("Assets/Art/Backgrounds/Resources/" + PlanetFlipbooks.PathOf(w) + ".png");
@@ -77,10 +77,10 @@ public static class WorldFlagsTest
                   WorldManager.LastLiveWorld == Desert && WorldManager.LiveWorldCount == 7 && PortalToSpace());
             Check("Desert's lift-off and planetfall are unchanged (no Spire planetfall asked for, Desert's lift-off still loops)",
                   PlanetfallCatalog.For(Desert, 7, false) != null && !HasNextFrom(Desert));
-            Codex.Reload();
-            bool listed = Codex.Find(Codex.WorldId(7)) == null && Codex.Find(BossCatalog.CodexPrefix + "spire") == null;
-            Check("the codex lists no Spire world, boss or backdrop", listed && CodexBackdrops.Find("Spire", 1) == null);
-            Check("no Spire music is listed", !HasTrack(CodexMusic.BossId("Spire")));
+            AtlasLog.Reload();
+            bool listed = AtlasLog.Find(AtlasLog.WorldId(7)) == null && AtlasLog.Find(BossCatalog.AtlasLogPrefix + "spire") == null;
+            Check("the atlas log lists no Spire world, boss or backdrop", listed && AtlasLogBackdrops.Find("Spire", 1) == null);
+            Check("no Spire music is listed", !HasTrack(AtlasLogMusic.BossId("Spire")));
             PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 7);
             Check("a saved furthest world past Desert is clamped to it while Spire is off (no start choice, no sling target)", PlayerStartWorld.Highest == Desert);
             bool devWas = DeveloperUnlocks.Enabled;
@@ -90,15 +90,15 @@ public static class WorldFlagsTest
                   DeveloperUnlocks.StartWorld(true) == Desert && DeveloperUnlocks.StartWorld(false) == 0);
             if (devWas) DeveloperUnlocks.SetEnabled(true);
             WorldManager.SpireEnabled = true;
-            CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests();
-            Codex.Reload();
+            AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests();
+            AtlasLog.Reload();
             Check("the switch on: Spire is live, the eighth, the last; Desert has a next world", WorldManager.SpireLive && WorldManager.LastLiveWorld == 7 && WorldManager.LiveWorldCount == 8 && HasNextFrom(Desert) && !HasNextFrom(7));
-            Check("... and the codex lists its world and boss", Codex.Find(Codex.WorldId(7)) != null && Codex.Find(BossCatalog.CodexPrefix + "spire") != null);
+            Check("... and the atlas log lists its world and boss", AtlasLog.Find(AtlasLog.WorldId(7)) != null && AtlasLog.Find(BossCatalog.AtlasLogPrefix + "spire") != null);
         }
         finally
         {
             WorldManager.SpireEnabled = was;
-            CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests();
+            AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests();
         }
     }
 
@@ -106,7 +106,7 @@ public static class WorldFlagsTest
 
     static bool HasTrack(string id)
     {
-        foreach (var t in CodexMusic.All) if (t.id == id) return true;
+        foreach (var t in AtlasLogMusic.All) if (t.id == id) return true;
         return false;
     }
 
@@ -125,9 +125,9 @@ public static class WorldFlagsTest
         WorldManager.CurrentIndex = Desert;
         loop &= !WorldManager.HasNext;
         Check("the loop is Space -> Frost -> Verdant -> Ember -> Tide -> Storm -> Desert -> (loop) Space", loop);
-        Codex.Reload();
-        bool listed = Codex.IsListed(Codex.Find(Codex.WorldId(Tide))) && Codex.IsListed(Codex.Find(Codex.WorldId(Storm))) && Codex.IsListed(Codex.Find(Codex.WorldId(Desert)));
-        Check("the Tide, Storm and Desert world entries are listed in the codex", listed);
+        AtlasLog.Reload();
+        bool listed = AtlasLog.IsListed(AtlasLog.Find(AtlasLog.WorldId(Tide))) && AtlasLog.IsListed(AtlasLog.Find(AtlasLog.WorldId(Storm))) && AtlasLog.IsListed(AtlasLog.Find(AtlasLog.WorldId(Desert)));
+        Check("the Tide, Storm and Desert world entries are listed in the atlas log", listed);
     }
 
     // Everything the later worlds need at run time sits under a Resources folder (not in a ~ staging folder).

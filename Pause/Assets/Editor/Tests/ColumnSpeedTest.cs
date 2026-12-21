@@ -88,8 +88,8 @@ public static class ColumnSpeedTest
             ok &= popup.StartSpeedText == "START SPD " + (ShipStartSpeed.BaseHud(id) + 10);
         }
         Check("the dock's START SPD line shows column base (+5 per colour)", ok);
-        string lore = CodexCatalogue.ColoursLore(ShipId.FromKey("GoldWarden"));
-        Check("codex: Gold Warden START SPEED 10 / 15 / 20 / 25 / 30", lore.Contains("START SPEED  10 / 15 / 20 / 25 / 30"));
+        string lore = AtlasLogCatalogue.ColoursLore(ShipId.FromKey("GoldWarden"));
+        Check("atlas log: Gold Warden START SPEED 10 / 15 / 20 / 25 / 30", lore.Contains("START SPEED  10 / 15 / 20 / 25 / 30"));
         Object.DestroyImmediate(popup.gameObject);
         Object.DestroyImmediate(anchor.gameObject);
     }

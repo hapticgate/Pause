@@ -38,7 +38,7 @@ Pink = hue 280..352, chroma >= 9/255, not dark (saturated magenta AND pale pinki
 
 All of the above are now the world's cue colour (or free of pink). Not changed on purpose (listed as follow-ups): the Verdant lit rail-mine
 atlas bodies (`rail_mines_neon_verdant_lit.png`, enemy art, pink thorn tips), elite heart colours (`heartColor` violet / magenta in Ember, Verdant),
-Codex / title-screen mock shots that read the def colours, sounds.
+AtlasLog / title-screen mock shots that read the def colours, sounds.
 
 ## Tools
 

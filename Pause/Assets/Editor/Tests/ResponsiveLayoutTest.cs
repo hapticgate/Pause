@@ -44,7 +44,7 @@ public static class ResponsiveLayoutTest
         get { return new[] { FitDevice.Find("desk-1920x1080"), FitDevice.Find("desk-2560x1080"), FitDevice.Find("desk-2560x1600") }; }
     }
     public static readonly string[] WideEnforced = { "dock", "dock-popup-owned", "dock-popup-buy" };
-    // Follow-up queue: Shop, death / leaderboard / options, home, pause / toasts / dialogs, then the Codex.
+    // Follow-up queue: Shop, death / leaderboard / options, home, pause / toasts / dialogs, then the Atlas Log.
     public static readonly string[] WideKnown =
     {
         "home", "codex-grid", "codex-detail", "codex-drones", "shop", "options", "options-start-world", "leaderboard", "leaderboard-settings",

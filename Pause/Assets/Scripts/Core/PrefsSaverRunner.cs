@@ -18,7 +18,7 @@ public class PrefsSaverRunner : MonoBehaviour
             nextStageAt = Time.unscaledTime + PrefsSaver.SaveInterval;
         }
         // A finished kill-cam write is committed to PlayerPrefs here, not only
-        // when the codex reads it (Settle returns at once with nothing pending).
+        // when the atlas log reads it (Settle returns at once with nothing pending).
         KillCamArchive.Settle();
         if (!PrefsSaver.Dirty) return;
         // only while the world is frozen (paused, a popup, level end, menus), or at the ceiling: a save mid-flight is a hitch

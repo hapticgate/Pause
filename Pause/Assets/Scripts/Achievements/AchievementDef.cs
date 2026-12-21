@@ -1,12 +1,12 @@
 using System;
 
-public enum AchievementGroup { Meta, World, Boss, Elite, Enemy, Codex, Collection, Dust, Skill, Pause }
+public enum AchievementGroup { Meta, World, Boss, Elite, Enemy, AtlasLog, Collection, Dust, Skill, Pause }
 
 // Badge frame metal (display only): easy to hardest.
 public enum AchievementTier { Bronze, Silver, Gold, Platinum }
 
-// The seven blocks of the Codex ACHIEVEMENTS tab (a section groups several AchievementGroups).
-public enum AchievementSection { Journey, Bosses, Elites, Combat, Pause, Codex, Collection }
+// The seven blocks of the Atlas Log ACHIEVEMENTS tab (a section groups several AchievementGroups).
+public enum AchievementSection { Journey, Bosses, Elites, Combat, Pause, AtlasLog, Collection }
 
 // One achievement: static facts only (the player's state lives in AchievementStore).
 //
@@ -20,7 +20,7 @@ public sealed class AchievementDef
     public readonly AchievementGroup group;
     public readonly AchievementTier tier;
     public readonly int points;
-    public readonly bool hidden;          // shown as ??? in the Codex (and Hidden in the stores) until earned
+    public readonly bool hidden;          // shown as ??? in the Atlas Log (and Hidden in the stores) until earned
     public readonly string counter;       // lifetime counter name, or null for a one-shot
     readonly int fixedTarget;
     readonly Func<int> dynamicTarget;     // "all" achievements whose target follows the game's content
@@ -82,7 +82,7 @@ public sealed class AchievementDef
                 case AchievementGroup.Elite: return AchievementSection.Elites;
                 case AchievementGroup.Enemy: case AchievementGroup.Skill: return AchievementSection.Combat;
                 case AchievementGroup.Pause: return AchievementSection.Pause;
-                case AchievementGroup.Codex: return AchievementSection.Codex;
+                case AchievementGroup.AtlasLog: return AchievementSection.AtlasLog;
                 default: return AchievementSection.Collection;
             }
         }

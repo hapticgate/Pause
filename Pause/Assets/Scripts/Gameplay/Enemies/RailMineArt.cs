@@ -8,7 +8,7 @@ using UnityEngine;
 // in the world's cue hue (Waking: core and lugs lit; Charging: brighter core, halo, arcs; Burst: a radial flare
 // from the core). Nothing of the glow reaches past the clamp's outer face. Build script and approved drawings:
 // Art/Enemies/src~/paragon_standard/mines/. Desert's Mirage Mine is drawn the same way (desert_mine_codex.png is
-// its codex still).
+// its atlas log still).
 //
 //   rows    = worlds (Space, Frost, Verdant, Ember), top to bottom
 //   columns = Dormant, Waking, Charging, Burst, left to right

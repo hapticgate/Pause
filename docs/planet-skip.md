@@ -39,11 +39,11 @@ sling is a gateway like any other, so the same trigger fires there too (a chain)
   (`RunScore.OnWorldCleared`), Hold Your Breath, the danger levels already paid. Once per chain: a further sling or
   the landing never pays it again.
 * **The skipped world** is not visited: no boss, no world bonus, no world count, no "reached" achievement,
-  no Codex discovery. If it was never reached before, it is **marked skipped** and stays **locked**: not a START WORLD
-  choice (`PlayerStartWorld.Startable`, `Selected` and `Step` pass over it), not a Codex world entry, not granted by
+  no Atlas Log discovery. If it was never reached before, it is **marked skipped** and stays **locked**: not a START WORLD
+  choice (`PlayerStartWorld.Startable`, `Selected` and `Step` pass over it), not a Atlas Log world entry, not granted by
   `AchievementMigration.Reevaluate` after a cloud restore.
 * **The world slung into** is not arrived at yet: its planet waits in orbit (below). Fly into it and its planetfall
-  arrives there like any arrival: highestWorld rises, its achievement, its Codex entry, speed reset to the start speed,
+  arrives there like any arrival: highestWorld rises, its achievement, its Atlas Log entry, speed reset to the start speed,
   a fresh level. Until then `CurrentIndex` is still the world left, exactly as at any waiting gateway.
 * **Chains:** survive DANGER 10 in that orbit and the planet waiting there is skipped as well (marked, counted, never
   entered), on to the world after it, and so on for as long as the pilot keeps surviving. Each sling is one skip.
@@ -66,7 +66,7 @@ sling is a gateway like any other, so the same trigger fires there too (a chain)
 
 Once per account: **100 star dust** (`PlanetSkip.FirstSkipDust`, granted straight into the balance through
 `StarDustLedger.Grant`, with a "FIRST SLINGSHOT +100 STAR DUST" toast) and the **Slingshot** achievement
-(`skip_slingshot`, World group / JOURNEY, Gold: its Codex claim pays the usual 25 on top). Only in a run that counts
+(`skip_slingshot`, World group / JOURNEY, Gold: its Atlas Log claim pays the usual 25 on top). Only in a run that counts
 (`Achievements.Real`: not the tutorial, not developer mode):
 otherwise the skip still happens and the reward waits for a run that counts.
 
@@ -122,5 +122,5 @@ While it swings the ship is held and shielded, presses are free, nothing spawns,
 ## Store setup: none
 
 `skip_slingshot` "Slingshot" -- "Outlast portal danger 10 and get slung past a planet." -- is **in game only**
-(`AchievementCatalog.InGameOnly`, user 2026-12-06): it unlocks, shows in the Codex and pays like any other, but has no
+(`AchievementCatalog.InGameOnly`, user 2026-12-06): it unlocks, shows in the Atlas Log and pays like any other, but has no
 Play Games or Game Center row and is never reported. `score_1m` keeps its 35 points. See docs/achievements-store-setup.md.

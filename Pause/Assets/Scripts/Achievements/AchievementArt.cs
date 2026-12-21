@@ -3,7 +3,7 @@ using UnityEngine;
 
 // The badge of an achievement: Resources/Achievements/<id> (128 px, painted by
 // Codex) when it exists, otherwise a procedural placeholder medal -- a
-// tier-coloured riveted ring around a dark glyph-free disc -- so the Codex
+// tier-coloured riveted ring around a dark glyph-free disc -- so the Atlas Log
 // tab never shows a hole while art is still landing. Locked badges are drawn
 // by the UI with the same sprite, darkened.
 public static class AchievementArt
@@ -100,9 +100,9 @@ public static class AchievementArt
         Color metal = Metal(tier);
         Color metalDark = metal * .55f; metalDark.a = 1f;
         Color metalLight = Color.Lerp(metal, Color.white, .45f);
-        Color ink = CodexPalette.Ink;
-        Color disc = CodexPalette.Night1;
-        Color glow = Color.Lerp(CodexPalette.Indigo1, metal, .35f);
+        Color ink = AtlasLogPalette.Ink;
+        Color disc = AtlasLogPalette.Night1;
+        Color glow = Color.Lerp(AtlasLogPalette.Indigo1, metal, .35f);
         float c = (Size - 1) * .5f, R = Size * .5f - 1f;
         for (int y = 0; y < Size; y++)
         {
@@ -129,7 +129,7 @@ public static class AchievementArt
                     else if (r > R * .77f) col = ink;                             // inner outline
                     else if (r > R * .70f) col = glow;                            // inner glow line
                     else if (r > R * .67f) col = ink;
-                    else col = Color.Lerp(disc, CodexPalette.Indigo0, Mathf.Clamp01(1f - r / (R * .67f)) * .5f);
+                    else col = Color.Lerp(disc, AtlasLogPalette.Indigo0, Mathf.Clamp01(1f - r / (R * .67f)) * .5f);
                 }
                 px[y * Size + x] = col;
             }

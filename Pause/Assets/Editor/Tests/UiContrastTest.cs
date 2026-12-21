@@ -5,13 +5,13 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-// READABLE BUTTONS (e.g. watch replay in codex under log). The semantic-tag pass (TagPalette) swapped the codex's red selection for
+// READABLE BUTTONS (e.g. watch replay in atlas log under log). The semantic-tag pass (TagPalette) swapped the atlas log's red selection for
 // TagPalette.Info, the neon cyan meant for TYPE, and every filled chip under bone type became bone on cyan (~1.1:1).
 //
 //   * every shared filled-button style keeps its label >= 4.5:1 against its fill (WCAG AA for text);
-//   * the codex, built for real (a world's INFO | BACKDROPS, LAST STAND with WATCH REPLAY, the tab row), draws no
+//   * the atlas log, built for real (a world's INFO | BACKDROPS, LAST STAND with WATCH REPLAY, the tab row), draws no
 //     cx_tab chip whose label is under 4.5:1 against it;
-//   * no script fills a chip / frame / filled button with the neon cyan (CodexUi.Select, TagPalette.Info,
+//   * no script fills a chip / frame / filled button with the neon cyan (AtlasLogUi.Select, TagPalette.Info,
 //     AkiraPalette.Cyan) under bone type.
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod UiContrastTest.Run
@@ -33,7 +33,7 @@ public static class UiContrastTest
         fails = 0;
         Styles();
         Sources();
-        using (new TestHarness.Sandbox()) Codex();
+        using (new TestHarness.Sandbox()) AtlasLogEntries();
         Debug.Log("[CONTRAST] " + (fails == 0 ? "ALL PASS" : fails + " FAILED"));
         return fails;
     }
@@ -58,10 +58,10 @@ public static class UiContrastTest
 
     static void Styles()
     {
-        Style("codex selected tab / sub-tab / WATCH REPLAY / STOP (bone on SelectFill)", CodexUi.Body, CodexUi.SelectFill);
-        Style("codex idle tab (muted on indigo)", CodexUi.Muted, CodexUi.Idle);
-        Style("codex COLLECT chip (ink on yellow)", CodexUi.Ink, CodexHomeButton.BubbleYellow);
-        Style("codex category pill / PLAY chip (ink on teal)", CodexUi.Ink, CodexUi.Accent);
+        Style("atlas log selected tab / sub-tab / WATCH REPLAY / STOP (bone on SelectFill)", AtlasLogUi.Body, AtlasLogUi.SelectFill);
+        Style("atlas log idle tab (muted on indigo)", AtlasLogUi.Muted, AtlasLogUi.Idle);
+        Style("atlas log COLLECT chip (ink on yellow)", AtlasLogUi.Ink, AtlasLogHomeButton.BubbleYellow);
+        Style("atlas log category pill / PLAY chip (ink on teal)", AtlasLogUi.Ink, AtlasLogUi.Accent);
         Style("leaderboard filled action: SIGN IN, RETRY, SYNC NOW (bone on InfoDeep)", AkiraPalette.Bone, TagPalette.InfoDeep);
         Style("leaderboard outline button (bone on card)", AkiraPalette.Bone, AkiraPalette.Card);
         Style("dock LOCK IN (ink on cyan)", DockArt.Ink, DockArt.Cyan);
@@ -73,9 +73,9 @@ public static class UiContrastTest
     }
 
     static readonly Regex NeonFill = new Regex(
-        @"(Frame|frame|[Cc]hip|Tab|tab)\w*\.color\s*=.*\b(CodexUi\.Select|TagPalette\.Info|AkiraPalette\.Cyan)\b(?!\w)|" +
-        @"NewImage\([^;]*cx_tab""\)\s*,\s*CodexUi\.Select\b(?!Fill)|" +
-        @"(AddButton|MakeButton|ButtonWith)\([^;]*(CodexUi\.Select|TagPalette\.Info|AkiraPalette\.Cyan)\b(?!\w)[^;]*,\s*true\)");
+        @"(Frame|frame|[Cc]hip|Tab|tab)\w*\.color\s*=.*\b(AtlasLogUi\.Select|TagPalette\.Info|AkiraPalette\.Cyan)\b(?!\w)|" +
+        @"NewImage\([^;]*cx_tab""\)\s*,\s*AtlasLogUi\.Select\b(?!Fill)|" +
+        @"(AddButton|MakeButton|ButtonWith)\([^;]*(AtlasLogUi\.Select|TagPalette\.Info|AkiraPalette\.Cyan)\b(?!\w)[^;]*,\s*true\)");
 
     static void Sources()
     {
@@ -95,9 +95,9 @@ public static class UiContrastTest
         Check("no chip, tab or filled button is filled with the neon cyan (" + hits + " found)", hits == 0);
     }
 
-    // The codex as the player gets it: every cx_tab chip (tabs, sub-tabs, WATCH REPLAY, pills, collect chips) keeps its
+    // The atlas log as the player gets it: every cx_tab chip (tabs, sub-tabs, WATCH REPLAY, pills, collect chips) keeps its
     // label readable on its fill (the sprite's body is white, so the fill is the Image colour).
-    static void Codex()
+    static void AtlasLogEntries()
     {
         string tmp = Path.Combine(Path.GetTempPath(), "pause-contrast-killcam");
         Directory.CreateDirectory(tmp);
@@ -108,14 +108,14 @@ public static class UiContrastTest
             PlayerPrefs.SetString(KillCamArchive.PrefsKey,
                 new KillCamArchive.Record { score = 1234, utcTicks = 638000000000000000L, ship = 1, world = "Storm", killer = "x" }.Format());
             DeveloperUnlocks.SetEnabled(true);
-            global::Codex.Reload();
-            var panel = CodexPanel.Open(null);
+            global::AtlasLog.Reload();
+            var panel = AtlasLogPanel.Open(null);
             panel.Refresh();
             panel.ShowGrid();
-            panel.ShowCategory(CodexPanel.Tabs[0]);
+            panel.ShowCategory(AtlasLogPanel.Tabs[0]);
             panel.SkipAnimations();
             Chips(panel, "grid");
-            var log = global::Codex.Find(KillCamArchive.CodexId);
+            var log = global::AtlasLog.Find(KillCamArchive.AtlasLogId);
             Check("LAST STAND exists", log != null);
             if (log != null)
             {
@@ -130,8 +130,8 @@ public static class UiContrastTest
                 }
                 Chips(panel, "LAST STAND");
             }
-            foreach (var e in global::Codex.Entries)
-                if (e.category == CodexCategory.Worlds)
+            foreach (var e in global::AtlasLog.Entries)
+                if (e.category == AtlasLogCategory.Worlds)
                 {
                     panel.ShowDetail(e);
                     panel.SkipAnimations();
@@ -147,7 +147,7 @@ public static class UiContrastTest
         }
     }
 
-    static void Chips(CodexPanel panel, string where)
+    static void Chips(AtlasLogPanel panel, string where)
     {
         int n = 0, bad = 0;
         foreach (var img in panel.GetComponentsInChildren<Image>(false))
@@ -162,6 +162,6 @@ public static class UiContrastTest
                 if (c < MinContrast) { bad++; Check(where + ": chip " + img.name + " \"" + t.text + "\" " + c.ToString("0.00") + ":1", false); }
             }
         }
-        Check(where + ": " + n + " labelled codex chips, every label >= " + MinContrast + ":1", n > 0 && bad == 0);
+        Check(where + ": " + n + " labelled atlas log chips, every label >= " + MinContrast + ":1", n > 0 && bad == 0);
     }
 }

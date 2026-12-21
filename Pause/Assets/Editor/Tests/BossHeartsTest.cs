@@ -52,7 +52,7 @@ public static class BossHeartsTest
             NoCollidersNoAllocationPauseFreezes();
             OutlineIsCrispNotAHalo();
             if (TestHarness.Slow("heart outline contrast renders")) OutlineReadsOverEveryWorld();
-            CodexAndDocsMentionTheHearts();
+            AtlasLogAndDocsMentionTheHearts();
         }
         finally
         {
@@ -780,12 +780,12 @@ public static class BossHeartsTest
     static float Luminance(Color c) => .2126f * Lin(c.r) + .7152f * Lin(c.g) + .0722f * Lin(c.b);
     static float Ratio(float a, float b) => (Mathf.Max(a, b) + .05f) / (Mathf.Min(a, b) + .05f);
 
-    static void CodexAndDocsMentionTheHearts()
+    static void AtlasLogAndDocsMentionTheHearts()
     {
         foreach (var boss in BossCatalog.LiveBosses)
         {
-            string lore = CodexCatalogue.BossAttackLore(boss);
-            Check("codex " + boss.id + " says it wears " + BossConfig.Hearts + " hearts",
+            string lore = AtlasLogCatalogue.BossAttackLore(boss);
+            Check("atlas log " + boss.id + " says it wears " + BossConfig.Hearts + " hearts",
                   lore.Contains("HEARTS  " + BossConfig.HeartsForWorld(boss.WorldIndex)) && lore.Contains(BossConfig.HeartsForWorld(boss.WorldIndex) + " weapon hits"));
         }
         string docs = File.Exists("../docs/enemy-behaviours.md") ? File.ReadAllText("../docs/enemy-behaviours.md") : "";

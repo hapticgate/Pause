@@ -13,7 +13,7 @@ using UnityEngine;
 //   Alien    the invader lines (the alien achievements key on these)
 //   Mine     the rail mine clamped to the side rails
 //
-// Ids are stable: the codex, the explosion variants and saved discoveries key on them, so rename the display name
+// Ids are stable: the atlas log, the explosion variants and saved discoveries key on them, so rename the display name
 // freely but never the id. `key` is the art key (the strip Resources/Enemies/<key>.png, built by Art/Enemies/src~)
 // and the spawned GameObject's name, except the alien and the mine, which keep the legacy names "alien1" and "mine"
 // that collisionDetection matches on. The rail mines are neon pixel art: one atlas row each (RailMineArt).
@@ -28,10 +28,10 @@ public sealed class EnemyDef
     public int tier;              // fighters 1-4; rocks 1-4 (variant); others 0
     public bool floating;         // rocks only: a floating chunk of the world's ground (sways, never tumbles)
     public float frameScale = 1f; // the drawing's frame size relative to its role's (an art that draws small inside its cell)
-    public string codexId;        // CodexCatalogue entry id
+    public string codexId;        // AtlasLogCatalogue entry id
     public string concept;        // one-line art brief
-    public string lore;           // codex text
-    public string[] legacyNames;  // older prefab names that belong to this entry (codex matching)
+    public string lore;           // atlas log text
+    public string[] legacyNames;  // older prefab names that belong to this entry (atlas log matching)
     public TargetExplosion.Kind explosion;
     public TargetExplosion.Size explosionSize;
 
@@ -270,7 +270,7 @@ public static class EnemyRoster
         return byKey.TryGetValue(key, out def) ? def : null;
     }
 
-    public static EnemyDef FindByCodexId(string id)
+    public static EnemyDef FindByAtlasLogId(string id)
     {
         foreach (var d in All) if (d.codexId == id) return d;
         return null;

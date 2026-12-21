@@ -18,7 +18,7 @@ using UnityEngine;
 //
 // What a skip is (and is not):
 //   - the world LEFT was beaten as usual: its world bonus is paid as on any way out
-//   - the SKIPPED world is not visited: no boss, bonus, "world reached" achievement or Codex discovery, it is not a START
+//   - the SKIPPED world is not visited: no boss, bonus, "world reached" achievement or Atlas Log discovery, it is not a START
 //     WORLD choice, and (if never reached) it stays LOCKED: Skipped()
 //   - the ship is flung into the ORBIT of the world after the skipped one (Space's sky, never the planet's surface): that
 //     planet waits like any gateway (OrbitPlanetfall, WorldManager.OrbitWorld) with PORTAL DANGER from the start. Flying
@@ -101,7 +101,7 @@ public static class PlanetSkip
     public static bool Rewarded { get { return PlayerPrefs.GetInt(RewardKey, 0) != 0; } }
     public static int Count { get { return PlayerPrefs.GetInt(CountKey, 0); } }
 
-    // Skipped and never reached: locked (not a start world, no Codex entry, no world-reached achievement).
+    // Skipped and never reached: locked (not a start world, no Atlas Log entry, no world-reached achievement).
     public static bool IsSkipped(int world) { return IsSkipped(world, SkippedMask, ReachedMask); }
 
     public static bool IsSkipped(int world, int skippedMask, int reachedMask)

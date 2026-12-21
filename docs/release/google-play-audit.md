@@ -76,7 +76,7 @@ Keystore: `Pause/PauseKey.keystore` is git-ignored (good) and Player Settings st
 
 Confirmed (and asserted by `ReleaseReadinessTest`):
 
-- `WorldManager.TideEnabled = false`; `LiveWorldCount = 4`; the loop is Space, Frost, Verdant, Ember, Space. `Worlds[]` holds Space, Frost, Verdant, Ember, Tide (Tide is reachable only through the developer picker, which is gated). No Storm or Desert world exists in code (only a "Storm" ship skin colour set, and `CodexPanel.MaxSections` text mentions Storm in a comment).
+- `WorldManager.TideEnabled = false`; `LiveWorldCount = 4`; the loop is Space, Frost, Verdant, Ember, Space. `Worlds[]` holds Space, Frost, Verdant, Ember, Tide (Tide is reachable only through the developer picker, which is gated). No Storm or Desert world exists in code (only a "Storm" ship skin colour set, and `AtlasLogPanel.MaxSections` text mentions Storm in a comment).
 - Dormant Tide achievements are hidden and not claimable until the switch flips.
 - Android ids: all 60 achievements in `Assets/Resources/AchievementStoreIds.csv` are `CgkI...` ids, unique, none `TODO_`. All three leaderboards (Top Score `CgkIopqxqbAPEAIQPg`, Star Dust `...PwA`, Worlds `...QA`) have Android ids. iOS ids are empty or were unconfirmed at audit time (`IosIdsConfirmed` has since been set true, 2026-11-20) and are compiled out of the Android path, so they do not block Android.
 - Play Games app id in `PlayGamesSettings.asset` = `528367766818`, and in the merged manifest `com.google.android.gms.games.APP_ID`.
@@ -134,4 +134,4 @@ Audit build (debug-signed, not uploadable), `Builds/Android/Release/` in the rel
 - aapt2 on the release APK: package me.hapticgate.pause, versionCode 10000 / 1.0.0, minSdk 25, targetSdk 36, arm64-v8a only, permissions INTERNET and ACCESS_NETWORK_STATE only, no AD_ID, no BILLING, Play Games APP_ID 528367766818.
 - Size: APK 206 MB, AAB 203 MB. Close to the 200 MB Play base-module limit; check the AAB download size in Play Console (size-diet work runs separately).
 - AchievementStoreIds.csv: 60 CgkI ids, no TODO_ rows. Bundle id me.hapticgate.pause; iCloud uses the default container (iCloud.me.hapticgate.pause).
-- AllTests.RunAll: ReleaseReadinessTest PASS. Failures: RailMineLaserTest (3), SpawnSpaceTest (MaxDeferSeconds), UnusedAssetGuardTest (1 orphan: Assets/Art/UI/Splash/HapticGate.png), EmberBackdropTest (allocation meter, flaky), CodexTest "every world has an entry" (new vs baseline; counts Tide against LiveWorldCount+1). BossAttackTest now passes.
+- AllTests.RunAll: ReleaseReadinessTest PASS. Failures: RailMineLaserTest (3), SpawnSpaceTest (MaxDeferSeconds), UnusedAssetGuardTest (1 orphan: Assets/Art/UI/Splash/HapticGate.png), EmberBackdropTest (allocation meter, flaky), AtlasLogTest "every world has an entry" (new vs baseline; counts Tide against LiveWorldCount+1). BossAttackTest now passes.

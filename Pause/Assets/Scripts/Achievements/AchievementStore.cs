@@ -8,12 +8,12 @@ using UnityEngine;
 //   ach_u_<id>     1 once unlocked (never cleared, so retuning a target cannot take one away)
 //   ach_c_<id>     1 once the reward (AchievementDef.Reward) was claimed
 //   ach_n_<name>   lifetime counters (AchievementCatalog lists them)
-//   ach_e_<codex>  1 per elite ship the pilot has downed (feeds elite_w<world>)
+//   ach_e_<atlas log>  1 per elite ship the pilot has downed (feeds elite_w<world>)
 //   ach_b_<world>  1 per world whose boss was destroyed (feeds bosses)
 //   ach_s_<id>     store-sync mark: percent last confirmed by Play Games / Game Center (device-local; AchievementSync)
 //   ach_schema     migration stamp (AchievementMigration)
 //
-// Unlocking never pays. The player claims in the Codex (Claim / ClaimAll), which is menu-only, so StarDustLedger's run
+// Unlocking never pays. The player claims in the Atlas Log (Claim / ClaimAll), which is menu-only, so StarDustLedger's run
 // bookkeeping is never in the way.
 public static class AchievementStore
 {
@@ -72,7 +72,7 @@ public static class AchievementStore
     static int ProgressCounter(AchievementDef def)
     {
         int v = Counter(def.counter);
-        return def.counter == AchievementCatalog.CCodex ? Math.Min(v, Codex.DiscoveredCount) : v;
+        return def.counter == AchievementCatalog.CAtlasLog ? Math.Min(v, AtlasLog.DiscoveredCount) : v;
     }
 
     public static int UnlockedCount

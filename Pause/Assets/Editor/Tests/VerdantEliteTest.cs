@@ -54,7 +54,7 @@ public static class VerdantEliteTest
             Roster();
             Sites();
             Rotation();
-            Codex();
+            AtlasLogEntries();
             Distances();
             Scripts();
             Leafblade();
@@ -305,7 +305,7 @@ public static class VerdantEliteTest
         Object.DestroyImmediate(dir.gameObject);
     }
 
-    static void Codex()
+    static void AtlasLogEntries()
     {
         int n = 0;
         bool strips = true;
@@ -313,12 +313,12 @@ public static class VerdantEliteTest
         {
             if (d.WorldIndex != 2) continue;
             n++;
-            var entry = global::Codex.Find(d.codexId);
-            bool ok = entry != null && entry.category == CodexCategory.Enemies && EliteArt.HasExtra(d, EliteArt.Extra.Death);
-            if (!ok) Debug.Log("[VEL] codex " + d.key + ": entry " + (entry != null) + " category " + (entry != null ? entry.category.ToString() : "-") + " death " + EliteArt.HasExtra(d, EliteArt.Extra.Death));
+            var entry = global::AtlasLog.Find(d.codexId);
+            bool ok = entry != null && entry.category == AtlasLogCategory.Enemies && EliteArt.HasExtra(d, EliteArt.Extra.Death);
+            if (!ok) Debug.Log("[VEL] atlas log " + d.key + ": entry " + (entry != null) + " category " + (entry != null ? entry.category.ToString() : "-") + " death " + EliteArt.HasExtra(d, EliteArt.Extra.Death));
             strips &= ok;
         }
-        Check("the codex lists five Verdant elites, each with its death strip for the tap (" + n + ")", n == 5 && strips);
+        Check("the atlas log lists five Verdant elites, each with its death strip for the tap (" + n + ")", n == 5 && strips);
     }
 
     // ---- helpers for the simulations ------------------------------------------------------

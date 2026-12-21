@@ -97,7 +97,7 @@ public static class DesertTuning
     public static readonly LandingKind[] SiteKinds = { LandingKind.DesertWormBurrow, LandingKind.DesertCrawlerBay, LandingKind.DesertGlassPad, LandingKind.DesertBuriedSilo, LandingKind.DesertRuinDock,
                                                        LandingKind.DesertBuriedBunker, LandingKind.DesertCrawlerHangar, LandingKind.DesertMirrorSilo, LandingKind.DesertCanyonDock };
     public static readonly int[] SiteWeights = { 2, 2, 2, 2, 3, 2, 2, 2, 2 };
-    // where the elite comes out of the launch-strip sites: fractions of the drawing's bounds from its centre (y up), the pad pixel of Codex's
+    // where the elite comes out of the launch-strip sites: fractions of the drawing's bounds from its centre (y up), the pad pixel of Atlas Log's
     // masters (new_docks_lights~/manifest.md, on 768 x 768 cells): (384,430) bunker and silo, (384,470) hangar, (360,470) canyon dock
     public static readonly Vector2[] SitePads =
     {

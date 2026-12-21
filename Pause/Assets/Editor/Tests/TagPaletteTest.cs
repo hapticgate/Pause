@@ -6,11 +6,11 @@ using UnityEngine;
 
 // THE TAGS SAY WHAT THEY MEAN (TagPalette, red_tags_proposal_v1): red is for real, immediate danger only.
 //
-//   * no script but the palettes names AkiraPalette's (or the codex's) reds: every tag picks a TagPalette role;
+//   * no script but the palettes names AkiraPalette's (or the atlas log's) reds: every tag picks a TagPalette role;
 //   * TagPalette's danger colours are only named by the scripts that draw real danger (a hit, the locked climb, a boss
 //     arriving, death, a destructive button, the danger card itself);
 //   * the tags that used to be red (score popups, chain and speed badges, FREE SHOT, NEW, hints, the dock's prices, the
-//     codex's selection, the altitude calls but the lock) are not danger red now, and the title slabs' palette swaps
+//     atlas log's selection, the altitude calls but the lock) are not danger red now, and the title slabs' palette swaps
 //     carry no danger red pixel;
 //   * the strobe stays under 3 flashes a second, holds while the world is frozen;
 //   * the danger card (DangerCard / WorldBanner.LayoutCard) fits every screen, phone to tablet, for every line it shows.
@@ -42,7 +42,7 @@ public static class TagPaletteTest
     // ---- the sources ----
 
     // The palettes themselves.
-    static readonly string[] PaletteFiles = { "UI/AkiraPalette.cs", "UI/TagPalette.cs", "Codex/CodexPalette.cs" };
+    static readonly string[] PaletteFiles = { "UI/AkiraPalette.cs", "UI/TagPalette.cs", "AtlasLog/AtlasLogPalette.cs" };
 
     // The scripts that draw real danger: the only ones that may name TagPalette's danger colours.
     public static readonly string[] DangerFiles =
@@ -57,7 +57,7 @@ public static class TagPaletteTest
         "UI/Leaderboard/LeaderboardSettingsPanel.cs",   // DELETE MY SHARED SCORES
     };
 
-    static readonly Regex OldRed = new Regex(@"\b(AkiraPalette|CodexPalette)\.(Red|RedHi|RedShadow)\b");
+    static readonly Regex OldRed = new Regex(@"\b(AkiraPalette|AtlasLogPalette)\.(Red|RedHi|RedShadow)\b");
     static readonly Regex DangerName = new Regex(@"\bTagPalette\.(Danger|DangerText|DangerShade|StrobeDim)\b");
 
     static void Sources()
@@ -104,7 +104,7 @@ public static class TagPaletteTest
         string pick = File.ReadAllText(Path.Combine(root, "Gameplay/Progression/DronePickView.cs"));
         Check("... and the pick's cards, REROLL button and titles are the themed plate and label (ThemedButton)",
               pick.Contains("ThemedButton.NewPlate(\"Plate\", rows[i]") && pick.Contains("ThemedButton.NewPlate(\"Plate\", rerollBox") && pick.Contains("ThemedButton.StyleLabel(t, ink)"));
-        Check("no script names AkiraPalette's / the codex's reds outside the palettes: every tag picks a TagPalette role" +
+        Check("no script names AkiraPalette's / the atlas log's reds outside the palettes: every tag picks a TagPalette role" +
               (oldRed.Count > 0 ? " (" + string.Join(", ", oldRed) + ")" : ""), oldRed.Count == 0);
         Check("danger red is only named by the scripts that draw real danger" +
               (danger.Count > 0 ? " (" + string.Join(", ", danger) + ")" : ""), danger.Count == 0);
@@ -130,8 +130,8 @@ public static class TagPaletteTest
         Check("the top speed tier is reward gold", ScoreHud.SpeedBadgeColour(3f) == TagPalette.Reward);
         NotDanger("the dock's warning", DockArt.Warn);
         NotDanger("a price out of reach", DockArt.Unaffordable);
-        NotDanger("the codex's selection", CodexUi.Select);
-        NotDanger("the codex's lock", CodexUi.LockTint);
+        NotDanger("the atlas log's selection", AtlasLogUi.Select);
+        NotDanger("the atlas log's lock", AtlasLogUi.LockTint);
         NotDanger("the reward colour", TagPalette.Reward);
         NotDanger("the warn colour", TagPalette.Warn);
         NotDanger("the info colours", TagPalette.Info);

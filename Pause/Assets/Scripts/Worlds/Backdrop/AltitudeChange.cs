@@ -18,7 +18,7 @@ using UnityEngine;
 //     RunScore.LowBonus), the dust vacuum on the climb (MagnetPull.Vacuum) and the achievements (AchievementTracker).
 //
 // Only a run's planet level dives (Application.isPlaying, a WorldManager with a level clock, not the tutorial, Space or the space
-// leg, AltitudeTuning.Enabled): menus, the codex viewer, the cold open and edit-mode backdrop tests keep the ground as it was.
+// leg, AltitudeTuning.Enabled): menus, the atlas log viewer, the cold open and edit-mode backdrop tests keep the ground as it was.
 public static class AltitudeChange
 {
     static readonly AltitudePass pass = new AltitudePass();

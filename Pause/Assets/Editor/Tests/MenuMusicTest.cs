@@ -8,7 +8,7 @@ using UnityEditor.SceneManagement;
 // back home drops the scene's duplicate and keeps the carried one, and any other
 // scene (game, store) ends it. Credits pauses it and loops its own song
 // (Boom Boom); Options or home un-pause the menu music. The music toggle still scales the
-// carried source through SoundSettings, and the Codex music tab still ducks
+// carried source through SoundSettings, and the Atlas Log music tab still ducks
 // and un-ducks it. Scene arrivals are simulated by calling MenuMusic.Handle.
 public static class MenuMusicTest
 {
@@ -46,7 +46,7 @@ public static class MenuMusicTest
         MenuMusic.Reset();
         MenuMusic.Persist = go => { };   // edit mode: no DontDestroyOnLoad
         MenuMusic.Play = src => { };     // ... and no audio device
-        bool simulate = CodexMusicPlayer.Simulate;
+        bool simulate = AtlasLogMusicPlayer.Simulate;
         PlayerPrefs.DeleteKey(SoundSettings.MusicOnKey);
         PlayerPrefs.DeleteKey(SoundSettings.MusicVolumeKey);
         try
@@ -118,10 +118,10 @@ public static class MenuMusicTest
                   !System.IO.File.ReadAllText("Assets/Scenes/leaderboardS3.unity").Contains("AudioSource:")
                   && !System.IO.File.ReadAllText("Assets/Scenes/creditsS7.unity").Contains("AudioSource:"));
 
-            // Codex music tab: ducks and resumes the carried source (found by name).
-            CodexMusicPlayer.Simulate = true;
-            Check("codex finds the carried source by name", GameObject.Find(CodexMusic.MenuSourceName) == first);
-            CodexMusicPlayer.Simulate = simulate;
+            // Atlas Log music tab: ducks and resumes the carried source (found by name).
+            AtlasLogMusicPlayer.Simulate = true;
+            Check("atlas log finds the carried source by name", GameObject.Find(AtlasLogMusic.MenuSourceName) == first);
+            AtlasLogMusicPlayer.Simulate = simulate;
 
             // Music setting still scales it.
             SoundSettings.RegisterMusic(MenuMusic.Keeper);
@@ -132,15 +132,15 @@ public static class MenuMusicTest
             SoundSettings.SetMusicOn(true);
             Check("music on restores it", Mathf.Approximately(MenuMusic.Keeper.volume, .5f));
 
-            // Home -> Codex -> back: the codex is an overlay on the home scene (no
+            // Home -> Atlas Log -> back: the atlas log is an overlay on the home scene (no
             // scene load), so the carried source is the same object before, during
             // and after; opening and closing it never stops or pauses the music
             // (only the MUSIC tab ducks it, and gives it back with UnPause, see
-            // CodexMusicTest).
-            bool codexLoads = false;
-            foreach (string f in System.IO.Directory.GetFiles("Assets/Scripts/Codex", "*.cs"))
-                if (System.IO.File.ReadAllText(f).Contains("SceneManager.LoadScene(")) codexLoads = true;
-            Check("the codex never loads a scene (it is a panel over home)", !codexLoads);
+            // AtlasLogMusicTest).
+            bool atlasLogLoads = false;
+            foreach (string f in System.IO.Directory.GetFiles("Assets/Scripts/AtlasLog", "*.cs"))
+                if (System.IO.File.ReadAllText(f).Contains("SceneManager.LoadScene(")) atlasLogLoads = true;
+            Check("the atlas log never loads a scene (it is a panel over home)", !atlasLogLoads);
             EditorSceneManager.OpenScene("Assets/Scenes/startS4.unity", OpenSceneMode.Single);
             MenuMusic.Reset();
             MenuMusic.Persist = go => { };
@@ -150,16 +150,16 @@ public static class MenuMusicTest
             {
                 MenuMusic.Handle("startS4", SceneManager.GetActiveScene().GetRootGameObjects());
                 Check("home (real scene) adopts its MainMenuMusic", MenuMusic.Keeper != null && MenuMusic.Keeper.gameObject == homeSource);
-                CodexMusicPlayer.Simulate = true;
-                var codex = CodexPanel.Open(null);
-                Check("codex opens over home", codex != null);
-                Check("codex open: same source, not ducked", MenuMusic.Keeper != null && MenuMusic.Keeper.gameObject == homeSource
-                      && !CodexMusicPlayer.IsDucking && Count() == 1);
-                if (codex != null) codex.Close();
-                Check("codex closed: same source, not ducked, still one", MenuMusic.Keeper != null && MenuMusic.Keeper.gameObject == homeSource
-                      && !CodexMusicPlayer.IsDucking && Count() == 1);
-                if (codex != null) Object.DestroyImmediate(codex.gameObject);
-                CodexMusicPlayer.Simulate = simulate;
+                AtlasLogMusicPlayer.Simulate = true;
+                var atlasLog = AtlasLogPanel.Open(null);
+                Check("atlas log opens over home", atlasLog != null);
+                Check("atlas log open: same source, not ducked", MenuMusic.Keeper != null && MenuMusic.Keeper.gameObject == homeSource
+                      && !AtlasLogMusicPlayer.IsDucking && Count() == 1);
+                if (atlasLog != null) atlasLog.Close();
+                Check("atlas log closed: same source, not ducked, still one", MenuMusic.Keeper != null && MenuMusic.Keeper.gameObject == homeSource
+                      && !AtlasLogMusicPlayer.IsDucking && Count() == 1);
+                if (atlasLog != null) Object.DestroyImmediate(atlasLog.gameObject);
+                AtlasLogMusicPlayer.Simulate = simulate;
             }
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -191,7 +191,7 @@ public static class MenuMusicTest
             SoundSettings.SetMusicVolume(1f);
             PlayerPrefs.DeleteKey(SoundSettings.MusicOnKey);
             PlayerPrefs.DeleteKey(SoundSettings.MusicVolumeKey);
-            CodexMusicPlayer.Simulate = simulate;
+            AtlasLogMusicPlayer.Simulate = simulate;
             MenuMusic.Reset();
         }
         Debug.Log("[MMU] failures: " + fails);

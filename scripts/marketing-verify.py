@@ -111,7 +111,7 @@ R.append("How it works: developer mode (`DeveloperUnlocks`) unlocks the worlds a
          "screenshots are taken at the Game view's exact size, and an editor-only autopilot "
          "(`Assets/Marketing/MarketingAutopilot.cs`, driven through the `UNITY_EDITOR` override in `TouchInput`) flies, "
          "dodges, and performs the pause moves. Ships have their hearts topped up if one hit from death so a take is never lost. "
-         "The title, codex and shop are shot in a normal (non-developer) state with the four live worlds' codex entries marked "
+         "The title, atlas log and shop are shot in a normal (non-developer) state with the four live worlds' atlas log entries marked "
          "discovered, so no later world appears.\n")
 
 R.append("## Pause mechanic (the core of the game): where it is shown\n")

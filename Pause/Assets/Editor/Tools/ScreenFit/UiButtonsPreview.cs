@@ -3,7 +3,7 @@ using System.IO;
 using UnityEngine;
 
 // Preview-only: the readable-buttons pass (no white type on neon cyan) and the centred Options column, stills.
-// The codex log with WATCH REPLAY (and the selected category tab), a world's INFO | BACKDROPS sub-tabs, the
+// The atlas log log with WATCH REPLAY (and the selected category tab), a world's INFO | BACKDROPS sub-tabs, the
 // leaderboard settings' SYNC NOW, and Options with developer mode off and on, on a 9:19.5 phone, 9:16 and a 3:4 tablet.
 //   SHOWCASE_DIR = output folder
 public static class UiButtonsPreview
@@ -30,7 +30,7 @@ public static class UiButtonsPreview
         var detail = Array.Find(ScreenFitScreens.All, x => x.id == "codex-detail");
         return new FitScreen
         {
-            id = "codex-watch-replay", scene = detail.scene, title = "Codex: LAST STAND with WATCH REPLAY", fullBleed = true,
+            id = "codex-watch-replay", scene = detail.scene, title = "Atlas Log: LAST STAND with WATCH REPLAY", fullBleed = true,
             stage = r =>
             {
                 string tmp = Path.Combine(Path.GetTempPath(), "pause-uibuttons-killcam");
@@ -40,13 +40,13 @@ public static class UiButtonsPreview
                 PlayerPrefs.SetString(KillCamArchive.PrefsKey,
                     new KillCamArchive.Record { score = 123456, utcTicks = 638000000000000000L, ship = 1, world = "Storm", killer = "x" }.Format());
                 detail.stage(r);
-                var panel = UnityEngine.Object.FindFirstObjectByType<CodexPanel>();
+                var panel = UnityEngine.Object.FindFirstObjectByType<AtlasLogPanel>();
                 if (panel == null) return;
                 // the log tab, the LAST STAND entry
-                var entry = Codex.Find(KillCamArchive.CodexId);
+                var entry = AtlasLog.Find(KillCamArchive.AtlasLogId);
                 if (entry != null) panel.ShowDetail(entry);
                 panel.SkipAnimations();
-                panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+                panel.ApplyLayout(AtlasLogPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
                 panel.SkipAnimations();
                 Canvas.ForceUpdateCanvases();
             }

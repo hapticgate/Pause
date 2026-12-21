@@ -144,13 +144,13 @@ public partial class MarketingRunner : MonoBehaviour
     IEnumerator MenuShots()
     {
         pilot.Enabled = false;
-        // Title + codex run WITHOUT developer mode (it would list the worlds that are not in the launch loop):
+        // Title + atlas log run WITHOUT developer mode (it would list the worlds that are not in the launch loop):
         // every entry is simply marked discovered. Prefs are restored by scripts/marketing-capture.sh.
         DeveloperUnlocks.SetEnabled(false);
-        Codex.Reload();
-        foreach (var entry in Codex.Entries)
-            { Codex.Discover(entry.id); Codex.MarkSeen(entry.id); }   // (MarkSeen clears the NEW dots)
-        Codex.AckAchievements();
+        AtlasLog.Reload();
+        foreach (var entry in AtlasLog.Entries)
+            { AtlasLog.Discover(entry.id); AtlasLog.MarkSeen(entry.id); }   // (MarkSeen clears the NEW dots)
+        AtlasLog.AckAchievements();
         PlayerPrefs.SetInt(ShipId.SelectedKey, 7);
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 1250f);
 
@@ -161,10 +161,10 @@ public partial class MarketingRunner : MonoBehaviour
         yield return Frames(90);
         yield return Shot("title_2");
 
-        // codex (pilot's log)
-        Codex.Reload();
-        CodexPanel panel = null;
-        try { panel = CodexPanel.Open(null); } catch (Exception e) { Debug.LogError("[MarketingCapture] codex: " + e); }
+        // atlas log (pilot's log)
+        AtlasLog.Reload();
+        AtlasLogPanel panel = null;
+        try { panel = AtlasLogPanel.Open(null); } catch (Exception e) { Debug.LogError("[MarketingCapture] atlas log: " + e); }
         if (panel != null)
         {
             yield return Frames(30);
@@ -174,7 +174,7 @@ public partial class MarketingRunner : MonoBehaviour
             for (int k = 0; k < tabs.Length; k++)
             {
                 panel.ShowGrid();
-                panel.ShowCategory(CodexPanel.Tabs[tabs[k]]);
+                panel.ShowCategory(AtlasLogPanel.Tabs[tabs[k]]);
                 panel.SkipAnimations();
                 yield return Frames(30);
                 yield return Shot(names[k]);

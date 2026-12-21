@@ -23,7 +23,7 @@ public sealed class ShopDustFx
     static readonly Color Cyan = new Color(.45f, .95f, 1f, 1f), Gold = new Color(1f, .82f, .35f, 1f);
 
     readonly RectTransform layer;
-    readonly int cap;                           // particle capacity (MaxParticles for the Shop, fewer for a Codex burst)
+    readonly int cap;                           // particle capacity (MaxParticles for the Shop, fewer for an Atlas Log burst)
     float speed = 1f;                           // 1 = the Shop's timing; 2 plays the whole timeline twice as fast
     Image glow, ring;
     Image[] dustImg, sparkImg;
@@ -36,7 +36,7 @@ public sealed class ShopDustFx
 
     public ShopDustFx(RectTransform layer, int maxParticles = MaxParticles) { this.layer = layer; cap = Mathf.Clamp(maxParticles, 1, MaxParticles); if (layer != null) layer.gameObject.SetActive(false); }
 
-    // Timeline speed multiplier (set before Begin). The Shop keeps 1; the Codex's per-find bursts run faster.
+    // Timeline speed multiplier (set before Begin). The Shop keeps 1; the Atlas Log's per-find bursts run faster.
     public float Speed { get { return speed; } set { speed = Mathf.Max(.05f, value); } }
     public int Capacity { get { return cap; } }
 
@@ -141,14 +141,14 @@ public sealed class ShopDustFx
         if (layer == null) { Alloc(); return; }
         if (dustImg != null && dustImg[0] != null && dustImg[0].gameObject != null) return;
         Alloc();
-        glow = CodexUi.NewImage("Glow", layer, EliteFxArt.Glow, Color.white);
-        ring = CodexUi.NewImage("Ring", layer, EliteFxArt.Ring, Color.white);
-        for (int k = 0; k < Sparks; k++) sparkImg[k] = CodexUi.NewImage("Spark", layer, EliteFxArt.Spark, k % 2 == 0 ? Cyan : Gold);
+        glow = AtlasLogUi.NewImage("Glow", layer, EliteFxArt.Glow, Color.white);
+        ring = AtlasLogUi.NewImage("Ring", layer, EliteFxArt.Ring, Color.white);
+        for (int k = 0; k < Sparks; k++) sparkImg[k] = AtlasLogUi.NewImage("Spark", layer, EliteFxArt.Spark, k % 2 == 0 ? Cyan : Gold);
         for (int i = 0; i < cap; i++)
         {
             // every size of star dust (small, medium, large) in the mix; the passed glyph only backs up a missing sprite
             var piece = StarDustArt.Mixed(i);
-            dustImg[i] = CodexUi.NewImage("Dust", layer, piece != null ? piece : dust, Color.white);
+            dustImg[i] = AtlasLogUi.NewImage("Dust", layer, piece != null ? piece : dust, Color.white);
             dustImg[i].preserveAspect = true;
             float side = PieceSide * (piece != null ? StarDustArt.Relative(i) : 1f);
             dustImg[i].rectTransform.sizeDelta = new Vector2(side, side);

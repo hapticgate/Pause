@@ -59,7 +59,7 @@ public class startMenu : MonoBehaviour {
             if (menuPanel != null && HomeButtonFit.TextStamp(menuPanel) != layoutTextStamp) LayoutHome();
         }
         // Back/Escape is BackNavigator's: on the home screen it closes the
-        // codex one level at a time, then quits on a second press within
+        // atlas log one level at a time, then quits on a second press within
         // two seconds ("press back again to quit").
     }
 

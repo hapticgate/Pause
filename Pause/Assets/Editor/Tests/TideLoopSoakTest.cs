@@ -85,7 +85,7 @@ public static class TideLoopSoakTest
         BossEncounter.ResetRun();
         RunLoop.Reset();
         PortalPressure.Reset();
-        // the scene's background music source (WorldMusic only plays, and marks the codex song heard, with one)
+        // the scene's background music source (WorldMusic only plays, and marks the atlas log song heard, with one)
         new GameObject("MovingMusic", typeof(AudioSource));
         var camGo = new GameObject("Main Camera", typeof(Camera));
         camGo.tag = "MainCamera";
@@ -212,7 +212,7 @@ public static class TideLoopSoakTest
                        bd.Current.Spec.world == BackdropCatalog.For(WorldManager.Worlds[now].displayName).world;
             bool leftovers = GameObject.Find("~LiftoffStage") != null || GameObject.Find("~Liftoff") != null ||
                              GameObject.Find("~PlanetfallStage") != null;
-            bool hooks = Codex.IsDiscovered(Codex.WorldId(now)) && Codex.IsTrackHeard(CodexMusic.WorldId(WorldManager.Worlds[now].displayName));
+            bool hooks = AtlasLog.IsDiscovered(AtlasLog.WorldId(now)) && AtlasLog.IsTrackHeard(AtlasLogMusic.WorldId(WorldManager.Worlds[now].displayName));
             if (!sky || leftovers || Time.timeScale != 1f || buttonClicks.playerDied || !hooks)
             { tidy = false; why += " [leak at " + from + "->" + now + ": sky " + sky + " leftovers " + leftovers + " timeScale " + Time.timeScale + " hooks " + hooks + "]"; }
             noStray &= Object.FindObjectsByType<Portal>(FindObjectsSortMode.None).Length == 0;
@@ -224,7 +224,7 @@ public static class TideLoopSoakTest
 
         Check(label + ": the order is " + Names(expect) + " (walked " + Names(visited.ToArray()) + ")", Same(visited, expect));
         Check(label + ": every arrival clean: level stage, no transition, no portal or pressure" + why, clean && noStray);
-        Check(label + ": every arrival leak-free: one backdrop of the arrival world, no stage left, timeScale 1, codex marks and song heard" + why, tidy);
+        Check(label + ": every arrival leak-free: one backdrop of the arrival world, no stage left, timeScale 1, atlas log marks and song heard" + why, tidy);
         Check(label + ": every arrival at the loop's arrival speed, on the right world's roster, no calm left on", speedOk && rosterOk && calmOk);
         Check(label + ": score never lost, hearts untouched through " + loopsSeen + " loop(s)", scoreOk);
         int expectLoops = 0;

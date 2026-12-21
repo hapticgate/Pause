@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 // Preview-only: the time-stopped hint chip (FirstTimeHintsRunner's PAUSED look) in a run, as stills, on Space and the
 // two brightest worlds (Frost, Desert), on a 720x1280 phone and the narrowest one (480x854):
-//   before -- the chip as it was: CodexToast's white type, TagPalette emphasis, the two drawn bars
+//   before -- the chip as it was: AtlasLogToast's white type, TagPalette emphasis, the two drawn bars
 //   after  -- the PAUSED look at rest: the TIME STOPPED tab, the red-glow bars, the halo and accent, the red emphasis
 //   glint  -- the same, mid glint (PausedOverlayAnim's idle sweep; Space, 720x1280 only)
 //

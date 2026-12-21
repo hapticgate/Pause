@@ -161,15 +161,15 @@ public static class TestHarness
     // (many do: Random.InitState(<its seed>)); this only removes the "unseeded" case.
     public const int SuiteSeed = 20260101;
 
-    // Marks every Codex backdrop seen in play (the menus only offer unlocked ones: MenuBackdropSelection.Unlocked), for
-    // suites that roll the menu backdrop across worlds. Callers run inside a Sandbox (it restores Codex.PrefsKey).
+    // Marks every Atlas Log backdrop seen in play (the menus only offer unlocked ones: MenuBackdropSelection.Unlocked), for
+    // suites that roll the menu backdrop across worlds. Callers run inside a Sandbox (it restores AtlasLog.PrefsKey).
     public static void SeeAllBackdrops()
     {
         var ids = new List<string>();
-        foreach (var b in CodexBackdrops.All) ids.Add(b.id);
-        string had = PlayerPrefs.GetString(Codex.PrefsKey, "");
-        PlayerPrefs.SetString(Codex.PrefsKey, (had.Length > 0 ? had + "," : "") + string.Join(",", ids));
-        Codex.Reload();
+        foreach (var b in AtlasLogBackdrops.All) ids.Add(b.id);
+        string had = PlayerPrefs.GetString(AtlasLog.PrefsKey, "");
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, (had.Length > 0 ? had + "," : "") + string.Join(",", ids));
+        AtlasLog.Reload();
     }
 
     public static string StripComments(string src)
@@ -542,7 +542,7 @@ public static class TestHarness
             WorldManager.PrefsCurrentWorld, WorldManager.PrefsHighestWorld,
             DeveloperUnlocks.EnabledKey, DeveloperUnlocks.SelectedWorldKey, LeaderboardService.BoundPlayerKey,
             DeveloperUnlocks.ChoiceBuildKey, PlayerStartWorld.Key, PlayerStartWorld.HintKey, SoundSettings.Key, SoundSettings.SfxOnKey, SoundSettings.MusicOnKey, SoundSettings.SfxVolumeKey, SoundSettings.MusicVolumeKey,
-            Codex.PrefsKey, Codex.NewKey, Codex.AckKey, Codex.PaidKey, Codex.BackPaidKey, Codex.SongMarksKey, DamageLog.KilledKey, DamageLog.HurtKey, KillCamArchive.PrefsKey,
+            AtlasLog.PrefsKey, AtlasLog.NewKey, AtlasLog.AckKey, AtlasLog.PaidKey, AtlasLog.BackPaidKey, AtlasLog.SongMarksKey, DamageLog.KilledKey, DamageLog.HurtKey, KillCamArchive.PrefsKey,
             FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.UnseenKey, DroneDiscoveryStore.PrefsKey, DroneDiscoveryStore.UnseenKey,
             BossDev.RushKey, DescentDev.RushKey,
         };

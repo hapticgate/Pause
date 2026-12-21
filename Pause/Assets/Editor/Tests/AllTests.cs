@@ -14,14 +14,14 @@ using Debug = UnityEngine.Debug;
 // Unity's helper processes:
 //
 //   scripts/unity-batch.sh -executeMethod AllTests.RunAll          (or: make test)
-//   scripts/unity-batch.sh -executeMethod AllTests.RunSuites -suites ShopTest,CodexTest
+//   scripts/unity-batch.sh -executeMethod AllTests.RunSuites -suites ShopTest,AtlasLogTest
 //
 //   AllTests.RunAll     every suite, every check (what verification uses)
 //   AllTests.RunSuites  only the suites named by -suites A,B,C (required)
 //   AllTests.RunFast    every suite (or -suites A,B) minus the checks wrapped
 //                       in TestHarness.Slow(...) -- quick iteration, not a sign-off
 //
-// Keep graphics on (no -nographics): CodexTest, ShopTest, HomePauseTest,
+// Keep graphics on (no -nographics): AtlasLogTest, ShopTest, HomePauseTest,
 // HomeIntroTest, ScreenFitTest, HostileProjectileTest, Rails*Test and more
 // read pixels back from Camera.Render() / Graphics.Blit. Startup is the
 // editor's own launch plus its asset refresh / script compile, which is only
@@ -80,22 +80,22 @@ public static class AllTests
         ("AchievementClaimTest", AchievementClaimTest.Execute),
         ("AchievementMigrationTest", AchievementMigrationTest.Execute),
         ("AchievementReportingTest", AchievementReportingTest.Execute),
-        ("CodexAchievementsTabTest", CodexAchievementsTabTest.Execute),
-        ("CodexNewDotsTest", CodexNewDotsTest.Execute),
-        ("CodexDustWideTest", CodexDustWideTest.Execute),
-        ("CodexCollectRowsTest", CodexCollectRowsTest.Execute),
-        ("CodexCollectAllTest", CodexCollectAllTest.Execute),
-        ("CodexPayoutTest", CodexPayoutTest.Execute),
+        ("AtlasLogAchievementsTabTest", AtlasLogAchievementsTabTest.Execute),
+        ("AtlasLogNewDotsTest", AtlasLogNewDotsTest.Execute),
+        ("AtlasLogDustWideTest", AtlasLogDustWideTest.Execute),
+        ("AtlasLogCollectRowsTest", AtlasLogCollectRowsTest.Execute),
+        ("AtlasLogCollectAllTest", AtlasLogCollectAllTest.Execute),
+        ("AtlasLogPayoutTest", AtlasLogPayoutTest.Execute),
         ("DamageLogTest", DamageLogTest.Execute),
         ("KillCamTest", KillCamTest.Execute),
         ("PerfHotPathsTest", PerfHotPathsTest.Execute),
         ("KillCamTelegraphTest", KillCamTelegraphTest.Execute),
-        ("CodexMusicTest", CodexMusicTest.Execute),
-        ("CodexShipBulletsTest", CodexShipBulletsTest.Execute),
-        ("CodexShipSelectTest", CodexShipSelectTest.Execute),
+        ("AtlasLogMusicTest", AtlasLogMusicTest.Execute),
+        ("AtlasLogShipBulletsTest", AtlasLogShipBulletsTest.Execute),
+        ("AtlasLogShipSelectTest", AtlasLogShipSelectTest.Execute),
         ("MenuMusicTest", MenuMusicTest.Execute),
-        ("CodexBackdropTest", CodexBackdropTest.Execute),
-        ("CodexVettingTest", CodexVettingTest.Execute),
+        ("AtlasLogBackdropTest", AtlasLogBackdropTest.Execute),
+        ("AtlasLogVettingTest", AtlasLogVettingTest.Execute),
         ("AsteroidBackwardsAndShopColumnsTest", AsteroidBackwardsAndShopColumnsTest.Execute),
         ("AsteroidColliderTest", AsteroidColliderTest.Execute),
         ("AsteroidDriftTest", AsteroidDriftTest.Execute),
@@ -187,9 +187,9 @@ public static class AllTests
         ("CloakShieldTest", CloakShieldTest.Execute),
         ("ScoreHudStatusTest", ScoreHudStatusTest.Execute),
         ("CoverBoulderTest", CoverBoulderTest.Execute),
-        ("CodexTest", CodexTest.Execute),
-        ("CodexWhiteSpriteTest", CodexWhiteSpriteTest.Execute),
-        ("CodexToastStripTest", CodexToastStripTest.Execute),
+        ("AtlasLogTest", AtlasLogTest.Execute),
+        ("AtlasLogWhiteSpriteTest", AtlasLogWhiteSpriteTest.Execute),
+        ("AtlasLogToastStripTest", AtlasLogToastStripTest.Execute),
         ("CooldownAtomTest", CooldownAtomTest.Execute),
         ("MagnetAtomTest", MagnetAtomTest.Execute),
         ("PickupArtTest", PickupArtTest.Execute),
@@ -386,7 +386,7 @@ public static class AllTests
         ("HeartQuarterFramesTest", HeartQuarterFramesTest.Execute),
         ("QuarterHeartsTest", QuarterHeartsTest.Execute),
         ("HeartTiersTest", HeartTiersTest.Execute),
-        ("CodexHeartsTest", CodexHeartsTest.Execute),
+        ("AtlasLogHeartsTest", AtlasLogHeartsTest.Execute),
         ("EnemyThreatTest", EnemyThreatTest.Execute),
         ("RunUiPresentationTest", RunUiPresentationTest.Execute),
         ("ShotRowFirstFrameTest", ShotRowFirstFrameTest.Execute),

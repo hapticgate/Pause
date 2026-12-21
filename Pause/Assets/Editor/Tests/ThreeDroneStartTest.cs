@@ -245,7 +245,7 @@ public static class ThreeDroneStartTest
               OptionsLayout.SwitchRows[OptionsLayout.SwitchRows.Length - 1] == DamageNumbersOptions.RowName && Mathf.Approximately(OptionsLayout.UltimateY - OptionsLayout.DamageNumbersY, OptionsLayout.RowPitch));
     }
 
-    // ---- 10: the Codex review's findings ----
+    // ---- 10: the Atlas Log review's findings ----
     static void Review()
     {
         LevelUps(true); DroneWave2.ForceForTests = true; DroneWave2.ForceOffForTests = false;

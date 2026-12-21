@@ -262,8 +262,8 @@ public static class BossWarningTest
         Time.timeScale = 1f;
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, world);
-        PlayerPrefs.DeleteKey(Codex.PrefsKey);
-        Codex.Reload();
+        PlayerPrefs.DeleteKey(AtlasLog.PrefsKey);
+        AtlasLog.Reload();
         ShipStartSpeed.EquippedHudOverride = () => 0;
         frame = 1000;
         clock = 10f;
@@ -888,7 +888,7 @@ public static class BossWarningTest
             Drop(rig);
 
             rig = Fly(w, .3f);
-            Codex.Discover(boss.id);
+            AtlasLog.Discover(boss.id);
             SetDistance(rig, 29f);
             rig.Frame();
             Check(boss.name + ": a secret until met (\"" + BossWarningConfig.UnknownLine + "\"), then named (\"" + rig.hud.SubShown + "\")",

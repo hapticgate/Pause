@@ -94,7 +94,7 @@ public static class StormTuning
     public static readonly LandingKind[] SiteKinds = { LandingKind.PadRing, LandingKind.RigBay, LandingKind.Hangar, LandingKind.TowerBay, LandingKind.Hatch,
                                                        LandingKind.StormAirshipDock, LandingKind.StormRodSilo, LandingKind.StormSkyhookCradle, LandingKind.StormRefineryBay };
     public static readonly int[] SiteWeights = { 0, 0, 0, 0, 0, 2, 2, 2, 2 };
-    // where the elite comes out of the launch-strip sites: fractions of the drawing's bounds from its centre (y up), the pad pixel of Codex's
+    // where the elite comes out of the launch-strip sites: fractions of the drawing's bounds from its centre (y up), the pad pixel of Atlas Log's
     // masters (new_docks_lights~/manifest.md: (384,430) on every 768 x 768 cell)
     public static readonly Vector2[] SitePads =
     {

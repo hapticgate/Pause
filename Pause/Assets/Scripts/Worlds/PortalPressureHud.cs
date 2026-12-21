@@ -52,7 +52,7 @@ public class PortalPressureHud : MonoBehaviour
     public Image RightGlow { get { return right; } }
     public bool Showing { get { return body != null && body.activeSelf; } }
     // Where the chip was last laid out, screen px (origin bottom-left): what
-    // the codex toast drops in under while the chip is showing.
+    // the atlas log toast drops in under while the chip is showing.
     public Rect ChipRect { get; private set; }
 
     // ---- the look (pure: tests read it) ----

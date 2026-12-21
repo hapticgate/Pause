@@ -5,7 +5,7 @@ using UnityEngine;
 //
 // There is no tutorial level. The cold open (ColdOpen) teaches the one thing that is Pause -- let go and time
 // stops, tap and you blink -- and the few things a pilot cannot work out alone are named here, once per save, the first
-// time they show up in a real run: a one-line chip in the CodexToast strip look (FirstTimeHintsRunner draws it), and,
+// time they show up in a real run: a one-line chip in the AtlasLogToast strip look (FirstTimeHintsRunner draws it), and,
 // for the three things a pilot has to READ before they can react (the first enemy closing in, a rail mine's warning
 // line, the first elite), a SELF-PAUSE (SelfPauseSeconds): the world freezes by itself for a moment, for free.
 //
@@ -21,7 +21,7 @@ using UnityEngine;
 // This class is the table and the save bits (pure: no scene, no clock). One PlayerPrefs key per hint.
 public enum HintId
 {
-    Blink, StarDust, ShotAtom, PauseLimit, OutOfPauses, FirstHit, Shield, MineLaser, Elite, BossWarning, Codex,
+    Blink, StarDust, ShotAtom, PauseLimit, OutOfPauses, FirstHit, Shield, MineLaser, Elite, BossWarning, AtlasLog,
     // 1.3.0, the pull-back ultimate (UltimateSettings). PullBack REPEATS, with backoff (PullBackHint), for a pilot who
     // fires by pulling; PullBackOffer shows once to an existing pilot still on AUTO. Each applies to one kind of pilot
     // only (FirstTimeHints.Applies): to everyone else it counts as seen.
@@ -87,7 +87,7 @@ public static class FirstTimeHints
                     "*Elite*: a blink hits it hard, not a kill", SelfPauseSeconds, true),
         new HintDef(HintId.BossWarning, "bosswarning", "the first BOSS INCOMING",              HintIcon.None,
                     "A *boss* is coming. Dodge its fire"),
-        new HintDef(HintId.Codex,       "codex",       "the first Atlas Log entry",                HintIcon.None,
+        new HintDef(HintId.AtlasLog,       "codex",       "the first Atlas Log entry",                HintIcon.None,
                     "Your *Atlas Log* lives on the home screen"),
         new HintDef(HintId.PullBack,    "pullback",    "an ultimate is charged and held (PULL BACK), with backoff", HintIcon.None,
                     "*PULL BACK* TO FIRE"),
@@ -101,10 +101,10 @@ public static class FirstTimeHints
 
     // Toned back (2026-12-14): things a pilot works out alone. Star dust and shot atoms are picked up and spent on sight;
     // the pause count was taught by the cold open ("5 A RUN"; its refill moved into the OutOfPauses line); the heart lost
-    // shows on the HUD; the shield shows itself; BOSS INCOMING is its own banner; NEW CODEX ENTRY is its own toast.
+    // shows on the HUD; the shield shows itself; BOSS INCOMING is its own banner; NEW ATLAS LOG ENTRY is its own toast.
     public static readonly HintId[] Retired =
     {
-        HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.FirstHit, HintId.Shield, HintId.BossWarning, HintId.Codex,
+        HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.FirstHit, HintId.Shield, HintId.BossWarning, HintId.AtlasLog,
     };
     public static bool IsRetired(HintId id) { return Array.IndexOf(Retired, id) >= 0; }
 

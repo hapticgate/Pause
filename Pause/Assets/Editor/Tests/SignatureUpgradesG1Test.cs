@@ -170,8 +170,8 @@ public static class SignatureUpgradesG1Test
         Check("ion label names the crossing beam at step 4",
               ShipWeaponUpgrades.Step(5, 4).label == "-20% COOLDOWN, " + ShipSignatures.IonCrossNote &&
               ShipWeaponUpgrades.Step(5, 3).label == "+1 PASS");
-        Check("the codex lists the unlock", CodexCatalogue.ColoursLore(5).Contains(ShipSignatures.IonCrossNote) &&
-              CodexCatalogue.ColoursLore(2).Contains(ShipSignatures.ViperStunNote));
+        Check("the atlas log lists the unlock", AtlasLogCatalogue.ColoursLore(5).Contains(ShipSignatures.IonCrossNote) &&
+              AtlasLogCatalogue.ColoursLore(2).Contains(ShipSignatures.ViperStunNote));
     }
 
     // COMET DIVE (CometDive): every comet crashes through CometDive.Pierce ordinary enemies; the signature adds one more for

@@ -230,13 +230,13 @@ public static class BackButtonTest
     // What a back press can change, as one string.
     static string State()
     {
-        var codex = CodexPanel.Current;
+        var atlasLog = AtlasLogPanel.Current;
         var dock = SpaceDock.Instance;
         return "layers " + BackNavigator.LayerCount +
                " top " + (BackNavigator.Top != null ? BackNavigator.Top.GetType().Name : "-") +
                " loads [" + string.Join(",", loads) + "]" +
-               " codex " + (codex != null ? (codex.IsOpen ? "open" : "shut") + (codex.InDetail ? "/detail" : "") + (codex.BackdropsOpen ? "/backdrops" : "") : "-") +
-               " viewer " + CodexBackdropViewer.IsOpen +
+               " atlas log " + (atlasLog != null ? (atlasLog.IsOpen ? "open" : "shut") + (atlasLog.InDetail ? "/detail" : "") + (atlasLog.BackdropsOpen ? "/backdrops" : "") : "-") +
+               " viewer " + AtlasLogBackdropViewer.IsOpen +
                " shop " + ShopPanel.IsOpen +
                " board " + LeaderboardPanel.IsOpen +
                " settings " + (LeaderboardSettingsPanel.Current != null) +

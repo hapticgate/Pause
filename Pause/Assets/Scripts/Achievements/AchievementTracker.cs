@@ -3,13 +3,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Every gameplay hook funnels here. Most subscribe to events that already
-// exist (Codex.Discovered, EliteShip.Died, DeathCrash.MegaDominoStarted,
+// exist (AtlasLog.Discovered, EliteShip.Died, DeathCrash.MegaDominoStarted,
 // RunScore.Scored, SocialBridge.SignedIn); the rest are one-line calls placed
 // at the site that knows (collisionDetection, WorldManager, BossEncounter,
 // shopingShips, ShipSkins, score, movePlayer, ...).
 //
 // Everything is O(1), cached-key and allocation free, except the rare events
-// (a codex discovery, a purchase) that recount a set.
+// (an atlas log discovery, a purchase) that recount a set.
 public static class AchievementTracker
 {
     // The blink-dodge probe (pause_perfect_dodge): a hostile shot within
@@ -35,7 +35,7 @@ public static class AchievementTracker
     {
         Enable();
         AchievementMigration.RunIfNeeded();
-        RefreshCodex();   // (every launch: a save that already meets a changed Atlas Log target unlocks it now)
+        RefreshAtlasLog();   // (every launch: a save that already meets a changed Atlas Log target unlocks it now)
     }
 
     // Idempotent; tests call it to wire the subscriptions without Play mode.
@@ -43,7 +43,7 @@ public static class AchievementTracker
     {
         Disable();
         enabled = true;
-        Codex.Discovered += OnCodexDiscovered;
+        AtlasLog.Discovered += OnAtlasLogDiscovered;
         EliteShip.Died += OnEliteDied;
         DeathCrash.MegaDominoStarted += OnMegaDomino;
         RunScore.Scored += OnScored;
@@ -57,7 +57,7 @@ public static class AchievementTracker
     {
         if (!enabled) return;
         enabled = false;
-        Codex.Discovered -= OnCodexDiscovered;
+        AtlasLog.Discovered -= OnAtlasLogDiscovered;
         EliteShip.Died -= OnEliteDied;
         DeathCrash.MegaDominoStarted -= OnMegaDomino;
         RunScore.Scored -= OnScored;
@@ -304,7 +304,7 @@ public static class AchievementTracker
         AchievementStore.AddCounter(AchievementCatalog.CSpent, Mathf.RoundToInt(cost));
         if (index != shopingShips.StarterShip) AchievementStore.Unlock(AchievementCatalog.Find("ship_first"));
         AchievementStore.SetCounterAtLeast(AchievementCatalog.CShips, OwnedShips());
-        RefreshCodex();
+        RefreshAtlasLog();
     }
 
     public static int OwnedShips()
@@ -343,16 +343,16 @@ public static class AchievementTracker
         if (full) AchievementStore.Unlock(AchievementCatalog.Find("skin_full_set"));
     }
 
-    // ---- codex ----
+    // ---- atlas log ----
 
-    public static void OnCodexDiscovered(CodexEntry entry) { RefreshCodex(); }
+    public static void OnAtlasLogDiscovered(AtlasLogEntry entry) { RefreshAtlasLog(); }
 
     // codex_10/50/complete (the discovered count) and codex_field_guide.
-    public static void RefreshCodex()
+    public static void RefreshAtlasLog()
     {
         if (!Achievements.Menu) return;
-        int found = Codex.DiscoveredCount;
-        AchievementStore.SetCounterAtLeast(AchievementCatalog.CCodex, found);
+        int found = AtlasLog.DiscoveredCount;
+        AchievementStore.SetCounterAtLeast(AchievementCatalog.CAtlasLog, found);
         // (Completionist is judged on the LIVE count, not only on the stored high-water mark: a save that already found every obtainable entry
         // unlocks it on the next check even though its counter did not move, and a counter that once counted retired entries cannot unlock it early)
         var complete = AchievementCatalog.Find("codex_complete");
@@ -367,14 +367,14 @@ public static class AchievementTracker
         int worlds = EnemyRoster.WorldKeys.Length;
         var total = new int[worlds];
         var found = new int[worlds];
-        foreach (var e in Codex.Entries)
+        foreach (var e in AtlasLog.Entries)
         {
-            if (e.category != CodexCategory.Enemies && e.category != CodexCategory.Hazards) continue;
-            if (BossCatalog.Find(e.id) != null || EliteCatalog.FindByCodexId(e.id) != null) continue;
-            var def = EnemyRoster.FindByCodexId(e.id);
+            if (e.category != AtlasLogCategory.Enemies && e.category != AtlasLogCategory.Hazards) continue;
+            if (BossCatalog.Find(e.id) != null || EliteCatalog.FindByAtlasLogId(e.id) != null) continue;
+            var def = EnemyRoster.FindByAtlasLogId(e.id);
             if (def == null || def.world < 0 || def.world >= worlds) continue;
             total[def.world]++;
-            if (Codex.IsDiscovered(e)) found[def.world]++;
+            if (AtlasLog.IsDiscovered(e)) found[def.world]++;
         }
         for (int w = 0; w < worlds; w++) if (total[w] > 0 && found[w] == total[w]) return true;
         return false;
@@ -410,8 +410,8 @@ public static class AchievementTracker
 
     static void OnUnlockedToast(AchievementDef def)
     {
-        // Only during a real run; menu unlocks light the Codex button's dot instead.
+        // Only during a real run; menu unlocks light the Atlas Log button's dot instead.
         if (!Application.isPlaying || SceneManager.GetActiveScene().name != "gameS1") return;
-        CodexToast.Announce(ToastHeading, def.title, AchievementArt.For(def));
+        AtlasLogToast.Announce(ToastHeading, def.title, AchievementArt.For(def));
     }
 }

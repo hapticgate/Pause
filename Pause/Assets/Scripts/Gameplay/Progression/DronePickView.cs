@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The pick's screen (DronePicks): a dimmed, frozen run under three cards stacked as rows, a heading over them, the
-// banish line and the reroll button under them. Built in code on its own overlay canvas (CodexUi.NewOverlayCanvas: the
+// banish line and the reroll button under them. Built in code on its own overlay canvas (AtlasLogUi.NewOverlayCanvas: the
 // shared 800 x 1280 reference with the physical tap / text floor), laid out inside the safe area every time it shows.
 //
 // THE GAME'S OWN TEXT AND BUTTON STYLE (user, 2026-12-14: "texts that were outside the realm of our standard"), the same
@@ -164,10 +164,10 @@ public sealed class DronePickView : MonoBehaviour
 
     public static DronePickView Build()
     {
-        var c = CodexUi.NewOverlayCanvas(CanvasName, SortingOrder, true);
+        var c = AtlasLogUi.NewOverlayCanvas(CanvasName, SortingOrder, true);
         var view = c.gameObject.AddComponent<DronePickView>();
         view.canvas = c;
-        view.font = CodexUi.FindFont();
+        view.font = AtlasLogUi.FindFont();
         view.Make();
         return view;
     }
@@ -175,7 +175,7 @@ public sealed class DronePickView : MonoBehaviour
     // A line fitted to its box: wraps, never spills, shrinks to MinType at most.
     Text Line(string name, Transform parent, int size, Color colour, TextAnchor align, float ink = 0f)
     {
-        var t = CodexUi.NewText(name, parent, font, "", size, colour, align, true);
+        var t = AtlasLogUi.NewText(name, parent, font, "", size, colour, align, true);
         t.verticalOverflow = VerticalWrapMode.Truncate;
         t.resizeTextForBestFit = true; t.resizeTextMinSize = MinType; t.resizeTextMaxSize = size;
         if (ink > 0f) { ThemedButton.StyleLabel(t, ink); t.color = colour; }
@@ -184,22 +184,22 @@ public sealed class DronePickView : MonoBehaviour
 
     void Make()
     {
-        dim = CodexUi.NewImage("Dim", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Night0, .86f));
+        dim = AtlasLogUi.NewImage("Dim", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Night0, .86f));
         dim.raycastTarget = true;   // nothing under the pick takes a tap (the pause menu's Home / Replay)
-        CodexUi.Stretch(dim.rectTransform);
-        kick = CodexUi.NewImage("Kick", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Bone, 0f));   // the impact's flash: one thin bone wash, a few frames
+        AtlasLogUi.Stretch(dim.rectTransform);
+        kick = AtlasLogUi.NewImage("Kick", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Bone, 0f));   // the impact's flash: one thin bone wash, a few frames
         kick.raycastTarget = false;
-        CodexUi.Stretch(kick.rectTransform);
+        AtlasLogUi.Stretch(kick.rectTransform);
         kick.enabled = false;
-        root = CodexUi.NewRect("Pick", canvas.transform);
+        root = AtlasLogUi.NewRect("Pick", canvas.transform);
         // everything that is not a card (stamp, heading, footer) lives under one centred, point-sized group, so the flight can fade it as one
-        chrome = CodexUi.NewRect("Chrome", root);
+        chrome = AtlasLogUi.NewRect("Chrome", root);
         chrome.anchorMin = chrome.anchorMax = chrome.pivot = new Vector2(.5f, .5f);
         chrome.anchoredPosition = Vector2.zero; chrome.sizeDelta = Vector2.zero;
         chromeGroup = chrome.gameObject.AddComponent<CanvasGroup>();
         chromeGroup.blocksRaycasts = false;
         // the heading and the Fortune pips (body) and the banish / reroll footer (foot) fade on their own: a stamp alone, a gift (no footer)
-        body = CodexUi.NewRect("Body", chrome); foot = CodexUi.NewRect("Foot", chrome);
+        body = AtlasLogUi.NewRect("Body", chrome); foot = AtlasLogUi.NewRect("Foot", chrome);
         foreach (var grp in new[] { body, foot })
         {
             grp.anchorMin = grp.anchorMax = grp.pivot = new Vector2(.5f, .5f);
@@ -207,12 +207,12 @@ public sealed class DronePickView : MonoBehaviour
         }
         bodyGroup = body.gameObject.AddComponent<CanvasGroup>(); bodyGroup.blocksRaycasts = false;
         footGroup = foot.gameObject.AddComponent<CanvasGroup>(); footGroup.blocksRaycasts = false;
-        stampBox = CodexUi.NewRect("Stamp", chrome);
+        stampBox = AtlasLogUi.NewRect("Stamp", chrome);
         stampGroup = stampBox.gameObject.AddComponent<CanvasGroup>();
         stampGroup.blocksRaycasts = false;
         // THE GAME'S OWN PAUSED!! (user, 2026-12-20: "use the same paused from the pause screen when player lifts the finger, dont reinvent"):
         // the pause slam's caption in its Orbitron lettering, PausedLabel's fill gradient, contour and shadow (PauseSlam builds it the same way)
-        stamp = CodexUi.NewText("StampWord", stampBox, WorldBanner.OrbitronOrBuiltin(), PauseSlam.Caption, Mathf.RoundToInt(PausedLabel.LetterPx), Color.white, TextAnchor.MiddleCenter, false);
+        stamp = AtlasLogUi.NewText("StampWord", stampBox, WorldBanner.OrbitronOrBuiltin(), PauseSlam.Caption, Mathf.RoundToInt(PausedLabel.LetterPx), Color.white, TextAnchor.MiddleCenter, false);
         stamp.fontStyle = FontStyle.Normal;
         stamp.horizontalOverflow = HorizontalWrapMode.Overflow;
         stamp.verticalOverflow = VerticalWrapMode.Overflow;
@@ -221,7 +221,7 @@ public sealed class DronePickView : MonoBehaviour
         PausedLabel.Letter(stamp, PausedLabel.LetterPx, out stampGradient, out stampContour, out stampShadow);
         for (int i = 0; i < pips.Length; i++)
         {
-            pips[i] = CodexUi.NewImage("Pip" + i, body, null, TagPalette.Muted);   // the Fortune meter (a hook until the deck has pity)
+            pips[i] = AtlasLogUi.NewImage("Pip" + i, body, null, TagPalette.Muted);   // the Fortune meter (a hook until the deck has pity)
             pips[i].raycastTarget = false;
             pips[i].gameObject.SetActive(false);
         }
@@ -230,14 +230,14 @@ public sealed class DronePickView : MonoBehaviour
         sub.text = SubLine;
         for (int i = 0; i < rows.Length; i++)
         {
-            rows[i] = CodexUi.NewRect("Card" + i, root);
+            rows[i] = AtlasLogUi.NewRect("Card" + i, root);
             groups[i] = rows[i].gameObject.AddComponent<CanvasGroup>();
             groups[i].blocksRaycasts = false;
             plates[i] = ThemedButton.NewPlate("Plate", rows[i], TagPalette.Neutral);
-            icons[i] = CodexUi.NewImage("Icon", rows[i], null, Color.white);
+            icons[i] = AtlasLogUi.NewImage("Icon", rows[i], null, Color.white);
             icons[i].preserveAspect = true;
             // the face (everything but the plate and the icon) lands after the reel stops, sliding in from the left
-            faces[i] = CodexUi.NewRect("Face", rows[i]);
+            faces[i] = AtlasLogUi.NewRect("Face", rows[i]);
             faces[i].anchorMin = faces[i].anchorMax = faces[i].pivot = new Vector2(.5f, .5f);
             faces[i].anchoredPosition = Vector2.zero; faces[i].sizeDelta = Vector2.zero;
             faceGroups[i] = faces[i].gameObject.AddComponent<CanvasGroup>();
@@ -247,53 +247,53 @@ public sealed class DronePickView : MonoBehaviour
             bodies[i] = Line("Body", faces[i], BodySize, AkiraPalette.Bone, TextAnchor.UpperLeft);
             metas[i] = Line("Meta", faces[i], MetaSize, AkiraPalette.Bone, TextAnchor.MiddleLeft);
             hints[i] = Line("Hint", faces[i], HintSize, TagPalette.Muted, TextAnchor.MiddleLeft);
-            hintIcons[i] = CodexUi.NewImage("HintIcon", faces[i], null, Color.white);
+            hintIcons[i] = AtlasLogUi.NewImage("HintIcon", faces[i], null, Color.white);
             hintIcons[i].preserveAspect = true; hintIcons[i].raycastTarget = false;
-            catPlates[i] = CodexUi.NewImage("TagPlate", faces[i], null, AkiraPalette.WithAlpha(AkiraPalette.Night0, .92f));   // DRONE / MODULE, on the icon's foot
+            catPlates[i] = AtlasLogUi.NewImage("TagPlate", faces[i], null, AkiraPalette.WithAlpha(AkiraPalette.Night0, .92f));   // DRONE / MODULE, on the icon's foot
             catPlates[i].raycastTarget = false;
             cats[i] = Line("Tag", faces[i], TagSize, AkiraPalette.Bone, TextAnchor.MiddleCenter);
         }
         for (int i = 0; i < bits.Length; i++)
         {
-            bits[i] = CodexUi.NewImage("Bit" + i, root, null, Color.white);   // the arrival burst, pooled
+            bits[i] = AtlasLogUi.NewImage("Bit" + i, root, null, Color.white);   // the arrival burst, pooled
             bits[i].raycastTarget = false;
             bits[i].enabled = false;
         }
         banishLine = Line("Banish", foot, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
-        rerollBox = CodexUi.NewRect("Reroll", foot);
+        rerollBox = AtlasLogUi.NewRect("Reroll", foot);
         rerollPlate = ThemedButton.NewPlate("Plate", rerollBox, TagPalette.Info);
         rerollLabel = Line("Label", rerollBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         rerollLabel.text = RerollWord;
         // both costs, each with its own icon: the PAUSED icon's slanted red bars (user, 2026-12-14: "instead of the pause atom
         // ... the pause red lines"; the drawing the time-stopped hint chip and the in-run PAUSED icon use) and the star dust
-        rerollPauseIcon = CodexUi.NewImage("Pause", rerollBox, PauseBars(), Color.white);
+        rerollPauseIcon = AtlasLogUi.NewImage("Pause", rerollBox, PauseBars(), Color.white);
         rerollPauseIcon.preserveAspect = true;
         rerollPauses = Line("Pauses", rerollBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         rerollPauses.text = DronePicks.RerollPauseCost.ToString();
-        rerollIcon = CodexUi.NewImage("Dust", rerollBox, StarDustArt.Get(DustSize.Large), Color.white);
+        rerollIcon = AtlasLogUi.NewImage("Dust", rerollBox, StarDustArt.Get(DustSize.Large), Color.white);
         rerollIcon.preserveAspect = true;
         rerollCost = Line("Cost", rerollBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         rerollNote = Line("RerollNote", foot, HintSize, TagPalette.Muted, TextAnchor.MiddleCenter);
         // an evolution's TAKE / SKIP, and a box's SKIP ALL: the footer's other faces (one shows at a time)
-        offerBox = CodexUi.NewRect("Offer", chrome);
+        offerBox = AtlasLogUi.NewRect("Offer", chrome);
         offerBox.anchorMin = offerBox.anchorMax = offerBox.pivot = new Vector2(.5f, .5f);
         offerBox.anchoredPosition = Vector2.zero; offerBox.sizeDelta = Vector2.zero;
         offerGroup = offerBox.gameObject.AddComponent<CanvasGroup>(); offerGroup.blocksRaycasts = false; offerGroup.alpha = 0f;
-        takeBox = CodexUi.NewRect("Take", offerBox);
+        takeBox = AtlasLogUi.NewRect("Take", offerBox);
         takePlate = ThemedButton.NewPlate("Plate", takeBox, TagPalette.Reward);
         takeLabel = Line("Label", takeBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         takeLabel.text = TakeWord;
-        skipBox = CodexUi.NewRect("Skip", offerBox);
+        skipBox = AtlasLogUi.NewRect("Skip", offerBox);
         skipPlate = ThemedButton.NewPlate("Plate", skipBox, TagPalette.Info);
         skipLabel = Line("Label", skipBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         skipLabel.text = SkipWord;
-        skipAllBox = CodexUi.NewRect("SkipAll", chrome);
+        skipAllBox = AtlasLogUi.NewRect("SkipAll", chrome);
         skipAllGroup = skipAllBox.gameObject.AddComponent<CanvasGroup>(); skipAllGroup.blocksRaycasts = false; skipAllGroup.alpha = 0f;
         skipAllPlate = ThemedButton.NewPlate("Plate", skipAllBox, TagPalette.Info);
         skipAllLabel = Line("Label", skipAllBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         skipAllLabel.text = SkipAllWord;
         // HOLD TO FLY: the last word, under the flown card, until the finger goes down
-        promptBox = CodexUi.NewRect("Prompt", canvas.transform);
+        promptBox = AtlasLogUi.NewRect("Prompt", canvas.transform);
         promptGroup = promptBox.gameObject.AddComponent<CanvasGroup>();
         promptGroup.blocksRaycasts = false;
         promptPlate = ThemedButton.NewPlate("Plate", promptBox, TagPalette.Reward);
@@ -430,8 +430,8 @@ public sealed class DronePickView : MonoBehaviour
             // greyed out when this run has not collected enough
             rerollPlate.color = canReroll ? TagPalette.Info : TagPalette.Muted;
             float a = canReroll ? 1f : .45f;
-            CodexUi.SetAlpha(rerollLabel, a); CodexUi.SetAlpha(rerollCost, a); CodexUi.SetAlpha(rerollIcon, a);
-            CodexUi.SetAlpha(rerollPauses, a); CodexUi.SetAlpha(rerollPauseIcon, a);
+            AtlasLogUi.SetAlpha(rerollLabel, a); AtlasLogUi.SetAlpha(rerollCost, a); AtlasLogUi.SetAlpha(rerollIcon, a);
+            AtlasLogUi.SetAlpha(rerollPauses, a); AtlasLogUi.SetAlpha(rerollPauseIcon, a);
         }
         // the Fortune meter: one pip per count, drawn only when the deck has a meter (a hook until its pity lands)
         int fortune = DronePicks.FortuneMax > 0 ? Mathf.Min(DronePicks.FortuneMax, DronePicks.FortuneCap) * 100 + Mathf.Clamp(DronePicks.FortunePips, 0, DronePicks.FortuneCap) : 0;
@@ -447,7 +447,7 @@ public sealed class DronePickView : MonoBehaviour
             layoutDirty = true;
         }
         // the layout, only when its geometry changed (the safe area, the canvas's scale, the cost's width)
-        Rect safe = CodexUi.SafeAreaUnits(canvas);
+        Rect safe = AtlasLogUi.SafeAreaUnits(canvas);
         if (layoutDirty || safe != laidOutSafe || canvas.scaleFactor != laidOutScale) Layout();
     }
 
@@ -466,7 +466,7 @@ public sealed class DronePickView : MonoBehaviour
     // Inside the safe area, centred; the rows take what height is left between the heading and the footer.
     public void Layout()
     {
-        Rect safe = CodexUi.SafeAreaUnits(canvas);
+        Rect safe = AtlasLogUi.SafeAreaUnits(canvas);
         laidOutSafe = safe; laidOutScale = canvas.scaleFactor;
         safe = PickHudClear.Apply(canvas, safe);   // (never under the score board)
         if (safe.width < 1f || safe.height < 1f) return;
@@ -490,17 +490,17 @@ public sealed class DronePickView : MonoBehaviour
         if (stampPw > availW) { stampPx *= availW / stampPw; stamp.fontSize = Mathf.RoundToInt(stampPx); stampPw = stamp.preferredWidth; }
         PausedLabel.ScaleLettering(stampContour, stampShadow, stampPx);
         float groupW = Mathf.Min(availW, stampPw + 24f);
-        CodexUi.Place(stampBox, new Rect(-rowWidth * .5f, top - 2f - stampH, rowWidth, stampH));
-        CodexUi.Place(stamp.rectTransform, new Rect(-groupW * .5f, -stampH * .5f, groupW, stampH));
+        AtlasLogUi.Place(stampBox, new Rect(-rowWidth * .5f, top - 2f - stampH, rowWidth, stampH));
+        AtlasLogUi.Place(stamp.rectTransform, new Rect(-groupW * .5f, -stampH * .5f, groupW, stampH));
         stampMaxScale = Mathf.Max(1f, (safe.width - 2f * SideMargin) / Mathf.Max(1f, groupW * fit));
         const float pip = 8f, pipGap = 6f;
         int pipCount = shownFortune > 0 ? shownFortune / 100 : 0;
         float pipX = -(pipCount * pip + Mathf.Max(0, pipCount - 1) * pipGap) * .5f;
         for (int i = 0; i < pips.Length; i++)
-            CodexUi.Place(pips[i].rectTransform, new Rect(pipX + i * (pip + pipGap), top - StampHeight + 1f, pip, pip));
+            AtlasLogUi.Place(pips[i].rectTransform, new Rect(pipX + i * (pip + pipGap), top - StampHeight + 1f, pip, pip));
         float base0 = top - StampHeight;
-        CodexUi.Place(head.rectTransform, new Rect(-rowWidth * .5f, base0 - 62f, rowWidth, 58f));
-        CodexUi.Place(sub.rectTransform, new Rect(-rowWidth * .5f, base0 - 96f, rowWidth, 30f));
+        AtlasLogUi.Place(head.rectTransform, new Rect(-rowWidth * .5f, base0 - 62f, rowWidth, 58f));
+        AtlasLogUi.Place(sub.rectTransform, new Rect(-rowWidth * .5f, base0 - 96f, rowWidth, 30f));
         // fewer cards (a box's upgrade, an evolution): centred in the room the three would take
         float y = top - HeadHeight - (rows.Length - cardCount) * (rowHeight + RowGap) * .5f;
         // (a short row keeps two lines of body: tighter padding and title)
@@ -513,40 +513,40 @@ public sealed class DronePickView : MonoBehaviour
         for (int i = 0; i < rows.Length; i++)
         {
             rest[i] = new Vector2(0f, y - rowHeight * .5f);
-            CodexUi.Place(rows[i], new Rect(-rowWidth * .5f, y - rowHeight, rowWidth, rowHeight));
+            AtlasLogUi.Place(rows[i], new Rect(-rowWidth * .5f, y - rowHeight, rowWidth, rowHeight));
             ThemedButton.FitBorder(plates[i], ThemedButton.ReferenceHeight);
-            CodexUi.Place(icons[i].rectTransform, new Rect(iconX, -icon * .5f, icon, icon));
+            AtlasLogUi.Place(icons[i].rectTransform, new Rect(iconX, -icon * .5f, icon, icon));
             iconRest[i] = icons[i].rectTransform.anchoredPosition;
             // DRONE / MODULE on the icon's foot (in a frame: on the frame's lower inside, a little wider than the icon); a module's chip on its shoulder
             const float tagH = 22f;
             float tagW = icon, tagX = iconX, tagY = -icon * .5f;
-            CodexUi.Place(catPlates[i].rectTransform, new Rect(tagX, tagY, tagW, tagH));
-            CodexUi.Place(cats[i].rectTransform, new Rect(tagX, tagY, tagW, tagH));
+            AtlasLogUi.Place(catPlates[i].rectTransform, new Rect(tagX, tagY, tagW, tagH));
+            AtlasLogUi.Place(cats[i].rectTransform, new Rect(tagX, tagY, tagW, tagH));
             float h = rowHeight - 2f * pad, nameH = tight ? 34f : 38f, metaH = tight ? 22f : 24f, hintH = HintHeight, bodyH = h - nameH - metaH - hintH - 6f;
             float ty = rowHeight * .5f - pad;
-            CodexUi.Place(names[i].rectTransform, new Rect(textX, ty - nameH, textW - levelW - 8f, nameH));
-            CodexUi.Place(levelLines[i].rectTransform, new Rect(textX + textW - levelW, ty - nameH, levelW, nameH));
-            CodexUi.Place(bodies[i].rectTransform, new Rect(textX, ty - nameH - 2f - bodyH, textW, bodyH));
-            CodexUi.Place(metas[i].rectTransform, new Rect(textX, -rowHeight * .5f + pad, textW, metaH));
+            AtlasLogUi.Place(names[i].rectTransform, new Rect(textX, ty - nameH, textW - levelW - 8f, nameH));
+            AtlasLogUi.Place(levelLines[i].rectTransform, new Rect(textX + textW - levelW, ty - nameH, levelW, nameH));
+            AtlasLogUi.Place(bodies[i].rectTransform, new Rect(textX, ty - nameH - 2f - bodyH, textW, bodyH));
+            AtlasLogUi.Place(metas[i].rectTransform, new Rect(textX, -rowHeight * .5f + pad, textW, metaH));
             float miniIcon = 26f;
-            CodexUi.Place(hintIcons[i].rectTransform, new Rect(textX, -rowHeight * .5f + pad + metaH + 2f + (hintH - miniIcon) * .5f, miniIcon, miniIcon));
-            CodexUi.Place(hints[i].rectTransform, new Rect(textX + miniIcon + 6f, -rowHeight * .5f + pad + metaH + 2f, textW - miniIcon - 6f, hintH));
+            AtlasLogUi.Place(hintIcons[i].rectTransform, new Rect(textX, -rowHeight * .5f + pad + metaH + 2f + (hintH - miniIcon) * .5f, miniIcon, miniIcon));
+            AtlasLogUi.Place(hints[i].rectTransform, new Rect(textX + miniIcon + 6f, -rowHeight * .5f + pad + metaH + 2f, textW - miniIcon - 6f, hintH));
             y -= rowHeight + RowGap;
         }
         float foot = -total * .5f + FootHeight;
-        CodexUi.Place(banishLine.rectTransform, new Rect(-rowWidth * .5f, foot - 34f, rowWidth, 24f));
+        AtlasLogUi.Place(banishLine.rectTransform, new Rect(-rowWidth * .5f, foot - 34f, rowWidth, 24f));
         float rw = Mathf.Min(RerollWidth, rowWidth);
         var box = new Rect(-rw * .5f, foot - 40f - RerollHeight, rw, RerollHeight);
-        CodexUi.Place(rerollBox, box);
+        AtlasLogUi.Place(rerollBox, box);
         // TAKE | SKIP side by side, or SKIP ALL, on the reroll button's footprint (one footer face shows at a time)
         float half = (rw - 12f) * .5f;
-        CodexUi.Place(takeBox, new Rect(box.x, box.y, half, RerollHeight));
-        CodexUi.Place(skipBox, new Rect(box.x + half + 12f, box.y, half, RerollHeight));
-        CodexUi.Place(skipAllBox, box);
+        AtlasLogUi.Place(takeBox, new Rect(box.x, box.y, half, RerollHeight));
+        AtlasLogUi.Place(skipBox, new Rect(box.x + half + 12f, box.y, half, RerollHeight));
+        AtlasLogUi.Place(skipAllBox, box);
         ThemedButton.FitBorder(takePlate, RerollHeight); ThemedButton.FitBorder(skipPlate, RerollHeight); ThemedButton.FitBorder(skipAllPlate, RerollHeight);
-        CodexUi.Place(takeLabel.rectTransform, new Rect(-half * .5f + 12f, -RerollHeight * .5f + 10f, half - 24f, RerollHeight - 20f));
-        CodexUi.Place(skipLabel.rectTransform, new Rect(-half * .5f + 12f, -RerollHeight * .5f + 10f, half - 24f, RerollHeight - 20f));
-        CodexUi.Place(skipAllLabel.rectTransform, new Rect(-rw * .5f + 18f, -RerollHeight * .5f + 10f, rw - 36f, RerollHeight - 20f));
+        AtlasLogUi.Place(takeLabel.rectTransform, new Rect(-half * .5f + 12f, -RerollHeight * .5f + 10f, half - 24f, RerollHeight - 20f));
+        AtlasLogUi.Place(skipLabel.rectTransform, new Rect(-half * .5f + 12f, -RerollHeight * .5f + 10f, half - 24f, RerollHeight - 20f));
+        AtlasLogUi.Place(skipAllLabel.rectTransform, new Rect(-rw * .5f + 18f, -RerollHeight * .5f + 10f, rw - 36f, RerollHeight - 20f));
         ThemedButton.FitBorder(rerollPlate, RerollHeight);
         // REROLL [pause] 1 [dust] 15, centred as one group, each piece in a box of its own width (so nothing can leave
         // the button); the pieces close up on a narrow button
@@ -556,19 +556,19 @@ public sealed class DronePickView : MonoBehaviour
         float costW = Mathf.Min(rerollCost.preferredWidth + 6f, inner * .34f);
         float wordW = Mathf.Min(rerollLabel.preferredWidth + 6f, inner - costW - pausesW - 2f * iconW - 5f * gap);
         float x = -(wordW + gap * 2f + iconW + pausesW + gap * 2f + iconW + gap + costW) * .5f, lineH = RerollHeight - 20f;
-        CodexUi.Place(rerollLabel.rectTransform, new Rect(x, -lineH * .5f, wordW, lineH)); x += wordW + gap * 2f;
+        AtlasLogUi.Place(rerollLabel.rectTransform, new Rect(x, -lineH * .5f, wordW, lineH)); x += wordW + gap * 2f;
         // (the bars fill about three quarters of their sprite: drawn PauseBarsScale bigger, in the same slot, they stand as
         // tall as the dust icon)
         float barsW = iconW * PauseBarsScale;
-        CodexUi.Place(rerollPauseIcon.rectTransform, new Rect(x + (iconW - barsW) * .5f, -barsW * .5f, barsW, barsW)); x += iconW;
-        CodexUi.Place(rerollPauses.rectTransform, new Rect(x, -lineH * .5f, pausesW, lineH)); x += pausesW + gap * 2f;
-        CodexUi.Place(rerollIcon.rectTransform, new Rect(x, -iconW * .5f, iconW, iconW)); x += iconW + gap;
-        CodexUi.Place(rerollCost.rectTransform, new Rect(x, -lineH * .5f, costW, lineH));
-        CodexUi.Place(rerollNote.rectTransform, new Rect(-rowWidth * .5f, -total * .5f, rowWidth, 24f));
+        AtlasLogUi.Place(rerollPauseIcon.rectTransform, new Rect(x + (iconW - barsW) * .5f, -barsW * .5f, barsW, barsW)); x += iconW;
+        AtlasLogUi.Place(rerollPauses.rectTransform, new Rect(x, -lineH * .5f, pausesW, lineH)); x += pausesW + gap * 2f;
+        AtlasLogUi.Place(rerollIcon.rectTransform, new Rect(x, -iconW * .5f, iconW, iconW)); x += iconW + gap;
+        AtlasLogUi.Place(rerollCost.rectTransform, new Rect(x, -lineH * .5f, costW, lineH));
+        AtlasLogUi.Place(rerollNote.rectTransform, new Rect(-rowWidth * .5f, -total * .5f, rowWidth, 24f));
         // HOLD TO FLY: low on the safe area, over the frozen world (the canvas, not the pick: it is not scaled with the cards)
         float pw = Mathf.Min(420f, safe.width - 2f * SideMargin), ph = RerollHeight;
-        CodexUi.Place(promptBox, new Rect(safe.center.x - pw * .5f, safe.yMin + safe.height * .3f - ph * .5f, pw, ph));
-        CodexUi.Place(promptLabel.rectTransform, new Rect(-pw * .5f + 18f, -ph * .5f + 10f, pw - 36f, ph - 20f));
+        AtlasLogUi.Place(promptBox, new Rect(safe.center.x - pw * .5f, safe.yMin + safe.height * .3f - ph * .5f, pw, ph));
+        AtlasLogUi.Place(promptLabel.rectTransform, new Rect(-pw * .5f + 18f, -ph * .5f + 10f, pw - 36f, ph - 20f));
         ThemedButton.FitBorder(promptPlate, ph);
     }
 
@@ -599,7 +599,7 @@ public sealed class DronePickView : MonoBehaviour
         {
             // the reel: slides in a beat before it spins, spins through the three REAL cards, lands, and the face follows
             float t = (dealSince - DronePicks.DealStart - i * DronePicks.ReelGap) / DronePicks.ReelSeconds;
-            float k = CodexUi.EaseOutCubic((t + .35f) / .35f);
+            float k = AtlasLogUi.EaseOutCubic((t + .35f) / .35f);
             float alpha = t <= -.35f || i >= cardCount ? 0f : Mathf.Clamp01(k * 1.4f);
             if (groups[i].alpha != alpha) groups[i].alpha = alpha;
             Vector2 slide = rest[i] + new Vector2((1f - k) * 60f, 0f);
@@ -616,7 +616,7 @@ public sealed class DronePickView : MonoBehaviour
             if (icons[i].sprite != face) { icons[i].sprite = face; icons[i].enabled = face != null; }
             if (icons[i].rectTransform.anchoredPosition != iconAt) icons[i].rectTransform.anchoredPosition = iconAt;
             float landed = (t - 1f) * DronePicks.ReelSeconds;   // seconds since this reel stopped
-            float fk = t < 1f ? 0f : CodexUi.EaseOutCubic(landed / FaceInSeconds);
+            float fk = t < 1f ? 0f : AtlasLogUi.EaseOutCubic(landed / FaceInSeconds);
             if (faceGroups[i].alpha != fk) faceGroups[i].alpha = fk;
             var fat = new Vector2(-FaceSlide * (1f - fk), 0f);   // left to right
             if (faces[i].anchoredPosition != fat) faces[i].anchoredPosition = fat;
@@ -699,8 +699,8 @@ public sealed class DronePickView : MonoBehaviour
                 bool on = bt >= 0f && bt < 1f;
                 if (bit.enabled != on) bit.enabled = on;
                 if (!on) continue;
-                float ang = (b + .5f) / BurstBits * Mathf.PI * 2f, r = BurstRadius * CodexUi.EaseOutCubic(bt) * (b % 2 == 0 ? 1f : .62f);
-                CodexUi.Place(bit.rectTransform, new Rect(flyTo[i].x + Mathf.Cos(ang) * r - BurstBit * .5f, flyTo[i].y + Mathf.Sin(ang) * r - BurstBit * .5f, BurstBit, BurstBit));
+                float ang = (b + .5f) / BurstBits * Mathf.PI * 2f, r = BurstRadius * AtlasLogUi.EaseOutCubic(bt) * (b % 2 == 0 ? 1f : .62f);
+                AtlasLogUi.Place(bit.rectTransform, new Rect(flyTo[i].x + Mathf.Cos(ang) * r - BurstBit * .5f, flyTo[i].y + Mathf.Sin(ang) * r - BurstBit * .5f, BurstBit, BurstBit));
                 var c = bit.color; c.a = 1f - bt; bit.color = c;
             }
         }
@@ -742,7 +742,7 @@ public sealed class DronePickView : MonoBehaviour
     {
         if (!canvas.gameObject.activeSelf) { canvas.gameObject.SetActive(true); layoutDirty = true; }
         HoldHint(true);
-        Rect safe = CodexUi.SafeAreaUnits(canvas);
+        Rect safe = AtlasLogUi.SafeAreaUnits(canvas);
         if (layoutDirty || safe != laidOutSafe || canvas.scaleFactor != laidOutScale) Layout();
         if (bodyGroup.alpha != 0f) bodyGroup.alpha = 0f;
         if (footGroup.alpha != 0f) footGroup.alpha = 0f;

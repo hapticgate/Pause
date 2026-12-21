@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 // The one "Back" for the whole app: every on-screen Back button and the Android system back (KeyCode.Escape) call Back(), and
 // each press undoes exactly one level.
 //
-// UI layers that can be backed out of (the dock's ship selection, the codex, the leaderboard panel) Register a handler while
+// UI layers that can be backed out of (the dock's ship selection, the atlas log, the leaderboard panel) Register a handler while
 // up. Back() asks them newest-first; the first to return true consumed the press. When none does, the scene's root fallback runs:
 //
 //   startS4 (home)                          quit, behind "press back again"

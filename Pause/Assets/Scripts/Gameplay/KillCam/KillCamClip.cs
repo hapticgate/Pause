@@ -5,7 +5,7 @@ using UnityEngine;
 // re-simulation. KillCamRecorder fills one live from the running board;
 // KillCamArchive rebuilds one from the saved high-score death. KillCamStage
 // draws either at any moment of its clock (interpolated between frames, so
-// the very slow motion stays smooth); KillCam / CodexReplayViewer drive it.
+// the very slow motion stays smooth); KillCam / AtlasLogReplayViewer drive it.
 //
 // A frame is the camera's position and a run of entries, one per sprite on
 // screen: its sprite, material, world position, the 2x2 linear part of its

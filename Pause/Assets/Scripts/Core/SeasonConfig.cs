@@ -5,7 +5,7 @@ using UnityEngine;
 // Season2Migration (the class keeps its Season 2 name: it is the generic "season reset" and runs once per season).
 //
 // Two different numbers are called "season" in this project:
-//   CurrentSeason          the GAME season (economy: purchases, codex song pay ids, IAP ledger, refund markers): 1 =
+//   CurrentSeason          the GAME season (economy: purchases, atlas log song pay ids, IAP ledger, refund markers): 1 =
 //                          before Season 2, 2 = 1.2.0 - 1.4.x, 3 = 2.0.0 (planned as 1.5.0; the economy resets again, 65% refund).
 //   LeaderboardGeneration  the set of store boards (LeaderboardBoards.CurrentSeason, docs/leaderboards.md
 //                          "Season reset"). Generation 2 is the board set Season 1 shipped on (the scoring-system

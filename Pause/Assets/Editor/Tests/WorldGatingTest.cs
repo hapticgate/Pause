@@ -14,7 +14,7 @@ using UnityEngine;
 //     every phase)
 //   * the elite director's own clock (EliteDirector.Tick over a long run on landing pads)
 //   * the boss (BossCatalog.ForWorld)
-// and checks that every elite def's world key matches its own key's prefix (a Codex def with the wrong "world" would leak).
+// and checks that every elite def's world key matches its own key's prefix (an Atlas Log def with the wrong "world" would leak).
 public static class WorldGatingTest
 {
     static int fails;

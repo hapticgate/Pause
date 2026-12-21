@@ -129,7 +129,7 @@ fire and count as seen; their rows and keys stay so a key is never reused, and o
   seen.
 - The runner rides along in `gameS1` until every hint is seen, then deletes itself. It watches the run (the elite
   and rail mine lists, the pause count, the ultimate's bank, a 5 Hz scan of enemies) instead of being called by it.
-- The chip is the CodexToast strip (same plate, width, type floor). Top band under the HUD; the bottom strip while
+- The chip is the AtlasLogToast strip (same plate, width, type floor). Top band under the HUD; the bottom strip while
   the finger is high. Hides after its reading time (`DwellSeconds`: its fade-in, 1.2 s and .06 s a character, at
   least 3 s). A tap on it puts it out and is nothing else: the world is held, no pause is
   spent, the ship is not steered.
@@ -144,7 +144,7 @@ fire and count as seen; their rows and keys stay so a key is never reused, and o
   urgent chip that cuts one off before it was read brings it back after. No chip shows while something else owns the
   screen (`Covered`: a banner or danger card, BOSS INCOMING's banner, a boss entrance, the run's entry): the others
   wait in the queue, an urgent one is not taken and fires the next time its moment comes. A chip already up when a
-  banner arrives keeps the rest of its time for after it. The codex chip waits for the NEW CODEX ENTRY toast it
+  banner arrives keeps the rest of its time for after it. The atlas log chip waits for the NEW ATLAS LOG ENTRY toast it
   explains to be read first.
 - Reading time: a chip's time (and a queued chip's wait) count only while the game is running. Pause and the chip
   stays at full strength until the game resumes, then finishes its remaining time. Its fade-in runs on real time.

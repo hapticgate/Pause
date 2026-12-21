@@ -85,7 +85,7 @@ public class BackdropSet
         public int variant;
         public bool halfTurn;
         public float dim = 1f;
-        // The codex backdrop viewer: the chosen variant WITH its atlases and director (set pieces,
+        // The atlas log backdrop viewer: the chosen variant WITH its atlases and director (set pieces,
         // ambient loops, weather, lightning under the director's own safety caps), as in a run.
         public bool withDirector;
         // The Space Dock's Space: no backdrop sun (the dock draws its own, in front of the planet slot).

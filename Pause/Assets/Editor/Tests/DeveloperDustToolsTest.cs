@@ -83,8 +83,8 @@ public static class DeveloperDustToolsTest
         PlayerPrefs.SetInt(ShipSkins.EquippedKey(2), 1);
         PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 3);
         PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, 2);
-        PlayerPrefs.SetString(Codex.PrefsKey, "space_alien,frost_drone");
-        PlayerPrefs.SetString(Codex.PaidKey, "space_alien");
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "space_alien,frost_drone");
+        PlayerPrefs.SetString(AtlasLog.PaidKey, "space_alien");
         PlayerPrefs.SetString(DamageLog.KilledKey, "space_alien:3");
         PlayerPrefs.SetInt(Boosters.DustBoughtKey, 2);
         PlayerPrefs.SetInt(UpgradeOfferStore.StreakKey, 4);
@@ -93,7 +93,7 @@ public static class DeveloperDustToolsTest
         PlayerPrefs.SetInt(SoundSettings.SfxOnKey, 0);                           // a setting
         PlayerPrefs.SetInt(UpgradeOfferStore.EnabledKey, 0);                     // a setting
         PlayerPrefs.SetString("HasDoneTut", "true");
-        Codex.Reload();
+        AtlasLog.Reload();
         Boosters.Reload();
 
         DeveloperUnlocks.SetEnabled(true);   // snapshots the real progress, grants every ship
@@ -111,7 +111,7 @@ public static class DeveloperDustToolsTest
         Check("Paragon (real money) kept", PlayerPrefs.GetString(ShipId.OwnedKey(PremiumShips.Paragon)) == "True");
         Check("skin ownership and equip gone", !ShipSkins.IsOwnedReal(2, 1) && ShipSkins.EquippedReal(2) == ShipSkins.Stock);
         Check("world progress gone", PlayerPrefs.GetInt(WorldManager.PrefsHighestWorld, 0) == 0 && PlayerPrefs.GetInt(WorldManager.PrefsCurrentWorld, 0) == 0);
-        Check("codex discoveries gone", !PlayerPrefs.HasKey(Codex.PrefsKey) && !PlayerPrefs.HasKey(Codex.PaidKey));
+        Check("atlas log discoveries gone", !PlayerPrefs.HasKey(AtlasLog.PrefsKey) && !PlayerPrefs.HasKey(AtlasLog.PaidKey));
         Check("kill tally gone", !PlayerPrefs.HasKey(DamageLog.KilledKey));
         Check("boosters gone", Boosters.BoughtDust == 0 && !PlayerPrefs.HasKey(Boosters.DustBoughtKey));
         Check("offer streak gone", !PlayerPrefs.HasKey(UpgradeOfferStore.StreakKey));
@@ -123,7 +123,7 @@ public static class DeveloperDustToolsTest
 
         // The wiped state is what the cloud snapshot sees too.
         var snap = ProgressSnapshot.Capture(0);
-        Check("snapshot: no dust, no codex, Remove Ads kept", snap.currency == 0f && snap.codexSeen.Length == 0 && snap.adFree);
+        Check("snapshot: no dust, no atlas log, Remove Ads kept", snap.currency == 0f && snap.codexSeen.Length == 0 && snap.adFree);
         Reset();
     }
 
@@ -132,11 +132,11 @@ public static class DeveloperDustToolsTest
         Reset();
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 500f);
         PlayerPrefs.SetString(ShipId.OwnedKey(2), "True");
-        PlayerPrefs.SetString(Codex.PrefsKey, "space_alien");
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "space_alien");
         Check("wipe with developer mode off returns false", !DeveloperDustTools.Wipe());
         Check("nothing wiped with developer mode off",
               Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), 500f)
-              && PlayerPrefs.GetString(ShipId.OwnedKey(2)) == "True" && PlayerPrefs.HasKey(Codex.PrefsKey));
+              && PlayerPrefs.GetString(ShipId.OwnedKey(2)) == "True" && PlayerPrefs.HasKey(AtlasLog.PrefsKey));
 
         // Two-tap confirm: the first tap arms, a second within the window confirms, a late one re-arms.
         float armed = -1f;

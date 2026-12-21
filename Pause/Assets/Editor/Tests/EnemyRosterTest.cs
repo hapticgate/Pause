@@ -67,11 +67,11 @@ public static class EnemyRosterTest
     {
         Check("the roster has a key per world", EnemyRoster.WorldKeys.Length == WorldManager.Worlds.Length);
         var keys = new HashSet<string>();
-        var codex = new HashSet<string>();
+        var atlasLog = new HashSet<string>();
         foreach (var d in EnemyRoster.All)
         {
             Check(d.key + " key is unique", keys.Add(d.key));
-            Check(d.key + " codex id is unique", codex.Add(d.codexId));
+            Check(d.key + " atlas log id is unique", atlasLog.Add(d.codexId));
             Check(d.key + " has a display name and lore", !string.IsNullOrEmpty(d.displayName) && !string.IsNullOrEmpty(d.lore));
             Check(d.key + " key starts with its world", d.key.StartsWith(EnemyRoster.WorldKeys[d.world] + "_", StringComparison.Ordinal));
             Check(d.key + " resolves through Find", EnemyRoster.Find(d.key) == d);

@@ -4,7 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Tide's five elites as mini-boss fights (Riptide, Bathyscaphe, Trawler, Thunderfin, Pearl Warden; TideElites.cs): the roster, their strips
-// (7 flight cells, 3 death cells), muzzles on the hull, launching from Tide's own pads, the director's rotation, the codex entries, the
+// (7 flight cells, 3 death cells), muzzles on the hull, launching from Tide's own pads, the director's rotation, the atlas log entries, the
 // fight rules (3 hearts, 5 armoured, the shrunk size band, no pink) and each one's own brain and attack in simulation. Every attack shows its footprint from the first frame of its tell for at least the FR1 lead
 // and cleans up after itself; nothing allocates per frame.
 //
@@ -42,7 +42,7 @@ public static class TideEliteTest
             Roster();
             Sites();
             Rotation();
-            Codex();
+            AtlasLogEntries();
             Rules();
             Foam();
             Mines();
@@ -253,7 +253,7 @@ public static class TideEliteTest
         Object.DestroyImmediate(dir.gameObject);
     }
 
-    static void Codex()
+    static void AtlasLogEntries()
     {
         int n = 0;
         bool strips = true;
@@ -261,10 +261,10 @@ public static class TideEliteTest
         {
             if (d.WorldIndex != 4) continue;
             n++;
-            var entry = global::Codex.Find(d.codexId);
-            strips &= entry != null && entry.category == CodexCategory.Enemies && EliteArt.HasExtra(d, EliteArt.Extra.Death);
+            var entry = global::AtlasLog.Find(d.codexId);
+            strips &= entry != null && entry.category == AtlasLogCategory.Enemies && EliteArt.HasExtra(d, EliteArt.Extra.Death);
         }
-        Check("the codex lists five Tide elites with their death strips (" + n + ")", n == 5 && strips);
+        Check("the atlas log lists five Tide elites with their death strips (" + n + ")", n == 5 && strips);
     }
 
     // ---- shared helpers for the five fights ------------------------------------------------

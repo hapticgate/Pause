@@ -438,7 +438,7 @@ public static class TitleScreenEliteTest
     static void NoGameplaySideEffects()
     {
         float currency = score.totalCurrency, saved = StarDustLedger.Saved;
-        int dust = score.dustPickups, pauses = score.pauseCounter, codex = Codex.DiscoveredCount;
+        int dust = score.dustPickups, pauses = score.pauseCounter, atlasLog = AtlasLog.DiscoveredCount;
         float ts = Time.timeScale;
         var t = Make("~TE_side", 31);
         t.NextEliteAt = 1e9f;
@@ -448,16 +448,16 @@ public static class TitleScreenEliteTest
         RunUntil(t, () => { elites = Mathf.Max(elites, Object.FindObjectsByType<EliteShip>(FindObjectsSortMode.None).Length); return !t.EliteBusy; }, 16f);
         Check("a run went off (" + t.EliteSnipes + " sniped)", t.EliteSnipes > 0);
         Check("no gameplay elite object, director or hearts", elites == 0 && EliteShip.Live.Count == 0);
-        Check("no currency, star dust, pauses or codex discoveries",
+        Check("no currency, star dust, pauses or atlas log discoveries",
               score.totalCurrency == currency && StarDustLedger.Saved == saved && score.dustPickups == dust &&
-              score.pauseCounter == pauses && Codex.DiscoveredCount == codex);
+              score.pauseCounter == pauses && AtlasLog.DiscoveredCount == atlasLog);
         Check("time scale untouched", Time.timeScale == ts);
         Done(t);
 
         string[] files = { "Assets/Scripts/UI/TitleScreenTraffic.Elite.cs", "Assets/Scripts/UI/TitleScreenTraffic.Logo.cs" };
         string[] banned =
         {
-            "ShipAttackHits", "AttackPool.", "ShipTargets.", "Codex.", "score.", "StarDustLedger", "Achievement", "Handheld", "Vibrat",
+            "ShipAttackHits", "AttackPool.", "ShipTargets.", "AtlasLog.", "score.", "StarDustLedger", "Achievement", "Handheld", "Vibrat",
             "Haptic", "timeScale =", "CameraKick", "DeathCrash.Begin", "PlayerPrefs.Set", "SocialBridge",
             "AddComponent<EliteShip>", "EliteDirector", "EliteSystem", "EliteBrains", "EliteAttacks", "RunScore", "ScoreRules",
         };

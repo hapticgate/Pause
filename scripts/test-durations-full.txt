@@ -1,8 +1,8 @@
 AttackBudgetTest 1272.2
 ScreenFitTest 262.8
 AttackFairnessTest 100.7
-CodexNewDotsTest 70.6
-CodexTest 41.1
+AtlasLogNewDotsTest 70.6
+AtlasLogTest 41.1
 EliteEvasionTest 38.8
 DesertBackdropTest 38.6
 LoopTest 38.2
@@ -11,13 +11,13 @@ VerdantBackdropTest 35.7
 EnemyDensityTest 34.6
 WorldLeakTest 32.0
 TideBackdropTest 30.0
-CodexWhiteSpriteTest 28.1
+AtlasLogWhiteSpriteTest 28.1
 PlayerStartWorldTest 25.7
 ReplayTest 25.4
 SpaceLegSpawnTest 24.1
 EmberBackdropTest 23.6
 ShipReachTest 22.7
-CodexAchievementsTabTest 20.1
+AtlasLogAchievementsTabTest 20.1
 HazardSizeTest 19.1
 SpawnSpaceTest 18.2
 EnemyJitterTest 16.9
@@ -69,7 +69,7 @@ BossEscapeClockTest 2.2
 AttackLashTest 2.1
 AttackLogTest 2.1
 ShipAttacksTest 2.1
-CodexVettingTest 2.0
+AtlasLogVettingTest 2.0
 PowersReworkTest 2.0
 ShieldFitTest 2.0
 RedAtomFreeShotTest 1.8
@@ -95,7 +95,7 @@ EntryAnimTest 1.2
 RowHeartsTest 1.2
 TransitionChargeTest 1.2
 UnusedAssetGuardTest 1.2
-CodexBackdropTest 1.1
+AtlasLogBackdropTest 1.1
 RailMinePacingTest 1.1
 RailsRollTest 1.1
 AttackHazardTest 1.0
@@ -165,8 +165,8 @@ UpgradeHeartsSizeTest 0.3
 AsteroidColliderTest 0.2
 BackdropCellClipTest 0.2
 BossLaserArtTest 0.2
-CodexMusicTest 0.2
-CodexShipBulletsTest 1.0
+AtlasLogMusicTest 0.2
+AtlasLogShipBulletsTest 1.0
 CreditsTest 0.2
 DeathPanelTest 0.2
 DesertRosterTest 0.2

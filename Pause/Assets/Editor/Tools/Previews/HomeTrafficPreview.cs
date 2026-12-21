@@ -44,7 +44,7 @@ public static class HomeTrafficPreview
 
         // the overlay menu, placed in the camera's view for the capture
         MenuStyler.StyleScene();
-        foreach (var cb in Object.FindObjectsByType<CodexHomeButton>(FindObjectsSortMode.None)) cb.Build();
+        foreach (var cb in Object.FindObjectsByType<AtlasLogHomeButton>(FindObjectsSortMode.None)) cb.Build();
         var panel = GameObject.Find("UIPanel");
         var canvas = panel.GetComponentInParent<Canvas>().rootCanvas;
         var scaler = canvas.GetComponent<CanvasScaler>();

@@ -116,7 +116,7 @@ Shot speeds are relative to the board, in world units per second.
 
 `SpaceAsteroidField` (Scripts/Gameplay/Asteroids) is a Space-only extra hazard layer: a rock falls from the top at a share of the board scroll (straight or in a zig-zag weave), takes 1 / 2 / 3 hits by tier (small / medium / large), and a large one splits into two medium chunks and a medium into two small ones. Spawn rules are unchanged: none in the first 25 s, none in a boss run-up, during transitions or while an elite is on the board, at most 3 whole rocks (6 with chunks), one every 9-16 s.
 
-* **Own art, four types.** Each rock is a shard, ember, ore or crystal (`SpaceHazardRockTypes`, strips in `Art/Backgrounds/Resources/Worlds/Space/HazardRocks/`): `space_hazard_rock_<type>_blink.png` (2048x512 = 4 frames of 512x512) for the rock, `..._chunk_blink.png` for the chunks of its split (a chunk keeps its parent's type), and `space_hazard_rock_<type>.png` (frame 0) as the Codex icon. Every rock loops the 4-frame accent blink at 7 fps from a random start frame. The field no longer loads `asteroid_00..02`.
+* **Own art, four types.** Each rock is a shard, ember, ore or crystal (`SpaceHazardRockTypes`, strips in `Art/Backgrounds/Resources/Worlds/Space/HazardRocks/`): `space_hazard_rock_<type>_blink.png` (2048x512 = 4 frames of 512x512) for the rock, `..._chunk_blink.png` for the chunks of its split (a chunk keeps its parent's type), and `space_hazard_rock_<type>.png` (frame 0) as the Atlas Log icon. Every rock loops the 4-frame accent blink at 7 fps from a random start frame. The field no longer loads `asteroid_00..02`.
 * **Collider per type.** A circle of `ColliderFit` (.92) x the art's measured area-equivalent radius, for the rock and for the chunk strip separately (the numbers in the type table; `Tools/measure_space_hazard_rocks.py` measures them and `SpaceHazardRocksTest` fails when a re-drawn strip no longer matches). A chunk is scaled up so its art is as wide as a whole rock's of the same tier.
 * **Hit feedback (every non-lethal hit).** A white flash (a pooled-free overlay child with the flat-white `Pause/RockHitFlash` shader, `HitFlashSeconds` .13 s), a tiny jolt away from the blow (.05 u, .12 s), and 4 (5 on a large rock) square chips in the type's accent colour from a fixed pool of 24 (`RockHitFx`, one driver, nothing created or allocated after the first hit; a burst at most every .06 s so a beam cannot flood it).
 * **Codex.** Four Hazards entries, `hazard_space_rock_shard / ember / ore / crystal` (Glass Shard, Ember Rock, Ion Ore, Prism Crystal), found on the first break of a rock of that type like any hazard (5 star dust, the NEW badge, and the Collect all sequence for restored saves). They sit after Space's roster rocks. The old generic drift asteroid entry stays retired.
@@ -1138,7 +1138,7 @@ No retune was needed: the cut holds at 49-52% over a run in both views (47% in t
 
 ### Calm arrival
 
-Codex's 8 s spawn-free window ran once per scene load (a flag on the component), though its comment said
+AtlasLog's 8 s spawn-free window ran once per scene load (a flag on the component), though its comment said
 "a new world begins with". It now belongs to each world arrival: a portal or a loop starts it again, unless
 the ship arrives at SPEED 10+. Nothing spawns in it (hazards, pilots, chasers; the old world's deferred queue
 is dropped), and when it ends the slots come in staggered over ten seconds (`StaggerAfterCalm`), not as a
@@ -1384,7 +1384,7 @@ One rule set for the domino, in play and in the death crash. Every number lives 
 
 Rules:
 * A combo **kill** is a combo death of its own (its own burst and rolls). Chain victims never roll
-  `TriggerChance` again. A kill pays like any kill (score with the kill chain, dust, codex, achievements),
+  `TriggerChance` again. A kill pays like any kill (score with the kill chain, dust, atlas log, achievements),
   once; a rail mine still bursts on its own friendly-fire rules.
 * An **elite** loses exactly one heart per combo hit (`EliteDamage.Combo`, respects its grace, never one-shot);
   only its death chains on. The **boss** (body, shots, beams), elite shots, pickups and the **player** are
@@ -1513,7 +1513,7 @@ roster enemies (3) stay lane-bound and are unchanged.
 
 **A boss clears the elites.** The moment a boss encounter starts (`BossEncounter.Running`, i.e. its warning), `EliteDirector.DismissAll`
 destroys every elite: the ones on the board or lifting off through the normal death (`EliteDeath`: explosion, debris), parked and
-hidden ones quietly (`EliteShip.DismissForBoss`). No score, no dust, no codex entry, no `ESCAPED` loss. Spawns stay blocked while the
+hidden ones quietly (`EliteShip.DismissForBoss`). No score, no dust, no atlas log entry, no `ESCAPED` loss. Spawns stay blocked while the
 boss runs (`Blocked` -> "boss"). Their shots and area hazards already in the air expire on their own; the landing shockwave sweeps the rest.
 
 **Escape boost** (`EliteShip.Exit.cs`, all elites; `EliteExitTest`). When the engagement timer runs out (or a boss arrives) the

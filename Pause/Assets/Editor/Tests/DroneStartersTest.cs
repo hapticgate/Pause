@@ -53,7 +53,7 @@ public static class DroneStartersTest
             Legacy();
             Dock();
             Honest();
-            Codex_();
+            AtlasLog_();
             TypedSlot();
         }
         finally
@@ -173,7 +173,7 @@ public static class DroneStartersTest
         Check("the starter's own type is never dealt as a new card (400 deals)", !dealtOwned);
         Check("a plain 'open Gunner' starter no longer exists: slot 0 is not open, so the first new type needs an empty dock berth", !DroneBuild.IsOpenGunner(0) && DroneBuild.OpenSlot() == 1);
         Check("the starter flag resets with the run", DroneSquad.StarterLit && ResetsWithRun());
-        Check("a drone core is still a normal pickup (random cores keep working)", CodexCatalogue.DroneCoreId(DroneMode.Straight) != null);
+        Check("a drone core is still a normal pickup (random cores keep working)", AtlasLogCatalogue.DroneCoreId(DroneMode.Straight) != null);
     }
     static bool ResetsWithRun() { ShotAtoms.BeginRun(3); return !DroneSquad.StarterLit; }
 
@@ -251,20 +251,20 @@ public static class DroneStartersTest
         DroneWave2.ForceForTests = false;
     }
 
-    // The starter was the only drone core a dust level-up run could catch: lighting it still discovers the Codex core entry.
-    static void Codex_()
+    // The starter was the only drone core a dust level-up run could catch: lighting it still discovers the Atlas Log core entry.
+    static void AtlasLog_()
     {
         LevelUps(true); DroneWave2.ForceForTests = false; DroneWave2.ForceOffForTests = false;
         DeveloperUnlocks.SetEnabled(false);
-        PlayerPrefs.DeleteKey(Codex.PrefsKey);
-        Codex.Reload();
-        string id = CodexCatalogue.DroneCoreId(DroneSquad.StarterMode);
-        bool before = Codex.IsDiscovered(id);
+        PlayerPrefs.DeleteKey(AtlasLog.PrefsKey);
+        AtlasLog.Reload();
+        string id = AtlasLogCatalogue.DroneCoreId(DroneSquad.StarterMode);
+        bool before = AtlasLog.IsDiscovered(id);
         ShotAtoms.BeginRun(3);
         DroneSquad.LightStarterNow(1);
-        Check("lighting the starter discovers the STRAIGHT core's Codex entry (it is still reachable)", !before && Codex.IsDiscovered(id));
-        PlayerPrefs.DeleteKey(Codex.PrefsKey);
-        Codex.Reload();
+        Check("lighting the starter discovers the STRAIGHT core's Atlas Log entry (it is still reachable)", !before && AtlasLog.IsDiscovered(id));
+        PlayerPrefs.DeleteKey(AtlasLog.PrefsKey);
+        AtlasLog.Reload();
     }
 
     // A slot a pick already typed is never written over by the starter.

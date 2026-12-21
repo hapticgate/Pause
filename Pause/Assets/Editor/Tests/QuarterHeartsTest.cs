@@ -49,15 +49,15 @@ public static class QuarterHeartsTest
             if (level > 1)
                 upgrades &= ShotAtomTuning.TwinDamage[level] * ShotAtomTuning.TwinShots[level] >= ShotAtomTuning.TwinDamage[level - 1] * ShotAtomTuning.TwinShots[level - 1] &&
                     ShotAtomTuning.SplitDamage[level] * ShotAtomTuning.SplitShards[level] >= ShotAtomTuning.SplitDamage[level - 1] * ShotAtomTuning.SplitShards[level - 1];
-            lore &= CodexCatalogue.ShotAtomLevelText(ShotAtom.Arc, level).Contains(ShotAtomTuning.ArcRange[level].ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " range");
+            lore &= AtlasLogCatalogue.ShotAtomLevelText(ShotAtom.Arc, level).Contains(ShotAtomTuning.ArcRange[level].ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " range");
             foreach (var atom in new[] { ShotAtom.Twin, ShotAtom.Split, ShotAtom.Arc })
             {
                 var table = atom == ShotAtom.Twin ? ShotAtomTuning.TwinDamage : atom == ShotAtom.Split ? ShotAtomTuning.SplitDamage : ShotAtomTuning.ArcDamage;
-                lore &= CodexCatalogue.ShotAtomLevelText(atom, level).Contains(Mathf.RoundToInt(table[level] * 100f) + "% of a heart");
+                lore &= AtlasLogCatalogue.ShotAtomLevelText(atom, level).Contains(Mathf.RoundToInt(table[level] * 100f) + "% of a heart");
             }
         }
         Check("all ten coin levels use quarter percentages and preserve volley damage on upgrade", quarters && upgrades);
-        Check("every damage coin's Codex text reports its actual health value at every level", lore);
+        Check("every damage coin's Atlas Log text reports its actual health value at every level", lore);
         Check("requested examples: SPLIT 50% at L1 and 75% at L10; TWIN 75% at L10", ShotAtomTuning.SplitDamage[1] == .5f && ShotAtomTuning.SplitDamage[10] == .75f && ShotAtomTuning.TwinDamage[10] == .75f);
     }
     static void Ordinary()

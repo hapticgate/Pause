@@ -7,14 +7,14 @@ using UnityEngine;
 
 // SPACE HAZARD ROCK TYPES (Scripts/Gameplay/Asteroids/SpaceHazardRockTypes.cs): the falling field's own art, apart from the backdrop's.
 //
-//   ART        four types (shard, ember, ore, crystal), each a 4-frame rock strip and a 4-frame chunk strip + a Codex still
+//   ART        four types (shard, ember, ore, crystal), each a 4-frame rock strip and a 4-frame chunk strip + an Atlas Log still
 //   TABLE      the measured fill / radius numbers match the PNGs' alpha (re-draw a strip -> update the table)
 //   SPAWN      every type turns up; a split's chunks keep their parent's type and use its chunk strip; the field never uses asteroid_00..02
 //   BLINK      the accent loop advances, from a random phase
 //   COLLIDER   a circle of ColliderFit x the art's measured radius, per type, rock and chunk
 //   FEEDBACK   a non-lethal hit: white flash, jolt, accent chips (pooled; nothing allocated); a lethal one is the usual burst
 //   BACKDROP   the drift rocks are further away (haze, one mip softer) and stay decorative
-//   CODEX      four Hazard entries found on the first break, with the NEW badge, 5 dust, and Collect all
+//   ATLAS LOG      four Hazard entries found on the first break, with the NEW badge, 5 dust, and Collect all
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod SpaceHazardRocksTest.Run
 public static class SpaceHazardRocksTest
@@ -47,7 +47,7 @@ public static class SpaceHazardRocksTest
             Collider();
             Feedback();
             Backdrop();
-            CodexEntries();
+            AtlasLogEntries();
             SpaceOnly();
         }
         finally
@@ -110,7 +110,7 @@ public static class SpaceHazardRocksTest
                   f != null && f.Length == SpaceHazardRockTypes.BlinkFrames && f.All(x => x != null && Mathf.Approximately(x.rect.width, 512f) && Mathf.Approximately(x.rect.height, 512f)) && t.Frames == f);
             Check(t.key + ": the chunk strip loads " + SpaceHazardRockTypes.BlinkFrames + " frames of 512x512, shared",
                   c != null && c.Length == SpaceHazardRockTypes.BlinkFrames && c.All(x => x != null && Mathf.Approximately(x.rect.width, 512f)) && t.ChunkFrames == c);
-            Check(t.key + ": a Codex still", t.Still != null);
+            Check(t.key + ": an Atlas Log still", t.Still != null);
             Check(t.key + ": its art is its own (not asteroid_00..02, not a drift rock)",
                   f != null && c != null && f[0].texture.name.StartsWith("space_hazard_rock_" + t.key) && c[0].texture.name.StartsWith("space_hazard_rock_" + t.key + "_chunk") &&
                   !driftTextures.Contains(f[0].texture) && !driftTextures.Contains(c[0].texture));
@@ -160,7 +160,7 @@ public static class SpaceHazardRocksTest
             var a = SpaceAsteroidField.Spawn(i % 3, i, new Vector2(0f, 2f), 0f, 0f, 20f);
             seen.Add(a.TypeIndex);
             var go = a.gameObject;
-            Check("art index " + i + " -> " + a.Kind.key + ": named for the Codex (" + go.name + ")", go.name == a.Kind.ObjectName && go.CompareTag("Astr") && !a.IsChunk);
+            Check("art index " + i + " -> " + a.Kind.key + ": named for the Atlas Log (" + go.name + ")", go.name == a.Kind.ObjectName && go.CompareTag("Astr") && !a.IsChunk);
             Check("... showing a frame of its own rock strip", System.Array.IndexOf(a.Kind.Frames, go.GetComponent<SpriteRenderer>().sprite) >= 0);
             SpaceAsteroidField.ClearAll();
         }
@@ -336,35 +336,35 @@ public static class SpaceHazardRocksTest
         }
     }
 
-    // ---- codex ----
+    // ---- atlas log ----
 
-    static void CodexEntries()
+    static void AtlasLogEntries()
     {
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         // Start from a fresh install: the editor shares PlayerPrefs with the Mac player, whose combos (fusionLog), songs
-        // and achievements would otherwise sit in the Codex's pending list beside the four rocks (the sandbox puts it all back).
+        // and achievements would otherwise sit in the Atlas Log's pending list beside the four rocks (the sandbox puts it all back).
         ProgressSnapshot.Fresh(0).Apply();
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
-        PlayerPrefs.DeleteKey(Codex.PaidKey);
-        PlayerPrefs.DeleteKey(Codex.BackPaidKey);
-        PlayerPrefs.DeleteKey(Codex.NewKey);
-        PlayerPrefs.DeleteKey(Codex.AckKey);
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+        PlayerPrefs.DeleteKey(AtlasLog.PaidKey);
+        PlayerPrefs.DeleteKey(AtlasLog.BackPaidKey);
+        PlayerPrefs.DeleteKey(AtlasLog.NewKey);
+        PlayerPrefs.DeleteKey(AtlasLog.AckKey);
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 100f);
-        Codex.Reload();
+        AtlasLog.Reload();
         Fresh();
         var names = new HashSet<string>();
         foreach (var t in SpaceHazardRockTypes.All)
         {
-            var e = Codex.Find(t.CodexId);
-            Check(t.key + ": a Hazards entry " + t.CodexId, e != null && e.category == CodexCategory.Hazards && t.CodexId.StartsWith("hazard_space_rock_"));
+            var e = AtlasLog.Find(t.AtlasLogId);
+            Check(t.key + ": a Hazards entry " + t.AtlasLogId, e != null && e.category == AtlasLogCategory.Hazards && t.AtlasLogId.StartsWith("hazard_space_rock_"));
             if (e == null) continue;
             Check(t.key + ": a name, a short text and the frame-0 icon", !string.IsNullOrEmpty(e.name) && names.Add(e.name) && e.lore.Length >= 20 && e.Sprite == t.Still && e.Sprite != null);
-            Check(t.key + ": pays the common rock payout (" + CodexPayout.Rock + ")", CodexPayout.For(e) == CodexPayout.Rock);
-            Check(t.key + ": the spawned rock's name maps to it", Codex.IdForName(t.ObjectName) == t.CodexId && Codex.IdForName(t.ObjectName + "(Clone)") == t.CodexId);
-            Check(t.key + ": undiscovered (" + Codex.IsDiscovered(e) + "), not new (" + Codex.IsNew(e.id) + "), nothing pending (" + Codex.IsRewardPending(e) + ")",
-                  !Codex.IsDiscovered(e) && !Codex.IsNew(e.id) && !Codex.IsRewardPending(e));
+            Check(t.key + ": pays the common rock payout (" + AtlasLogPayout.Rock + ")", AtlasLogPayout.For(e) == AtlasLogPayout.Rock);
+            Check(t.key + ": the spawned rock's name maps to it", AtlasLog.IdForName(t.ObjectName) == t.AtlasLogId && AtlasLog.IdForName(t.ObjectName + "(Clone)") == t.AtlasLogId);
+            Check(t.key + ": undiscovered (" + AtlasLog.IsDiscovered(e) + "), not new (" + AtlasLog.IsNew(e.id) + "), nothing pending (" + AtlasLog.IsRewardPending(e) + ")",
+                  !AtlasLog.IsDiscovered(e) && !AtlasLog.IsNew(e.id) && !AtlasLog.IsRewardPending(e));
         }
-        Check("the old drift asteroid still has no entry", Codex.Find("hazard_space_drift_asteroid") == null);
+        Check("the old drift asteroid still has no entry", AtlasLog.Find("hazard_space_drift_asteroid") == null);
 
         // a hit that does not break it discovers nothing
         Check("hit feedback alone (nothing broken) discovers nothing", ForgetAndHit());
@@ -374,50 +374,50 @@ public static class SpaceHazardRocksTest
         for (int i = 0; i < SpaceHazardRockTypes.Count; i++)
         {
             var rock = SpaceAsteroidField.Spawn(0, i, new Vector2(0f, 2f), 0f, 0f, 0f);
-            string id = SpaceHazardRockTypes.All[i].CodexId;
+            string id = SpaceHazardRockTypes.All[i].AtlasLogId;
             rock.TakeShipAttack(0, 1f, rock.transform.position);   // one hit breaks it
             Check(SpaceHazardRockTypes.All[i].key + ": found on its first break, with the NEW badge",
-                  rock.Broken && Codex.IsDiscovered(id) && Codex.IsNew(id) && Codex.IsRewardCollected(id));
+                  rock.Broken && AtlasLog.IsDiscovered(id) && AtlasLog.IsNew(id) && AtlasLog.IsRewardCollected(id));
         }
-        Check("each first find paid " + CodexPayout.Rock + " star dust once (" + (PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey) - dust0) + ")",
-              Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey) - dust0, 4 * CodexPayout.Rock));
-        Check("they badge the Hazards tab", Codex.NewIn(CodexCategory.Hazards) >= 4);
+        Check("each first find paid " + AtlasLogPayout.Rock + " star dust once (" + (PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey) - dust0) + ")",
+              Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey) - dust0, 4 * AtlasLogPayout.Rock));
+        Check("they badge the Hazards tab", AtlasLog.NewIn(AtlasLogCategory.Hazards) >= 4);
         SpaceAsteroidField.ClearAll();
 
         // a restored older save lists the finds without payment: they wait for Collect all, which pays each once
-        string found = string.Join(",", SpaceHazardRockTypes.All.Select(t => t.CodexId));
-        PlayerPrefs.SetString(Codex.PrefsKey, found);
-        PlayerPrefs.DeleteKey(Codex.PaidKey);
+        string found = string.Join(",", SpaceHazardRockTypes.All.Select(t => t.AtlasLogId));
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, found);
+        PlayerPrefs.DeleteKey(AtlasLog.PaidKey);
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 100f);
-        Codex.Reload();
-        var ids = Codex.PendingIds();
-        Check("restored finds wait for COLLECT (" + ids.Count + " pending)", SpaceHazardRockTypes.All.All(t => ids.Contains(t.CodexId)) && Codex.PendingIn(CodexCategory.Hazards) >= 4);
+        AtlasLog.Reload();
+        var ids = AtlasLog.PendingIds();
+        Check("restored finds wait for COLLECT (" + ids.Count + " pending)", SpaceHazardRockTypes.All.All(t => ids.Contains(t.AtlasLogId)) && AtlasLog.PendingIn(AtlasLogCategory.Hazards) >= 4);
         var paid = new List<string>();
-        var seq = new CodexCollectSequence(ids, Codex.CollectReward);
+        var seq = new AtlasLogCollectSequence(ids, AtlasLog.CollectReward);
         seq.Paid += (id, dust) => paid.Add(id);
         seq.Finish();
-        Check("Collect all pays the four rocks " + CodexPayout.Rock + " each and clears their badges",
-              SpaceHazardRockTypes.All.All(t => paid.Contains(t.CodexId) && Codex.IsRewardCollected(t.CodexId) && !Codex.IsRewardPending(t.CodexId)) && Codex.PendingTotal == 0 &&
-              Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), 100f + 4 * CodexPayout.Rock));
-        Check("... paid once: collecting again adds nothing", Codex.CollectAllRewards() == 0);
+        Check("Collect all pays the four rocks " + AtlasLogPayout.Rock + " each and clears their badges",
+              SpaceHazardRockTypes.All.All(t => paid.Contains(t.AtlasLogId) && AtlasLog.IsRewardCollected(t.AtlasLogId) && !AtlasLog.IsRewardPending(t.AtlasLogId)) && AtlasLog.PendingTotal == 0 &&
+              Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), 100f + 4 * AtlasLogPayout.Rock));
+        Check("... paid once: collecting again adds nothing", AtlasLog.CollectAllRewards() == 0);
         // a stale save that holds an id for a retired entry stays harmless
-        PlayerPrefs.SetString(Codex.PrefsKey, "hazard_space_drift_asteroid," + SpaceHazardRockTypes.All[0].CodexId);
-        Codex.Reload();
-        Check("an old save with the retired drift asteroid id keeps its real finds valid", Codex.IsDiscovered(SpaceHazardRockTypes.All[0].CodexId) && !Codex.IsDiscovered("hazard_space_drift_asteroid"));
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "hazard_space_drift_asteroid," + SpaceHazardRockTypes.All[0].AtlasLogId);
+        AtlasLog.Reload();
+        Check("an old save with the retired drift asteroid id keeps its real finds valid", AtlasLog.IsDiscovered(SpaceHazardRockTypes.All[0].AtlasLogId) && !AtlasLog.IsDiscovered("hazard_space_drift_asteroid"));
         SpaceAsteroidField.ClearAll();
     }
 
     static bool ForgetAndHit()
     {
         var rock = SpaceAsteroidField.Spawn(2, 2, new Vector2(0f, 3f), 0f, 0f, 0f);
-        string id = SpaceHazardRockTypes.All[2].CodexId;
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
-        Codex.Reload();
+        string id = SpaceHazardRockTypes.All[2].AtlasLogId;
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+        AtlasLog.Reload();
         rock.HitFeedback(rock.transform.position);
-        bool ok = !rock.Broken && !Codex.IsDiscovered(id);
+        bool ok = !rock.Broken && !AtlasLog.IsDiscovered(id);
         SpaceAsteroidField.ClearAll();
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
-        Codex.Reload();
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+        AtlasLog.Reload();
         return ok;
     }
 

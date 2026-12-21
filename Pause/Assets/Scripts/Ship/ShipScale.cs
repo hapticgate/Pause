@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 //
 // Every hull is normalised to shopingShips.ReferenceHullSize (0.58 u across its longest side) by spawnShips.ApplyHull /
 // lifeControler. In the main game scene (gameS1) the flown ship is drawn Main times bigger; everywhere else (title
-// traffic, dock, codex, shop, death-panel renders) it stays at the normalised size.
+// traffic, dock, atlas log, shop, death-panel renders) it stays at the normalised size.
 //
 // The factor goes on the ship's root transform, so everything in the hull's own space follows by itself (art, baked
 // hull / shield hit polygons, shield contour, nozzles and flames, gun and nose anchors, damage fx, spin drift, heart

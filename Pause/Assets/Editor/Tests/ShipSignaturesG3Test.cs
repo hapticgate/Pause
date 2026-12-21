@@ -179,7 +179,7 @@ public static class ShipSignaturesG3Test
             Check("ship " + ship + ": the cooldown cuts are still 15% and 20%",
                   Mathf.Approximately(ShipWeaponUpgrades.Step(ship, 2).cooldownCut, .15f) && Mathf.Approximately(ShipWeaponUpgrades.Step(ship, 4).cooldownCut, .20f));
             string line = ShipLoadoutTable.For(ship).attackLine.ToLowerInvariant();
-            Check("ship " + ship + ": the dock / codex attack line mentions colours", line.Contains("colours"));
+            Check("ship " + ship + ": the dock / atlas log attack line mentions colours", line.Contains("colours"));
         }
     }
 

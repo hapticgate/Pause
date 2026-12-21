@@ -142,7 +142,7 @@ public static class DustLingerTest
         root = canvas.gameObject;
         var text = new GameObject("Speed", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
         text.transform.SetParent(canvas.transform, false);
-        text.font = CodexUi.FindFont();
+        text.font = AtlasLogUi.FindFont();
         return ScoreHud.AttachPopupsOnly(canvas.gameObject, text);
     }
 
@@ -160,7 +160,7 @@ public static class DustLingerTest
         bool size = System.Array.IndexOf(ScoreHud.PrewarmSizes, ScoreHud.DustTallySize) >= 0;
         Check("a caught 0.25 shows \"+0.25\" over the ship, in the dust's own amber (#FFB43C), at a prewarmed HUD size (" + t.fontSize + "), bold with the ink outline, not raycast",
               hud.DustTallyShowing && t.text == "+0.25" && Mathf.Approximately(c.r, AkiraPalette.Amber.r) && Mathf.Approximately(c.g, AkiraPalette.Amber.g) && Mathf.Approximately(c.b, AkiraPalette.Amber.b) &&
-              size && t.fontStyle == FontStyle.Bold && t.GetComponent<Outline>() != null && !t.raycastTarget && t.font == CodexUi.FindFont());
+              size && t.fontStyle == FontStyle.Bold && t.GetComponent<Outline>() != null && !t.raycastTarget && t.font == AtlasLogUi.FindFont());
         Vector2 p0 = t.rectTransform.anchoredPosition;
         Check("... popping in from a fresh total (x" + t.rectTransform.localScale.x + "), at whole canvas units (crisp)",
               Mathf.Approximately(t.rectTransform.localScale.x, ScoreHud.DustTallyPop) && p0.x == Mathf.Round(p0.x) && p0.y == Mathf.Round(p0.y));
@@ -556,7 +556,7 @@ public static class DustLingerTest
         {
             var cap = new GameObject("~caption", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
             cap.transform.SetParent(canvas.rootCanvas.transform, false);
-            cap.font = CodexUi.FindFont(); cap.fontSize = 30; cap.fontStyle = FontStyle.Bold; cap.alignment = TextAnchor.MiddleCenter;
+            cap.font = AtlasLogUi.FindFont(); cap.fontSize = 30; cap.fontStyle = FontStyle.Bold; cap.alignment = TextAnchor.MiddleCenter;
             cap.horizontalOverflow = HorizontalWrapMode.Overflow; cap.verticalOverflow = VerticalWrapMode.Overflow;
             cap.color = linger ? AkiraPalette.Cyan : AkiraPalette.Amber;
             int caughtQ = 0;

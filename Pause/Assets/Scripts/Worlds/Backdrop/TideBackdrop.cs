@@ -169,7 +169,7 @@ public static class TideTuning
     public static readonly LandingKind[] SiteKinds = { LandingKind.TideTrenchHatch, LandingKind.TideRigDeck, LandingKind.TideReefDock, LandingKind.TideVentStack, LandingKind.TideWreckBay,
                                                        LandingKind.TideCarrierPad, LandingKind.TideLighthouseSilo, LandingKind.TideSubPen, LandingKind.TideWreckHull };
     public static readonly int[] SiteWeights = { 2, 3, 2, 2, 2, 2, 2, 2, 2 };
-    // where the elite comes out of the launch-strip sites: fractions of the drawing's bounds from its centre (y up), the pad pixels of Codex's
+    // where the elite comes out of the launch-strip sites: fractions of the drawing's bounds from its centre (y up), the pad pixels of Atlas Log's
     // masters (new_docks_lights~/manifest.md, 768 x 768 cells: (384,376), (384,369), (384,430), (384,430))
     public static readonly Vector2[] SitePads =
     {

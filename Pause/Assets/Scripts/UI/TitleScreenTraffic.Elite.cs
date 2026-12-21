@@ -734,8 +734,8 @@ public partial class TitleScreenTraffic
 
     // Tapped down: its own death strip (if Codex delivered one) over the
     // usual metal blast in its own shot colours, its authored cue and the
-    // standard explosion. Nothing persistent: no score, dust, codex entry or
-    // stat (the elite rewards and the codex discovery are never called).
+    // standard explosion. Nothing persistent: no score, dust, atlas log entry or
+    // stat (the elite rewards and the atlas log discovery are never called).
     bool KillElite()
     {
         if (eliteDef == null || (elitePhase != ElitePhase.Enter && elitePhase != ElitePhase.Snipe && elitePhase != ElitePhase.Exit)) return false;

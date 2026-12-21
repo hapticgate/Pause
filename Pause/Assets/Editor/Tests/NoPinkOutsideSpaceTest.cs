@@ -228,8 +228,8 @@ public static class NoPinkOutsideSpaceTest
     }
 
     // ---- 4: the rail mine's whole charge-up, as rendered ----
-    // Every drawing a non-Space mine wears from dormant to firing -- the Codex loop (idle steps
-    // and the arming tell, the drawings the Codex entry cycles through), the in-game flipbook (waking / charging / burst), and the laser's own
+    // Every drawing a non-Space mine wears from dormant to firing -- the Atlas Log loop (idle steps
+    // and the arming tell, the drawings the Atlas Log entry cycles through), the in-game flipbook (waking / charging / burst), and the laser's own
     // charge-up and beam art (windup flare, aim line, muzzle, impact, haze) -- has < 1% pink pixels, and so does the tell's glow colour.
 
     static float SpritePink(Sprite s, out int opaque)
@@ -277,11 +277,11 @@ public static class NoPinkOutsideSpaceTest
         var all = new List<KeyValuePair<string, Sprite>>();
         var def = EnemyRoster.One(world, EnemyRole.Mine);
         if (def == null) return all;
-        var anim = CodexAnimations.Enemy(def);
+        var anim = AtlasLogAnimations.Enemy(def);
         if (anim != null)
         {
-            AddAll(all, "codex idle ", anim.idle);
-            if (anim.tells != null) for (int t = 0; t < anim.tells.Length; t++) AddAll(all, "codex tell" + t + " ", anim.tells[t]);
+            AddAll(all, "atlas log idle ", anim.idle);
+            if (anim.tells != null) for (int t = 0; t < anim.tells.Length; t++) AddAll(all, "atlas log tell" + t + " ", anim.tells[t]);
         }
         AddAll(all, "flipbook ", EnemyArt.Frames(def));
         MineLaserArt.ResetCache();
@@ -327,7 +327,7 @@ public static class NoPinkOutsideSpaceTest
             {
                 string sw = ""; float ws = 0f;
                 foreach (var kv in sprites)
-                    if (kv.Key.StartsWith("codex tell") || kv.Key == "flipbook 4" || kv.Key == "flipbook 5")
+                    if (kv.Key.StartsWith("atlas log tell") || kv.Key == "flipbook 4" || kv.Key == "flipbook 5")
                     {
                         float sh = SalmonShare(kv.Value);
                         if (sh > ws) { ws = sh; sw = kv.Key; }

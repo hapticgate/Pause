@@ -43,13 +43,13 @@ The ids come from one place each: `PreviewClips` (ships) and `DroneRoster` (dron
   shows its `fallback` object until the first video frame is in, and whenever the clip is missing, fails or another view took the player.
 * `Shop/DockPopup.Preview.cs`: the dock card's preview (frame + three tabs + the tab's text); a tab with no clip plays the old
   flipbook (`PowerPreview`) exactly as before. The card is 31 units shorter than before (140 vs 171).
-* `DroneRoster` / `DroneEntry`: **the codex's drone list is data**: id, name, category (Weapon / Module / Evolution / Atom), story,
+* `DroneRoster` / `DroneEntry`: **the atlas log's drone list is data**: id, name, category (Weapon / Module / Evolution / Atom), story,
   how-to-unlock, recipe ids, clip per step (L1 / L3 / L5 / EVOLVED ...), `wave2`, `hidden`. `DroneRoster.Build` writes today's roster
   (wave 2 only with the `drone_wave2` flag; Medic, Shield Warden and Aegis `hidden`). The 1.5 roster drops in with `DroneRoster.Use(list)`
   (or by editing `Build`); no screen names a drone.
 * `DroneDiscoveryStore` (`droneLog` pref, key -> best level, set when a pick card is taken in a real run, Limit Break overcharges included; older saves' mastery / fusion flags count too).
   A new roster calls `DroneDiscoveryStore.Note(key, level)` with its own keys. It is part of the account snapshot (`ProgressSnapshot.droneLog`), so it follows the account and cannot leak to another one on the same device.
-* `CodexDronesView` + `CodexPanel.Drones.cs`: the page. A tall body stacks the clip card over the list, a wide one puts them side by side.
+* `AtlasLogDronesView` + `AtlasLogPanel.Drones.cs`: the page. A tall body stacks the clip card over the list, a wide one puts them side by side.
 
 ## App size and delivery (recommendation)
 

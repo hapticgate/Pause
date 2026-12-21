@@ -1329,17 +1329,17 @@ public static class TitleScreenTrafficTest
         Check("pooled explosions carry no colliders", fxOk);
 
         // the menu's buttons are a screen-space overlay; they keep raycast targets
-        var codex = GameObject.Find("CodexButton");
+        var atlasLog = GameObject.Find("AtlasLogButton");
         var credits = GameObject.Find("LeaderboardButton");
         var play = GameObject.Find("PlayButton");
         bool buttons = true;
-        foreach (var b in new[] { codex, credits, play })
+        foreach (var b in new[] { atlasLog, credits, play })
         {
             if (b == null) continue;
             var canvas = b.GetComponentInParent<Canvas>();
             buttons &= canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay;
         }
-        Check("menu buttons (Play, Credits, Codex) sit on an overlay canvas above all world sprites", buttons);
+        Check("menu buttons (Play, Credits, Atlas Log) sit on an overlay canvas above all world sprites", buttons);
         Done(t);
     }
 

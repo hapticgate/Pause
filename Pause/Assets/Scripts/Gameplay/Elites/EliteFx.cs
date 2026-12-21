@@ -377,7 +377,7 @@ public static class EliteRewards
             if (!DeathCrash.Running) { DustDrops.OnEliteKilled(ship.Position); DroneChestPickup.OnEliteKilled(ship.Position); }
         }
         else LastDust = score.AwardRewardDust(def.Dust);
-        Codex.Discover(ship.gameObject);
+        AtlasLog.Discover(ship.gameObject);
         SecretPowerController.OnKill();
         // A killed elite drops a shot atom half the time (ShotAtomDrops); not while the death crash is breaking the board.
         if (!DeathCrash.Running) ShotAtomDrops.OnEliteKilled(ship.Position);

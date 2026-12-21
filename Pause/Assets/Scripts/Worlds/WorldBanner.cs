@@ -413,7 +413,7 @@ public class WorldBanner : MonoBehaviour
     public static string ShownTitle { get { return instance != null && instance.label != null ? instance.label.text : ""; } }
 
     // The card's footprint while it is up, screen px (origin bottom-left);
-    // empty when hidden. The codex toast drops in under it rather than over
+    // empty when hidden. The atlas log toast drops in under it rather than over
     // it (on a short phone the toast, below a stacked read-out, reaches it).
     // Its largest intro pose, so it covers the whole card at every pose.
     public static Rect ScreenRect

@@ -840,19 +840,19 @@ public static class TitleScreenCombatTest
     static void NoGameplaySideEffects()
     {
         float currency = score.totalCurrency, saved = StarDustLedger.Saved;
-        int dust = score.dustPickups, pauses = score.pauseCounter, codex = Codex.DiscoveredCount;
+        int dust = score.dustPickups, pauses = score.pauseCounter, atlasLog = AtlasLog.DiscoveredCount;
         int launches = AttackProjectile.LaunchCount;
         int discovered = 0;
-        System.Action<CodexEntry> onDiscover = e => discovered++;
-        Codex.Discovered += onDiscover;
+        System.Action<AtlasLogEntry> onDiscover = e => discovered++;
+        AtlasLog.Discovered += onDiscover;
         float ts = Time.timeScale;
         var t = Make("~TC_side", 31);
         Run(t, 240f);
-        Codex.Discovered -= onDiscover;
+        AtlasLog.Discovered -= onDiscover;
         Check("ultimates went off and ships came down (" + t.UltsFired + " / " + t.ShootDowns + ")", t.UltsFired > 0 && t.ShootDowns > 0);
         Check("no currency or star dust", score.totalCurrency == currency && StarDustLedger.Saved == saved && score.dustPickups == dust);
         Check("no pauses spent or granted", score.pauseCounter == pauses);
-        Check("no codex discoveries", Codex.DiscoveredCount == codex && discovered == 0);
+        Check("no atlas log discoveries", AtlasLog.DiscoveredCount == atlasLog && discovered == 0);
         Check("no gameplay attacks (AttackProjectile / ~ShipAttacks)", AttackProjectile.LaunchCount == launches && GameObject.Find("~ShipAttacks") == null);
         Check("no gameplay death sequence (DeathCrash) created", DeathCrash.Instance == null);
         Check("time scale untouched, no hit-stop", Time.timeScale == ts);
@@ -871,7 +871,7 @@ public static class TitleScreenCombatTest
         };
         string[] banned =
         {
-            "ShipAttackHits", "ShipAttackRunner.Fire", "AttackPool.", "ShipTargets.", "Codex.", "score.", "StarDustLedger",
+            "ShipAttackHits", "ShipAttackRunner.Fire", "AttackPool.", "ShipTargets.", "AtlasLog.", "score.", "StarDustLedger",
             "Achievement", "Handheld", "Vibrat", "Haptic", "timeScale =", "CameraKick", "DeathCrash.Begin",
             "DeathCrash.Ensure", "PlayerPrefs.Set", "ShipSkins.Equip", "SocialBridge",
         };

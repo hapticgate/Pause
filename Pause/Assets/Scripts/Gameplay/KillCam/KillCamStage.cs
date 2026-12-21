@@ -6,8 +6,8 @@ using UnityEngine;
 // recorded texture offsets -- the live scene's own rails (taken back after with Hide), or an archived clip's rebuilt
 // quads. Nothing is simulated.
 //
-// Used by the live kill cam (KillCam, over the frozen board, Offset zero) and by the codex's replay of the saved
-// high-score death (CodexReplayViewer, off to the side of the menu scene). The pool only grows; a draw allocates nothing.
+// Used by the live kill cam (KillCam, over the frozen board, Offset zero) and by the atlas log's replay of the saved
+// high-score death (AtlasLogReplayViewer, off to the side of the menu scene). The pool only grows; a draw allocates nothing.
 public sealed class KillCamStage
 {
     readonly Transform root;
@@ -21,7 +21,7 @@ public sealed class KillCamStage
     Material defaultMaterial;
     int shown;
 
-    // Added to every recorded position (the codex draws the clip away from its scene).
+    // Added to every recorded position (the atlas log draws the clip away from its scene).
     public Vector3 Offset;
 
     public Transform Root { get { return root; } }

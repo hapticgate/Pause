@@ -165,7 +165,7 @@ public class collisionDetection : MonoBehaviour {
 
     // Every way the pilot destroys a hazard ends here -- weapons, the
     // ultimate, secret powers, ramming it shielded, blinking onto it with the
-    // pause-teleport -- so each pays the same: codex, secret meter, run score
+    // pause-teleport -- so each pays the same: atlas log, secret meter, run score
     // (with the kill chain and speed multiplier, plus `bonusPoints`), the
     // kill achievements and a little star dust.
     static collisionDetection killPayer;
@@ -175,10 +175,10 @@ public class collisionDetection : MonoBehaviour {
         if (target == null || (!target.CompareTag("Enimey") && !target.CompareTag("Astr"))) return;
         // An enemy's weapon did it (FriendlyFire hostile fire): the pilot is paid nothing.
         if (FriendlyFire.HostileKillInProgress && !FriendlyFire.HostileFireAwardsPlayerCredit) return;
-        // Score first: nothing below (a codex toast, the meter) may cost points.
+        // Score first: nothing below (an atlas log toast, the meter) may cost points.
         RunScore.OnKill(target, bonusPoints);   // run score (ScoreRules), with the kill chain
         AdaptiveDifficulty.OnKill();
-        Codex.Discover(target);   // ultimate kills count as meeting it too
+        AtlasLog.Discover(target);   // ultimate kills count as meeting it too
         // kills fill the secret power's meter (its cooldown) -- but not a drone's: only the pilot's own kills count (DroneScoring)
         if (!DroneScoring.InProgress) SecretPowerController.OnKill();
         RecordKillAchievement(target, bonusPoints);
@@ -223,7 +223,7 @@ public class collisionDetection : MonoBehaviour {
         string word = MagnetCombo.WordFor(callout, MagnetPull.Chain);
         if (word != null)
             hud.ShowFusion(AtomFusionTable.Get(FusionId.Vacuum), at + Vector3.up * .65f, MagnetPull.Chain);
-        // the vacuum is fusion #1 of the ATOMIC FUSIONS: recorded in the codex's
+        // the vacuum is fusion #1 of the ATOMIC FUSIONS: recorded in the atlas log's
         // COMBOS page (and a SINGULARITY if a heal is in play)
         AtomFusions.OnExternal(FusionId.Vacuum, MagnetPull.Chain);
         return callout;
@@ -341,7 +341,7 @@ public class collisionDetection : MonoBehaviour {
         // A pickup already collected this step (ShipHitbox's pickup radius got
         // there first, or a second contact before Destroy lands) is spent.
         if (!hit.enabled) return;
-        if (!hit.TryGetComponent<DroneCorePickup>(out _)) Codex.Discover(hit.gameObject);   // choice cores are discovered only after their claim succeeds
+        if (!hit.TryGetComponent<DroneCorePickup>(out _)) AtlasLog.Discover(hit.gameObject);   // choice cores are discovered only after their claim succeeds
 
         #region
         //------------------------- Colliding with Enimies ---------------------------------------------
@@ -453,7 +453,7 @@ public class collisionDetection : MonoBehaviour {
                 ScoreMultiplier.OnHeartLost();   // the max-speed streak ends with the heart
                 if (lifeCounter < MAXLIFE) HitSlowdown.OnHit();   // ...and the ship slows (5 HUD a hit, floor 5)
                 // what took the heart (or the last one): the run summary's HURT BY / KILLED BY and the
-                // codex tallies. Tutorial and developer runs keep no lifetime counts (DamageLog).
+                // atlas log tallies. Tutorial and developer runs keep no lifetime counts (DamageLog).
                 DamageLog.Record(HurtBy.Resolve(hit.gameObject), fatal, score.paysRealDust && !DeveloperUnlocks.Enabled);
                 AchievementEvents.RaisePlayerHurt();   // boss_no_hit, the blink-dodge probe
                 // the heart this costs darts out to shield against it
@@ -641,7 +641,7 @@ public class collisionDetection : MonoBehaviour {
             else if (hit.gameObject.TryGetComponent(out DroneCorePickup coreCoin))
             {
                 if (!coreCoin.TryClaim()) return;
-                Codex.Discover(hit.gameObject);
+                AtlasLog.Discover(hit.gameObject);
                 var got = DroneSquad.CollectCore(coreCoin.mode);
                 if (got.maxed) awardDust(ShotAtomTuning.MaxedDust);
                 else

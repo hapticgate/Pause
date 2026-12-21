@@ -21,11 +21,11 @@ tidied to 0.01 after scaling.
 | Any kill (weapons, ultimate, powers, ram, teleport kill, death combo chain) | 0.12 | 0.072 | `AwardDestroyedTarget` -> `score.AwardRewardDust` |
 | Elite down | 15 | 9 | `EliteRewards.Pay` -> `score.AwardRewardDust` |
 | End-of-run score bonus | min(1.5, 0.02 sqrt(score)) | x0.60, cap 0.90 | `ScoreRules.ScoreDustBonus` |
-| Achievements (claimed in the Codex) | 10 to 50 each (`AchievementCatalog.RewardFor`; 5 or 25 before 1.3.0) | same | `AchievementStore.Claim` -> `StarDustLedger.Grant` |
-| Codex unlock | 5-25 per entry (`CodexPayout.For`); some kinds are paid on discovery, others on COLLECT, see `docs/codex-and-achievement-rewards.md` | same | `Codex.PayDiscovery` / `Codex.CollectReward` -> `StarDustLedger.Grant` |
+| Achievements (claimed in the Atlas Log) | 10 to 50 each (`AchievementCatalog.RewardFor`; 5 or 25 before 1.3.0) | same | `AchievementStore.Claim` -> `StarDustLedger.Grant` |
+| Codex unlock | 5-25 per entry (`AtlasLogPayout.For`); some kinds are paid on discovery, others on COLLECT, see `docs/atlas-log-and-achievement-rewards.md` | same | `AtlasLog.PayDiscovery` / `AtlasLog.CollectReward` -> `StarDustLedger.Grant` |
 | Bosses, worlds, loops, daily, leaderboards | no dust | - | - |
 
-See `docs/codex-and-achievement-rewards.md` for the claimable rewards.
+See `docs/atlas-log-and-achievement-rewards.md` for the claimable rewards.
 
 Tutorial practice dust uses the same paths (so the Tutorial Complete card shows the reduced reward numbers);
 it never touches the saved balance. Developer mode earns no bonus, as before.
@@ -89,7 +89,7 @@ No payback rule is pinned for it: atoms pay score and powers, not dust, so the 7
 ### Hazard clear rules
 
 Clears every rock, mine and ordinary ship in view, and every hostile projectile in flight (`HostileShots.ClearIn`). It leaves bosses, elites (and their drones and shot hitboxes), backdrop rocks, weather, pickups and timed area attacks (jets, waves, blast rings, strikes, lashes). Bosses and elites take no damage from it.
-It is not a kill: it never calls `AwardDestroyedTarget`, so there is no run score, kill chain, combo, achievement, Codex entry, secret-meter charge or dust. A run that used it still counts for score and leaderboards (see the tracker's open questions). It is automatic (the game is one-finger, so there is no button): `collisionDetection` is the one place a heart is lost, and a hit that would remove one (the fatal hit included) spends a held charge instead, keeps the heart, runs the clear from the ship and starts the usual 2 s post-hit i-frames, so the same hazard cannot hit again. Hits that cost no heart (shield, Hard Shell, Cloak, i-frames) spend nothing. A boss, elite or timed area attack that hits is absorbed but not removed. Never in the tutorial or practice runs, when dead, or in scripted entrances (then the hit lands). There is no cooldown: the i-frames are the guard. Developer mode grants nothing: it fires, and spends, only real held charges (buy them in the Shop). The run shows the charges held ("x2") under its Shop icon in the non-interactive active-booster column (`BoosterHud`, right edge under the Replay/Home pair), next to the Dust x2 and Homing Atoms countdowns. The save helps a player survive a run, which matters for the leaderboard question in the tracker.
+It is not a kill: it never calls `AwardDestroyedTarget`, so there is no run score, kill chain, combo, achievement, Atlas Log entry, secret-meter charge or dust. A run that used it still counts for score and leaderboards (see the tracker's open questions). It is automatic (the game is one-finger, so there is no button): `collisionDetection` is the one place a heart is lost, and a hit that would remove one (the fatal hit included) spends a held charge instead, keeps the heart, runs the clear from the ship and starts the usual 2 s post-hit i-frames, so the same hazard cannot hit again. Hits that cost no heart (shield, Hard Shell, Cloak, i-frames) spend nothing. A boss, elite or timed area attack that hits is absorbed but not removed. Never in the tutorial or practice runs, when dead, or in scripted entrances (then the hit lands). There is no cooldown: the i-frames are the guard. Developer mode grants nothing: it fires, and spends, only real held charges (buy them in the Shop). The run shows the charges held ("x2") under its Shop icon in the non-interactive active-booster column (`BoosterHud`, right edge under the Replay/Home pair), next to the Dust x2 and Homing Atoms countdowns. The save helps a player survive a run, which matters for the leaderboard question in the tracker.
 
 ### Atom Rush (500 dust per charge)
 

@@ -67,9 +67,9 @@ public static class RailsShipSizeTest
     static void ShipScaleInTheMainSceneOnly()
     {
         Check("ShipScale.Main is 1.35 (" + ShipScale.Main + ")", ShipScale.Main == 1.35f);
-        Check("1.35 in gameS1, 1 in the title, dock, codex and shop scenes",
+        Check("1.35 in gameS1, 1 in the title, dock, atlas log and shop scenes",
               ShipScale.For("gameS1") == 1.35f && ShipScale.For("startS4") == 1f && ShipScale.For("titleS0") == 1f &&
-              ShipScale.For("shop") == 1f && ShipScale.For("CodexS9") == 1f && ShipScale.For("") == 1f);
+              ShipScale.For("shop") == 1f && ShipScale.For("AtlasLogS9") == 1f && ShipScale.For("") == 1f);
         Check("the active scene (gameS1) reads 1.35", ShipScale.Live == 1.35f);
 
         var game = SceneManager.GetActiveScene();
@@ -471,7 +471,7 @@ public static class RailsShipSizeTest
                   Mathf.Abs(worldBox.x - prefabBox.x * kBox) < 1e-4f && Mathf.Abs(worldBox.y - prefabBox.y * kBox) < 1e-4f &&
                   Mathf.Abs(art - drawn * k) < drawn * .02f);
             Check(name + ": its spawn footprint is the bigger box", fp == null || Mathf.Abs(fp.half.x - prefabBox.x * k * .5f) < 1e-3f);
-            Check(name + ": the prefab itself is untouched (tutorial, credits, codex)", Mathf.Abs(prefab.transform.localScale.x - (field == "smStar" ? .05f : .1f)) < 1e-6f);
+            Check(name + ": the prefab itself is untouched (tutorial, credits, atlas log)", Mathf.Abs(prefab.transform.localScale.x - (field == "smStar" ? .05f : .1f)) < 1e-6f);
             Check(name + ": centre inside the pickup lane (" + F(star.transform.position.x) + ")", Mathf.Abs(star.transform.position.x) <= RailInset.PickupLaneHalf + 1e-4f);
             Object.DestroyImmediate(star);
         }

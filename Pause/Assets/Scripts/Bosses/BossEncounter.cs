@@ -325,9 +325,9 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         // and its volume path; AudioSource pitch never follows timeScale, so
         // the slow motion does not slow the song.
         WorldMusic.BeginBoss(WorldManager.Worlds[Mathf.Clamp(world, 0, WorldManager.Worlds.Length - 1)]);
-        // First sight unlocks the secret codex entry.
-        Codex.Discover(boss.id);
-        HeartCodex.Meet(Shell);   // and the heart layers it carries
+        // First sight unlocks the secret atlas log entry.
+        AtlasLog.Discover(boss.id);
+        HeartAtlasLog.Meet(Shell);   // and the heart layers it carries
     }
 
     // ---- the intro's warm-up, a slice a frame ----

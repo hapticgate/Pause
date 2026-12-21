@@ -106,7 +106,7 @@ public static class DockPlanetTest
         Check("the warp's per-frame curves come from warp_scale.json", warp.FromFile && warp.outScale[0] == 1f && warp.inScale[17] == 1f && warp.outAlpha[7] == 0f && warp.inAlpha[0] == 0f && warp.inScale[14] > 1f);
         var art = DockSpaceArt.Load();
         Check("the game's eight existing Space rock kinds (4 blink frames each) are installed", art.Ready && art.rocks.Length == 8 && art.rocks[0].Length == 4 && art.rocks[7].Length == 4);
-        Check("the old Codex asteroid sheet is gone", Resources.Load<Texture2D>("Worlds/Dock/space_asteroids") == null);
+        Check("the old Atlas Log asteroid sheet is gone", Resources.Load<Texture2D>("Worlds/Dock/space_asteroids") == null);
         art.Destroy();
         var tex2 = Resources.Load<Texture2D>(DockWarp.StreaksPath);
         Check("the 18-frame streak art is installed and point filtered", tex2 != null && FlipbookGrid.Find(tex2.width, tex2.height, 18, DockWarp.Aspect).Valid && tex2.filterMode == FilterMode.Point);

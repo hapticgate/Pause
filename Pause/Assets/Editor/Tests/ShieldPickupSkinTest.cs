@@ -157,10 +157,10 @@ public static class ShieldPickupSkinTest
         else if (skin != ShipSkins.Stock) PlayerPrefs.SetInt(ShipSkins.OwnedKey(id, skin), 1);
         ShipSkins.Equip(id, skin);
         ShipId.Equip(id);
-        // What a scene load does (ShipHullArt.OnSceneLoaded, PickupBurst, Codex).
+        // What a scene load does (ShipHullArt.OnSceneLoaded, PickupBurst, Atlas Log).
         ShipHullArt.ReleaseUnusedSkins();
         PickupBurst.Prewarm();
-        Codex.Prewarm();
+        AtlasLog.Prewarm();
         collisionDetection.lifeCounter = 0;
         collisionDetection.MAXLIFE = 0;
         collisionDetection.atomCheck = false;

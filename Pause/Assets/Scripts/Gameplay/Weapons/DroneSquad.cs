@@ -194,8 +194,8 @@ public static class DroneSquad
             if (slot >= 0) DroneBuild.SetType(slot, DroneStarters.TypeFor(ship), 1);
         }
         else if (!IsActive(0)) { SetBuild(0, StarterMode, 1); Select(0); }   // (the legacy flag-off economy: its coins and recruits fill the other berths)
-        // The starter used to be the one drone core a dust level-up run could catch, which discovered its Codex entry: still does.
-        Codex.Discover(CodexCatalogue.DroneCoreId(StarterMode));
+        // The starter used to be the one drone core a dust level-up run could catch, which discovered its Atlas Log entry: still does.
+        AtlasLog.Discover(AtlasLogCatalogue.DroneCoreId(StarterMode));
         Version++;
         return true;
     }

@@ -5,7 +5,7 @@ using UnityEngine;
 
 // Every tracking hook family, driven by a simulated event: kills (enemy / rock /
 // mine / blink), elites, bosses, worlds and loops, pickups, deaths, pauses, the
-// shop, the codex, score and chain, speed, the blink-dodge probe, the toast --
+// shop, the atlas log, score and chain, speed, the blink-dodge probe, the toast --
 // and the guards (tutorial, developer mode, not a real run) that give no progress.
 public static class AchievementTrackingTest
 {
@@ -33,15 +33,15 @@ public static class AchievementTrackingTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
-        // a clean profile: no ships, worlds or codex from this machine's editor prefs
+        // a clean profile: no ships, worlds or atlas log from this machine's editor prefs
         PlayerPrefs.DeleteKey(WorldManager.PrefsHighestWorld);
         for (int i = 1; i <= shopingShips.RosterTotal; i++)
         {
             PlayerPrefs.DeleteKey("boughtship" + i);
             for (int n = 1; n < ShipSkins.PerShip; n++) PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(i, n));
         }
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
-        Codex.Reload();
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+        AtlasLog.Reload();
         var objs = new List<GameObject>();
         try
         {
@@ -56,7 +56,7 @@ public static class AchievementTrackingTest
             Pauses();
             Score();
             Shop();
-            CodexHooks();
+            AtlasLogHooks();
             Dodge(objs);
             Guards(objs);
             Meta();
@@ -328,44 +328,44 @@ public static class AchievementTrackingTest
         Check("an owned skin is not re-bought", ShipSkins.TryPurchase(2, 1) == ShipSkins.PurchaseResult.AlreadyOwned && C("spent") == 5);
     }
 
-    static void CodexHooks()
+    static void AtlasLogHooks()
     {
         Fresh();
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
-        Codex.Reload();
-        AchievementTracker.RefreshCodex();
-        Check("a fresh codex: the free entries count, nothing unlocked (" + Codex.DiscoveredCount + " free, codex_10 " + U("codex_10") + ")", C("codex") == Codex.DiscoveredCount && U("codex_10") == (Codex.DiscoveredCount >= 20) && !U("codex_50"));
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+        AtlasLog.Reload();
+        AchievementTracker.RefreshAtlasLog();
+        Check("a fresh atlas log: the free entries count, nothing unlocked (" + AtlasLog.DiscoveredCount + " free, codex_10 " + U("codex_10") + ")", C("codex") == AtlasLog.DiscoveredCount && U("codex_10") == (AtlasLog.DiscoveredCount >= 20) && !U("codex_50"));
         // Field Guide: everything non-boss, non-elite of ONE world
-        var world0 = Codex.Entries.Where(e => (e.category == CodexCategory.Enemies || e.category == CodexCategory.Hazards) &&
-                                              BossCatalog.Find(e.id) == null && EliteCatalog.FindByCodexId(e.id) == null)
-                                  .Where(e => { var d = EnemyRoster.FindByCodexId(e.id); return d != null && d.world == 0; })
+        var world0 = AtlasLog.Entries.Where(e => (e.category == AtlasLogCategory.Enemies || e.category == AtlasLogCategory.Hazards) &&
+                                              BossCatalog.Find(e.id) == null && EliteCatalog.FindByAtlasLogId(e.id) == null)
+                                  .Where(e => { var d = EnemyRoster.FindByAtlasLogId(e.id); return d != null && d.world == 0; })
                                   .Select(e => e.id).ToArray();
         Check("Space has a field guide to complete (" + world0.Length + ")", world0.Length >= 4);
-        PlayerPrefs.SetString(Codex.PrefsKey, string.Join(",", world0.Take(world0.Length - 1)));
-        Codex.Reload();
-        AchievementTracker.RefreshCodex();
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, string.Join(",", world0.Take(world0.Length - 1)));
+        AtlasLog.Reload();
+        AchievementTracker.RefreshAtlasLog();
         Check("one entry short: no Field Guide", !U("codex_field_guide"));
-        PlayerPrefs.SetString(Codex.PrefsKey, string.Join(",", world0));
-        Codex.Reload();
-        AchievementTracker.RefreshCodex();
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, string.Join(",", world0));
+        AtlasLog.Reload();
+        AchievementTracker.RefreshAtlasLog();
         Check("a world fully catalogued: Field Guide", U("codex_field_guide"));
 
         // 75 entries
-        PlayerPrefs.SetString(Codex.PrefsKey, string.Join(",", Codex.Entries.Where(e => !e.secret).Take(100).Select(e => e.id)));
-        Codex.Reload();
-        AchievementTracker.RefreshCodex();
-        Check("75+ entries: Cartographer", Codex.DiscoveredCount >= 75 && U("codex_50"));
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, string.Join(",", AtlasLog.Entries.Where(e => !e.secret).Take(100).Select(e => e.id)));
+        AtlasLog.Reload();
+        AchievementTracker.RefreshAtlasLog();
+        Check("75+ entries: Cartographer", AtlasLog.DiscoveredCount >= 75 && U("codex_50"));
         // every entry (developer mode shows all, but the achievement needs real discoveries)
-        PlayerPrefs.SetString(Codex.PrefsKey, string.Join(",", Codex.Entries.Select(e => e.id)));
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, string.Join(",", AtlasLog.Entries.Select(e => e.id)));
         PlayerPrefs.SetString("boughtship1", "True");
         for (int i = 2; i <= 15; i++) PlayerPrefs.SetString("boughtship" + i, "True");
         PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 3);
-        Codex.Reload();
-        AchievementTracker.RefreshCodex();
-        Check("every entry discovered: Completionist (" + Codex.DiscoveredCount + "/" + Codex.Total + ")",
-              Codex.DiscoveredCount == Codex.Total && U("codex_complete"));
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
-        Codex.Reload();
+        AtlasLog.Reload();
+        AchievementTracker.RefreshAtlasLog();
+        Check("every entry discovered: Completionist (" + AtlasLog.DiscoveredCount + "/" + AtlasLog.Total + ")",
+              AtlasLog.DiscoveredCount == AtlasLog.Total && U("codex_complete"));
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+        AtlasLog.Reload();
         CompletionistRetired();
     }
 
@@ -378,55 +378,55 @@ public static class AchievementTrackingTest
         try
         {
             RunLevel.ForceOffForTests = true; RunLevel.ForceForTests = false;   // (the OLD rules: the flag off, every entry counts)
-            int oldRules = Codex.Entries.Length;
+            int oldRules = AtlasLog.Entries.Length;
             RunLevel.ForceOffForTests = false; RunLevel.ForceForTests = true;   // (the 2.0.0 rules)
             Fresh();
-            var all = CodexCatalogue.All;
-            var live = Codex.Entries;
+            var all = AtlasLogCatalogue.All;
+            var live = AtlasLog.Entries;
             var left = all.Where(e => !live.Contains(e)).Select(e => e.id).ToList();
             var expected = new List<string>();
-            foreach (var a in new[] { ShotAtom.Twin, ShotAtom.Pierce, ShotAtom.Split, ShotAtom.Ricochet, ShotAtom.Arc, ShotAtom.Rapid }) expected.Add(CodexCatalogue.ShotAtomId(a));
-            foreach (var m in new[] { DroneMode.Straight, DroneMode.Alternating, DroneMode.Aimed }) expected.Add(CodexCatalogue.DroneCoreId(m));
-            expected.Add(CodexCatalogue.BossDroneId);
+            foreach (var a in new[] { ShotAtom.Twin, ShotAtom.Pierce, ShotAtom.Split, ShotAtom.Ricochet, ShotAtom.Arc, ShotAtom.Rapid }) expected.Add(AtlasLogCatalogue.ShotAtomId(a));
+            foreach (var m in new[] { DroneMode.Straight, DroneMode.Alternating, DroneMode.Aimed }) expected.Add(AtlasLogCatalogue.DroneCoreId(m));
+            expected.Add(AtlasLogCatalogue.BossDroneId);
             Check("the requirement leaves out exactly the 10 retired pickups (" + left.Count + " left out, " + live.Length + " of " + all.Length + " in; the old rules asked " + oldRules + ")",
-                  left.Count == 10 && expected.All(left.Contains) && live.Length == all.Length - 10 && Codex.ReachableCount == live.Length && oldRules == all.Length);
+                  left.Count == 10 && expected.All(left.Contains) && live.Length == all.Length - 10 && AtlasLog.ReachableCount == live.Length && oldRules == all.Length);
             // the sources of those ten really are closed while the economy is on: no coin from an elite, a boss or an ordinary kill
             Check("no shot atom, drone core or boss drone recruit can drop (their sources are shut), so the left-out ten are unobtainable",
                   !ShotAtomDrops.OnEliteKilled(Vector3.zero, 0f) && !ShotAtomDrops.OnBossDestroyed(Vector3.zero, 0f, 0f, 0f) && !ShotAtomDrops.RollEnemyDrop(Vector3.zero, 0f));
             // the requirement set equals the set obtainable in play: every live entry is found by playing (a discovery, an owned ship, the log)
             // and the totals the player reads agree with it
             Fresh();
-            PlayerPrefs.SetString(Codex.PrefsKey, "");
-            Codex.Reload();
-            foreach (var e in live) if (e.category != CodexCategory.Log && e.category != CodexCategory.Ships) Codex.Discover(e.id);
+            PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+            AtlasLog.Reload();
+            foreach (var e in live) if (e.category != AtlasLogCategory.Log && e.category != AtlasLogCategory.Ships) AtlasLog.Discover(e.id);
             PlayerPrefs.SetString("boughtship1", "True");
             for (int i = 2; i <= 15; i++) PlayerPrefs.SetString("boughtship" + i, "True");
             PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 3);
             foreach (int ship in ShipId.All) PlayerPrefs.SetString(ShipId.OwnedKey(ship), "True");
-            Codex.Reload();
+            AtlasLog.Reload();
             int tabsTotal = 0, tabsFound = 0;
-            foreach (CodexCategory c in System.Enum.GetValues(typeof(CodexCategory))) { int t; tabsFound += Codex.DiscoveredIn(c, out t); tabsTotal += t; }
-            Check("finding every obtainable entry fills every total (" + Codex.DiscoveredCount + " of " + Codex.Total + ", tabs " + tabsFound + " of " + tabsTotal + ", target " + Codex.ReachableCount + ")",
-                  Codex.DiscoveredCount == Codex.Total && Codex.Total == tabsTotal && tabsFound == tabsTotal && Codex.ReachableCount == Codex.Total && AchievementCatalog.Find("codex_complete").Target == Codex.ReachableCount);
+            foreach (AtlasLogCategory c in System.Enum.GetValues(typeof(AtlasLogCategory))) { int t; tabsFound += AtlasLog.DiscoveredIn(c, out t); tabsTotal += t; }
+            Check("finding every obtainable entry fills every total (" + AtlasLog.DiscoveredCount + " of " + AtlasLog.Total + ", tabs " + tabsFound + " of " + tabsTotal + ", target " + AtlasLog.ReachableCount + ")",
+                  AtlasLog.DiscoveredCount == AtlasLog.Total && AtlasLog.Total == tabsTotal && tabsFound == tabsTotal && AtlasLog.ReachableCount == AtlasLog.Total && AchievementCatalog.Find("codex_complete").Target == AtlasLog.ReachableCount);
             // a stored counter that already equals the new target never moves again: the next check still unlocks it
             Fresh();
-            PlayerPrefs.SetInt(AchievementStore.CounterKey(AchievementCatalog.CCodex), Codex.ReachableCount);
+            PlayerPrefs.SetInt(AchievementStore.CounterKey(AchievementCatalog.CAtlasLog), AtlasLog.ReachableCount);
             Check("(setup) the counter sits at the target and Completionist is still locked", !U("codex_complete"));
-            AchievementTracker.RefreshCodex();
+            AchievementTracker.RefreshAtlasLog();
             Check("a save that already found every obtainable entry unlocks Completionist on the next check", U("codex_complete"));
             // one obtainable entry short: still locked
             Fresh();
-            var missing = live.First(e => e.category == CodexCategory.Enemies);
-            PlayerPrefs.SetString(Codex.PrefsKey, string.Join(",", live.Where(e => e != missing).Select(e => e.id)));
-            Codex.Reload();
-            AchievementTracker.RefreshCodex();
-            Check("one reachable entry short, it stays locked", !U("codex_complete") && Codex.DiscoveredCount == Codex.Total - 1);
+            var missing = live.First(e => e.category == AtlasLogCategory.Enemies);
+            PlayerPrefs.SetString(AtlasLog.PrefsKey, string.Join(",", live.Where(e => e != missing).Select(e => e.id)));
+            AtlasLog.Reload();
+            AchievementTracker.RefreshAtlasLog();
+            Check("one reachable entry short, it stays locked", !U("codex_complete") && AtlasLog.DiscoveredCount == AtlasLog.Total - 1);
         }
         finally
         {
             RunLevel.ForceForTests = forced; RunLevel.ForceOffForTests = forcedOff;
-            PlayerPrefs.SetString(Codex.PrefsKey, "");
-            Codex.Reload();
+            PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+            AtlasLog.Reload();
         }
     }
 
@@ -491,7 +491,7 @@ public static class AchievementTrackingTest
         score.paysRealDust = true;
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
         AchievementTracker.OnKill(enemy, 0); AchievementTracker.OnStar(); AchievementTracker.OnLoop(5); AchievementTracker.OnBossOutro(0, true);
-        AchievementTracker.OnShipBought(2, 600f); AchievementTracker.RefreshCodex();
+        AchievementTracker.OnShipBought(2, 600f); AchievementTracker.RefreshAtlasLog();
         Check("developer mode: no progress, in a run or in the shop", AchievementStore.UnlockedCount == 0 && C("kills") == 0 && C("spent") == 0);
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         AchievementTracker.OnKill(enemy, 0);
@@ -530,7 +530,7 @@ public static class AchievementTrackingTest
         try
         {
             AchievementStore.Unlock(AchievementCatalog.Find("loop_1"));   // wired via AchievementStore.Unlocked; not gameS1: silent
-            Check("an unlock outside a run raises no toast and does not throw", CodexToast.Current == null || !CodexToast.Current.Showing);
+            Check("an unlock outside a run raises no toast and does not throw", AtlasLogToast.Current == null || !AtlasLogToast.Current.Showing);
             Check("the toast heading", AchievementTracker.ToastHeading == "ACHIEVEMENT UNLOCKED");
             Check("the toast icon is the badge (or its placeholder)", AchievementArt.For("loop_1") != null);
         }

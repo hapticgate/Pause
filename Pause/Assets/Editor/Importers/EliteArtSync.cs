@@ -64,8 +64,8 @@ public class EliteArtSync : AssetPostprocessor
     // The strips come out of Codex's pipeline with their solid body at alpha
     // 250-254 and a faint 1-7 alpha haze round it. Imported (the PNG bytes
     // stay as delivered), the body is snapped to fully opaque and the haze
-    // to clear, so the hull reads solid in play and the codex's locked
-    // silhouette is one flat ink colour (CodexTest's readable-card check).
+    // to clear, so the hull reads solid in play and the atlas log's locked
+    // silhouette is one flat ink colour (AtlasLogTest's readable-card check).
     public const byte SolidAlpha = 240, HazeAlpha = 8;
 
     void OnPostprocessTexture(Texture2D texture)

@@ -249,7 +249,7 @@ Audit (every elite, every world): which have a painted master in the repo, how t
 | Verdant | Timber Hauler, Thornlash, Sporebloom, Leafblade | `Elite/Verdant/new/src~/*_master.png`, 1254-1374 px | `build_verdant_elites.py`: NEAREST + NEAREST rotations | 384 px, `build_verdant_hd.py` (bicubic rotations) |
 | Space | Eventide Bastion, Orbit Reaver, Rift Lancer, Singularity Hauler | concepts 1024-1536 px (`*_concept.png`) | LANCZOS to 192 (`build_strips.py`), then the restyle transfer (`space_elites_restyle/restyle.py`) onto the live cells | not rebuilt: already the best density (1.39-1.42 screen px per art px); the restyle is a per-cell transfer, a 384 px redo needs its own pass |
 | Ember | 6 | concepts only 385-971 px tall (the ship is < 600 px: a 384 cell would be upscaled) | drawn directly at 192 | not rebuilt: Codex redraw |
-| Frost | Cryo Siren | none for the live art: it is the Codex v2 silver redraw (`src~/frost_old/codex_v2/cryo_siren`, drawn directly at 192); `cryo_siren_master.png` in `Frost/src~` is a different (blue) design that is not what ships | - | not rebuilt: Codex redraw |
+| Frost | Cryo Siren | none for the live art: it is the Atlas Log v2 silver redraw (`src~/frost_old/codex_v2/cryo_siren`, drawn directly at 192); `cryo_siren_master.png` in `Frost/src~` is a different (blue) design that is not what ships | - | not rebuilt: Codex redraw |
 | Frost / Verdant | Rimebreaker, Resin Warden | none (strips drawn at 192) | - | not rebuilt: Codex redraw |
 | Desert | Glass Cannon | none (strip only, no concept / master) | - | not rebuilt: Codex redraw |
 
@@ -374,7 +374,7 @@ The mechanical fix for the outline (a 1 px, world-tinted pale outline script run
 | `EliteSystem` / evasion / `ClampGoal` | all read `hullRadius`: rail clearance and the avoid radius grow with it (checked by `EliteEvasionTest`, `EliteSurvivalProbe`) |
 | Landing sites | parked sprite is drawn `scale .3` of the new size: the parked ship grows with it; `landscape pads` are authored per landmark and the site scale is unchanged |
 | Lift-off / dock flare / heat shimmer | use `cellWorldSize`: follow |
-| Codex card / burst / title screen traffic elite | scale with `cellWorldSize` (`EliteScale`); the codex card must still fit (`CodexTest`) |
+| Atlas Log card / burst / title screen traffic elite | scale with `cellWorldSize` (`EliteScale`); the atlas log card must still fit (`AtlasLogTest`) |
 | Death strips, debris | cell-sized: follow |
 | Enemy roster | `EnemyRoster.FrameWorldSize` / `ColliderSize` / `TargetWidth` / `TargetCollider` (x1.2 for Rock, Fighter, Chaser, Alien, Big), roster pins in `EnemyRosterTest`, `HazardSizeTest` (target = TargetWidth x tier), `SpawnSpaceTest` (bodies are >= TargetWidth) |
 | Enemy muzzle points | `EnemyBehaviour.muzzle` (u below the centre) x 1.2 so shots still leave the cannon |

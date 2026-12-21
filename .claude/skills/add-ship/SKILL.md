@@ -88,7 +88,7 @@ Example generator: `ShipArt/Turtle/src~/make_rotor.py`.
 | gun pod that slides out before the ultimate | `Gameplay/Weapons/UltimateGun.cs` (tile in `ShipArt/Guns/ship_gun_roster.png`) |
 | drone art: t1/t2/t3 gun drones (one per drone slot) + heal drone, per skin, idle pulse | drop `ShipArt/<Key>/src~/drones/{t1,t2,t3,heal}.png` (+ optional `config.json` armourHue/hueTol when the drones' armour is not the data file's stock hue, see Paragon), run `python3 ShipArt/src~/build_drones.py <Key>` (writes `<Key>_dronelayout.json` + `<Key>_drones[_<Skin>].bytes`, read by `Scripts/Ship/DroneArt.cs`); a missing tier falls back to the roster tile; add the ship to `DroneArtTest.Complete` once all four are in |
 | skin weapon upgrades | `Gameplay/Weapons/ShipWeaponUpgrades.cs` (4 steps per ship) |
-| codex entry | `Codex/CodexCatalogue.cs` (`ShipLore`) |
+| codex entry | `AtlasLog/AtlasLogCatalogue.cs` (`ShipLore`) |
 | dock | `Shop/SpaceDock.cs` (berths sort by price, cheapest first), `DockPopup.cs`, `DockBay.cs` |
 | ownership / cloud save | `Ship/ShipId.IsOwned` (`boughtship<id>`), `Core/CloudSave/ProgressSnapshot.cs` (follows `shipTotal`), `Core/DeveloperUnlocks.cs` |
 | achievements | `Achievements/AchievementCatalog.cs` / `AchievementTracker.cs` (Fleet Admiral counts dust ships only) |
@@ -197,7 +197,7 @@ widened. What the Paragon pass had to touch (each hard-codes the 15-ship dust ec
 - counts: `ShipId.Count == 16` (`ShipSelectionTest`, `ShipAttacksTest`, `WeaponChargeTest`,
   `ShipWeaponUpgradesTest`), Fleet Admiral = `PremiumShips.StandardCount` (`AchievementCatalogTest`,
   `AchievementTrackingTest`), top tier by price excludes premium, `ShopTest` last berth, `ShipNozzlesTest`
-  plume scale, `CodexTest` hearts <= `MostHearts`, `RedAtomFreeShotTest` (the new attack launches `shots`);
+  plume scale, `AtlasLogTest` hearts <= `MostHearts`, `RedAtomFreeShotTest` (the new attack launches `shots`);
 - `TitleScreenTrafficTest`: the sky flies every roster ship (cap Paragon's barrage to 3 lances in
   `TitleScreenTraffic.Combat`), its flipbook-pool peak bound and a "tumbling flyer" exemption were RNG-sensitive;
 - `ShipHitboxTest` needs the baked `<Key>_hitbox.bytes` / `<Key>_shield.bytes`: run

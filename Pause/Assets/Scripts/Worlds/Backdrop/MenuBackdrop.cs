@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 //
 //   WHICH   Arriving at a menu from outside the menus (app start, a run, the tutorial) rolls one backdrop: a random
 //           reached world (Space always; the rest once highestWorld gets there), then a random variant (v1..v4),
-//           never the one shown last. Only backdrops unlocked in the Codex are offered
+//           never the one shown last. Only backdrops unlocked in the Atlas Log are offered
 //           (MenuBackdropSelection.Unlocked); with none, Space's first variant. Moving between menu pages keeps it.
 //   WHAT    BackdropSet in tiles-only mode (sky / far / mid / flow textures; no atlases, director, set pieces or
 //           weather), graded like a run (BackdropGrade) and dimmed a little (Dim) so the logo and buttons read.
@@ -82,8 +82,8 @@ public static class MenuBackdropSelection
         }
     }
 
-    // What the menus may show: Candidates(highest) narrowed to the backdrops the player has unlocked in the Codex
-    // (BACKDROPS: seen in play, CodexBackdrops.IsUnlocked; developer mode shows every one). A world reached but none of
+    // What the menus may show: Candidates(highest) narrowed to the backdrops the player has unlocked in the Atlas Log
+    // (BACKDROPS: seen in play, AtlasLogBackdrops.IsUnlocked; developer mode shows every one). A world reached but none of
     // whose backdrops were flown yet offers nothing. When nothing is unlocked at all (a fresh save, or a Season 2 reset
     // before the first run) the one fallback is Space's first installed variant, so the menus always have a backdrop
     // and the choice is deterministic. Previews and tests that want every backdrop use Candidates.
@@ -96,11 +96,11 @@ public static class MenuBackdropSelection
         if (into.Count == 0 && fallback.Valid) into.Add(fallback);
     }
 
-    // The pick's Codex backdrop is unlocked (a world with no Codex backdrop row is offered by its world gate alone).
+    // The pick's Atlas Log backdrop is unlocked (a world with no Atlas Log backdrop row is offered by its world gate alone).
     public static bool IsUnlocked(Pick p)
     {
-        var b = CodexBackdrops.Find(p.world, p.variant);
-        return b == null || CodexBackdrops.IsUnlocked(b);
+        var b = AtlasLogBackdrops.Find(p.world, p.variant);
+        return b == null || AtlasLogBackdrops.IsUnlocked(b);
     }
 
     // One backdrop: a random world among the candidates', then a random

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 
-// What the pilot has found of the DRONE PICKS, for the Codex's DRONES page (CodexDronesView): per drone type, the highest
+// What the pilot has found of the DRONE PICKS, for the Atlas Log's DRONES page (AtlasLogDronesView): per drone type, the highest
 // level it ever reached in a run (1..5, 6 = its Mastery). A type is FOUND once a card of it was taken (a new type, a level-up, a
 // Mastery or a fusion); its Mastery clip unlocks at level 6. One PlayerPrefs string (PrefsKey):
 //

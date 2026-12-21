@@ -21,7 +21,7 @@ public static class MenuBackdropTest
         try
         {
             Unlocks();
-            OnlyCodexUnlocked();
+            OnlyAtlasLogUnlocked();
             NeverRepeats();
             Persistence();
             RealAssets();
@@ -96,15 +96,15 @@ public static class MenuBackdropTest
         Check("HighestWorld is clamped to the world list", MenuBackdropSelection.HighestWorld() == last);
     }
 
-    // The home screen shows only backdrops the player has unlocked (seen in play, the Codex BACKDROPS rule), never a
+    // The home screen shows only backdrops the player has unlocked (seen in play, the Atlas Log BACKDROPS rule), never a
     // locked one; a fresh save gets Space's first variant, every time.
-    static void OnlyCodexUnlocked()
+    static void OnlyAtlasLogUnlocked()
     {
         DeveloperUnlocks.SetEnabled(false);
         int last = WorldManager.LiveWorldCount - 1;
         var all = List(last);
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
-        Codex.Reload();
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+        AtlasLog.Reload();
         var fresh = new List<MenuBackdropSelection.Pick>();
         MenuBackdropSelection.Unlocked(0, fresh);
         var firstSpace = List(0)[0];
@@ -126,8 +126,8 @@ public static class MenuBackdropTest
         // two unlocked: one Space variant and one Frost variant -- the rolls only ever show those two
         MenuBackdropSelection.Pick space2 = new MenuBackdropSelection.Pick(), frost = new MenuBackdropSelection.Pick();
         foreach (var p in all) { if (p.world == "Space" && !p.Same(firstSpace) && !space2.Valid) space2 = p; if (p.world == "Frost" && !frost.Valid) frost = p; }
-        PlayerPrefs.SetString(Codex.PrefsKey, CodexBackdrops.IdFor(space2.world, space2.variant) + "," + CodexBackdrops.IdFor(frost.world, frost.variant));
-        Codex.Reload();
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, AtlasLogBackdrops.IdFor(space2.world, space2.variant) + "," + AtlasLogBackdrops.IdFor(frost.world, frost.variant));
+        AtlasLog.Reload();
         var some = new List<MenuBackdropSelection.Pick>();
         MenuBackdropSelection.Unlocked(last, some);
         Check("only the unlocked backdrops are offered (" + some.Count + ")", some.Count == 2 && some.Exists(p => p.Same(space2)) && some.Exists(p => p.Same(frost)));
@@ -149,8 +149,8 @@ public static class MenuBackdropTest
         MenuBackdropSelection.Unlocked(last, dev);
         Check("developer mode shows every backdrop", dev.Count == all.Count);
         DeveloperUnlocks.SetEnabled(false);
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
-        Codex.Reload();
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+        AtlasLog.Reload();
         MenuBackdropSelection.ResetForTests();
     }
 

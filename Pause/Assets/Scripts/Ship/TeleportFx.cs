@@ -125,7 +125,7 @@ public class TeleportFx : MonoBehaviour
 
     // Erases every hazard the ship materialised on top of. Each is a real kill, paid like any other
     // (collisionDetection.AwardDestroyedTarget: kill points + ScoreRules.TeleportKillBonus with multipliers, popup,
-    // secret meter, codex, achievements, dust), but blown apart with the teleport's own blast (TeleportKillFx).
+    // secret meter, atlas log, achievements, dust), but blown apart with the teleport's own blast (TeleportKillFx).
     //
     // An ELITE is not erased: the blink costs it exactly one heart ("PAUSE BLOCKED"), then it ignores blinks for
     // EliteShip.BlinkGuardSeconds (EliteShip.TeleportStrike); only its last heart makes the blink a kill (paid as an

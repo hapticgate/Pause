@@ -412,9 +412,9 @@ public class ColdOpen : MonoBehaviour
 
     void BuildUi()
     {
-        canvas = CodexUi.NewOverlayCanvas(CanvasName, 60, false, CodexUi.TapUnits, CodexUi.TextUnits);
+        canvas = AtlasLogUi.NewOverlayCanvas(CanvasName, 60, false, AtlasLogUi.TapUnits, AtlasLogUi.TextUnits);
         canvas.transform.SetParent(transform, false);
-        Font font = intro.Prompt != null && intro.Prompt.font != null ? intro.Prompt.font : CodexUi.FindFont();
+        Font font = intro.Prompt != null && intro.Prompt.font != null ? intro.Prompt.font : AtlasLogUi.FindFont();
         FontStyle style = intro.Prompt != null ? intro.Prompt.fontStyle : FontStyle.Bold;
 
         var holder = new GameObject("Sign", typeof(RectTransform), typeof(CanvasGroup));
@@ -423,9 +423,9 @@ public class ColdOpen : MonoBehaviour
         signGroup = holder.GetComponent<CanvasGroup>();
         signGroup.blocksRaycasts = false; signGroup.interactable = false;
 
-        signGlow = CodexUi.NewImage("Glow", signRect, soft, new Color(Red.r, Red.g, Red.b, .32f));
+        signGlow = AtlasLogUi.NewImage("Glow", signRect, soft, new Color(Red.r, Red.g, Red.b, .32f));
         signGlow.raycastTarget = false;
-        CodexUi.Stretch(signGlow.rectTransform);
+        AtlasLogUi.Stretch(signGlow.rectTransform);
         signGlow.rectTransform.offsetMin = new Vector2(-30f, -24f);
         signGlow.rectTransform.offsetMax = new Vector2(30f, 24f);
 
@@ -438,7 +438,7 @@ public class ColdOpen : MonoBehaviour
         srt.offsetMin = new Vector2(0f, SubUnits + 8f); srt.offsetMax = Vector2.zero;
 
         sub = NeonText("Sub", signRect, font, style, Mathf.RoundToInt(SubUnits), Ink);
-        OneSizeText.Apply(sub, Mathf.CeilToInt(CodexUi.TextUnits), Mathf.RoundToInt(SubUnits));
+        OneSizeText.Apply(sub, Mathf.CeilToInt(AtlasLogUi.TextUnits), Mathf.RoundToInt(SubUnits));
         var brt = sub.rectTransform;
         brt.anchorMin = new Vector2(0f, 0f); brt.anchorMax = new Vector2(1f, 0f);
         brt.pivot = new Vector2(.5f, 0f);
@@ -455,12 +455,12 @@ public class ColdOpen : MonoBehaviour
         skipRect.sizeDelta = new Vector2(SkipW, SkipH);
         skipPlate = ThemedButton.NewPlate("Plate", skipRect, ThemedButton.Neutral);
         ThemedButton.FitBorder(skipPlate, SkipH);
-        Font ui = font != null && font.name.StartsWith("Orbitron") ? font : CodexUi.FindFont();   // (the game's UI face)
-        skipLabel = CodexUi.NewText("Label", skipRect, ui, "SKIP", Mathf.RoundToInt(SkipUnits), TagPalette.Neutral, TextAnchor.MiddleCenter);
+        Font ui = font != null && font.name.StartsWith("Orbitron") ? font : AtlasLogUi.FindFont();   // (the game's UI face)
+        skipLabel = AtlasLogUi.NewText("Label", skipRect, ui, "SKIP", Mathf.RoundToInt(SkipUnits), TagPalette.Neutral, TextAnchor.MiddleCenter);
         ThemedButton.StyleLabel(skipLabel);
         skipLabel.raycastTarget = false;
-        OneSizeText.Apply(skipLabel, Mathf.CeilToInt(CodexUi.TextUnits), Mathf.RoundToInt(SkipUnits));
-        CodexUi.Stretch(skipLabel.rectTransform);
+        OneSizeText.Apply(skipLabel, Mathf.CeilToInt(AtlasLogUi.TextUnits), Mathf.RoundToInt(SkipUnits));
+        AtlasLogUi.Stretch(skipLabel.rectTransform);
         skipLabel.rectTransform.offsetMin = new Vector2(10f, 4f);
         skipLabel.rectTransform.offsetMax = new Vector2(-10f, -4f);
         skipPress = CelPress.AddTo(skip, skipRect);
@@ -503,7 +503,7 @@ public class ColdOpen : MonoBehaviour
 
     public static int SignSizeFor(Font font, FontStyle style, string word, float width)
     {
-        int max = Mathf.RoundToInt(SignUnits), min = Mathf.CeilToInt(CodexUi.TextUnits);
+        int max = Mathf.RoundToInt(SignUnits), min = Mathf.CeilToInt(AtlasLogUi.TextUnits);
         if (font == null || string.IsNullOrEmpty(word)) return max;
         font.RequestCharactersInTexture(word, SignMeasureSize, style);
         float at = 0f;
@@ -518,7 +518,7 @@ public class ColdOpen : MonoBehaviour
 
     static Text NeonText(string name, RectTransform parent, Font font, FontStyle style, int size, Color colour)
     {
-        var t = CodexUi.NewText(name, parent, font, "", size, colour, TextAnchor.MiddleCenter);
+        var t = AtlasLogUi.NewText(name, parent, font, "", size, colour, TextAnchor.MiddleCenter);
         t.fontStyle = style;
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Truncate;

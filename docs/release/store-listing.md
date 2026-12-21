@@ -51,7 +51,7 @@ Made by Sina Serati.
 
 (2527 characters)
 
-Do not add: Spire, "multiplayer", "no ads", "no in-app purchases", "pay once", a price, a ship count (a later ship change would make it wrong), any pink wording (pink is only Space's cue colour), "hand-made" or "hand-drawn" (the art is partly AI-assisted: say "pixel art"). "Original soundtrack" is true (audio engineer credited in the README). Say ATLAS LOG, never "Codex".
+Do not add: Spire, "multiplayer", "no ads", "no in-app purchases", "pay once", a price, a ship count (a later ship change would make it wrong), any pink wording (pink is only Space's cue colour), "hand-made" or "hand-drawn" (the art is partly AI-assisted: say "pixel art"). "Original soundtrack" is true (audio engineer credited in the README). Say ATLAS LOG, never "Atlas Log".
 
 ## Paste-ready
 
@@ -169,7 +169,7 @@ Setup:
 
 Shoot 2 to 3 candidates of each, pick the cleanest. Shot 1 appears first on the store page.
 
-Optional tablet shots (7" 1600x2560, 10" 2000x3200) and the 1024x500 feature graphic and 512x512 icon (see Graphics assets) are separate jobs. Editor preview tools (`BossThemedPreview`, `ElitePreview`, `CodexPreview`, `DockPreview`, `EmberBackdropPreview`) and the ScreenFit tool (`docs/tools/screen_fit_sheets.py`) can render the ATLAS LOG, shop and leaderboard screens headless if a device capture is awkward.
+Optional tablet shots (7" 1600x2560, 10" 2000x3200) and the 1024x500 feature graphic and 512x512 icon (see Graphics assets) are separate jobs. Editor preview tools (`BossThemedPreview`, `ElitePreview`, `AtlasLogPreview`, `DockPreview`, `EmberBackdropPreview`) and the ScreenFit tool (`docs/tools/screen_fit_sheets.py`) can render the ATLAS LOG, shop and leaderboard screens headless if a device capture is awkward.
 
 Store policy: screenshots must show real gameplay or UI, no device frames implying other products, no misleading text.
 
@@ -199,7 +199,7 @@ NEW IN 2.0: SEASON 3
 • Boss vaults pour out all their loot at once.
 • Enemies have health bars, and your pause blink hits harder.
 • Season 3 leaderboards. Your star dust was refunded for the new season.
-• The Codex is now the ATLAS LOG.
+• The Atlas Log is now the ATLAS LOG.
 ```
 
 App Store:
@@ -211,7 +211,7 @@ A NEW DRONE ROSTER
 • 18 drones, 19 modules, 20 evolutions and 100 legendary fusions. Every ship brings its own signature drone.
 • Every run starts armed: build your first squad from PAUSED! cards.
 • Level up mid-run. A drone at L7 evolves with its module; two maxed evolutions fuse into a legendary.
-• Every card tells you what it evolves with. Found recipes are kept in the ATLAS LOG (the Codex's new name).
+• Every card tells you what it evolves with. Found recipes are kept in the ATLAS LOG (the Atlas Log's new name).
 
 LOOT
 • Boss vaults show everything they hold in one line and hand it all over.

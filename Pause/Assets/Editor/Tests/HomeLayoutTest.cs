@@ -28,7 +28,7 @@ public static class HomeLayoutTest
         public string device;
         public float logoY0, logoY1;      // PAUSE logo's drawn outline
         public float h;                   // every button's height (their widths hug their own labels: checked per button)
-        public float play, dock, shop, options, credits, codex;   // bottom edges
+        public float play, dock, shop, options, credits, atlasLog;   // bottom edges
         public float screenW, screenH, safeTop;   // the screen, and the unsafe strip at its top (px)
         // per column button (Buttons order): the plate's width and centre x (px), the widest text it must hug (canvas units),
         // the extra hit width on both sides together (units), and the canvas scale and column width cap (units)
@@ -39,14 +39,14 @@ public static class HomeLayoutTest
     static readonly Pin[] Pins =
     {
         new Pin { device = "and-1080x1920", logoY0 = 1293.7f, logoY1 = 1676.2f, h = 108.8f,
-                  play = 1014.4f, dock = 882.6f, shop = 750.7f, options = 618.9f, credits = 487.0f, codex = 355.2f },
+                  play = 1014.4f, dock = 882.6f, shop = 750.7f, options = 618.9f, credits = 487.0f, atlasLog = 355.2f },
         // Tall screens (>= ~21:9) lift the logo and the column (startMenu.LogoLiftFraction / ColumnExtraFraction).
         new Pin { device = "and-1080x2340-notch", logoY0 = 1704.4f, logoY1 = 2086.9f, h = 132.6f,
-                  play = 1455.5f, dock = 1294.8f, shop = 1134.2f, options = 973.5f, credits = 812.8f, codex = 652.1f },
+                  play = 1455.5f, dock = 1294.8f, shop = 1134.2f, options = 973.5f, credits = 812.8f, atlasLog = 652.1f },
         new Pin { device = "iphone-13", logoY0 = 1842.9f, logoY1 = 2257.3f, h = 143.5f,
-                  play = 1573.0f, dock = 1399.2f, shop = 1225.3f, options = 1051.4f, credits = 877.6f, codex = 703.7f },
+                  play = 1573.0f, dock = 1399.2f, shop = 1225.3f, options = 1051.4f, credits = 877.6f, atlasLog = 703.7f },
         new Pin { device = "flip7-1080x2520", logoY0 = 1921.3f, logoY1 = 2303.8f, h = 142.8f,
-                  play = 1689.2f, dock = 1516.2f, shop = 1343.2f, options = 1170.1f, credits = 997.1f, codex = 824.0f },
+                  play = 1689.2f, dock = 1516.2f, shop = 1343.2f, options = 1170.1f, credits = 997.1f, atlasLog = 824.0f },
     };
 
     public static int Execute()
@@ -69,7 +69,7 @@ public static class HomeLayoutTest
     static readonly string[] Buttons =
     {
         "MainMenuCanvas/UIPanel/PlayButton", "MainMenuCanvas/UIPanel/shopButton", "MainMenuCanvas/UIPanel/ShopEntryButton", "MainMenuCanvas/UIPanel/achivButton",
-        "MainMenuCanvas/UIPanel/LeaderboardButton", "MainMenuCanvas/UIPanel/CodexButton",
+        "MainMenuCanvas/UIPanel/LeaderboardButton", "MainMenuCanvas/UIPanel/AtlasLogButton",
     };
 
     static Rect Rect_(ScreenFitRig rig, string path)
@@ -127,7 +127,7 @@ public static class HomeLayoutTest
                 var g = go.GetComponent<UnityEngine.UI.Button>().targetGraphic;
                 pin.hit[i] = g != null ? -(g.raycastPadding.x + g.raycastPadding.z) : 0f;
             }
-            pin.play = r[0].y; pin.dock = r[1].y; pin.shop = r[2].y; pin.options = r[3].y; pin.credits = r[4].y; pin.codex = r[5].y;
+            pin.play = r[0].y; pin.dock = r[1].y; pin.shop = r[2].y; pin.options = r[3].y; pin.credits = r[4].y; pin.atlasLog = r[5].y;
             ok = logo.height > 0f && r[0].height > 0f;
             var t = Object.FindFirstObjectByType<TitleScreenTraffic>();
             if (t != null) t.Shutdown();
@@ -138,11 +138,11 @@ public static class HomeLayoutTest
 
     // Where the group sits on the screen: tall phones must not hang the column from the bottom half.
     // Fractions are of the screen height, measured down from the top.
-    public const float TallScreenColumnCentreMax = .53f;   // Play's top .. Codex's bottom, on screens >= 2.0 tall
+    public const float TallScreenColumnCentreMax = .53f;   // Play's top .. Atlas Log's bottom, on screens >= 2.0 tall
     static void Shape(Pin p, string d)
     {
         if (p.screenW <= 0f) return;
-        float top = p.screenH - (p.play + p.h), bottom = p.screenH - p.codex;   // px from the top
+        float top = p.screenH - (p.play + p.h), bottom = p.screenH - p.atlasLog;   // px from the top
         float centre = (top + bottom) * .5f / p.screenH;
         float tall = startMenu.Tallness(p.screenW, p.screenH);
         float aspect = p.screenH / p.screenW;
@@ -189,9 +189,9 @@ public static class HomeLayoutTest
         Check(d + "logo and buttons found", ok);
         Check(d + "logo " + got.logoY0 + ".." + got.logoY1, Near(got.logoY0, want.logoY0) && Near(got.logoY1, want.logoY1));
         Check(d + "buttons are " + got.h + " px tall", Near(got.h, want.h));
-        Check(d + "Play / Space dock / Shop / Options / Leaderboard / Codex at " + got.play + " " + got.dock + " " + got.shop + " " + got.options + " " + got.credits + " " + got.codex,
+        Check(d + "Play / Space dock / Shop / Options / Leaderboard / Atlas Log at " + got.play + " " + got.dock + " " + got.shop + " " + got.options + " " + got.credits + " " + got.atlasLog,
               Near(got.play, want.play) && Near(got.dock, want.dock) && Near(got.shop, want.shop) && Near(got.options, want.options) &&
-              Near(got.credits, want.credits) && Near(got.codex, want.codex));
+              Near(got.credits, want.credits) && Near(got.atlasLog, want.atlasLog));
         Shape(got, want.device);
         Hug(got, d);
         // the spacing the player sees, independent of the absolute pins
@@ -199,6 +199,6 @@ public static class HomeLayoutTest
         Check(d + "the logo clears Play by " + gap + " px (" + (gap / got.h).ToString("F2") + " button heights)", gap >= got.h * .6f);
         float pitch = got.play - got.dock;
         Check(d + "buttons are evenly spaced (pitch " + pitch + ")",
-              Near(got.dock - got.shop, pitch) && Near(got.shop - got.options, pitch) && Near(got.options - got.credits, pitch) && Near(got.credits - got.codex, pitch));
+              Near(got.dock - got.shop, pitch) && Near(got.shop - got.options, pitch) && Near(got.options - got.credits, pitch) && Near(got.credits - got.atlasLog, pitch));
     }
 }

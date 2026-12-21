@@ -194,7 +194,7 @@ only for the Void Archon. The telegraph markers are the boss's own sight-line ar
 * `BossPatternMarkers`: 16 pooled sprites for the telegraphs. `BossHell` builds `BossDef.hell` from the tables (`BossDef.attacks`
   is the hell table unless `overhaulAttacks` / `BossCatalog.UseOverhaul` is off).
 * Small fixes on the way: `BossArt.Shot` / `BossArt.ShotRim` / `BossArt.BodySheet` built a path string per call (hundreds a second
-  with 100 shots up); they now keep the last boss's sheet. The Codex's boss page lists the new attacks.
+  with 100 shots up); they now keep the last boss's sheet. The Atlas Log's boss page lists the new attacks.
 * Sound: unchanged. Pattern shots use the existing hostile-shot pew (`PewSound`, already capped at 12 a second), bombs and mines
   use the boss's existing spark; no beeps or coins.
 
@@ -205,7 +205,7 @@ only for the Void Archon. The telegraph markers are the boss's own sight-line ar
 | `BossLadderTest` (gate, 1 s) | the ladder table is measured and ordered (shots/s strictly increasing; max live, fastest shot, attacks, overlap, enrage non-decreasing; tell, gap target non-increasing); floors; pool fit; every stream's gap vs its target; gap speed; the solver on every static pattern; the injected impossible wall |
 | `BossPatternTest` (gate) | tables and phase prefixes; signature mechanics unique and as designed; the runner (shapes, gaps, rails, bursts, homing, mines, determinism, enrage); a live 40 s phase-3 rotation of Void Archon, Cinder Drake and Dune-Eater (full lane: all 7) through the real `BossEncounter`: patterns play, telegraphs show, pool cap, hostile tag, no pink outside Space, steady pattern frames allocate nothing, nothing left behind |
 | `BossLadderBotTest` (gate, ~1 min) | the dodge bot (reaction 0.25 s, perception error, acceleration) flies each boss's phase-3 rotation, 12 rolls of 36 s per boss: beatable in principle (under 14 hits a minute), harder bosses hit it more |
-| existing | BossAttackTest, BossThemedTest, ShipReachTest keep their old tables (`UseOverhaul` off); BossEntranceTest, BossHeartsTest, BossDamageTest, BossEscapeClockTest, BossEncounterTest, BossImpactTest, BossFreeShotAtomsTest, BossIntroTest, FriendlyFireCoverageTest, CodexTest, LoopTest and the rest run on the new tables |
+| existing | BossAttackTest, BossThemedTest, ShipReachTest keep their old tables (`UseOverhaul` off); BossEntranceTest, BossHeartsTest, BossDamageTest, BossEscapeClockTest, BossEncounterTest, BossImpactTest, BossFreeShotAtomsTest, BossIntroTest, FriendlyFireCoverageTest, AtlasLogTest, LoopTest and the rest run on the new tables |
 
 ### The greedy bot
 
@@ -253,5 +253,5 @@ Everything reuses the existing boss shot atlases, spark and telegraph sprites. N
 * The telegraph markers are stretched copies of the laser sight sprite: the look is unverified.
 * Lattice, rain and curtains spawn at the top of the view and cross the boss's own sprite on the way down: unverified how that
   reads on a tall (22:9) screen.
-* The old themed tables for Frost / Verdant / Ember / Tide are no longer fought (kept for their suites and the Codex-less
+* The old themed tables for Frost / Verdant / Ember / Tide are no longer fought (kept for their suites and the Atlas Log-less
   budget tests); Storm / Desert's themed tables never were.

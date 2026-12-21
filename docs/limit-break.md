@@ -103,7 +103,7 @@ final upgrade, a step left, never broken) the dock says so (1.3.0; always on, no
 - **Once**: the first time any berth shows the cue, an opaque `NEW: LIMIT BREAK` / `TAP THIS SHIP TO GO PAST MAX` bubble
   (`DockLimitCallout`) sits right beside that berth (above it, or below when the lot's top edge is close), over the lot's bands;
   it goes when a ship is tapped, on lift-off or after 8 s. Remembered in `limitBreakCueSeen` (device-local). Never in developer
-  mode (every ship qualifies there). (The Codex toast was tried first: it lands on the dock's header text and did not read.)
+  mode (every ship qualifies there). (The Atlas Log toast was tried first: it lands on the dock's header text and did not read.)
 - Once the first step is bought the cue retires: the berth's crackle (`LimitBreakPulse`) marks a broken ship from then on.
 - Everything animates from pure functions of unscaled time; nothing allocates per frame (LimitBreakTest checks both).
 

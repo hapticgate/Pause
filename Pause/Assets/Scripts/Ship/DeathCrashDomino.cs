@@ -31,7 +31,7 @@ using UnityEngine;
 // Scoring: the n-th chain kill earns its base kill points (ScoreRules) x n, capped at ScoreRules.DominoMaxMultiplier
 // ("DOMINO x3" popups, ScoreHud); the total (+ MegaDominoBonus for a MEGA DOMINO) is added once, when the chain ends, as
 // RunScore's deathCombo ("DEATH COMBO +N", its own death panel row); the run is settled after that (score.cs waits for
-// PanelReady). Chain kills count for the codex and kill achievements, pay no star dust (elites aside) and don't touch
+// PanelReady). Chain kills count for the atlas log and kill achievements, pay no star dust (elites aside) and don't touch
 // the in-run kill chain. The tutorial scores nothing.
 public partial class DeathCrash
 {
@@ -448,7 +448,7 @@ public partial class DeathCrash
         }
         else
         {
-            Codex.Discover(go);
+            AtlasLog.Discover(go);
             collisionDetection.RecordKillAchievement(go);
             EnemyDeathAudio.Play(go);
             if (!fastForward) EnemyDeathFlipbook.Spawn(go);   // its death pose, on the crash clock

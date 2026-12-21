@@ -4,7 +4,7 @@ using UnityEngine;
 // track (ShipWeaponUpgrades). Group 1: Neon Comet, Volt Viper, Crimson Halo, Ion Lancer.
 //
 // The level is ShipLoadout.weaponLevel (set by ShipWeaponUpgrades.Apply); every effect is a state check on it, OFF below
-// its unlock level. The unlocking step names the effect in its dock / codex label (the *Note strings below).
+// its unlock level. The unlocking step names the effect in its dock / atlas log label (the *Note strings below).
 //
 // Fairness: every hit still goes through ShipAttackHits with the same weights; none adds a boss or elite hit (a pierce
 // stops at a boss / elite, a stun never touches boss damage, the second beam shares the first beam's per-pass hit

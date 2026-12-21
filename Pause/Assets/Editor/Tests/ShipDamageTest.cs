@@ -18,7 +18,7 @@ using UnityEngine;
 //     hit startles it, it flies in (inside its rest envelope) and sprays the
 //     live hot spots from its nozzle, more often on the last life, gives way
 //     to the ultimate, stops once healed; the hearts never spray
-//   - the dock, title traffic and codex keep showing the intact hull
+//   - the dock, title traffic and atlas log keep showing the intact hull
 public static class ShipDamageTest
 {
     static int fails;
@@ -254,7 +254,7 @@ public static class ShipDamageTest
         bool ok = true;
         foreach (int id in ShipId.All)
             ok &= shopingShips.SpriteFor(id) == ShipHullArt.Get(id, 0, 0) && ShipHullArt.StockRest(id) == ShipHullArt.Get(id, ShipSkins.Stock, 0, 0);
-        Check("dock / title traffic / codex art is the intact row", ok);
+        Check("dock / title traffic / atlas log art is the intact row", ok);
     }
 
     // ------------------------------------------------------------- runtime

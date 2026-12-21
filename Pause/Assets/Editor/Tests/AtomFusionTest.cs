@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using Object = UnityEngine.Object;
 
-// ATOMIC FUSIONS (AtomFusionTable, AtomFusionState, AtomFusions, FusionDiscoveryStore, AtomSpawnBias, the codex's COMBOS tab):
+// ATOMIC FUSIONS (AtomFusionTable, AtomFusionState, AtomFusions, FusionDiscoveryStore, AtomSpawnBias, the atlas log's COMBOS tab):
 //   * table: unique ids / save keys / recipes, VACUUM is fusion #1 and external; order never matters
 //   * windows: an instant atom's mote lasts FusionTuning.MoteSeconds, a timed atom is primed as long as its effect runs
 //   * a third atom replaces the oldest primed one; the newest partner wins; a triple beats its pairs
@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 //   * no allocation in the per-frame paths; every fusion has its OWN pooled flipbook (FusionFx)
 //   * dev FUSION TEST selector (Options, developer mode): cycles the combos + OFF, spawns only that combo's atoms,
 //     does nothing with developer mode off
-//   * COMBOS codex tab: locked rows are "???" silhouettes, found ones show stats
+//   * COMBOS atlas log tab: locked rows are "???" silhouettes, found ones show stats
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod AtomFusionTest.Run
 public static class AtomFusionTest
@@ -57,7 +57,7 @@ public static class AtomFusionTest
             LoopingFusions();
             MoreLoopsAndNova();
             DevFusionTest();
-            CodexTab();
+            AtlasLogTab();
         }
         finally
         {
@@ -282,7 +282,7 @@ public static class AtomFusionTest
         Check("first discovery is reported once", first && !second);
         Check("counts every firing, keeps the best chain and the first day",
               rec.count == 3 && rec.bestChain == 3 && rec.firstDay == 20261026);
-        Check("a NEW mark for the codex tab", FusionDiscoveryStore.HasUnseen);
+        Check("a NEW mark for the atlas log tab", FusionDiscoveryStore.HasUnseen);
         FusionDiscoveryStore.Reload();
         var back = FusionDiscoveryStore.Get(FusionId.Bloom);
         Check("persists through a reload (PlayerPrefs)", back.count == 3 && back.bestChain == 3 && back.firstDay == 20261026 &&
@@ -397,7 +397,7 @@ public static class AtomFusionTest
         for (int i = 0; i < 10; i++) if (AtomFusions.ConsumeFreePause()) free++;
         Check("STASIS: exactly " + FusionTuning.StasisFreePauses + " free pauses (" + free + ")",
               st.Fired && st.fusion.id == FusionId.Stasis && free == FusionTuning.StasisFreePauses);
-        Check("... recorded in the codex", FusionDiscoveryStore.IsDiscovered(FusionId.Stasis));
+        Check("... recorded in the atlas log", FusionDiscoveryStore.IsDiscovered(FusionId.Stasis));
 
         // BLOOM: shield kills bank a heart, capped
         AtomFusions.BeginRun(ship);
@@ -986,7 +986,7 @@ public static class AtomFusionTest
         DeveloperUnlocks.SetEnabled(false);
         Check("switching developer mode off resets the test to OFF", FusionTestMode.Selected == FusionTestMode.Off && !FusionTestMode.Active);
 
-        // a test firing is not progress: the codex records nothing
+        // a test firing is not progress: the atlas log records nothing
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
         PlayerPrefs.DeleteKey(FusionDiscoveryStore.PrefsKey);
         FusionDiscoveryStore.Reload();
@@ -996,30 +996,30 @@ public static class AtomFusionTest
         FusionTestMode.SetForTest((int)FusionId.TimeSurge);
         AtomFusions.OnAtom(AtomKind.Pause, Vector3.zero);
         var fired = AtomFusions.OnAtom(AtomKind.Capacitor, Vector3.zero);
-        Check("a fusion fired in the dev test is not recorded in the codex", fired.Fired && !FusionDiscoveryStore.IsDiscovered(FusionId.TimeSurge));
+        Check("a fusion fired in the dev test is not recorded in the atlas log", fired.Fired && !FusionDiscoveryStore.IsDiscovered(FusionId.TimeSurge));
         AtomFusions.EnabledOverride = null;
         FusionTestMode.Reset();
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         Object.DestroyImmediate(ship);
     }
 
-    // ---- the codex tab -----------------------------------------------------------------
+    // ---- the atlas log tab -----------------------------------------------------------------
 
-    static void CodexTab()
+    static void AtlasLogTab()
     {
         PlayerPrefs.SetString(FusionDiscoveryStore.PrefsKey, "nova:5:3:20261026");
         PlayerPrefs.SetInt(FusionDiscoveryStore.UnseenKey, 1);
         FusionDiscoveryStore.Reload();
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var es = new GameObject("TestEventSystem", typeof(EventSystem));
-        CodexPanel panel = null;
+        AtlasLogPanel panel = null;
         try
         {
-            panel = CodexPanel.Open(CodexUi.FindFont());
+            panel = AtlasLogPanel.Open(AtlasLogUi.FindFont());
             panel.SkipAnimations();
             Check("the COMBOS tab (after MUSIC, before LOG) carries a NEW dot for an unseen discovery",
-                  panel.TabLabel(CodexPanel.CombosTab).text == CodexPanel.CombosLabel && CodexPanel.TabHasReward(CodexPanel.CombosTab));
-            panel.ShowTab(CodexPanel.CombosTab);
+                  panel.TabLabel(AtlasLogPanel.CombosTab).text == AtlasLogPanel.CombosLabel && AtlasLogPanel.TabHasReward(AtlasLogPanel.CombosTab));
+            panel.ShowTab(AtlasLogPanel.CombosTab);
             panel.SkipAnimations();
             var v = panel.Combos;
             Check("it opens its own view over the grid", panel.CombosOpen && v.Active && !panel.MusicOpen && !panel.AchievementsOpen);
@@ -1028,20 +1028,20 @@ public static class AtomFusionTest
             Check("a found fusion: its name, recipe + effect, FIRED / BEST CHAIN / FOUND, coloured glyphs",
                   v.RowTitle(nova).text == "NOVA" && v.RowLine(nova).text.Contains("SHIELD + CAPACITOR") &&
                   v.RowStats(nova).text.Contains("FIRED 5") && v.RowStats(nova).text.Contains("x3") && v.RowStats(nova).text.Contains("26 OCT 2026") &&
-                  !CodexUi.IsSilhouette(v.RowGlyph(nova, 0)));
+                  !AtlasLogUi.IsSilhouette(v.RowGlyph(nova, 0)));
             Check("an unfound one: ???, its hint, no stats, blacked-out glyphs",
-                  v.RowTitle(bloom).text == CodexCombosView.LockedName && v.RowLine(bloom).text == AtomFusionTable.Get(FusionId.Bloom).hint &&
-                  v.RowStats(bloom).text == "" && (CodexUi.SilhouetteMaterial == null || CodexUi.IsSilhouette(v.RowGlyph(bloom, 0))));
+                  v.RowTitle(bloom).text == AtlasLogCombosView.LockedName && v.RowLine(bloom).text == AtomFusionTable.Get(FusionId.Bloom).hint &&
+                  v.RowStats(bloom).text == "" && (AtlasLogUi.SilhouetteMaterial == null || AtlasLogUi.IsSilhouette(v.RowGlyph(bloom, 0))));
             Check("the triple shows three glyphs", v.RowGlyph((int)FusionId.Singularity, 2).gameObject.activeSelf);
-            Check("opening the tab clears its NEW dot", !FusionDiscoveryStore.HasUnseen && CodexPanel.TabHasReward(CodexPanel.CombosTab) == (Codex.PendingComboCount > 0));
+            Check("opening the tab clears its NEW dot", !FusionDiscoveryStore.HasUnseen && AtlasLogPanel.TabHasReward(AtlasLogPanel.CombosTab) == (AtlasLog.PendingComboCount > 0));
             Check("the counter reads found / total", v.StripCount.text.StartsWith("1 / " + AtomFusionTable.Count));
-            panel.ShowTab(CodexPanel.MusicTab);
+            panel.ShowTab(AtlasLogPanel.MusicTab);
             panel.SkipAnimations();
             Check("another tab hides it", !panel.CombosOpen && !v.Active && panel.MusicOpen);
         }
         finally
         {
-            CodexMusicPlayer.Stop();
+            AtlasLogMusicPlayer.Stop();
             if (panel != null) Object.DestroyImmediate(panel.gameObject);
             Object.DestroyImmediate(es);
         }

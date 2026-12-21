@@ -412,7 +412,7 @@ public static class ShipSkinsTest
         Check("a ship with no skin equipped flies stock",
               other.GetComponent<SpriteRenderer>().sprite.texture.name == ShipId.KeyOf(4));
         Object.DestroyImmediate(other);
-        Check("the codex keeps the stock art", ShipHullArt.StockRest(2).texture.name == ShipId.KeyOf(2));
+        Check("the atlas log keeps the stock art", ShipHullArt.StockRest(2).texture.name == ShipId.KeyOf(2));
     }
 
     static void LazyLoading()

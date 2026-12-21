@@ -14,7 +14,7 @@ generators and source art that render the PNGs next to them.
 | `Editor/Importers/` | Asset importers and bakers keyed on art folders: ship / resume-fx / limit-break-fx / dock / boulder / planetfall / achievement art importers, the combat and enemy-death audio importers, `RuntimeAtlasImporter`, `AndroidTextureDiet`, `EliteSilhouetteBaker`, `EliteArtSync` (Codex's elite strips -> `Art/Resources/Elites`), `ShipHitboxBaker`, `ShieldSilhouetteBaker`. |
 | `Editor/Tests/` | Editor test suites; every suite is registered in `AllTests.cs` (`AllTests.RunAll`). |
 | `Editor/Tools/` | Batch tools (`AppIconSetter`, `PlayGamesSetup`, `WorldBackdropImport`, `WorldRailImport`, `EditorSceneLoader`, `ScreenFit/`); `Previews/` holds the `-executeMethod X.Run` review renders (`*Preview`, `*Render`, `WorldRailReview`). |
-| `Shaders/Resources/` | Every project shader, at the Resources path its loader uses: `WorldRailRepeat`, `BackdropShaders/*`, `CodexSilhouette/*`, `Dock/*`, `ShipArt/Exhaust/ExhaustRemap` (+ `.cginc`), `TitleTraffic/TitleTrafficHaze`, `Intro/IntroNeon`, `Planetfall/PlanetfallLayer`, `LashLaneClip`, `KillCamDownsample`, `BossFlash`, `AltitudeFill`. |
+| `Shaders/Resources/` | Every project shader, at the Resources path its loader uses: `WorldRailRepeat`, `BackdropShaders/*`, `AtlasLogSilhouette/*`, `Dock/*`, `ShipArt/Exhaust/ExhaustRemap` (+ `.cginc`), `TitleTraffic/TitleTrafficHaze`, `Intro/IntroNeon`, `Planetfall/PlanetfallLayer`, `LashLaneClip`, `KillCamDownsample`, `BossFlash`, `AltitudeFill`. |
 | `Resources/` | Prefabs loaded by path (`prefabs/...`, ships in `prefabs/Ships/inGameShips/shipN`), `HapticGate/` (splash textures). |
 | `Art/Resources/` | Runtime art loaded by path: bosses, elites, enemies, pickups, ship hulls/skins/exhaust, weapons, codex, HUD, `Vfx/` (incl. `Vfx/Kenney` particles), world rails (`Worlds/<World>/rail_*`). |
 | `Art/Backgrounds/` | World backdrops (`Resources/Worlds/<World>/Backdrop3/*`, Space: `Backdrop/*`; loaded by `BackdropCatalog`) and the scenes' star-field materials (`Materials/`). |
@@ -22,7 +22,7 @@ generators and source art that render the PNGs next to them.
 | `Art/Enemies/Elite/` | Codex's elite source strips (copied into `Art/Resources/Elites` by `EliteArtSync`). |
 | `Art/AppIcon/` | The app-icon candidates `AppIconSetter` switches between. |
 | `Art/UI/`, `Art/Ships/`, `Art/Walls/`, `Art/Pickups/`, `Art/Animation/`, `Art/Fonts/`, `Art/PixelKit/`, `Art/Bosses/`, `Art/BossAttacks/`, `Art/Weapons/` | Scene-referenced art by domain, plus each family's generators in `src~`. `Art/Weapons/<Ship>/` are output folders for `weapons.py`. |
-| `Audio/` | `Music/` and `Sfx/` (scene-referenced), `Resources/WorldMusic`, `Resources/CodexMusic`, `Resources/CreditsMusic` + `Resources/Audio` (loaded by path). |
+| `Audio/` | `Music/` and `Sfx/` (scene-referenced), `Resources/WorldMusic`, `Resources/AtlasLogMusic`, `Resources/CreditsMusic` + `Resources/Audio` (loaded by path). |
 | `Plugins/` | Android Gradle templates / manifest lib, iOS Game Center bridge. |
 | `GooglePlayGames/`, `ExternalDependencyManager/` | Third-party SDKs; leave in place (they locate their own files). |
 
@@ -49,9 +49,9 @@ Synced: star dust, owned ships, spawn ship, best speed / best score, current / h
 achievement counters and flags (`AchievementStore.SyncKeys`), hull skins, and the **Codex**: `codexSeen` (discovered
 entries), `codexNew` (discovered but detail not yet opened = NEW dot) and `codexNewAck` (NEW entries whose tab was
 opened, plus `ach:<id>` acknowledgements) and `codexPaid` (entries whose 5-dust unlock reward was collected; merged by union, never shrinks). Each is a sorted, de-duplicated id list, capped at 512 ids.
-Codex merge: discoveries = union; NEW = both sides' NEW minus any entry the other side already knows and does not list
+AtlasLog merge: discoveries = union; NEW = both sides' NEW minus any entry the other side already knows and does not list
 as NEW (cleared on either side stays cleared, so no dot is resurrected); acknowledged on either side stays acknowledged
 (only while the entry is still NEW). Restoring on a fresh install therefore lights nothing: only entries the cloud itself
-listed as NEW stay NEW. `Apply()` ends with `Codex.OnExternalChange()` so cached sets cannot overwrite the restore.
+listed as NEW stay NEW. `Apply()` ends with `AtlasLog.OnExternalChange()` so cached sets cannot overwrite the restore.
 Schema stays at 1: the fields are additive (old saves load as empty; old clients ignore them, though an old client's
 next upload drops them until a newer client uploads again). Device-local: sound settings, developer switches, cloud bookkeeping. (`ProgressSnapshot.cs` has grown since this list was written: it also carries, among others, the ultimate mode, limit-break hearts and drones, Codex kill / hurt tallies and the fusion log, the Remove Ads entitlement, play time, the season markers, IAP dust purchases and planet skips; the file is the full list.)

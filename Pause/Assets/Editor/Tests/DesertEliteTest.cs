@@ -5,7 +5,7 @@ using UnityEngine;
 
 // Desert's six elites as mini-boss fights (Dune Stalker, Caravan Hauler, Lens Matriarch, Glass Cannon, Scorpion Skiff, Mirror Bastion; DesertElites.cs): the
 // roster, their strips (7 flight cells, 3 death cells), muzzles and nozzles on the hull, the flight cell map and launch / lift-off cells, the director's
-// rotation, the codex entries, the fight rules (3 hearts, 5 armoured, hurtHide for the non-armoured chasers, the shrunk size band, no pink, no green) and each
+// rotation, the atlas log entries, the fight rules (3 hearts, 5 armoured, hurtHide for the non-armoured chasers, the shrunk size band, no pink, no green) and each
 // one's own brain and attack in simulation: a sand-burst trail, a quicksand row, a glass-shard fan, sun-lens beams, rolling boulders, a dust wall. Every attack
 // shows its footprint from the first frame of its tell and cleans up after itself; nothing allocates per frame.
 //
@@ -62,7 +62,7 @@ public static class DesertEliteTest
             FlightCells();
             Sites();
             Rotation();
-            Codex();
+            AtlasLogEntries();
             Stalker();
             Hauler();
             Matriarch();
@@ -197,7 +197,7 @@ public static class DesertEliteTest
                   d != null && d.WorldIndex == 6 && d.brain == x.brain && d.attack == x.attack && brains.Add(d.brain) && attacks.Add(d.attack));
             if (d == null) continue;
             shots.Add(d.shotKind + "/" + d.shotCount + "/" + d.shotSpread + "/" + d.shotSpeed);
-            Check(x.key + ": launches from its own site (" + d.launchFrom + "), codex id elite_desert_*", LandingSite.KindOf(d.launchFrom) == LaunchKind(x.key) && d.codexId.StartsWith("elite_desert_"));
+            Check(x.key + ": launches from its own site (" + d.launchFrom + "), atlas log id elite_desert_*", LandingSite.KindOf(d.launchFrom) == LaunchKind(x.key) && d.codexId.StartsWith("elite_desert_"));
             var frames = EliteArt.Frames(d);
             var c = d.cells;
             Check(x.key + ": the flight strip slices into 7 square cells of the def's cell size and the cell map is the flight layout",
@@ -295,7 +295,7 @@ public static class DesertEliteTest
         Object.DestroyImmediate(dir.gameObject);
     }
 
-    static void Codex()
+    static void AtlasLogEntries()
     {
         int n = 0;
         bool strips = true;
@@ -303,10 +303,10 @@ public static class DesertEliteTest
         {
             if (d.WorldIndex != 6) continue;
             n++;
-            var entry = global::Codex.Find(d.codexId);
-            strips &= entry != null && entry.category == CodexCategory.Enemies && EliteArt.HasExtra(d, EliteArt.Extra.Death);
+            var entry = global::AtlasLog.Find(d.codexId);
+            strips &= entry != null && entry.category == AtlasLogCategory.Enemies && EliteArt.HasExtra(d, EliteArt.Extra.Death);
         }
-        Check("the codex lists six Desert elites with their death strips (" + n + ")", n == 6 && strips);
+        Check("the atlas log lists six Desert elites with their death strips (" + n + ")", n == 6 && strips);
     }
 
     // ---- the six attacks -------------------------------------------------------------------

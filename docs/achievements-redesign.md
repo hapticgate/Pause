@@ -1,20 +1,20 @@
 # Achievements redesign
 
 Replaces the 28 store achievements with a 60-achievement set built around the game as it is
-now: four live worlds plus dormant Tide, bosses, elites, the Codex, ships and skins, star dust, and the pause mechanic.
-Achievements pay **5 star dust (Bronze / Silver) or 25 (Gold / Platinum)** (reworked, see `docs/codex-and-achievement-rewards.md`; the original design was a flat 25), collected by the player in a new Codex ACHIEVEMENTS tab.
+now: four live worlds plus dormant Tide, bosses, elites, the Atlas Log, ships and skins, star dust, and the pause mechanic.
+Achievements pay **5 star dust (Bronze / Silver) or 25 (Gold / Platinum)** (reworked, see `docs/atlas-log-and-achievement-rewards.md`; the original design was a flat 25), collected by the player in a new AtlasLog ACHIEVEMENTS tab.
 
 ## 1. Rules
 
 * 60 achievements: 58 live, 2 dormant (Tide: `world_tide_reached`, `boss_tide`). Dormant ones are fully defined and exist in the
-  store config but are hidden from the Codex list, excluded from "x/N", not trackable and not claimable until `WorldManager.TideEnabled` flips
+  store config but are hidden from the Atlas Log list, excluded from "x/N", not trackable and not claimable until `WorldManager.TideEnabled` flips
   (catalog field `requiresTide`). Their points still count in the 1000 (Play Games needs the whole set defined; they appear as "hidden" in the store).
 * Google Play points: 60 achievements, total exactly **1000**, each a multiple of 5 in 5..180 (max here 40). Game Center: same numbers (max 100 each, 1000 total).
 * Tier (display only, by difficulty): Bronze (easy), Silver, Gold, Platinum (hardest). Drives the badge frame colour.
 * Group: World, Boss, Elite, Enemy, Codex, Collection, Dust, Skill, Pause, Meta (10 groups -> Codex filter chips).
-* Hidden: 3 (Play Games "hidden" until revealed; in the Codex shown as "???" with a `?` badge until earned).
+* Hidden: 3 (Play Games "hidden" until revealed; in the Atlas Log shown as "???" with a `?` badge until earned).
 * Progress: achievements with a target are counters (`target > 0`); store incremental steps = target; others are one-shot.
-* Tracking never runs in the tutorial, in developer mode (`DeveloperUnlocks.Enabled`), or while `score.paysRealDust` is false, matching `Codex.Discover`.
+* Tracking never runs in the tutorial, in developer mode (`DeveloperUnlocks.Enabled`), or while `score.paysRealDust` is false, matching `AtlasLog.Discover`.
 * Reward: 5 or 25 star dust (640 total across 60), claimed per achievement or with COLLECT ALL.
 
 ## 2. The set
@@ -54,10 +54,10 @@ Columns: id (stable snake_case, also the file name of the art), title (max 24), 
 | 29 | `mines_25` | Minesweeper | Destroy 25 rail mines. | 10 | Bronze | Enemy | 25 |  | Uncommon |
 | 30 | `chain_10` | Chain Reaction | Reach a 10-kill chain. | 10 | Silver | Enemy | - |  | Uncommon |
 | 31 | `mega_domino` | MEGA DOMINO | Trigger a MEGA DOMINO. | 15 | Silver | Enemy | - | yes | Rare |
-| 32 | `codex_10` | Curious Pilot | Discover 10 Codex entries. | 5 | Bronze | Codex | 10 |  | Common |
-| 33 | `codex_50` | Cartographer | Discover 50 Codex entries. | 10 | Silver | Codex | 50 |  | Rare |
+| 32 | `codex_10` | Curious Pilot | Discover 10 Atlas Log entries. | 5 | Bronze | Codex | 10 |  | Common |
+| 33 | `codex_50` | Cartographer | Discover 50 Atlas Log entries. | 10 | Silver | Codex | 50 |  | Rare |
 | 34 | `codex_field_guide` | Field Guide | Fully catalogue one world's enemies and hazards. | 15 | Silver | Codex | - |  | Rare |
-| 35 | `codex_complete` | Completionist | Discover every Codex entry. | 35 | Platinum | Codex | - |  | Epic |
+| 35 | `codex_complete` | Completionist | Discover every Atlas Log entry. | 35 | Platinum | Codex | - |  | Epic |
 | 36 | `ship_first` | Hangar Debut | Buy your first ship. | 5 | Bronze | Collection | - |  | Common |
 | 37 | `ship_half` | Squadron | Own half the hangar. | 15 | Silver | Collection | 8 |  | Uncommon |
 | 38 | `ship_all` | Fleet Admiral | Own every ship. | 40 | Platinum | Collection | - |  | Epic |
@@ -85,8 +85,8 @@ Columns: id (stable snake_case, also the file name of the art), title (max 24), 
 | 60 | `pause_perfect_dodge` | Perfect Pause | Blink out of a hostile shot's path. | 25 | Gold | Pause | - | yes | Epic |
 
 Notes on targets: `-` means one-shot. Some "all" achievements derive their target at runtime from the catalog
-(`elite_*_all`: the number of elites defined for that world; `ship_all`: shipTotal-1; `codex_complete`: `Codex.Total`; `boss_all`: `WorldManager.LiveWorldCount`).
-Score thresholds (`score_*`) and `codex_50` must be calibrated against `ScoreRules` and the real `Codex.Total` before the implementation agent freezes them (open question).
+(`elite_*_all`: the number of elites defined for that world; `ship_all`: shipTotal-1; `codex_complete`: `AtlasLog.Total`; `boss_all`: `WorldManager.LiveWorldCount`).
+Score thresholds (`score_*`) and `codex_50` must be calibrated against `ScoreRules` and the real `AtlasLog.Total` before the implementation agent freezes them (open question).
 
 ## 3. Unlock conditions and tracking hooks
 
@@ -97,7 +97,7 @@ entry point (see implementation plan): `Achievements.Report(string id)` for one-
 |---|---|---|
 | `meta_first_flight` | HasDoneTut becomes true (real, not skipped-in-dev) | achievementAPICalls.achievement_tutorial_completed() already called from Hints.cs:279 and TutorialSkip.cs:241 |
 | `meta_logged_on` | Silent or interactive sign-in succeeds | CloudSync.cs:159 (achievementAPICalls.achievement_logged_on_successfully) already wired |
-| `world_frost_reached` | Run enters world index 1 | WorldManager.Advance() (Codex.Discover(Codex.WorldId(CurrentIndex)) site); migrate from PlayerPrefs highestWorld >= 1 |
+| `world_frost_reached` | Run enters world index 1 | WorldManager.Advance() (AtlasLog.Discover(AtlasLog.WorldId(CurrentIndex)) site); migrate from PlayerPrefs highestWorld >= 1 |
 | `world_verdant_reached` | Run enters world index 2 | WorldManager.Advance(); migrate from highestWorld >= 2 |
 | `world_ember_reached` | Run enters world index 3 | WorldManager.Advance(); migrate from highestWorld >= 3 |
 | `world_tide_reached` | Run enters world index 4 (only when WorldManager.TideEnabled) | WorldManager.Advance(); migrate from highestWorld >= 4 |
@@ -126,10 +126,10 @@ entry point (see implementation plan): `Achievements.Report(string id)` for one-
 | `mines_25` | 25 kills where EnemyIdentity role is Mine | AwardDestroyedTarget + EnemyIdentity (Gameplay/Enemies) role == EnemyRole.Mine |
 | `chain_10` | RunScore.Parts.bestChain >= 10 | RunScore.OnKill (chain var) -> check after chain update |
 | `mega_domino` | DeathCrashDomino raises MegaDominoStarted | DeathCrashDomino.MegaDominoStarted (static event, line 95) |
-| `codex_10` | Codex.DiscoveredCount >= 10 | Codex.Discovered static event |
-| `codex_50` | Codex.DiscoveredCount >= 50 (verify against Codex.Total at build time) | Codex.Discovered |
-| `codex_field_guide` | All listed Enemies+Hazards entries of any one world discovered | Codex.Discovered + CodexPanel.SectionsFor (counts per world) |
-| `codex_complete` | Codex.DiscoveredCount == Codex.Total (bosses included, Tide excluded until enabled) | Codex.Discovered |
+| `codex_10` | AtlasLog.DiscoveredCount >= 10 | AtlasLog.Discovered static event |
+| `codex_50` | AtlasLog.DiscoveredCount >= 50 (verify against AtlasLog.Total at build time) | AtlasLog.Discovered |
+| `codex_field_guide` | All listed Enemies+Hazards entries of any one world discovered | AtlasLog.Discovered + AtlasLogPanel.SectionsFor (counts per world) |
+| `codex_complete` | AtlasLog.DiscoveredCount == AtlasLog.Total (bosses included, Tide excluded until enabled) | AtlasLog.Discovered |
 | `ship_first` | Own any ship besides the starter | shopingShips.TryPurchase (shopingShips.cs:85) success; achievementAPICalls.achievement_buy_your_first_ship exists but is never called |
 | `ship_half` | 8 of 15 purchasable ships owned (shopingShips.shipTotal 16, index 0 unused) | shopingShips.TryPurchase + ShipId.IsOwned |
 | `ship_all` | All ships owned | shopingShips.TryPurchase; achievement_buy_all_ships exists but never called |
@@ -160,7 +160,7 @@ Shared guards (one helper, `AchievementGuard.Real`): not in `tutorialS5`, not `D
 
 Hooks that need a small NEW event: `AchievementEvents.PlayerHurt` (heart lost; for `boss_no_hit`), the blink-dodge probe in `movePlayer` (for `pause_perfect_dodge`),
 the lifetime dust-spent counter in the two purchase methods, and a world-entry/loop notification inside `WorldManager.Advance`. Everything else subscribes to events or static hooks that already exist:
-`Codex.Discovered`, `EliteShip.Died`, `DeathCrashDomino.MegaDominoStarted`, `RunScore.Scored`, `ShipSkins.Changed`.
+`AtlasLog.Discovered`, `EliteShip.Died`, `DeathCrashDomino.MegaDominoStarted`, `RunScore.Scored`, `ShipSkins.Changed`.
 
 ## 4. Art brief per achievement
 
@@ -231,4 +231,4 @@ Common style for all badges: rustic goth cyberpunk steampunk, neon HD pixel art,
 
 ## 5. Reward and claim
 
-Each achievement has two states beyond locked: UNLOCKED (earned, 25 dust waiting) and CLAIMED. The player collects in the Codex. Unlock never pays automatically; this keeps `StarDustLedger` (which overwrites prefs during runs) out of the hot path.
+Each achievement has two states beyond locked: UNLOCKED (earned, 25 dust waiting) and CLAIMED. The player collects in the Atlas Log. Unlock never pays automatically; this keeps `StarDustLedger` (which overwrites prefs during runs) out of the hot path.

@@ -47,7 +47,7 @@ Solar Fang's wave is thicker (0.7 → 1.0) and faster (5 → 6 units/second). It
 - **UFO:** its throw and splash need a clustered field to show their value; add direct elite/boss milestones separately from extra grabs.
 - **Dove:** preserve its displacement and projectile-return role. Test incoming volleys and shove collisions; a sterile boss probe omits those benefits.
 - **Turtle:** bounce paths make damage position-dependent. Consider a minimum useful boss contact per throw before increasing the bounce total.
-- **Paragon:** its second warhead divides a three-heart total rather than doubling it. Keep that explicit in the Codex; premium extras and automatic shield should be considered separately.
+- **Paragon:** its second warhead divides a three-heart total rather than doubling it. Keep that explicit in the Atlas Log; premium extras and automatic shield should be considered separately.
 
 Before changing every attack, use three fixtures per tier: a lone boss, a spread-out enemy field, and a clustered field with incoming projectiles. Track ordinary kills, elite hearts, boss hearts, time to impact, charge time and coverage. Set an explicit damage/coverage goal for every purchase so the new drone unlocks at upgrades 3 and 4 complement the weapon gains.
 

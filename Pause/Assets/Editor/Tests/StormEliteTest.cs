@@ -5,7 +5,7 @@ using UnityEngine;
 
 // Storm's five elites as mini-boss fights (Anvil Cloud, Refinery Tender, Rod Dancer, Skyhook Harrier, Static Bastion; StormElites.cs): the
 // roster, their strips, muzzles and nozzles on the hull, the flight cell map, launching from Storm's launch sites, the director's rotation, the
-// codex entries, the fight rules (3 hearts, 5 armoured, hurtHide for the non-armoured chasers, the shrunk size band, no pink) and each one's own
+// atlas log entries, the fight rules (3 hearts, 5 armoured, hurtHide for the non-armoured chasers, the shrunk size band, no pink) and each one's own
 // brain and attack in simulation: static fields, flares, rod strikes, a cable rake, a hail wall. Every attack shows its footprint from the first
 // frame of its tell and cleans up after itself; nothing allocates per frame. Desert still flies the base brains and attacks.
 //
@@ -44,7 +44,7 @@ public static class StormEliteTest
             FlightCells();
             Sites();
             Rotation();
-            Codex();
+            AtlasLogEntries();
             Anvil();
             Tender();
             Dancer();
@@ -181,7 +181,7 @@ public static class StormEliteTest
                   d != null && d.WorldIndex == 5 && d.brain == x.brain && d.attack == x.attack && brains.Add(d.brain) && attacks.Add(d.attack));
             if (d == null) continue;
             shots.Add(d.shotKind + "/" + d.shotCount + "/" + d.shotSpread + "/" + d.shotSpeed);
-            Check(x.key + ": launches from its own Storm launch site (" + d.launchFrom + "), codex id elite_storm_*", LandingSite.Accepts(d.launchFrom, x.from) && !LandingSite.Accepts(d.launchFrom, LandingKind.Station) && d.codexId.StartsWith("elite_storm_"));
+            Check(x.key + ": launches from its own Storm launch site (" + d.launchFrom + "), atlas log id elite_storm_*", LandingSite.Accepts(d.launchFrom, x.from) && !LandingSite.Accepts(d.launchFrom, LandingKind.Station) && d.codexId.StartsWith("elite_storm_"));
             var frames = EliteArt.Frames(d);
             var c = d.cells;
             Check(x.key + ": the flight strip slices into 7 square cells of the def's cell size and the cell map is the flight layout",
@@ -282,7 +282,7 @@ public static class StormEliteTest
         Object.DestroyImmediate(dir.gameObject);
     }
 
-    static void Codex()
+    static void AtlasLogEntries()
     {
         int n = 0;
         bool strips = true;
@@ -290,10 +290,10 @@ public static class StormEliteTest
         {
             if (d.WorldIndex != 5) continue;
             n++;
-            var entry = global::Codex.Find(d.codexId);
-            strips &= entry != null && entry.category == CodexCategory.Enemies && EliteArt.HasExtra(d, EliteArt.Extra.Death);
+            var entry = global::AtlasLog.Find(d.codexId);
+            strips &= entry != null && entry.category == AtlasLogCategory.Enemies && EliteArt.HasExtra(d, EliteArt.Extra.Death);
         }
-        Check("the codex lists five Storm elites with their death strips (" + n + ")", n == 5 && strips);
+        Check("the atlas log lists five Storm elites with their death strips (" + n + ")", n == 5 && strips);
     }
 
     // ---- the five fights --------------------------------------------------------------------

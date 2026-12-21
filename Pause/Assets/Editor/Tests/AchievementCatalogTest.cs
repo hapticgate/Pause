@@ -67,7 +67,7 @@ public static class AchievementCatalogTest
         Check("every achievement names its tracking hook", all.All(d => !string.IsNullOrEmpty(d.hook)));
         Check("counter achievements have a target, one-shots none",
               all.All(d => d.IsCounter ? d.Target >= 1 : d.Target == 0));
-        Check("fixed targets match the (raised) design: kills 250/2000/5000, stars 400/2000/5000, rocks 1000, mines 50, crashes 25/150, elites 5/25/100, codex 20/75, blinks 200, chain 15",
+        Check("fixed targets match the (raised) design: kills 250/2000/5000, stars 400/2000/5000, rocks 1000, mines 50, crashes 25/150, elites 5/25/100, atlas log 20/75, blinks 200, chain 15",
               Target("kills_100") == 250 && Target("kills_1000") == 2000 && Target("kills_5000") == 5000 &&
               Target("stars_150") == 400 && Target("stars_1000") == 2000 && Target("stars_5000") == 5000 &&
               Target("rocks_500") == 1000 && Target("mines_25") == 50 && Target("deaths_10") == 25 && Target("deaths_100") == 150 &&
@@ -78,9 +78,9 @@ public static class AchievementCatalogTest
               Target("elite_first") < Target("elite_10") && Target("elite_10") < Target("elite_50") && AchievementCatalog.Find("elite_first").storeSteps == 0);
         Check("incremental step totals equal the targets (so the store percent maps 1:1)",
               all.Where(d => d.storeSteps > 0).All(d => d.storeSteps == d.Target));
-        Check("dynamic targets follow the game: bosses " + Target("boss_all") + ", ships " + Target("ship_all") + ", codex " + Target("codex_complete"),
+        Check("dynamic targets follow the game: bosses " + Target("boss_all") + ", ships " + Target("ship_all") + ", atlas log " + Target("codex_complete"),
               Target("boss_all") == WorldManager.LiveWorldCount && Target("ship_all") == PremiumShips.StandardCount &&
-              Target("codex_complete") == Codex.ReachableCount && Target("elite_space_all") == Elites(0) &&
+              Target("codex_complete") == AtlasLog.ReachableCount && Target("elite_space_all") == Elites(0) &&
               Target("elite_frost_all") == Elites(1) && Target("elite_verdant_all") == Elites(2) && Target("elite_ember_all") == Elites(3) &&
               Target("elite_tide_all") == Elites(4) && Target("elite_storm_all") == Elites(5) && Target("elite_desert_all") == Elites(6));
         Check("elites per world: Space 4, Frost 5, Verdant 5, Ember 6 (" + Elites(0) + "," + Elites(1) + "," + Elites(2) + "," + Elites(3) + ")",
@@ -92,11 +92,11 @@ public static class AchievementCatalogTest
                 .All(id => AchievementCatalog.Find(id) != null) && WorldManager.LiveWorldCount == 7 && AchievementCatalog.EliteWorlds == WorldManager.LiveWorldCount);
         Check("score thresholds ascend and sit inside what a run scores (ScoreRules: ~6,600 a first pass before the 2x streak)",
               Target("score_10k") < Target("score_50k") && Target("score_50k") < Target("score_150k") && Target("score_150k") < Target("score_1m") && Target("score_1m") == 1000000 && Target("score_10k") == 5000 && Target("score_50k") == 20000 && Target("score_150k") == 80000);
-        Check("the Codex is big enough for Cartographer (" + Codex.Entries.Length + " entries)", Codex.Entries.Length > 50);
+        Check("the Atlas Log is big enough for Cartographer (" + AtlasLog.Entries.Length + " entries)", AtlasLog.Entries.Length > 50);
         Check("Find works for every id and not for junk", all.All(d => AchievementCatalog.Find(d.id) == d) && AchievementCatalog.Find("nope") == null && AchievementCatalog.Find(null) == null);
         Check("counters are shared (kills feeds 3)", AchievementCatalog.ForCounter("kills").Length == 3 && AchievementCatalog.ForCounter("stars").Length == 3);
         Check("7 sections, each with achievements", System.Enum.GetValues(typeof(AchievementSection)).Cast<AchievementSection>().All(s => all.Any(d => d.Section == s)));
-        Check("max 8 sections fits the codex (MaxSections)", CodexAchievementsView.BuildSections().Count <= CodexPanel.MaxSections);
+        Check("max 8 sections fits the atlas log (MaxSections)", AtlasLogAchievementsView.BuildSections().Count <= AtlasLogPanel.MaxSections);
         Check("every group is used", System.Enum.GetValues(typeof(AchievementGroup)).Cast<AchievementGroup>().All(g => all.Any(d => d.group == g)));
         Check("every tier is used", System.Enum.GetValues(typeof(AchievementTier)).Cast<AchievementTier>().All(t => all.Any(d => d.tier == t)));
     }
@@ -110,13 +110,13 @@ public static class AchievementCatalogTest
         // the dust level-ups flag is ON by default: all 98 are live for players. The sandbox pins the old rules
         // (RunLevel.ForceOffForTests), which hides the 24 level-up ones; both are checked here explicitly.
         RunLevel.ForceOffForTests = false;
-        bool defaultAll = RunLevel.On && AchievementCatalog.ActiveCount == 98 && CodexAchievementsView.BuildSections().Sum(s => s.defs.Count) == 98;
+        bool defaultAll = RunLevel.On && AchievementCatalog.ActiveCount == 98 && AtlasLogAchievementsView.BuildSections().Sum(s => s.defs.Count) == 98;
         RunLevel.ForceOffForTests = true;
-        Check("with the dust level-ups flag at its default (on): all 98 achievements are live and listed in the Codex tab, the 24 level-up ones included",
+        Check("with the dust level-ups flag at its default (on): all 98 achievements are live and listed in the Atlas Log tab, the 24 level-up ones included",
               AchievementCatalog.All.Length == 98 && defaultAll);
         Check("with the flag off: the 74 (Tide, Storm and Desert included) are live and listed; the 24 dust level-up ones are not",
               AchievementCatalog.All.Length == 98 && AchievementCatalog.ActiveCount == 74 && !RunLevel.On &&
-              CodexAchievementsView.BuildSections().Sum(s => s.defs.Count) == 74);
+              AtlasLogAchievementsView.BuildSections().Sum(s => s.defs.Count) == 74);
         AchievementStore.ResetAll();
         var tideWorld = AchievementCatalog.Find("world_tide_reached");
         PlayerPrefs.SetInt(tideWorld.unlockedKey, 1);   // e.g. restored from the cloud

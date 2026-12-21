@@ -18,4 +18,4 @@ Resources/WorldMusic/Boss_<World>.(wav|ogg); WorldMusic picks them up automatica
   encounter ends. Until a file exists, the world's current track keeps
   playing at a slightly raised pitch (`BossFallbackPitch`).
 
-- (No longer in the code as of 2026-12-07: `forceScream`, `CodexScreamBoost` and `CodexDeathDuck` do not exist any more.) Codex-only scream boost: when the Codex triple-taps a ship (`EnemyDeathAudio` forceScream), the scream plays at cue volume x `CodexScreamBoost` (2.6, clamped to 1, no BorrowVolume cut, 0-20 ms delay) over a death cue ducked by `CodexDeathDuck` (-6 dB); in-game deaths are unchanged.
+- (No longer in the code as of 2026-12-07: `forceScream`, `AtlasLogScreamBoost` and `AtlasLogDeathDuck` do not exist any more.) Codex-only scream boost: when the Atlas Log triple-taps a ship (`EnemyDeathAudio` forceScream), the scream plays at cue volume x `AtlasLogScreamBoost` (2.6, clamped to 1, no BorrowVolume cut, 0-20 ms delay) over a death cue ducked by `AtlasLogDeathDuck` (-6 dB); in-game deaths are unchanged.

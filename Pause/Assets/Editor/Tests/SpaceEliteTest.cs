@@ -157,12 +157,12 @@ public static class SpaceEliteTest
             Check(x.key + ": the engine-burn strip (parked, pilot lights, ignition, an 8-drawing burn cycle, a 6-drawing damaged burn loop, two 3-drawing bank loops) is installed",
                   frames != null && frames.Length == 23 + EnemyAnimTest.AnimCellsOf(d) && c.parked == 0 && c.parkedIdle == 1 && c.liftoff == 2 && c.Flight0 == 3 &&
                   c.flight.Length == 8 && c.damaged == 11 && c.HasDamagedLoop && c.damagedLoop.Length == 6 && c.damagedLoop[0] == 11 && c.damagedLoop[5] == 16);
-            Check(x.key + ": banks with its own drawings (Oct 25: Codex bank-left masters, bank right mirrored): animated bank loops 17-19 / 20-22, no extra tilt, the codex loop is the burn cycle (" + c.CodexLoop.Length + " drawings)",
+            Check(x.key + ": banks with its own drawings (Oct 25: Codex bank-left masters, bank right mirrored): animated bank loops 17-19 / 20-22, no extra tilt, the atlas log loop is the burn cycle (" + c.AtlasLogLoop.Length + " drawings)",
                   c.Banks && c.bankLeft == 17 && c.bankRight == 20 && c.bankLeftLoop != null && c.bankLeftLoop.Length == 3 && c.bankLeftLoop[0] == 17 && c.bankLeftLoop[2] == 19 &&
-                  c.bankRightLoop != null && c.bankRightLoop.Length == 3 && c.bankRightLoop[0] == 20 && c.bankRightLoop[2] == 22 && d.maxBank == 0f && c.CodexLoop.Length == 8);
+                  c.bankRightLoop != null && c.bankRightLoop.Length == 3 && c.bankRightLoop[0] == 20 && c.bankRightLoop[2] == 22 && d.maxBank == 0f && c.AtlasLogLoop.Length == 8);
             Check(x.key + ": hearts orbit tighter than the player's (" + (d.hullRadius * d.heartOrbit + d.heartSize * 1.05f).ToString("0.00") + " u)",
                   d.hullRadius * d.heartOrbit + d.heartSize * 1.05f < .52f);
-            Check(x.key + ": a codex entry", global::Codex.Find(d.codexId) != null);
+            Check(x.key + ": an atlas log entry", global::AtlasLog.Find(d.codexId) != null);
         }
         Check("Space is open to elites after the first FirstSeconds", EliteDirector.Blocked(0, 60f) == null && EliteDirector.Blocked(0, 10f) == "too early");
     }

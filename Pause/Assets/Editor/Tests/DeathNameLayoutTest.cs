@@ -47,10 +47,10 @@ public static class DeathNameLayoutTest
         var empty = DeathNameLayout.Compute(0f, 24, 18, 0f, 19, 18, inner);
         Check("empty text keeps the base height", Mathf.Approximately(empty.cardHeight, DeathNameLayout.MinHeight));
 
-        // every real codex name (enemies, elites, bosses, hazards, mines...) on the KILLED BY line and
+        // every real atlas log name (enemies, elites, bosses, hazards, mines...) on the KILLED BY line and
         // as a worst-case HURT BY entry, at the narrowest and widest cards the panel uses
         string longest = ""; int n = 0;
-        foreach (var e in CodexCatalogue.All)
+        foreach (var e in AtlasLogCatalogue.All)
         {
             if (string.IsNullOrEmpty(e.name)) continue;
             n++;
@@ -58,9 +58,9 @@ public static class DeathNameLayoutTest
             string k = "KILLED BY  " + e.name.ToUpperInvariant();
             var r = DeathNameLayout.Compute(Width(k, 24), 24, 18, Width("HURT BY  " + e.name.ToUpperInvariant() + " X9", 19), 19, 18, inner);
             if (r.killedLines != 1 || r.hurtLines != 1 || r.cardHeight > DeathNameLayout.MinHeight + .001f)
-                Check("codex name fits the card with padding: " + e.name, false);
+                Check("atlas log name fits the card with padding: " + e.name, false);
         }
-        Check("checked every codex name (" + n + "), longest '" + longest + "'", n > 0);
+        Check("checked every atlas log name (" + n + "), longest '" + longest + "'", n > 0);
 
         // the full HURT BY line (HurtLineChars of names plus the +N more tail) always fits or wraps within the clamp
         string full = "HURT BY  " + new string('W', DeathPanelView.HurtLineChars + 8);

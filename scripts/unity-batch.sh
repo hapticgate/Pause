@@ -7,7 +7,7 @@
 # several 2-5 GB batch editors resident at once (18 GB of RAM).
 #
 #   scripts/unity-batch.sh -executeMethod AllTests.RunAll
-#   scripts/unity-batch.sh -executeMethod AllTests.RunSuites -suites ShopTest,CodexTest
+#   scripts/unity-batch.sh -executeMethod AllTests.RunSuites -suites ShopTest,AtlasLogTest
 #   scripts/unity-batch.sh -projectPath /abs/worktree/Pause -executeMethod BuildScript.BuildAndroidDev
 #
 # Run it from the repo root or its Pause/ folder (or pass -projectPath).

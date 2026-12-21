@@ -13,8 +13,8 @@ using System.Collections.Generic;
 //   limit break steps (per ship,     max per ship (ShipLimitBreak: hearts and drones apart);
 //   limitHearts / limitDrones)       a step only the OTHER side has is paid for from the newer
 //                                    balance (UnpaidPurchases), like a ship or a skin
-//   codex discoveries               union
-//   codex NEW markers                union of both sides' NEW, minus any entry
+//   atlas log discoveries               union
+//   atlas log NEW markers                union of both sides' NEW, minus any entry
 //                                    the other side already cleared (known there
 //                                    and not NEW); acknowledged on either side
 //                                    stays acknowledged
@@ -96,7 +96,7 @@ public static class ProgressMerge
         foreach (var pair in counters) mergedCounters.Add(new ProgressSnapshot.Counter(pair.Key, pair.Value));
 
         string[] seen, fresh, acked;
-        MergeCodex(local, cloud, out seen, out fresh, out acked);
+        MergeAtlasLog(local, cloud, out seen, out fresh, out acked);
 
         var other = cloudNewer ? local : cloud;
         float currency = newer.currency - UnpaidPurchases(newer, other) + (packTopUp ? PackDustMissing(newer, other) : 0f) +
@@ -267,7 +267,7 @@ public static class ProgressMerge
     }
 
     // A collected unlock reward stays collected on every device: union.
-    // Songs (CodexPayout: LEGACY MARKS): a side that is in Season 2 and never had Season 1 progress settles its own
+    // Songs (AtlasLogPayout: LEGACY MARKS): a side that is in Season 2 and never had Season 1 progress settles its own
     // bare song marks as Season 2's BEFORE the union, so the other side's Season 1 proof of the same song (another
     // history of the account) cannot reopen what this side collected in Season 2.
     public static string[] MergePaid(ProgressSnapshot a, ProgressSnapshot b)
@@ -280,16 +280,16 @@ public static class ProgressMerge
     static HashSet<string> SettledPaid(ProgressSnapshot s)
     {
         var paid = new HashSet<string>(s.codexPaid ?? new string[0]);
-        if (s.season >= SeasonConfig.CurrentSeason && !Season2Migration.RefundSettled(s)) CodexPayout.SettleNeverSeason1(paid);
+        if (s.season >= SeasonConfig.CurrentSeason && !Season2Migration.RefundSettled(s)) AtlasLogPayout.SettleNeverSeason1(paid);
         return paid;
     }
 
-    // Codex rules. An entry is CLEARED on a side when that side knows it
+    // Atlas Log rules. An entry is CLEARED on a side when that side knows it
     // (discovered) and does not list it as NEW: the player opened it there (or
     // it predates the NEW markers), so it never comes back as NEW. Restored
     // discoveries are therefore not NEW: only entries a side itself lists as NEW
     // (and the other side has not cleared) stay NEW.
-    public static void MergeCodex(ProgressSnapshot a, ProgressSnapshot b,
+    public static void MergeAtlasLog(ProgressSnapshot a, ProgressSnapshot b,
         out string[] seen, out string[] fresh, out string[] acked)
     {
         var seenA = new HashSet<string>(a.codexSeen ?? new string[0]);
@@ -308,7 +308,7 @@ public static class ProgressMerge
         var allAck = new HashSet<string>(a.codexNewAck ?? new string[0]);
         allAck.UnionWith(b.codexNewAck ?? new string[0]);
         // Entry acks only mean something while the entry is NEW; "ach:" acks stand alone.
-        allAck.RemoveWhere(id => !id.StartsWith(Codex.AchievementAckPrefix, StringComparison.Ordinal) && !allNew.Contains(id));
+        allAck.RemoveWhere(id => !id.StartsWith(AtlasLog.AchievementAckPrefix, StringComparison.Ordinal) && !allNew.Contains(id));
 
         seen = ProgressSnapshot.IdList(allSeen);
         fresh = ProgressSnapshot.IdList(allNew);

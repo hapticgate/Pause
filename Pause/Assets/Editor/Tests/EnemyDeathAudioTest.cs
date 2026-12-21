@@ -354,7 +354,7 @@ public static class EnemyDeathAudioTest
         Check("EnemyDeath clips (" + guids.Length + ") import mono / PCM / decompress-on-load / preload" + (bad != "" ? " (bad: " + bad + ")" : ""), ok);
     }
 
-    // Boss death cues (BossActor.BeginOutro / the codex): an approved boss plays its own scream at the elite mix level, the rest the shared roar at the boss's own pitch.
+    // Boss death cues (BossActor.BeginOutro / the atlas log): an approved boss plays its own scream at the elite mix level, the rest the shared roar at the boss's own pitch.
     static void Bosses()
     {
         foreach (var b in BossCatalog.All)

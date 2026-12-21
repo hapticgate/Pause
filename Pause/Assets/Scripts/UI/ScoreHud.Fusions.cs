@@ -18,7 +18,7 @@ public partial class ScoreHud
 
     public static void PrewarmFusionGlyphs()
     {
-        for (int kind = 0; kind < AtomFusionTable.KindCount; kind++) CodexCombosView.GlyphOf((AtomKind)kind);
+        for (int kind = 0; kind < AtomFusionTable.KindCount; kind++) AtlasLogCombosView.GlyphOf((AtomKind)kind);
     }
 
     void BuildFusionPopup()
@@ -55,7 +55,7 @@ public partial class ScoreHud
         {
             fusionIcons[i].gameObject.SetActive(i < count);
             if (i >= count) continue;
-            fusionIcons[i].sprite = CodexCombosView.GlyphOf(fusion.atoms[i]);
+            fusionIcons[i].sprite = AtlasLogCombosView.GlyphOf(fusion.atoms[i]);
             fusionIcons[i].rectTransform.anchoredPosition = new Vector2((i - (count - 1) * .5f) * 40f, 10f);
         }
         fusionLabel.text = chain > 1 ? fusion.name + " x" + chain : fusion.name;

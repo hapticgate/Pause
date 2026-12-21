@@ -9,7 +9,7 @@ using UnityEngine;
 //   * a rail mine that bursts blasts everything within MineBlastRadius a beat later (so mines chain);
 //   * the free movers (chasers, the weaving rocks and aliens) break on whatever hazard they run into, and it
 //     breaks with them.
-// None of it pays the pilot (EliteShip.FriendlyKill: blast and sound, no score, dust or codex); an elite that dies
+// None of it pays the pilot (EliteShip.FriendlyKill: blast and sound, no score, dust or atlas log); an elite that dies
 // to it still pays its fixed reward (EliteRewards). The boss is never hurt by its own attacks, and takes only a
 // sliver (BossFriendlyFireWeight, at most once a BossFriendlyFireGap) from an ordinary enemy's shot or beam;
 // nothing here runs during a player death (DeathCrashDomino owns the board then).
@@ -22,7 +22,7 @@ using UnityEngine;
 //   * spawn-in protection: a target is only fair game once it has been inside the playfield (BossRails.DrawnInnerEdge,
 //     which follows RailInset) for HostileFireSpawnInProtectionSeconds (TrackPlayfield, gameplay time);
 //   * at most HostileFireMaxKillsPerFrame kills a frame (a shot that would kill past the cap is not spent);
-//   * pays the pilot nothing (DamageSource.HostileFire: no score, dust, codex, kill chain or DEATH COMBO); an elite
+//   * pays the pilot nothing (DamageSource.HostileFire: no score, dust, atlas log, kill chain or DEATH COMBO); an elite
 //     it brings down still pays its fixed reward (EliteRewards);
 //   * off in the tutorial and during a player death.
 public enum DamageSource { Player, HostileFire }

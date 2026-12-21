@@ -37,7 +37,7 @@ public static class SpireStandIn
     public static string Art(string world) { return world == "Spire" ? ArtWorld : world; }
 }
 
-// Spire's tuning that is not the climb's (ClimbTuning): its band sets' titles (Codex backdrops) and the roster mix of each band.
+// Spire's tuning that is not the climb's (ClimbTuning): its band sets' titles (Atlas Log backdrops) and the roster mix of each band.
 public static class SpireTuning
 {
 }

@@ -20,7 +20,7 @@ using UnityEngine;
 //   a premium hull (Paragon, the cheat ship)  PremiumCap  (12)
 // The cheap ships stay fragile however many colours they wear; nobody flies
 // with a wall of hearts. Everything that shows hearts (dock badge and hearts
-// line, the upgrade offer, the codex) reads Max / SkinHearts.GainIfBought, so
+// line, the upgrade offer, the atlas log) reads Max / SkinHearts.GainIfBought, so
 // a colour or the set never promises a heart the cap takes away.
 //
 // A run's numbers: collisionDetection.MAXLIFE is the flown ship's Max(),

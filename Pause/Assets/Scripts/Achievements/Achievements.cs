@@ -28,7 +28,7 @@ public static class AchievementEvents
 // The facade every tracking hook goes through: a guard, then the store.
 //
 // A run's progress only counts in a real run: not the tutorial, not developer
-// mode (the same rules as Codex.Discover) -- `Real`. Things the pilot does in
+// mode (the same rules as AtlasLog.Discover) -- `Real`. Things the pilot does in
 // the menus (the shop, signing in) only need developer mode off -- `Menu`.
 // Every call is O(1) with cached keys and no allocation.
 public static class Achievements

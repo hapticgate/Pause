@@ -64,7 +64,7 @@ public static class UiScale
     //                                               MinTextPt / minTextUnits))
     //
     // Where the pixel scale already clears the floor nothing changes. Where it does not, the canvas has fewer units to lay out
-    // in and its layout reflows (UiScaleFloor; the codex, leaderboard, death and tutorial panels lay out from the canvas size).
+    // in and its layout reflows (UiScaleFloor; the atlas log, leaderboard, death and tutorial panels lay out from the canvas size).
     public const float MinTextPt = 7f;   // pt / dp: the legibility floor (ScreenFitRig.MinTextPt)
 
     public static float FloorFor(float minTapUnits, float minTextUnits, float pxPerPoint, bool ios)

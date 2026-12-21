@@ -35,8 +35,8 @@ counts, section 5 = reference files that do not mention the new world yet).
 | `Bosses/BossHearts.cs` | `Body` ellipse case | 13 |
 | `Bosses/BossWarning.cs` | `Accents` entry | 13 |
 | `Bosses/BossAttackFx.cs` + `Art/BossAttacks/src~/build_boss_attack_fx.py` | a row (`Rows`) | 13 |
-| `Codex/CodexCatalogue.cs` | `WorldIds`, world entry | 9, 16 |
-| `Codex/CodexPanel.cs` | `MaxSections` | 9 |
+| `AtlasLog/AtlasLogCatalogue.cs` | `WorldIds`, world entry | 9, 16 |
+| `Codex/AtlasLogPanel.cs` | `MaxSections` | 9 |
 | `Core/DeveloperUnlocks.cs` | F-key | 9 |
 | (automatic, verify only) | `DeveloperOptions`, `LeaderboardBoards.FormatWorld`, `ScoreRules.WorldClearedPoints`, `MenuBackdrop.Candidates`, `Planetfall/Liftoff` renderers, `EnemyDeathAudio`, `PortalPressure`, `LoopRules` | -- |
 
@@ -57,7 +57,7 @@ Suites in `Pause/Assets/Editor/Tests/` (register new ones in `AllTests.Suites`):
 - Enemies: `EnemyRosterTest`, `EnemyBehaviourTest` (`styles.Count == 4`), `HazardSizeTest` (rock key lists),
   `EnemyDensityTest`, `EnemyDeathFlipbookTest`, `EnemyDeathAudioTest` (`<W>Keys`, `ScreamingNew`),
   `RailMineArtTest` (SHA pin), `RailMineLaserTest`, `ExplosionV2Test`, `AtomClarityTest` (`Worlds`),
-  `HostileProjectileTest` (`worlds` x2), `HostileFireTest`, `CodexTest` (`WorldIds`, hazards list, `Discover(Codex.WorldId(3))`).
+  `HostileProjectileTest` (`worlds` x2), `HostileFireTest`, `AtlasLogTest` (`WorldIds`, hazards list, `Discover(Codex.WorldId(3))`).
 - Boss: `BossAttackTest` (`BossCatalog.All[3]`), `BossEncounterTest` (`{ "Space","Frost","Verdant","Ember" }`,
   Ember loop-portal case), `BossHeartsTest` (`worlds` list, `bold` array), `BossDamageTest` (artKey literals, death strip),
   `BossIntroTest`, `BossWarningTest`.
@@ -155,7 +155,7 @@ control; real-frame previews for all 4 variants at 2/10/40 s.
 Real (branch `feature/tide-install2`, 2026-10-10): `Worlds[4]` ("Tide", ramp .00385 / enemyRampScale 1.50, mint portal,
 `resourceFolder "Tide"`), the backdrop (`TideBackdrop.cs`, `TideAmbient.cs`, `Backdrop3/`, five `LandingKind.Tide*` sites; run C
 loop atlases still to land: `TideAmbientCatalog.Missing()`), `PlanetfallCatalog.Tide`, `LiftoffCatalog.Tide` (`autoLoop`),
-the loop rewiring, `CodexPanel.MaxSections = 7`, `DeveloperUnlocks` F5, `TideLoopSoakTest`, and since the install:
+the loop rewiring, `AtlasLogPanel.MaxSections = 7`, `DeveloperUnlocks` F5, `TideLoopSoakTest`, and since the install:
 
 - **rails**: `Resources/Worlds/Tide/rail_tide_wide_v1.png` (`WorldPainter.RailTextureName`, `RailBounds` 159/499 of 725, `VisibleRailEdges`);
   `RailMatchTest` holds Tide to Space's footprint and visibility, `RailTransparencyTest` (no leak, no halo), outer darkening shared;
@@ -179,7 +179,7 @@ Still stand-ins / TODO (all resolve independently of the release switch except w
 | **death sounds** | **TODO list: all 12 roster keys `tide_*` (3 variants each; screams for Remora, Needlefish, Lantern Angler, Hammerhead, Glow Jelly only) + boss damage / death cues. `EnemyDeathAudio` stays silent for `tide_*` (its missing-clip warning is skipped, `EnemyDeathAudioTest` counts them as a known gap); delete both exemptions when the clips land** | Codex sound job, `Audio/Resources/Audio/EnemyDeath/` | 8, 15 |
 | themed attacks | the roster / mine / boss use the GENERIC shots and the mine's laser; jets, waves and strikes in `docs/world-attacks-design.md` are not switched on (the `AttackStrike` / `AttackBlast` cores exist) | `EnemyBehaviours.cs` Tide rows, `ShotSkins.Enable(4)`, `AttackArt` | 12b |
 | explosion kind | Tide enemies burst as **Ice** (`EnemyDef.explosion`, `TargetExplosion.KindForWorld("tide")`, `ThemeFor(4).explosion`); a Water row in `Explosions.png` is still to come | `TargetExplosion.cs` | 12 |
-| codex world entry | text + the backdrop tile only; the entry needs a hand-polished blurb and a world card once the user sees it | `CodexCatalogue.cs` | 16 |
+| codex world entry | text + the backdrop tile only; the entry needs a hand-polished blurb and a world card once the user sees it | `AtlasLogCatalogue.cs` | 16 |
 | `TideTuning.VariantBrightness` | still the darkening curve made for Ember's stand-in hull (value .42); Tide's own hull is lighter (`Barnacle` .56): re-check, the lanes may come back up | `TideBackdrop.cs`, `TideBackdropTest` | 11 |
 | mine laser art / rail-mine laser tests | `RailMineLaserTest` still loops 4 worlds and the original atlas (the Tide mine shows the generic beam) | `RailMineLaser.cs`, `MineLaserArt` | 12b |
 | `BossWarning.Accents`, `BossHearts.Body`, `BossAttackFx` rows | **real** (mint); boss attacks are placeholders on the existing kinds: beak = beam, left cluster = fan, right = lob | each file | 12b, 13 |

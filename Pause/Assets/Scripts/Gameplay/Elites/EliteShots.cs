@@ -215,7 +215,7 @@ public class EliteShot : MonoBehaviour, IHostileShot
     public Vector2 Velocity => velocity;
     public Vector2 LaunchedAt { get; private set; }
     public EliteShip Owner => owner;
-    // The codex id of whatever fired this shot, kept at launch so the damage log still names a shooter that died
+    // The atlas log id of whatever fired this shot, kept at launch so the damage log still names a shooter that died
     // while the shot was in the air (HurtBy). Reset on every reuse; chips inherit their parent's.
     public string SourceId { get; private set; }
     public float Radius => radius;
@@ -511,7 +511,7 @@ public class EliteShot : MonoBehaviour, IHostileShot
     {
         rosterShot = true;
         shooter = source;
-        SourceId = Codex.IdFor(source);
+        SourceId = AtlasLog.IdFor(source);
         ride = rideBoard;
         ownerId = source != null ? source.GetInstanceID() : 0;
     }

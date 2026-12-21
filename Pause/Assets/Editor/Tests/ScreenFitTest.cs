@@ -11,7 +11,7 @@ using UnityEngine;
 //   * full-bleed screens leave no bare pixel (behind cutouts too)
 //   * gameplay framing: rails span the view, spawn / despawn / portal / boss arrival lines off screen, backdrop laid out
 //     for the whole view
-//   * overlays near the top (codex toast, PAUSED, boss name) clear the top band
+//   * overlays near the top (atlas log toast, PAUSED, boss name) clear the top band
 //
 // Findings accepted on purpose (ScreenFitScreens.Waivers) are logged as WAIVED and do not fail. The Galaxy Z Flip7 column
 // always runs; the rest of the matrix is a slow check (RunAll, not RunFast).
@@ -37,7 +37,7 @@ public static class ScreenFitTest
     public static readonly string[] GateDevices =
     {
         "flip7-1080x2520",           // the user's phone: 21:9, centre punch-hole
-        "flip7-cover-948x1048",      // the Flip7's cover screen: near square, the wide dock / codex layouts
+        "flip7-cover-948x1048",      // the Flip7's cover screen: near square, the wide dock / atlas log layouts
         "and-480x854",               // smallest, low dpi, 16:9
         "and-1080x2340-waterfall",   // left / right insets + rounded corners
         "fold-1812x2176",            // widest (near square)
@@ -55,7 +55,7 @@ public static class ScreenFitTest
     // Slice k of n of ScreenFitScreens.All (contiguous, so a scene stays in one slice).
     public static int Execute(int slice, int slices) { return Execute(slice, slices, 0, 1); }
 
-    // ... and only every `parts`-th device of the lane, starting at `part` (the codex backdrop viewer alone costs as
+    // ... and only every `parts`-th device of the lane, starting at `part` (the atlas log backdrop viewer alone costs as
     // much as every other screen together, so its devices are dealt over several suites; each cell is independent).
     public static int Execute(int slice, int slices, int part, int parts)
     {
@@ -66,7 +66,7 @@ public static class ScreenFitTest
         int from = slice * total / slices, to = (slice + 1) * total / slices;
         if (slices == SliceStarts.Length + 1)
         {
-            // equal TIME, not equal count: the codex screens cost 2-4x the rest (measured, gate lane)
+            // equal TIME, not equal count: the atlas log screens cost 2-4x the rest (measured, gate lane)
             from = slice == 0 ? 0 : IndexOf(SliceStarts[slice - 1]);
             to = slice == slices - 1 ? total : IndexOf(SliceStarts[slice]);
         }
@@ -113,7 +113,7 @@ public static class ScreenFitTest
     }
 
     // First screen of slices 2..5 (re-measure with the [FITTIME] log lines). On CI's software GL the gate lane costs
-    // about 180 s (menus + codex), 830 s (the codex backdrop viewer alone), 200 s, 255 s (boss intro) and 270 s.
+    // about 180 s (menus + atlas log), 830 s (the atlas log backdrop viewer alone), 200 s, 255 s (boss intro) and 270 s.
     static readonly string[] SliceStarts = { "codex-backdrop-viewer", "shop", "game-boss-intro", "game-boss-fight" };
     static int IndexOf(string id)
     {
@@ -125,7 +125,7 @@ public static class ScreenFitTest
     public static int Slice2() { return Execute(2, 5); }
     public static int Slice3() { return Execute(3, 5); }
     public static int Slice4() { return Execute(4, 5); }
-    // The codex backdrop viewer (slice index 1), its devices dealt over four suites.
+    // The atlas log backdrop viewer (slice index 1), its devices dealt over four suites.
     public static int Viewer1() { return Execute(1, 5, 0, 4); }
     public static int Viewer2() { return Execute(1, 5, 1, 4); }
     public static int Viewer3() { return Execute(1, 5, 2, 4); }

@@ -8,7 +8,7 @@ The world is in `Worlds[6]` (`WorldManager.DesertLive`), and the developer picke
 | --- | --- | --- |
 | Theme, chain | `WorldManager` | ramp .00425 / scale 1.80, pale bone-gold portal colour, `DesertLive`, `LastLiveWorld` chain |
 | Planetfall + lift-off | `PlanetfallDef.Desert`, `LiftoffDef.Desert` | R1250 limb: `limbApexPx` 355, `limbEdgePx` 887; disc (553, 544.5) r 387 |
-| Codex, dev picker, sections | `CodexCatalogue`, `DeveloperUnlocks` (F7), `CodexPanel.MaxSections` 8 | |
+| Codex, dev picker, sections | `AtlasLogCatalogue`, `DeveloperUnlocks` (F7), `AtlasLogPanel.MaxSections` 8 | |
 | Roster (12) | `EnemyRoster` (keys `desert_*`), `EnemyBehaviours`, `EnemyPalette` (6 new tokens in `palette.env` / `common.py`), `EnemyDensity` (5.0 / 4.0) | explosion = Rock (no Dust/Grit row: plan question 4) |
 | Strips | `Resources/Enemies/desert_*.png` (11), `Death/desert_*.png` (12) | the Scarab keeps the thin pale border (`add_border.py`) |
 | Mirage Mine | `rail_mines_neon_desert.png`, `RailMineArt.DesertWorld` | pivot (215, 158) in every 313/314 px panel, core offset (0, 0); clamp reach .409 u (`ClampReachFor`, `MountX(inner, world)`) |

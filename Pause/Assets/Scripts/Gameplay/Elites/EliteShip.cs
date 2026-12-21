@@ -29,7 +29,7 @@ using UnityEngine;
 //
 // ENDING. An elite still alive Def.engageSeconds (45) after it joined retreats (Retreat): it stops attacking, spools up and boosts
 // off by one of its exits (EliteShip.Exit.cs) -- ESCAPED: the pilot LOSES half of what its kill would have paid (RunScore
-// .OnEliteEscaped, floored at 0), no dust, no codex, no achievement. The clock runs on the world's clock (a pause freezes it) and
+// .OnEliteEscaped, floored at 0), no dust, no atlas log, no achievement. The clock runs on the world's clock (a pause freezes it) and
 // stops while it hides. The last seconds are an exit warning (ExitWarning: pulsing hull and engines, no new attacks).
 // A lost heart is a visible FLINCH (knock-back and shudder, FlinchSeconds), never a disappearance; the script (EliteScript.cs) may
 // move the fight into a new phase. A non-armoured elite with Def.hurtHide makes ONE scripted exit-and-return at its last heart
@@ -366,7 +366,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         BeginHide(-1);
     }
 
-    // Removed without a death, a reward, a penalty or a codex entry.
+    // Removed without a death, a reward, a penalty or an atlas log entry.
     void Vanish()
     {
         if (State == EliteState.Dead) return;
@@ -561,8 +561,8 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         Physics2D.SyncTransforms();
         var p = EliteSystem.Player;
         if (p != null) { seen = p.position; lastPlayer = seen; follow = seen; aimSeen = seen; havePlayer = true; lost = false; }
-        Codex.Discover(gameObject);
-        HeartCodex.Meet(Shell);   // its heart layers, now that its hearts show
+        AtlasLog.Discover(gameObject);
+        HeartAtlasLog.Meet(Shell);   // its heart layers, now that its hearts show
         Brain.OnJoin();
         Script.Begin();
     }
@@ -762,7 +762,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
 
     // ---- the escape boost: EliteShip.Exit.cs (the spool-up beat, then one of the boosted exits) ----
 
-    // It got away: removed without a death, a reward or a codex entry; the pilot loses the flat elite escape penalty.
+    // It got away: removed without a death, a reward or an atlas log entry; the pilot loses the flat elite escape penalty.
     void Escape(bool intoDock)
     {
         if (State == EliteState.Dead) return;

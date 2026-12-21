@@ -13,7 +13,7 @@ using UnityEngine;
 // attacks already drawn (jets, waves, blast rings, strikes, lashes: timed pulses, not bodies). Bosses and elites take NO damage.
 //
 // NO CREDIT. It never calls collisionDetection.AwardDestroyedTarget, so a cleared body pays no score, chain, combo,
-// DEATH COMBO roll, kill achievement, codex entry, secret-meter charge, adaptive-difficulty kill or star dust:
+// DEATH COMBO roll, kill achievement, atlas log entry, secret-meter charge, adaptive-difficulty kill or star dust:
 // ClearTarget.Release + Destroy only.
 //
 // LOOK. The existing pixel-art flipbooks (WeaponFx / TargetExplosion): each body's own burst (white, no ship tint) and one

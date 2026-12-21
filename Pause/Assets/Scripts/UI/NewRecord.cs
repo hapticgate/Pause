@@ -119,10 +119,10 @@ public sealed class NewRecordTracker
 }
 
 // The short "NEW HIGH SCORE!" popup, one wording per leaderboard. Text only (ink outline + a soft glow, the HUD's
-// own look), no box, no sound. It drops in under the HUD band where the codex toast does (clear of the play
+// own look), no box, no sound. It drops in under the HUD band where the atlas log toast does (clear of the play
 // area's centre), pops, holds and fades in about 2 s, never blocks input and never touches the game clock.
-// Boards that fire together queue; it waits while a codex toast is up in the top slot rather than cover it (in a run the
-// codex toast is a strip at the bottom of the screen, so they never meet and it does not wait).
+// Boards that fire together queue; it waits while an atlas log toast is up in the top slot rather than cover it (in a run the
+// atlas log toast is a strip at the bottom of the screen, so they never meet and it does not wait).
 public class NewRecordPopup : MonoBehaviour
 {
     public const string Generic = "NEW RECORD REACHED!";
@@ -180,10 +180,10 @@ public class NewRecordPopup : MonoBehaviour
 
     public static NewRecordPopup Build()
     {
-        var canvas = CodexUi.NewOverlayCanvas("~NewRecordPopup", 639, false, 0f, CodexUi.TextUnits);
+        var canvas = AtlasLogUi.NewOverlayCanvas("~NewRecordPopup", 639, false, 0f, AtlasLogUi.TextUnits);
         var popup = canvas.gameObject.AddComponent<NewRecordPopup>();
         popup.canvas = canvas;
-        popup.BuildUi(CodexUi.FindFont());
+        popup.BuildUi(AtlasLogUi.FindFont());
         popup.gameObject.SetActive(false);
         return popup;
     }
@@ -200,13 +200,13 @@ public class NewRecordPopup : MonoBehaviour
         group.interactable = false;
         group.blocksRaycasts = false;
 
-        label = CodexUi.NewText("Label", box, font, "", FontSize, AkiraPalette.Amber, TextAnchor.MiddleCenter);
+        label = AtlasLogUi.NewText("Label", box, font, "", FontSize, AkiraPalette.Amber, TextAnchor.MiddleCenter);
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         label.verticalOverflow = VerticalWrapMode.Truncate;
         OneSizeText.Apply(label, 18, FontSize);
-        CodexUi.Stretch(label.rectTransform);
+        AtlasLogUi.Stretch(label.rectTransform);
         // ink outline for contrast, then a soft coloured glow round it (no border, no box)
-        CodexUi.AddOutline(label.gameObject, AkiraPalette.WithAlpha(AkiraPalette.Ink, .95f), 2f);
+        AtlasLogUi.AddOutline(label.gameObject, AkiraPalette.WithAlpha(AkiraPalette.Ink, .95f), 2f);
         glow = label.gameObject.AddComponent<Outline>();
         glow.effectDistance = new Vector2(ScoreHud.GlowDistance, -ScoreHud.GlowDistance);
         glow.useGraphicAlpha = true;
@@ -254,8 +254,8 @@ public class NewRecordPopup : MonoBehaviour
     public void Tick(float now)
     {
         if (shownAt < 0f) return;
-        // a codex toast in this slot (outside a run) goes first; the run's bottom strip is out of the way
-        var toast = CodexToast.Current;
+        // an atlas log toast in this slot (outside a run) goes first; the run's bottom strip is out of the way
+        var toast = AtlasLogToast.Current;
         if (toast != null && toast.Showing && !toast.AtBottom && toast.gameObject.activeInHierarchy)
         {
             shownAt = now;
@@ -272,7 +272,7 @@ public class NewRecordPopup : MonoBehaviour
     // The frame at `t` seconds: stepped pop (big, squash, settled; 12 drawings a second like the HUD), fade out at the end.
     public void ApplyAt(float t)
     {
-        float a = t < InDuration ? CodexUi.EaseOutCubic(t / InDuration)
+        float a = t < InDuration ? AtlasLogUi.EaseOutCubic(t / InDuration)
                 : t < InDuration + HoldDuration ? 1f
                 : 1f - Mathf.Clamp01((t - InDuration - HoldDuration) / OutDuration);
         group.alpha = a;
@@ -282,7 +282,7 @@ public class NewRecordPopup : MonoBehaviour
         box.anchoredPosition = new Vector2(0f, -Top());
     }
 
-    // Canvas units below the screen's top: where the codex toast sits (under the safe area and the HUD
+    // Canvas units below the screen's top: where the atlas log toast sits (under the safe area and the HUD
     // band, dodging the boss warning and the portal chip), so it is never over the middle of the play area.
     float Top()
     {
@@ -290,11 +290,11 @@ public class NewRecordPopup : MonoBehaviour
         float safeTop = (ScreenInfo.Height - ScreenInfo.SafeArea.yMax) / sf;
         if (warning == null) warning = FindFirstObjectByType<BossWarningHud>();
         var portal = PortalPressureHud.Instance;
-        float top = CodexToast.TopOffset(safeTop, ScreenInfo.Height, sf,
+        float top = AtlasLogToast.TopOffset(safeTop, ScreenInfo.Height, sf,
             warning != null && warning.BannerVisible ? warning.CurrentLayout.banner : default(Rect),
             warning != null && warning.ChipVisible ? warning.CurrentLayout.chip : default(Rect),
             portal != null && portal.Showing ? portal.ChipRect : default(Rect));
-        return CodexToast.UnderCard(top, ScreenInfo.Height, sf, WorldBanner.ScreenRect);
+        return AtlasLogToast.UnderCard(top, ScreenInfo.Height, sf, WorldBanner.ScreenRect);
     }
 
     void OnDestroy() { if (instance == this) instance = null; }

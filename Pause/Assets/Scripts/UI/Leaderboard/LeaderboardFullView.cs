@@ -194,7 +194,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
         safeRoot = LeaderboardPanel.Child(transform, "SafeArea");
         root = LeaderboardPanel.Child(safeRoot, "Content");
         BuildContent();
-        BackControl = BackButton.Create(transform, font != null ? font : CodexUi.FindFont());
+        BackControl = BackButton.Create(transform, font != null ? font : AtlasLogUi.FindFont());
     }
 
     void Rebuild()
