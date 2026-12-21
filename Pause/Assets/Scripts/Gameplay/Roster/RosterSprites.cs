@@ -12,7 +12,13 @@ public static class RosterSprites
     const int Cap = DroneSquad.Capacity;
     public const float FitScale = 1.3f, FireSeconds = .08f, RecoilSeconds = .18f, WindupFrom = .85f, WindupSwell = .06f;
 
-    struct S { public bool captured, worn; public Sprite orig, shown; public Vector3 origScale, lastOffset; public float origFit, fireAt, charge; public bool flashed; }
+    struct S
+    {
+        public bool captured, worn; public Sprite orig, shown; public Vector3 origScale, lastOffset; public float origFit, fireAt, charge; public bool flashed;
+        // the weapon mouth of the art it wears, looked up when the type or its art level changes (the lookup is by the sprite's NAME:
+        // building that string every frame for every flying drone was this file's only per-frame allocation)
+        public DroneType anchorType; public int anchorArt, ax, ay; public bool down;
+    }
     static readonly S[] st = new S[Cap];
     static Sprite[,] idle, fire;
     static bool[,] tried;
@@ -72,9 +78,14 @@ public static class RosterSprites
         s.worn = true;
         float since = Time.time - s.fireAt;
         bool firing = s.fireAt > 0f && since >= 0f && since < FireSeconds;
-        string name = SpriteName(type, level);
-        int ax, ay; bool down, baked;
-        RosterAnchors.Find(name, out ax, out ay, out down, out baked);
+        int artLevel = DroneTypes.ClassOf(type) == DroneClass.Form ? DroneTypes.ArtLevel(level) : 0;
+        if (s.anchorType != type || s.anchorArt != artLevel)
+        {
+            bool baked;
+            RosterAnchors.Find(SpriteName(type, level), out s.ax, out s.ay, out s.down, out baked);
+            s.anchorType = type; s.anchorArt = artLevel;
+        }
+        int ax = s.ax, ay = s.ay; bool down = s.down;
         sr.sprite = firing && fireFrame != null ? fireFrame : art;
         float wind = s.charge > WindupFrom ? (s.charge - WindupFrom) / (1f - WindupFrom) : 0f;
         float fit = s.origFit * FitScale / Mathf.Max(.0001f, Mathf.Max(art.bounds.size.x, art.bounds.size.y));

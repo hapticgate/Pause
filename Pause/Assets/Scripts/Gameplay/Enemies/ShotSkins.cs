@@ -103,6 +103,50 @@ public static class ShotSkins
         enabled[world] = on;
     }
 
+    // THE WORLD'S PAINTED SHOT CELLS, READ IN ITS CALM START (ArtWarm.Begin): one kind a frame. Their outlines are built when a shot of
+    // that size first fires; the pixels they are built from come back from the GPU, which must never happen in a fight (ShotOutline).
+    // Queued again on every entry to the world (`visit`): a step whose pixels are still kept costs a dictionary look-up.
+    static int warmVisit;
+    public static void QueueWarm(int world)
+    {
+        if (world < 0 || world >= Worlds || !enabled[world]) return;
+        int visit = ++warmVisit;
+        for (int k = 0; k < 16; k++)
+        {
+            var kind = (EliteShots.Kind)k;
+            if (!System.Enum.IsDefined(typeof(EliteShots.Kind), kind) || !Covered(world, kind)) continue;
+            FirstUseWarm.Add("shot:pixels:" + world + ":" + k + ":" + visit, () => WarmPixels(world, kind));
+        }
+        // the cells no kind's skin holds: a landed glob's pool (two frames) and the world's painted slab (the Desert's boulder)
+        if (CoversPool(world)) FirstUseWarm.Add("shot:pixels:" + world + ":pool:" + visit, () => WarmPoolPixels(world));
+        FirstUseWarm.Add("shot:pixels:" + world + ":slab:" + visit, () => WarmSlabPixels(world));
+    }
+
+    public static bool WarmPoolPixels(int world)
+    {
+        Sprite b;
+        var a = PoolSprite(world, out b);
+        bool ok = ShotOutline.WarmPixels(a);
+        if (b != null && b != a) ok &= ShotOutline.WarmPixels(b);
+        return ok;
+    }
+
+    public static bool WarmSlabPixels(int world)
+    {
+        var s = Slab(world);
+        return s != null && ShotOutline.WarmPixels(s.a);
+    }
+
+    // True when the skin is painted and its cells' pixels are at hand.
+    public static bool WarmPixels(int world, EliteShots.Kind kind)
+    {
+        var s = For(world, kind);
+        if (s == null || s.procedural) return false;
+        bool ok = ShotOutline.WarmPixels(s.a);
+        if (s.TwoFrames) ok &= ShotOutline.WarmPixels(s.b);
+        return ok;
+    }
+
     public static int WorldOf(EliteDef d)
     {
         if (d == null) return 0;

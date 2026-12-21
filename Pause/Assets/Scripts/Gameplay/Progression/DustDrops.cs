@@ -224,9 +224,16 @@ public static class DustDrops
     public static bool IsOrdinaryEnemy(GameObject target)
     {
         if (target == null || !target.CompareTag("Enimey")) return false;
-        if (target.name.StartsWith("Boss", System.StringComparison.Ordinal) || target.TryGetComponent(out EliteShip _)) return false;
+        if (BossNamed(target) || target.TryGetComponent(out EliteShip _)) return false;
         var identity = target.GetComponent<EnemyIdentity>();
         return !(identity != null && identity.Def != null ? identity.Def.IsHazard : PrefabName.Is(target, "mine"));
+    }
+
+    // (ClearTarget keeps the answer: reading GameObject.name allocates, and this is asked per body per frame)
+    static bool BossNamed(GameObject target)
+    {
+        ClearTarget body;
+        return target.TryGetComponent(out body) ? body.IsBossNamed : target.name.StartsWith("Boss", System.StringComparison.Ordinal);
     }
 
     static bool Counts()
@@ -240,7 +247,7 @@ public static class DustDrops
         if (target == null) return false;
         if (target.CompareTag("Astr")) return true;
         if (!target.CompareTag("Enimey")) return false;
-        if (target.name.StartsWith("Boss", System.StringComparison.Ordinal) || target.TryGetComponent(out EliteShip _)) return false;
+        if (BossNamed(target) || target.TryGetComponent(out EliteShip _)) return false;
         return !IsOrdinaryEnemy(target);
     }
 

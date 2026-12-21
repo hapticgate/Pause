@@ -182,7 +182,9 @@ public class EnemyHearts : MonoBehaviour, IHpBarSource
         if (Bar != null) Bar.Refresh();   // (health bar: drawn on a hit only)
         if (Hearts <= 0) return Toughness.Result.Lethal;
         Toughness.Hurts++;
-        float r = ClearTarget.MeasureRadius(gameObject);
+        // (the body's cached radius: measuring it again is a GetComponent and a physics sync on every hit, and burn ticks, auras and blades hit often)
+        ClearTarget body;
+        float r = TryGetComponent(out body) ? body.Radius : ClearTarget.MeasureRadius(gameObject);
         Toughness.HitFx(gameObject, from, Mathf.Max(.15f, r));
         return Toughness.Result.Hurt;
     }
