@@ -80,6 +80,16 @@ public static class ClimbPassTest
         float low = Low;
         Check("the roots' ground scale " + low.ToString("0.00") + " in (1, MaxScale], the city's between, the crown's 1",
               low > 1.05f && low <= AltitudeTuning.MaxScale + 1e-4f && ClimbTuning.ScaleOf(0, low) > ClimbTuning.ScaleOf(1, low) && ClimbTuning.ScaleOf(1, low) > 1.01f && Mathf.Approximately(ClimbTuning.ScaleOf(2, low), 1f));
+        // RESOLUTION: Spire's grounds are 896 px wide tiles drawn at DesertTuning.TileZoom of a 1080 px view, 1.18 screen px a texel at cruise.
+        // The roots (the level's first third) and the city must not blow that up: at the .72 low zoom of the other worlds' dive (1.47 x) the
+        // art read as low resolution on a phone. Texel size on screen = view width x TileZoom x ground scale / tile width.
+        const float viewPx = 1080f, tilePx = 896f;
+        var spireSpec = BackdropCatalog.For("Spire");
+        float cruiseTexel = viewPx * spireSpec.groundZoom / tilePx;   // (Spire's own spec: the tile's drawn share of the view)
+        float rootsTexel = cruiseTexel * ClimbTuning.ScaleOf(0, low), cityTexel = cruiseTexel * ClimbTuning.ScaleOf(1, low);
+        Check("Spire's roots draw a ground texel at most 15% over cruise's (" + rootsTexel.ToString("0.00") + " px vs " + cruiseTexel.ToString("0.00") + "), the city at most 10%, on Desert's tile share",
+              rootsTexel <= cruiseTexel * 1.15f + 1e-4f && cityTexel <= cruiseTexel * 1.10f + 1e-4f && Mathf.Approximately(spireSpec.groundZoom, DesertTuning.TileZoom) &&
+              Mathf.Approximately(AltitudeTuning.For("Spire").lowZoom, AltitudeTuning.SpireLowZoom));
         Check("the speed caps rise with the altitude: roots 20, the city 28, the crown free",
               Mathf.Approximately(ClimbTuning.SpeedCapOf(0), AltitudeTuning.LowSpeed) && ClimbTuning.SpeedCapOf(1) > ClimbTuning.SpeedCapOf(0) && ClimbTuning.SpeedCapOf(2) > SpeedRamp.Cap);
         float swapSeconds = ClimbTuning.SwapAt * ClimbTuning.PunchSeconds;

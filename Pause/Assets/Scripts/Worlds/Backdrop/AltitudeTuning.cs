@@ -42,6 +42,7 @@ public static class AltitudeTuning
 
     // ---- art quality ----
     public const float CruiseZoom = .49f;           // every world's GroundZoom
+    public const float SpireLowZoom = .56f;          // Spire's roots: the ground drawn 1.14 x (a texel is 1.35 screen px on 1080 wide, cruise 1.18)
     public const float MaxScale = 1.5f;             // low zoom / cruise zoom, at most (= GroundZoom .735)
 
     // ---- gameplay down low ----
@@ -219,7 +220,11 @@ public static class AltitudeTuning
         new Plan { world = "Desert",  lowZoom = .72f, diveAt = LowBossDiveAt, climbAt = WorldManager.BaselineWorldSeconds - LowBossAttemptLead,
                    story = "drops out of the dust haze to skim the dunes, and stays there: the Dune-Eater erupts from the sand" },
         // A CLIMB world (ClimbPass; there is no dive): the level starts at this height, the roots, and climbs out at the first gate.
-        new Plan { world = "Spire",   lowZoom = .72f, diveAt = 0f, climbAt = ClimbTuning.Gate1At,
+        // Unlike the other worlds' dive, the roots are where the level OPENS and last a third of it, so the ground is only a little closer
+        // (SpireLowZoom): Spire's painted tiles are softer than the others' (the mid tile's mean edge is 6 to 22 against Desert's 12 to 31),
+        // and at the .72 every other world dives to (the ground drawn 1.47 x) a texel covered 1.73 screen px on 1080 wide, 47% more than
+        // Desert at cruise (1.18), which read as low resolution. ClimbPassTest.Tuning guards the texel size.
+        new Plan { world = "Spire",   lowZoom = SpireLowZoom, diveAt = 0f, climbAt = ClimbTuning.Gate1At,
                    story = "starts low among the tower's roots and climbs through the smog deck and the cloud sea to the crown" },
     };
 

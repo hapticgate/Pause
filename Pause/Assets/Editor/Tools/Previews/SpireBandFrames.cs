@@ -16,7 +16,9 @@ using UnityEngine;
 public static class SpireBandFrames
 {
     const float Dt = 1f / 30f;
-    const int W = 1080, H = 2400, SpireWorld = 7;
+    const int W = 1080, SpireWorld = 7;
+    // The frame height: the phone camera (gameS1) at 1080 x 2400 by default; SPIRE_FRAMES_H=2520 is the Galaxy Z Flip 7 main screen.
+    static readonly int H = int.TryParse(System.Environment.GetEnvironmentVariable("SPIRE_FRAMES_H"), out int envH) && envH > 0 ? envH : 2400;
     static string dir;
     static List<string> trace;   // (tests) when set, Capture records instead of rendering
     public static readonly Dictionary<string, float[]> TracePixels = new Dictionary<string, float[]>();   // (tests) name -> a 54 x 120 luminance thumbnail of each frame
@@ -29,6 +31,7 @@ public static class SpireBandFrames
     {
         dir = System.Environment.GetEnvironmentVariable("SPIRE_FRAMES_DIR");
         if (string.IsNullOrEmpty(dir)) dir = "Builds/SpireFrames";
+        Debug.Log("[SPIREFRAMES] frame size " + W + " x " + H + " (SPIRE_FRAMES_H=" + System.Environment.GetEnvironmentVariable("SPIRE_FRAMES_H") + ")");
         Directory.CreateDirectory(dir);
         int failures = 0;
         string baseDir = dir;
