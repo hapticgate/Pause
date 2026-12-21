@@ -23,7 +23,8 @@ public class RuntimeAtlasImporter : AssetPostprocessor
         ("BossImpact/", FilterMode.Point, TextureImporterCompression.CompressedHQ, 4096),
         // Zero leaves the existing size cap untouched, as the boss FX importer did.
         ("BossAttackFx/", FilterMode.Point, TextureImporterCompression.Uncompressed, 0),
-        ("Attacks/Desert/desert_attack_minebeam.png", FilterMode.Point, TextureImporterCompression.Uncompressed, 256),
+        // The Desert mine beam atlas (1254 px) at 1024: 1.17 texels per screen pixel on a 1080x2520 phone (TextureCapGuardTest); 256 blurred it ~4x.
+        ("Attacks/Desert/desert_attack_minebeam.png", FilterMode.Point, TextureImporterCompression.Uncompressed, 1024),
         ("Attacks/", FilterMode.Point, TextureImporterCompression.Uncompressed, 2048),
     };
 
@@ -46,10 +47,10 @@ public class RuntimeAtlasImporter : AssetPostprocessor
             if (rule.maxSize > 0) importer.maxTextureSize = rule.maxSize;
             if (assetPath == Root + "Attacks/Desert/desert_attack_minebeam.png")
             {
-                var defaults = importer.GetDefaultPlatformTextureSettings(); defaults.maxTextureSize = 256; importer.SetPlatformTextureSettings(defaults);
+                var defaults = importer.GetDefaultPlatformTextureSettings(); defaults.maxTextureSize = 1024; importer.SetPlatformTextureSettings(defaults);
                 foreach (string platform in new[] { "Standalone", "Android", "iPhone" })
                 {
-                    var settings = importer.GetPlatformTextureSettings(platform); settings.maxTextureSize = 256;
+                    var settings = importer.GetPlatformTextureSettings(platform); settings.maxTextureSize = 1024;
                     importer.SetPlatformTextureSettings(settings);
                 }
             }

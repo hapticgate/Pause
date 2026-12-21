@@ -22,7 +22,10 @@ public static class MineFlameArtTest
     public static void Run() { TestHarness.Exit(Execute()); }
 
     const string Path_ = "Assets/Art/Resources/Attacks/Ember/ember_attack_mineflame.png";
-    public const long AttackTexturesBudget = 42L * 1024 * 1024 + 512 * 1024;   // 42.5 MB: every Resources/Attacks sheet together (GPU, RGBA32): laser kits, mine beams, painted shot sets, strikes, fog, impacts
+    // 46.25 MB: every Resources/Attacks sheet together (RGBA32 count): laser kits, mine beams, painted shot sets, strikes, fog, impacts.
+    // Was 42.5 MB. Raised by 3.75 MB for the Desert mine beam atlas at a 1024 cap (was 256; 1024 x 1024 x 4 = 4 MB against 0.25 MB): 47232 KB counted.
+    // This count is 4x the phone's real cost (Attacks are ASTC 4x4 there, 1 byte per texel): the beam's real cost is +0.98 MB on a phone (1.05 MB vs 0.07 MB).
+    public const long AttackTexturesBudget = 46L * 1024 * 1024 + 256 * 1024;
     public const long WithBackdropBudget = AttackTexturesBudget + WorldBackdropTest.FrostTextureBudgetBytes;   // the largest world budget beside them
 
     public static int Execute()
