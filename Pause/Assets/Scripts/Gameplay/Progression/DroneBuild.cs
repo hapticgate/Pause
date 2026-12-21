@@ -582,7 +582,7 @@ public static class DroneBuild
     {
         var t = TypeOf(slot);
         if (t == DroneType.None) return "EMPTY";
-        if (open[slot]) return "GUNNER (OPEN)";
+        if (open[slot]) return DroneTypes.Name(DroneType.Gunner) + " (OPEN)";   // (the roster's name: PICKET, as on its card and in the ATLAS LOG)
         return DroneTypes.Name(t) + (DroneTypes.IsCombo(t) ? "" : " " + DroneTypes.LevelWord(levels[slot]));
     }
 }

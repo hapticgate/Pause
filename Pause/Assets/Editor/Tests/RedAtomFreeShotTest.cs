@@ -460,6 +460,8 @@ public static class RedAtomFreeShotTest
         public void TakeShipAttack(int ship, float w, Vector3 at) { weight += w; hits++; }
     }
 
+    const uint CrownSeed = 20261221u;
+
     static void QuickVolleyKeepsTheBossRule()
     {
         foreach (int id in new[] { 5, 6, 7 })
@@ -473,6 +475,9 @@ public static class RedAtomFreeShotTest
             // everything else sits behind the boss: every shot crosses it
             for (int i = 0; i < 6; i++) Hazard(-.6f + i * .24f, 3.2f + (i % 2) * .4f);
             SetTimer(c, 20f);
+            // (the crown rolls its guests from the clock when nobody seeds it: some pairs never cross a target in these 3 s, so the
+            //  check passed or failed by the millisecond the test started on. A fixed roll, like every other crown test.)
+            if (id == 7) c.Runner.SeedCrown(CrownSeed);
             c.FreeShot();
             Steps(c.Runner, 3f);
             Check(ShipLoadoutTable.For(id).attackName + " free volley: a capped target takes at most one full hit (two for the crown's pair) (" +

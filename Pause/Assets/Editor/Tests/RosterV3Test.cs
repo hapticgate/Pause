@@ -322,6 +322,95 @@ public static class RosterV3Test
               maxed.count >= drone.count + 3 && maxed.dmg > drone.dmg * 1.5f);
         var e1 = RosterAttacks.Scaled(DroneType.Hyperball, 1); var e3 = RosterAttacks.Scaled(DroneType.Hyperball, 3);
         Check("an evolution gets stronger E1 -> E3", e3.dmg > e1.dmg && e3.count > e1.count);
+        EveryAttackActs();
+        SupportBeatHitsOnce();
+    }
+
+    // EVERY DATA-DRIVEN ATTACK DOES SOMETHING THE PILOT CAN SEE: flown for 14 s among enemies (ahead, beside, behind, with one pause to
+    // set the pause point), each of the four new drones, fifteen new evolutions and hundred fusions lands a hit or marks a target. (Three
+    // Legendary fusions were supports with no mark: a squad buff and nothing else.)
+    static void EveryAttackActs()
+    {
+        // ahead, beside and behind; one inside an aura's reach, one on the line just under the ship, one at each end of the ship's column
+        var spots = new[] { new Vector2(0f, 2f), new Vector2(1.1f, 2.6f), new Vector2(-1.2f, 1.4f), new Vector2(.4f, 3.6f), new Vector2(0f, -1.6f), new Vector2(-.9f, 3.1f),
+                            new Vector2(.35f, .3f), new Vector2(.3f, -.9f), new Vector2(0f, 4.3f), new Vector2(0f, -4.3f) };
+        var enemies = new GameObject[spots.Length];
+        var silent = new List<string>();
+        int flown = 0;
+        try
+        {
+            foreach (var row in RosterV3Data.Rows)
+            {
+                if (row.spec.kind == AtKind.None) continue;
+                Begin(1);
+                RosterAttacks.ReleaseAll(); RosterAttacks.ResetCounters();
+                if (!ForceType(0, row.type)) { silent.Add(row.name + " (could not be armed)"); continue; }
+                flown++;
+                const float dt = 1f / 60f;
+                for (int f = 0; f < 14 * 60; f++)
+                {
+                    for (int e = 0; e < enemies.Length; e++)
+                    {
+                        var t = enemies[e] != null ? enemies[e].GetComponent<ClearTarget>() : null;
+                        if (t != null && t.enabled && enemies[e].activeInHierarchy) continue;
+                        if (enemies[e] != null) Object.DestroyImmediate(enemies[e]);
+                        enemies[e] = new GameObject("~rosterEnemy") { tag = "Enimey" };
+                        enemies[e].transform.position = spots[e];
+                        ClearTarget.Ensure(enemies[e]).SetRadius(.25f);
+                    }
+                    var hold = f == 30 ? FloatieBattery.Hold.Frozen : FloatieBattery.Hold.None;   // (one pause: the pause point is set where the ship is)
+                    RosterAttacks.Step(dt, hold, Vector3.zero, 0, null);
+                }
+                if (RosterAttacks.Hits + RosterAttacks.Marks == 0) silent.Add(row.name);
+            }
+        }
+        finally
+        {
+            foreach (var e in enemies) if (e != null) Object.DestroyImmediate(e);
+            RosterAttacks.ReleaseAll(); RosterAttacks.ResetCounters();
+        }
+        Check("every data-driven attack (" + flown + " drones, evolutions and fusions) lands a hit or marks a target within 14 s among enemies"
+              + (silent.Count > 0 ? " -- SILENT: " + string.Join(", ", silent.ToArray()) : ""), flown >= 100 && silent.Count == 0);
+    }
+
+    // A SUPPORT'S BEAT IS ONE HIT: CRYSTAL CITADEL's ring at the pause point strikes an enemy inside it once a beat, whatever the frame rate
+    // (a hitting ring struck on every frame the enemy stayed in its band: ten times at 60 fps, five at 30).
+    static void SupportBeatHitsOnce()
+    {
+        foreach (float fps in new[] { 60f, 30f })
+        {
+            Begin(1);
+            RosterAttacks.ReleaseAll(); RosterAttacks.ResetCounters();
+            bool armed = ForceType(0, DroneType.CrystalCitadel);
+            float every = RosterAttacks.Scaled(DroneType.CrystalCitadel, 1).every;
+            var enemy = new GameObject("~rosterEnemy") { tag = "Enimey" };
+            try
+            {
+                enemy.transform.position = new Vector3(.9f, 1.2f, 0f);   // inside the beat's reach of the default pylon (ship + 1.2 up)
+                var body = ClearTarget.Ensure(enemy);
+                body.SetRadius(.25f);
+                enemy.AddComponent<EnemyHearts>().Init(60);   // sturdy: it lives through the beat, so every hit that lands is counted
+                float dt = 1f / fps;
+                int steps = Mathf.CeilToInt((every + .6f) * fps);   // one beat and its whole ring
+                int hits = 0;
+                for (int f = 0; f < steps; f++)
+                {
+                    if (enemy == null || !body.enabled) break;
+                    RosterAttacks.Step(dt, FloatieBattery.Hold.None, Vector3.zero, 0, null);
+                }
+                hits = RosterAttacks.Hits;
+                Check("CRYSTAL CITADEL's beat strikes an enemy at the pylon exactly once at " + fps + " fps (" + hits + " hits)", armed && hits == 1);
+            }
+            finally { if (enemy != null) Object.DestroyImmediate(enemy); }
+        }
+        RosterAttacks.ReleaseAll(); RosterAttacks.ResetCounters();
+    }
+
+    // Slot `slot` flies `t` (any class: the attack sweep arms evolutions and fusions directly).
+    static bool ForceType(int slot, DroneType t)
+    {
+        if (DroneBuild.SetType(slot, t, 1) && DroneBuild.ActiveType(slot) == t) return true;
+        return false;
     }
 
     // ---- 10. the popup with hints on every tested aspect ----

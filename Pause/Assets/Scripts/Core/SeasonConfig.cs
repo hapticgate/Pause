@@ -6,7 +6,7 @@ using UnityEngine;
 //
 // Two different numbers are called "season" in this project:
 //   CurrentSeason          the GAME season (economy: purchases, codex song pay ids, IAP ledger, refund markers): 1 =
-//                          before Season 2, 2 = 1.2.0 - 1.4.x, 3 = 1.5.0 (the economy resets again, 65% refund).
+//                          before Season 2, 2 = 1.2.0 - 1.4.x, 3 = 2.0.0 (planned as 1.5.0; the economy resets again, 65% refund).
 //   LeaderboardGeneration  the set of store boards (LeaderboardBoards.CurrentSeason, docs/leaderboards.md
 //                          "Season reset"). Generation 2 is the board set Season 1 shipped on (the scoring-system
 //                          reset of 2026-11), game Season 2 is generation 3 and game Season 3 is generation 4: each
@@ -16,7 +16,7 @@ public static class SeasonConfig
 {
     public const int CurrentSeason = 3;
 
-    // The version code of the release that ships Season 3 (1.5.0 = AndroidBundleVersionCode 10042; 10041 shipped as
+    // The version code of the release that ships Season 3 (2.0.0, planned as 1.5.0 = AndroidBundleVersionCode 10042; 10041 shipped as
     // 1.4.0). A save whose last-run version code is at or above it is already in Season 3; a save below it that has
     // data is reset once (Season2Migration). THE RELEASE STEP MUST CONFIRM THIS (release-android step 3): if the
     // release ends up with another code, set this to that code in the same version-bump PR. BuildScript refuses a
@@ -99,13 +99,13 @@ public static class SeasonConfig
     //
     // BoardSeason is the season the shared board's rows are written in and the season its live view shows. It is a
     // separate number from CurrentSeason (the economy's), so a later scoreboard-only season could move it alone. In
-    // Season 3 (1.5.0) both are 3. What the shared board does:
+    // Season 3 (2.0.0) both are 3. What the shared board does:
     //   * every write from this build carries `season: 3`; the rules (seasonOk) let it replace the player's older row
     //     once, and never let an older build (1.4.x writes `season: 2`) write over a Season 3 row;
     //   * the live view (S3) reads `main` / `power` with no season filter, ranked by score: a player who has not played
     //     Season 3 keeps their Season 2 row on it, badged "S2", until their first Season 3 score replaces it;
     //   * Season 2 (and the Season 1 rows still in it) is kept as a FROZEN ARCHIVE: `s2_main` / `s2_power`, copied once
-    //     from `main` / `power` before 1.5.0 goes live (firebase/copy-season2-archive.js). Read-only to every client
+    //     from `main` / `power` before 2.0.0 goes live (firebase/copy-season2-archive.js). Read-only to every client
     //     except the owner's DELETE MY DATA.
     //   * the device forgets its shared-board queue / submitted record once (SharedLeaderboardService.MigrateBoardSeason).
     // The native Play Games / Game Center boards are new in Season 3 too (LeaderboardGeneration 4, ids above).
@@ -218,7 +218,7 @@ public static class SeasonConfig
         return "PURCHASED STARDUST  " + N(b.purchasedSpent) + " x " + SeasonRefund.PurchasedPercent + "%  +" + N(b.purchasedRefund);
     }
 
-    // "EARNED STARDUST SPENT  10,000 x 60%  +6,000"
+    // "EARNED STARDUST SPENT  10,000 x 65%  +6,500"
     public static string EarnedLine(SeasonRefund.Breakdown b)
     {
         return "EARNED STARDUST SPENT  " + N(b.earnedSpent) + " x " + b.earnedPercent + "%  +" + N(b.earnedRefund);
