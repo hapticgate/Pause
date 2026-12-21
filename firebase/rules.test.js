@@ -185,6 +185,48 @@ const HOUR = 3600;
 const powerDoc = () => ({ ...vectors[0].doc, run: { ...vectors[0].doc.run, powerUps: 1 } });
 const rowOf = async (table) => (await getDoc(doc(env.unauthenticatedContext().firestore(), table, OWNER))).data();
 
+// Highest level (`level`, the HUD's LV any run reached): an int 0..99, never lowered inside a season. The vectors cover range,
+// season-up and old clients; these check the types the C# vector reader cannot hold, and that nothing else can move it.
+test('level: a string, fractional or null level is refused', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  for (const level of ['12', 2.5, null, true]) {
+    await assertFails(setDoc(doc(db, 'main', OWNER), { ...vectors[0].doc, season: 3, level, updatedAt: serverTimestamp() }));
+  }
+});
+
+test('level: a run that only raises the level is written, an older row without it takes it, and the row keeps its bests', async () => {
+  const v = { ...vectors[0].doc, season: 3, rounds: 4 };
+  await seed('main', OWNER, v, 100);
+  const db = asUser(OWNER, 'playgames.google.com');
+  await assertSucceeds(setDoc(doc(db, 'main', OWNER), { ...v, level: 6, updatedAt: serverTimestamp() }));
+  const row = await rowOf('main');
+  if (row.level !== 6 || row.score !== v.score) throw new Error(`row is ${JSON.stringify(row)}`);
+});
+
+test('level: a login bump neither needs nor changes it, and a bump that also touches level is refused', async () => {
+  const db = asUser(OWNER, 'playgames.google.com');
+  await seed('main', OWNER, { ...vectors[0].doc, season: 3, rounds: 12, level: 9 }, 2 * HOUR);
+  await assertSucceeds(updateDoc(doc(db, 'main', OWNER), { lastSeen: serverTimestamp() }));
+  const after = await rowOf('main');
+  if (after.level !== 9) throw new Error('the bump changed level');
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'main', OWNER), { ...after, lastSeen: Timestamp.fromMillis(Date.now() - 2 * HOUR * 1000) });
+  });
+  await assertFails(updateDoc(doc(db, 'main', OWNER), { lastSeen: serverTimestamp(), level: 99 }));
+});
+
+test('level: the public lists still work with the field on rows, in every tab order', async () => {
+  await seed('main', 'a', { ...vectors[0].doc, season: 3, level: 14 }, 100);
+  const anon = env.unauthenticatedContext().firestore();
+  for (const field of ['score', 'dust', 'worlds']) {
+    const q = field === 'score'
+      ? query(collection(anon, 'main'), orderBy('score', 'desc'), limit(25))
+      : query(collection(anon, 'main'), orderBy(field, 'desc'), orderBy('score', 'desc'), limit(25));
+    const snap = await assertSucceeds(getDocs(q));
+    if (snap.size !== 1 || snap.docs[0].data().level !== 14) throw new Error(field + ': level did not come back');
+  }
+});
+
 test('last seen: the owner bumps only lastSeen on main and power; score, season, rounds and updatedAt stay', async () => {
   const db = asUser(OWNER, 'playgames.google.com');
   for (const table of ['main', 'power']) {

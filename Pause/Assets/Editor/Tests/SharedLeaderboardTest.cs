@@ -16,6 +16,8 @@ using UnityEngine;
 //      owner plays Season 3); Season 2 is the frozen archive
 //   8  lifetime rounds: one per finished run per table, best or not; throttle / offline accumulation; never lowered
 //      (a second device or a reinstall adds, never overwrites); carried over a season change; the rules mirror
+//   9  highest level (`level`, the HUD's LV): recorded per run, the best across runs, queued even when it is the only thing a run
+//      beats, uploaded with the row, never lowered inside a season, restarted by a new season; rows without it read as unknown
 public static class SharedLeaderboardTest
 {
     static int failures;
@@ -62,6 +64,7 @@ public static class SharedLeaderboardTest
             RankGroups();
             LastSeen();
             Rounds();
+            Level();
             AdapterGuards();
         }
         finally
@@ -1088,6 +1091,107 @@ public static class SharedLeaderboardTest
         s.DeleteMyScores(r => deleted = r.docsDeleted);
         Check("last seen: DELETE MY DATA clears the device's last-bump time", deleted && !PlayerPrefs.HasKey(SharedLeaderboardService.LastSeenKey));
         SharedLeaderboardService.SharingOn = true;
+    }
+
+    // ---- 9 highest level ----
+
+    static LeaderboardRunStats WithLevel(LeaderboardRunStats s, int level) { s.highestLevel = level; return s; }
+
+    static void Level()
+    {
+        int cur = SeasonConfig.BoardSeason;
+        string prov = SharedBoardLimits.ProviderAndroid;
+
+        // The model: the run's level, the best across runs, merged, never lowered, restarted by a new season.
+        var r = SharedRun.From(WithLevel(Stats(5000, 1f, 1), 12));
+        Check("level: a run carries its highest LV", r.level == 12);
+        var d = new SharedDoc { season = cur };
+        d.Offer(r);
+        var lower = SharedRun.From(WithLevel(Stats(9000, 1f, 1), 7));
+        d.Offer(lower);
+        Check("level: the best across runs stays 12 while a better-scoring run reached only LV 7", d.level == 12 && d.score == 9000);
+        var higher = SharedRun.From(WithLevel(Stats(100, 0.1f, 0), 15));
+        Check("level: a run that beats only the level changes the document", d.Offer(higher) && d.level == 15 && d.score == 9000);
+        Check("level: the same level again changes nothing", !d.Offer(higher));
+        bool ch;
+        var ov = new SharedDoc { season = cur }; ov.Offer(SharedRun.From(WithLevel(Stats(10, 0.1f, 0), 4)));
+        var kept = SharedBoardMerge.Apply(d, ov, "P", out ch);
+        Check("level: the merge never lowers a stored level (server 15, device 4)", kept.level == 15 && !ch);
+        var mine = new SharedDoc { season = cur + 1, level = 3, score = 1 };
+        var fresh = SharedBoardMerge.Apply(d, mine, "P", out ch);
+        Check("level: a new season starts the level again (a lower one is written)", ch && fresh.level == 3);
+        Check("level: Prune drops a level the server already holds", PrunedLevel(8, 15) == 0 && PrunedLevel(20, 15) == 20);
+        {
+            // A level-only run queued while an upload was in flight: after the upload's Prune the record still has something to send.
+            var p = new SharedDoc { score = 100, dust = 10, level = 20 };
+            p.Prune(new SharedDoc { score = 5000, dust = 900, level = 14 });
+            Check("level: a pending level the server lacks keeps the pending record sendable (not empty)", !p.IsEmpty && p.level == 20);
+        }
+
+        // The rules mirror (firebase/firestore.rules levelOk / validLevel; the vectors check both against each other).
+        SharedDoc Mk(int level, int season = -1, long score = 1000) { var x = Row(score, 900, 5, season < 0 ? cur : season); x.level = level; x.rounds = 3; return x; }
+        Check("level mirror: 0..99 is valid, 100 and -1 are not",
+              SharedBoardLimits.AllowCreate(Mk(99), SharedTable.Main, prov) && SharedBoardLimits.AllowCreate(Mk(0), SharedTable.Main, prov)
+              && !SharedBoardLimits.AllowCreate(Mk(100), SharedTable.Main, prov) && !SharedBoardLimits.AllowCreate(Mk(-1), SharedTable.Main, prov));
+        Check("level mirror: it goes up or stays, never down; an older client (none) can not wipe it",
+              SharedBoardLimits.AllowUpdate(Mk(12), Mk(14), SharedTable.Main, 100, prov) && SharedBoardLimits.AllowUpdate(Mk(12), Mk(12, score: 2000), SharedTable.Main, 100, prov)
+              && !SharedBoardLimits.AllowUpdate(Mk(12), Mk(11, score: 2000), SharedTable.Main, 100, prov)
+              && !SharedBoardLimits.AllowUpdate(Mk(12), Mk(0, score: 5000), SharedTable.Main, 100, prov)
+              && SharedBoardLimits.AllowUpdate(Mk(0), Mk(0, score: 5000), SharedTable.Main, 100, prov));
+        Check("level mirror: a season-up write may start it again",
+              SharedBoardLimits.AllowUpdate(Mk(30, cur - 1, 50000), Mk(2, cur, 10), SharedTable.Main, 100, prov));
+
+        // The service: a run's level goes up with the row; a later run that beats ONLY the level is still sent; a lower one is not.
+        var s = Service();
+        Check("level: a finished run queues its score and level", s.OfferRun(WithLevel(Stats(5000, 1f, 1), 9), finished: true) > 0);
+        Advance(s, 3f);
+        var row = fake.Get(SharedTable.Main, fake.Uid);
+        Check("level: the first write carries the level (9) and the score", row != null && row.level == 9 && row.score == 5000);
+        Check("level: the device's submitted record keeps it", s.Submitted(SharedTable.Main).level == 9);
+        Check("level: it reaches the row the panel draws", SharedBoardRows.ToEntry(1, "u", row, SharedColumn.Score, true).level == 9);
+        Check("level: a lower level and a lower score queue nothing", s.OfferRun(WithLevel(Stats(100, 0.1f, 0), 5), finished: true) == 0);
+        Advance(s, 20f);
+        int calls = fake.UploadCalls;
+        Check("level: a run that beats only the level is queued", s.OfferRun(WithLevel(Stats(100, 0.1f, 0), 14), finished: true) > 0 && s.HasPending);
+        Advance(s, 20f);
+        row = fake.Get(SharedTable.Main, fake.Uid);
+        Check("level: it is written, the bests stay (score 5000, level 14), the rules mirror agreed",
+              fake.UploadCalls > calls && row.level == 14 && row.score == 5000 && fake.Uploads[fake.Uploads.Count - 1].level == 14 && !s.HasPending);
+        Check("level: the Power-Ups table keeps its own level",
+              s.OfferRun(WithLevel(Stats(7000, 1f, 1, 7, 1), 4), finished: true) > 0 && PowerLevelAfter(s) == 4 && fake.Get(SharedTable.Main, fake.Uid).level == 14);
+
+        // Unknown stays unknown: a run with no level (level-ups off) adds none and the stored one stays.
+        s = Service();
+        s.OfferRun(Stats(5000, 1f, 1), finished: true);
+        Advance(s, 3f);
+        row = fake.Get(SharedTable.Main, fake.Uid);
+        Check("level: a run without a level writes none (0 = unknown)", row != null && row.level == 0 && row.score == 5000);
+
+        // Old rows (no level field) load: an unknown level, a dash, and the cache a pre-level build saved parses with level 0.
+        var old = new SharedDoc { name = "OLD", platform = SharedBoardLimits.Android, score = 777, season = cur };
+        old.run = SharedRun.Blank();
+        var entry = SharedBoardRows.ToEntry(3, "o", old, SharedColumn.Score, false);
+        Check("level: a row written before the field has level 0, shown as a dash", entry.level == 0 && LeaderboardFullRow.From(entry, SharedTable.Main).level == LeaderboardFullRow.Dash);
+        var withLevel = SharedBoardRows.ToEntry(3, "o", Mk(12), SharedColumn.Score, false);
+        Check("level: a known level is a plain number", LeaderboardFullRow.From(withLevel, SharedTable.Main).level == "12");
+        var cached = JsonUtility.FromJson<LeaderboardEntry>("{\"playerName\":\"CACHED\",\"rank\":2,\"value\":900,\"hasRounds\":true,\"rounds\":4}");
+        Check("level: a cached page from before the field still loads (level 0)", cached.playerName == "CACHED" && cached.level == 0 && cached.rounds == 4);
+        var oldStore = JsonUtility.FromJson<SharedDoc>("{\"name\":\"P\",\"platform\":\"android\",\"score\":500,\"dust\":0,\"worlds\":0,\"season\":" + cur + ",\"rounds\":2}");
+        Check("level: a stored device record from before the field loads (level 0)", oldStore != null && oldStore.score == 500 && oldStore.level == 0);
+    }
+
+    static int PrunedLevel(int pending, int known)
+    {
+        var p = new SharedDoc { score = 10, level = pending };
+        p.Prune(new SharedDoc { score = 10, level = known });
+        return p.level;
+    }
+
+    static int PowerLevelAfter(SharedLeaderboardService s)
+    {
+        Advance(s, 20f);
+        var p = fake.Get(SharedTable.Power, fake.Uid);
+        return p != null ? p.level : -1;
     }
 
     static SharedDoc WithPower(SharedDoc d) { var r = d.run; r.powerUps = 1; d.run = r; return d; }

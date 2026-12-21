@@ -130,6 +130,7 @@ public static class SharedBoardRows
             lastSeenMs = doc.lastSeenMs,
             hasRounds = doc.hasRounds,
             rounds = doc.hasRounds ? doc.rounds : 0,
+            level = doc.level,
         };
     }
 }

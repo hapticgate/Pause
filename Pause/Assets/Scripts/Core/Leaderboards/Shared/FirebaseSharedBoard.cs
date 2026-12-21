@@ -121,6 +121,9 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         // Lifetime rounds played on this table: always sent, so the rules' never-lower check sees it (an older build
         // that omits it can not update a row that holds a count).
         dict["rounds"] = (long)Math.Max(0, d.rounds);
+        // The highest run LEVEL (HUD LV): sent only when known, so a row that never had one stays without the field (the rules read
+        // absent as 0, and never let the level go down inside a season).
+        if (d.level > 0) dict["level"] = (long)d.level;
         return dict;
     }
 
@@ -155,6 +158,7 @@ public sealed class FirebaseSharedBoard : ISharedBoardBackend
         doc.season = Has(d, "season") ? (int)L(d, "season") : 0;   // absent: a row from before Season 2 (Season 1)
         doc.hasRounds = Has(d, "rounds");                              // absent: a row from before the field (0)
         doc.rounds = doc.hasRounds ? (int)Math.Max(0, Math.Min(SharedBoardLimits.MaxRounds, L(d, "rounds"))) : 0;
+        doc.level = (int)Math.Max(0, Math.Min(SharedBoardLimits.MaxLevel, L(d, "level")));   // absent: a row from before the field (unknown)
         if (d.TryGetValue("updatedAt", out ts) && ts is Timestamp) doc.updatedAtMs = new DateTimeOffset(((Timestamp)ts).ToDateTime()).ToUnixTimeMilliseconds();
         if (d.TryGetValue("lastSeen", out ts) && ts is Timestamp) doc.lastSeenMs = new DateTimeOffset(((Timestamp)ts).ToDateTime()).ToUnixTimeMilliseconds();
         object o;

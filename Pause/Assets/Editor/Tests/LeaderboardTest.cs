@@ -48,6 +48,7 @@ public static partial class LeaderboardTest
             ShipSkinInTag();
             PausesAtDeath();
             StarDustSurvivesLedgerReset();
+            LevelReached();
             ConfirmBeforeDone();
             AccountBinding();
             BackfillGates();

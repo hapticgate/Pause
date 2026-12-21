@@ -16,6 +16,7 @@ public struct LeaderboardFullRow
     public int ship, skin;     // ship 0 = unknown (a dash in the ship cell)
     public string hearts;      // start / end hearts: "4 / 2", "4 / -" when the end is unknown, "-" when nothing is
     public string pauses;
+    public string level;       // the highest run LEVEL (HUD LV) the player reached: "12", or a dash when the row does not know it
     public int powerUps;       // LeaderboardRunTag.Power* bits (the Power-Ups table), 0 = none
     public string powerText;   // the boosters used, spelled out ("DUST x2 + CLEAR"), "-" when none
     public string updated;     // "SEEN TODAY", "SEEN 3D", "SEEN 1Y", or "-" when the row has no time
@@ -40,6 +41,7 @@ public struct LeaderboardFullRow
         string end = e.hasEnd && e.endHearts >= 0 ? e.endHearts.ToString(CultureInfo.InvariantCulture) : Dash;
         r.hearts = start == Dash && end == Dash ? Dash : start + " / " + end;
         r.pauses = e.hasPauses ? Whole(System.Math.Max(0, System.Math.Min(e.pauses, LeaderboardRunTag.MostPauses))) : Dash;
+        r.level = e.level > 0 ? Whole(e.level) : Dash;
         r.powerUps = table == SharedTable.Power ? e.powerUps & LeaderboardRunTag.PowerAll : 0;
         string power = r.powerUps != 0 ? LeaderboardRunTag.PowerUpLabel(r.powerUps) : "";
         r.powerText = string.IsNullOrEmpty(power) ? Dash : power;

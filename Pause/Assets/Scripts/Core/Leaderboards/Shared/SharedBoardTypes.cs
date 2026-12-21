@@ -35,6 +35,7 @@ public struct SharedRun
     public long score;       // RunScore.Total, 1 .. 9,999,999,999; 0 = unknown (a native dust/worlds mark with no run score)
     public long dust;        // star dust in hundredths (a Power-Ups run: everything it earned)
     public int worlds;       // total worlds cleared across loops
+    public int level;        // the highest run LEVEL (HUD LV) reached; 0 = unknown
     public int ship;         // start ship, 0 = unknown
     public int hearts;       // start hearts, 0 = unknown
     public int endHearts;    // -1 = unknown
@@ -64,6 +65,7 @@ public struct SharedRun
             score = run.score,
             dust = (long)Math.Round(Math.Max(0f, powered ? run.dustEarned : run.starDust) * 100.0),
             worlds = Math.Max(0, run.worldsCleared),
+            level = Math.Max(0, Math.Min(SharedBoardLimits.MaxLevel, run.highestLevel)),
             ship = run.startShip,
             hearts = run.startHearts,
             endHearts = run.hasEnd ? run.endHearts : -1,
@@ -121,6 +123,10 @@ public sealed class SharedDoc
     public long score;             // best score, 0 = none/unknown
     public long dust;              // best star dust in hundredths, 0 = none
     public int worlds;             // most worlds cleared, 0 = none
+    // The highest run LEVEL (the HUD's LV) any run of the player reached (`level` on the server), 0 = unknown: a row written before the
+    // field has none (the panel shows a dash). Not a sortable best: it rides on whatever write carries a best, never lowers inside a
+    // season, and a new season starts it again.
+    public int level;
     // The details of the best-score run (else the dust run, else the worlds run). Its own score/dust/worlds are
     // not stored on the server; only ship, hearts, endHearts, pauses, skin, powerUps matter.
     public SharedRun run = SharedRun.Blank();
@@ -172,6 +178,7 @@ public sealed class SharedDoc
         if (r.score > score) { score = r.score; changed = true; }
         if (r.dust > dust) { dust = r.dust; changed = true; }
         if (r.worlds > worlds) { worlds = r.worlds; changed = true; }
+        if (r.level > level) { level = r.level; changed = true; }
 
         // Is this run the one the details should come from, and did it strictly improve that ranking?
         bool lead, strict;
@@ -206,6 +213,10 @@ public sealed class SharedDoc
     // nothing left to say go with them.
     public void Prune(SharedDoc known)
     {
+        // A level the server does not hold yet keeps the pending record whole: its (lower) bests are harmless, the merge never lowers
+        // a stored best, and a record with no best left would count as empty and never be sent.
+        if (level > known.level) return;
+        level = 0;
         foreach (var c in Columns)
             if (Has(c) && known.Has(c) && Metric(c) <= known.Metric(c)) Clear(c);
     }
@@ -234,7 +245,7 @@ public static class SharedBoardMerge
         doc.roundsAdded = 0;
         // Candidate runs rebuilt from the overlay: its bests, with its details attached to whichever it leads.
         var cand = overlay.run;
-        cand.score = overlay.score; cand.dust = overlay.dust; cand.worlds = overlay.worlds;
+        cand.score = overlay.score; cand.dust = overlay.dust; cand.worlds = overlay.worlds; cand.level = overlay.level;
         if (doc.Offer(cand)) changed = true;
         if (newSeason && !doc.IsEmpty) changed = true;
         // Rounds are lifetime: never lowered, carried over a season change, and the runs this device counted since its

@@ -22,6 +22,9 @@ public static class SharedBoardLimits
     public const int MaxSeason = 99;
     // The `rounds` field (lifetime rounds played on the table): absent (an older build, read as 0) or 0..MaxRounds.
     public const int MaxRounds = 9999999;
+    // The `level` field (the highest run LEVEL, the HUD's LV, any run reached): absent (an older build, read as 0 = unknown) or 0..MaxLevel.
+    // Real runs stop near LV 43 (the XP curve grows x1.35 a level, so the dust cap of MaxDust ends it); the cap leaves room for a curve change.
+    public const int MaxLevel = 99;
     public const string Android = "android";
     public const string Ios = "ios";
     // Firebase's sign_in_provider claim for each platform's sign-in (Play Games / Game Center).
@@ -85,6 +88,7 @@ public static class SharedBoardLimits
         return In(r.score, 0, MaxScore)
             && In(r.dust, 0, MaxDust)
             && In(r.worlds, 0, MaxWorlds)
+            && In(r.level, 0, MaxLevel)
             && (r.score > 0 || r.dust > 0 || r.worlds > 0)
             && ValidDetails(r, table);
     }
@@ -110,6 +114,7 @@ public static class SharedBoardLimits
             && (d.score > 0 || d.dust > 0 || d.worlds > 0)
             && In(d.season, 0, MaxSeason)   // 0 = the field is absent
             && In(d.rounds, 0, MaxRounds)   // 0 = none yet, or the field is absent (the rules read absent as 0)
+            && In(d.level, 0, MaxLevel)     // 0 = unknown, or the field is absent (the rules read absent as 0)
             && ValidDetails(d.run, table);
     }
 
@@ -132,11 +137,15 @@ public static class SharedBoardLimits
     // build that does not send `rounds` may update only a row that holds none (it can never wipe the count).
     public static bool RoundsOk(SharedDoc n, SharedDoc o) { return n.rounds >= o.rounds; }
 
+    // The highest level never goes down inside a season (a season-up write starts it again, like the bests). Absent counts as 0, so an
+    // older build that does not send `level` may update only a row that holds none (it can never wipe the level).
+    public static bool LevelOk(SharedDoc n, SharedDoc o) { return n.EffectiveSeason > o.EffectiveSeason || n.level >= o.level; }
+
     public static bool AllowCreate(SharedDoc d, SharedTable table, string provider) { return ValidDoc(d, table, provider); }
 
     public static bool AllowUpdate(SharedDoc old, SharedDoc d, SharedTable table, double secondsSinceLastWrite, string provider)
     {
-        return ValidDoc(d, table, provider) && SeasonOk(d, old) && RoundsOk(d, old) && secondsSinceLastWrite > MinWriteIntervalSeconds;
+        return ValidDoc(d, table, provider) && SeasonOk(d, old) && RoundsOk(d, old) && LevelOk(d, old) && secondsSinceLastWrite > MinWriteIntervalSeconds;
     }
 
     // The name shown on the row: the platform profile name, control characters dropped, at most 24 characters.

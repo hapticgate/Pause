@@ -28,6 +28,9 @@ public class LeaderboardRunTracker : MonoBehaviour
     float endDustAll;
     bool savesBest;   // RunScore.SavesBest at the last sample (the next scene's BeginRun resets it)
     int worldsCleared;
+    // The highest LV the run reached (RunLevel.Level at any sample; it only ever goes up within a run). 0 when the level-ups are not
+    // running (the flag off, a practice run), which reads as unknown, never as a fake LV 1.
+    int levelReached;
     bool ended;
     // Captured when the run starts, never re-read: what it STARTED with.
     int startShip, startHearts, startSkin;
@@ -51,6 +54,7 @@ public class LeaderboardRunTracker : MonoBehaviour
         savesBest = false;
         runScore = 0;
         worldsCleared = 0;
+        levelReached = 0;
         ended = false;
         startShip = ShipId.Equipped();
         startHearts = ShipLives.Max(startShip);
@@ -77,6 +81,7 @@ public class LeaderboardRunTracker : MonoBehaviour
     {
         // Worlds cleared = portals / lift-offs flown (the world-cleared event).
         worldsCleared = Mathf.Max(worldsCleared, RunScore.Parts.worldCount);
+        if (RunLevel.Active) levelReached = Mathf.Max(levelReached, RunLevel.Level);
         // Cached rather than read at teardown: the next scene's run may
         // already have begun by then.
         endHearts = ShipLives.Left;
@@ -108,6 +113,7 @@ public class LeaderboardRunTracker : MonoBehaviour
             score = runScore,
             starDust = endDust,
             worldsCleared = worldsCleared,
+            highestLevel = levelReached,
             startShip = startShip,
             startHearts = startHearts,
             startSkin = startSkin,
