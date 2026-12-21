@@ -402,12 +402,14 @@ public static class DronePicks
     {
         VaultTier = tier; VaultEvolutions = 0; VaultFusions = 0; VaultDust = 0;
         int n = 0;
-        for (int k = 0; k < count && n < VaultMax - 3; k++)
+        // THE CAP: a vault holds at most VaultMax (5) items in all. Whatever is ready to be made (a fusion, evolutions: up to 3, the ones
+        // waiting AND the ones the last item made possible) keeps its room, so the rolled items fill what is left (one item that readies several at once can still leave a surplus evolution for the next vault).
+        for (int k = 0; k < count && n + ReadyExtras() < VaultMax; k++)
         {
             var card = DronePickDeck.GiftUpgrade(R);
             if (AddVaultItem(card, ref n) && vaultBuf[n - 1].kind == PickKind.Dust) VaultDust++;   // (what was added: an item nothing could use became dust)
         }
-        // THE VAULT MAKES EVERYTHING THAT IS READY, up to three more items: a ready fusion first (two E3 evolutions), then every ready
+        // THE VAULT MAKES EVERYTHING THAT IS READY, up to three more items (and never past VaultMax in all): a ready fusion first (two E3 evolutions), then every ready
         // evolution -- the ones its own items made possible AND the ones that were already waiting (a drone that reached L7 on a
         // level-up card with its module flying). Before, only the fresh ones merged, so a waiting evolution was never made by a vault.
         int extra = 0;
@@ -425,6 +427,16 @@ public static class DronePicks
         }
         VaultCards = new PickCard[n]; VaultResults = new DronePickDeck.Result[n];
         System.Array.Copy(vaultBuf, VaultCards, n); System.Array.Copy(vaultResBuf, VaultResults, n);
+    }
+
+    // How many extra items the vault is about to make from the squad as it stands (a ready fusion, then ready evolutions; at most 3).
+    static int ReadyExtras()
+    {
+        int k = 0;
+        PickCard fusion;
+        if (DronePickDeck.ReadyFusion(out fusion)) k++;
+        for (ulong ready = DronePickDeck.ReadyEvolutions(); ready != 0UL; ready &= ready - 1UL) k++;
+        return Mathf.Min(3, k);
     }
 
     static bool AddVaultItem(PickCard card, ref int n)

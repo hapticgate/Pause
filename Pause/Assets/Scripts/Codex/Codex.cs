@@ -62,7 +62,27 @@ public static class Codex
     // so a busy run doesn't re-normalise "smStar_1(Clone)" on every pickup.
     static Dictionary<string, string> idByName;
 
-    public static CodexEntry[] Entries { get { return CodexCatalogue.All; } }
+    // The entries the player can find in play right now: the whole catalogue minus the RETIRED ones (CodexCatalogue.IsRetired: the shot
+    // atoms, drone cores and boss drone recruits, which no longer drop while dust level-ups are on). Everything that counts or shows
+    // progress (Total, DiscoveredCount, the tab totals, Completionist's target) reads this list, so a pickup that cannot be earned
+    // never blocks a total. Cached per catalogue and per rule set.
+    public static CodexEntry[] Entries
+    {
+        get
+        {
+            var all = CodexCatalogue.All;
+            bool on = RunLevel.On;
+            if (liveEntries == null || !ReferenceEquals(liveSource, all) || liveOn != on)
+            {
+                var list = new List<CodexEntry>(all.Length);
+                foreach (var e in all) if (!CodexCatalogue.IsRetired(e)) list.Add(e);
+                liveEntries = list.ToArray(); liveSource = all; liveOn = on;
+            }
+            return liveEntries;
+        }
+    }
+    static CodexEntry[] liveEntries, liveSource;
+    static bool liveOn;
 
     // Secret entries (the bosses) only count once they are listed.
     public static int Total
@@ -75,7 +95,7 @@ public static class Codex
         }
     }
 
-    // Every entry the player can discover (Completionist's target).
+    // Every entry the player can discover in play (Completionist's target): the live catalogue, retired entries left out.
     public static int ReachableCount { get { return Entries.Length; } }
 
     public static int DiscoveredCount
@@ -124,7 +144,7 @@ public static class Codex
         if (byId == null)
         {
             byId = new Dictionary<string, CodexEntry>();
-            foreach (var e in Entries) byId[e.id] = e;
+            foreach (var e in CodexCatalogue.All) byId[e.id] = e;   // (the whole catalogue, retired entries too: an id lookup never follows the rules)
         }
         CodexEntry entry;
         return byId.TryGetValue(id, out entry) ? entry : null;

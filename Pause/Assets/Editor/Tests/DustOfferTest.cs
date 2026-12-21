@@ -390,7 +390,7 @@ public static class DustOfferTest
         if (card != null)
         {
             Check("card: honest numbers", card.NeedText.text == "COSTS 3,200  /  YOU HAVE 2,600  /  600 SHORT"
-                  && card.PackText.text == "1,000 STARDUST" && card.BonusText.text == "+250 BONUS (+25%)"
+                  && card.PackText.text == "1,000 STAR DUST" && card.BonusText.text == "+250 BONUS (+25%)"
                   && card.ResultText.text == "YOU GET 1,250  /  650 LEFT AFTER THE UPGRADE");
             var buyLabel = card.BuyButton.GetComponentInChildren<UnityEngine.UI.Text>();
             var noLabel = card.DeclineButton.GetComponentInChildren<UnityEngine.UI.Text>();
@@ -448,7 +448,7 @@ public static class DustOfferTest
               !ShopPanel.IsOpen && DockShopLink.CardOpen && card.Offer.requested && card.Offer.pack == SupportPurchase.Small);
         if (card == null) return;
         Check("tap card copy: what was tapped, pack + bonus apart, ENOUGH FOR it, the store's price on BUY, NOT NOW as big",
-              card.NeedText.text == "COSTS 3,200  /  YOU HAVE 2,600  /  600 SHORT" && card.PackText.text == "1,000 STARDUST" &&
+              card.NeedText.text == "COSTS 3,200  /  YOU HAVE 2,600  /  600 SHORT" && card.PackText.text == "1,000 STAR DUST" &&
               card.BonusText.text == "+250 BONUS (+25%)" &&
               card.ResultText.text == "YOU GET 1,250  /  ENOUGH FOR +1 HEART" &&
               card.BuyButton.GetComponentInChildren<UnityEngine.UI.Text>().text == "BUY  $3.99" &&
@@ -496,7 +496,7 @@ public static class DustOfferTest
         Check("tap: 70,000 short -> the 60,000 pack's card (60,000 + 15,000)",
               DockShopLink.Tap(big, 0f, () => returns++) == DockShopLink.Route.Card && DustOfferCard.Current != null &&
               DustOfferCard.Current.Offer.pack == SupportPurchase.Mega && DustOfferCard.Current.Offer.bonus == 15000 &&
-              DustOfferCard.Current.PackText.text == "60,000 STARDUST" && DustOfferCard.Current.BonusText.text == "+15,000 BONUS (+25%)" &&
+              DustOfferCard.Current.PackText.text == "60,000 STAR DUST" && DustOfferCard.Current.BonusText.text == "+15,000 BONUS (+25%)" &&
               DustOfferCard.Current.ResultText.text == "YOU GET 75,000  /  ENOUGH FOR JADE PHANTOM");
         if (DustOfferCard.Current != null) DustOfferCard.Current.Decline();
 
@@ -574,9 +574,9 @@ public static class DustOfferTest
         Clear();
         var b = SeasonRefund.Lines(10000, 2500, 60);
         Check("lines read: purchased / earned / total",
-              SeasonConfig.PurchasedLine(b) == "PURCHASED STARDUST  2,500 x 100%  +2,500"
-              && SeasonConfig.EarnedLine(b) == "EARNED STARDUST SPENT  7,500 x 60%  +4,500"
-              && SeasonConfig.TotalLine(b) == "TOTAL  +7,000 STARDUST");
+              SeasonConfig.PurchasedLine(b) == "PURCHASED STAR DUST  2,500 x 100%  +2,500"
+              && SeasonConfig.EarnedLine(b) == "EARNED STAR DUST SPENT  7,500 x 60%  +4,500"
+              && SeasonConfig.TotalLine(b) == "TOTAL  +7,000 STAR DUST");
         bool pendingBefore = Season2Migration.PopupPending;
         var popup = Season2Popup.ShowBreakdown(b);
         Check("reset popup: line by line", popup != null && popup.IsBreakdown && popup.Showing
@@ -589,7 +589,7 @@ public static class DustOfferTest
         Check("reset popup (preview): saves nothing", Season2Migration.PopupPending == pendingBefore);
         var s2 = Season2Popup.Show(12345);
         Check("Season 2 popup unchanged: one line", !s2.IsBreakdown && s2.PurchasedText == null
-              && s2.RefundText.text == "+12,345 STARDUST REFUNDED");
+              && s2.RefundText.text == "+12,345 STAR DUST REFUNDED");
         s2.Close(false);
     }
 }

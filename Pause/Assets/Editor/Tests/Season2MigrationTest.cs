@@ -340,7 +340,7 @@ public static class Season2MigrationTest
               PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0) == SeasonConfig.CurrentSeason && PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0) == SeasonConfig.Season3VersionCode
               && PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) == 1 && PlayerPrefs.GetInt(LeaderboardService.SeasonKey, 0) == SeasonConfig.LeaderboardGeneration);
         Check("message: flagged with the refund", Season2Migration.PopupPending && Season2Migration.PopupAmount == refund);
-        Check("message text: \"+N STARDUST REFUNDED\"", SeasonConfig.RefundLine(12345) == "+12,345 STARDUST REFUNDED");
+        Check("message text: \"+N STAR DUST REFUNDED\"", SeasonConfig.RefundLine(12345) == "+12,345 STAR DUST REFUNDED");
         var snap = ProgressSnapshot.Capture(1);
         Check("cloud save: the snapshot carries season 2, the version code and the refund mark",
               snap.season == SeasonConfig.CurrentSeason && snap.lastVersionCode == SeasonConfig.Season3VersionCode && snap.season2Refunded
@@ -704,7 +704,7 @@ public static class Season2MigrationTest
         Season2Migration.FlagPopup(100, true);
         popup.Tick();
         Check("message: shows once the cloud has settled, with the full amount", popup.Showing && popup.Amount == 12445
-              && popup.RefundText.text == "+12,445 STARDUST REFUNDED" && popup.MessageText.text == SeasonConfig.PopupMessage);
+              && popup.RefundText.text == "+12,445 STAR DUST REFUNDED" && popup.MessageText.text == SeasonConfig.PopupMessage);
         Check("message: the note says the journey restarts from Space, the codex started fresh and achievements are kept",
               popup.NoteText.text == SeasonConfig.PopupNote && SeasonConfig.PopupNote.Contains("STARTS AGAIN FROM SPACE")
               && SeasonConfig.PopupNote.Contains("ATLAS LOG") && SeasonConfig.PopupNote.Contains("ACHIEVEMENTS ARE KEPT"));

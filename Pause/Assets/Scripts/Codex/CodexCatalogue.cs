@@ -200,7 +200,7 @@ public static class CodexCatalogue
             DroneCoreEntry(DroneMode.Straight),
             DroneCoreEntry(DroneMode.Alternating),
             DroneCoreEntry(DroneMode.Aimed),
-            new CodexEntry("boss_drone", "Drone Recruit", CodexCategory.Atoms, () => DronePickupArt.Reward,
+            new CodexEntry(BossDroneId, "Drone Recruit", CodexCategory.Atoms, () => DronePickupArt.Reward,
                 "BOSS REWARD  Every destroyed boss drops one drone recruit instead of upgrade coins.\n" +
                 "SQUAD  Dock colours unlock 1 / 1 / 1 / 2 / 3 starting slots; the opening directional core activates the first.\n" +
                 "RECRUIT  Joins active in your latest chosen firing mode, with half the squad's average modifier levels.\n" +
@@ -297,7 +297,19 @@ public static class CodexCatalogue
         return false;
     }
 
-    public static string DroneCoreId(DroneMode mode) => "drone_core_" + mode.ToString().ToLowerInvariant();
+    // RETIRED ENTRIES: with dust level-ups on (RunLevel.On, the 2.0.0 default) no shot atom coin, drone core or boss drone recruit ever
+    // drops (ShotAtoms.Counts() is false: upgrades come from level-ups, chests and vaults), so these ten can never be discovered. They
+    // stay in the catalogue (the old rules, and saves that found them) but are NOT part of the live list (Codex.Entries), so they
+    // are not in any total and Completionist does not ask for them. With the old rules back (the flag off) they count again.
+    public static bool IsRetired(CodexEntry entry)
+    {
+        if (entry == null || !RunLevel.On) return false;
+        return entry.id == BossDroneId || IsShotAtomId(entry.id) || entry.id.StartsWith(DroneCorePrefix, StringComparison.Ordinal);
+    }
+    public const string BossDroneId = "boss_drone";
+
+    public const string DroneCorePrefix = "drone_core_";
+    public static string DroneCoreId(DroneMode mode) => DroneCorePrefix + mode.ToString().ToLowerInvariant();
     static CodexEntry DroneCoreEntry(DroneMode mode)
     {
         string behavior = mode == DroneMode.Aimed ? "Chooses an enemy's direction when firing; the bullet travels straight afterward and never homes." :
@@ -456,8 +468,10 @@ public static class CodexCatalogue
         lines.Add("RINGED SHOTS  " + Mathf.RoundToInt(BossBounce.FractionFor(boss.WorldIndex) * 10f) + " in 10 bounce off the rails");
         int first = BossCatalog.UnlockedAttacks(boss, 0f), second = BossCatalog.UnlockedAttacks(boss, .5f);
         lines.Add("PHASES  " + first + " attacks, then " + second + ", then all " + boss.attacks.Length + " faster, and it enrages at the end");
-        lines.Add("HEARTS  " + BossConfig.HeartsForWorld(boss.WorldIndex) + " spin round it, all gone in " + BossConfig.HeartsForWorld(boss.WorldIndex) + " weapon hits");
-        lines.Add("ENDS  break every heart (+" + ScoreRules.BossDestroyed +
+        // (health bars are on by default: a boss wears a bar worth its hearts, 100 HP each, not a ring of hearts; the old ring is kept for the legacy rules)
+        if (EnemyHp.Bars) lines.Add("HEALTH  a health bar worth " + BossConfig.HeartsForWorld(boss.WorldIndex) + " hearts (100 HP each); a strong squad meets it armoured in blue and crystal");
+        else lines.Add("HEARTS  " + BossConfig.HeartsForWorld(boss.WorldIndex) + " spin round it, all gone in " + BossConfig.HeartsForWorld(boss.WorldIndex) + " weapon hits");
+        lines.Add("ENDS  " + (EnemyHp.Bars ? "empty its health bar" : "break every heart") + " (+" + ScoreRules.BossDestroyed +
                   ", +" + ScoreRules.BossDestroyed + " more for each boss already beaten this run) or let it flee at " + Mathf.RoundToInt(BossConfig.FightSeconds) + " s (-" + ScoreRules.BossEscapePenalty + ")");
         return string.Join("\n", lines);
     }
@@ -578,7 +592,7 @@ public static class CodexCatalogue
     {
         string role = string.IsNullOrEmpty(e.role) ? "SHIP" : e.role.ToUpperInvariant();
         return e.lore + "\n\n" +
-               "ELITE  " + role + " - " + e.hearts + " HEARTS" + (e.armored ? ", ARMOURED" : "") + "\n" +
+               "ELITE  " + role + " - " + (EnemyHp.Bars ? "HEALTH BAR WORTH " : "") + e.hearts + " HEARTS" + (e.armored ? ", ARMOURED" : "") + "\n" +
                "DOWNED  +" + e.Score + " POINTS x CHAIN, +" + Mathf.RoundToInt(e.Dust) + " STAR DUST";
     }
 

@@ -19,7 +19,7 @@ Drones and modules level L1 - L7. The `drone_wave2` flag no longer holds anythin
 * Every item has a FIXED rarity (the roster page's table); the rolled rarity (level-up 72 / 23.5 / 4 / 0.5, elite chest 0 / 55 / 38 / 7,
   boss vault 0 / 0 / 80 / 20) picks which items can be dealt, with the nearest rarity below, then above, when none fits.
 * Every card is exactly +1 level (a new item starts at L1; an evolution's next E-level). A recruit is Rare.
-* Boxes give MORE picks (vault 2 / 4 / 6) and always hold an evolution's next level and a ready fusion.
+* Boxes give MORE picks (vault 2 / 4 / 5: a vault never holds more than 5 items, `VaultLine.Max`) and make the ready fusion and the ready evolutions (up to 3) it has room for; those keep their place among the 5 (an evolution that does not fit waits for the next vault).
 * A ready evolution is dealt on an Epic card (TAKE / SKIP offer as before); a ready fusion on a Legendary one.
 
 ## Evolutions and fusions
@@ -60,3 +60,12 @@ a 3 px recoil. Install script: `Tools/roster-v3/install_art.py <v2 art dir>`.
 * The module RACK of the v3 design doc: modules still occupy squad slots (as in #662 / #663).
 * Hand-fixed weapon-mouth anchors for side and wing guns.
 * Tuning: all numbers are starting values (`RosterV3Data`, `RosterAttacks.Scaled`).
+
+## What a fusion's text says (2.0.0 audit)
+
+The hundred fusions run on twelve shared primitives (`RosterAttacks`), so a fusion does what its `AtSpec` says and no more. The
+ATLAS LOG effect line is therefore **written from the spec** by `Tools/roster-v3/gen_roster_v3.py` (`truthful()`): the primitive's
+own verb, its cadence, count and aim, and only the statuses the spec carries. The long `attack` text in `fusions_v2.json` is the design
+brief (it still feeds the generator its numbers) and is never shown. `RosterV3Test` checks every effect line against its spec. A fusion
+that should do more than its primitive (bank-and-release damage, a blade that lodges, standing rings) needs a code change first; then
+extend `truthful()` and the primitive together.

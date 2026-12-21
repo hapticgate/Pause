@@ -169,6 +169,117 @@ def derive(name, delivery, aim, shape, cad, special, combo, attack):
   speed = round(speed * (1 + (((h // 125) % 5) - 2) * .05), 2)
   return (kind, ai, fx, pattern, every, count, dmg, radius, dur, speed)
 
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# THE TRUTHFUL EFFECT LINE (2.0.0 audit). The hundred fusions run on twelve primitives (RosterAttacks), so what a fusion DOES is
+# decided by its spec alone: kind, aim, pattern, statuses, cadence, count. The long attack text in fusions_v2.json was the design
+# brief and promised mechanics the code never had (banked damage, lodging blades, standing rings...). This writes, from the same
+# spec the game runs, one plain description per fusion: the ATLAS LOG shows it as the effect. Keep it in step with RosterAttacks.cs.
+# ---------------------------------------------------------------------------------------------------------------------------
+def _secs(x):
+  s = ('%.1f' % x).rstrip('0').rstrip('.')
+  return s + ' s'
+
+def _status(fx, arcs):
+  v = []
+  if 'Freeze' in fx: v.append('freezes the enemy (elites and bosses are only slowed)')
+  if 'Burn' in fx: v.append('sets the enemy alight')
+  if arcs and 'Shock' in fx: v.append('arcs a half-strength shock to up to 2 enemies nearby')
+  if 'Pull' in fx: v.append('tugs the enemy toward the hit')
+  if 'Mark' in fx: v.append('marks the enemy (+25% damage from every drone)')
+  if 'Dust' in fx: v.append('a kill pays a little star dust')
+  return v
+
+def _join(v):
+  if not v: return ''
+  if len(v) == 1: return v[0]
+  return ', '.join(v[:-1]) + ' and ' + v[-1]
+
+def _hit_clause(fx, arcs=True, what='Each hit'):
+  v = _status(fx, arcs)
+  if not v: return ''
+  dust = [x for x in v if x.startswith('a kill')]
+  rest = [x for x in v if not x.startswith('a kill')]
+  out = ''
+  if rest: out += ' ' + what + ' ' + _join(rest) + '.'
+  if dust: out += ' ' + dust[0][0].upper() + dust[0][1:] + '.'
+  return out
+
+_AIM_TARGET = {'Nearest': 'the nearest enemy', 'Toughest': 'the toughest enemy', 'Densest': 'the thickest crowd', 'Farthest': 'the farthest enemy'}
+
+def truthful(name, kind, aim, fx, pattern, every, count, dmg, radius, dur, speed):
+  e = _secs(every)
+  if kind == 'Volley':
+    where = {'Column': 'up the ship\'s lane', 'Rear': 'straight down behind the ship'}.get(aim)
+    if where is None: where = 'at ' + _AIM_TARGET[aim] + ' (it holds fire when there is none)'
+    n = count
+    if pattern == 1: shape = 'a fan of %d shots' % n
+    elif pattern == 2: shape = 'a fan of %d homing missiles' % n
+    elif pattern == 3: shape = '%d shells lobbed to burst where they land' % n
+    elif pattern == 4: shape = 'a ring of %d shots all round the ship' % (n * 3)
+    elif pattern == 5: shape = 'a turning spiral of %d shots' % n
+    else: shape = '%d shots side by side' % n
+    if pattern in (4, 5): where = ''
+    s = 'Every %s fires %s%s.' % (e, shape, (' ' + where) if where else '')
+    if pattern == 3 and dur > 0: s += ' Each shell leaves a burning pool for %s.' % _secs(dur)
+    elif pattern != 3 and radius > 1.2: s += ' Each shot bursts on impact.'
+    return s + _hit_clause(fx)
+  if kind == 'Beam':
+    if pattern == 2:
+      c = {'Nearest': 'the nearest enemy', 'Toughest': 'the toughest enemy', 'Densest': 'the thickest crowd', 'Farthest': 'the farthest enemy'}.get(aim)
+      return ('Every %s a lattice of thin beams, two upright and two across the screen, is thrown through %s. Enemies on a crossing take both lines.' % (e, c if c else 'the ship\'s lane')) + _hit_clause(fx)
+    if pattern == 1 and aim in _AIM_TARGET:
+      return ('Every %s a thin beam reaches out from the drone toward %s (a long reach; straight up when there is no enemy).' % (e, _AIM_TARGET[aim])) + _hit_clause(fx)
+    return ('Every %s a thin beam strikes straight up from the drone to the top of the screen, hitting everything on the line.' % e) + _hit_clause(fx)
+  if kind == 'Blade':
+    if pattern == 0:
+      sides = 'both flanks of the ship at once' if count >= 2 else 'one flank of the ship, then the other'
+      return ('Every %s the drone swipes %s, close in.' % (e, sides)) + _hit_clause(fx)
+    if pattern == 1: return ('%d blade%s turn%s round the ship, cutting anything they sweep through.' % (count, '' if count == 1 else 's', 's' if count == 1 else '')) + _hit_clause(fx)
+    if pattern == 2: return 'A saw runs along a line just under the ship, sweeping from side to side across the screen and cutting what it passes.' + _hit_clause(fx)
+    if pattern == 3: return ('A fan of %d blades turns round the ship, cutting anything they sweep through.' % (count * 3)) + _hit_clause(fx)
+    return 'One giant blade turns round the ship, cutting anything it sweeps through.' + _hit_clause(fx)
+  if kind == 'Ball':
+    n = min(count, 4)
+    s = '%d ball%s bounce%s round the screen off every wall.' % (n, '' if n == 1 else 's', 's' if n == 1 else '')
+    if pattern == 1: s += ' Each bounce speeds it up by 8% (up to three times as fast).'
+    if 'Shock' in fx: s += ' Each bounce also rings out a small shock ring.'
+    return s + _hit_clause(fx)
+  if kind == 'Trap':
+    where = {'Nearest': 'on the nearest enemy', 'Pause': 'where you last paused', 'Column': 'at the top of the ship\'s lane'}.get(aim, 'ahead')
+    s = 'Every %s lays a mine %s; it bursts when an enemy touches it, and goes out after %s. Up to %d mines at once.' % (e, where, _secs(dur if dur > 0 else 8), min(count, 16))
+    if aim == 'Nearest': s += ' (With no enemy on screen it lays the mine a little way ahead of the ship.)'
+    if name == 'Napalm Field': s += ' It also drops a napalm mine at every sharp turn of the ship.'
+    return s + _hit_clause(fx, True, 'The blast')
+  if kind == 'Zone':
+    where = {'Ship': 'around the ship (it stays where it opened)', 'Screen': 'somewhere across the upper screen', 'Densest': 'on the thickest crowd', 'Toughest': 'on the toughest enemy',
+             'Column': 'at the top of the ship\'s lane', 'Rear': 'at the bottom of the screen below the ship', 'Nearest': 'on the nearest enemy'}[aim]
+    s = 'Every %s opens a field %s that lasts %s and hurts every enemy in it twice a second.' % (e, where, _secs(dur if dur > 0 else 4))
+    return s + _hit_clause(fx, False, 'Each tick')
+  if kind == 'Chain':
+    where = {'Toughest': 'the toughest enemy', 'Nearest': 'the nearest enemy', 'Screen': 'the enemy nearest a point that sweeps the screen'}.get(aim, 'the nearest enemy')
+    s = 'Every %s lightning strikes %s, then jumps up to %d more times to the next enemy close by, at full damage.' % (e, where, count)
+    return s + _hit_clause(fx, False, 'Each strike')
+  if kind == 'Support':
+    pct = int(round(dmg * 100))
+    if 'Mark' in fx:
+      return 'Every drone you own hits %d%% harder. The toughest enemy stays marked (+25%% damage from every drone) and is re-marked when it dies.' % pct
+    beat = max(.4, every)
+    if aim == 'Pause':
+      s = 'Every drone you own hits %d%% harder. Every %s a small ring bursts out from where you last paused.' % (pct, _secs(beat))
+      return s + _hit_clause(fx, True, 'Each burst')
+    s = 'Every drone you own hits %d%% harder. Every %s a thin beam also strikes straight up the ship\'s lane.' % (pct, _secs(beat))
+    return s + _hit_clause(fx, True, 'Each strike')
+  if kind == 'Summon':
+    s = '%d pods circle the ship; every %s each fires a homing shot.' % (count, e)
+    return s + _hit_clause(fx)
+  if kind == 'Turret':
+    shots = 'a shot' if count <= 1 else 'a fan of %d shots' % count
+    s = 'A gun is left where you last paused. Every %s it fires %s at the nearest enemy within reach.' % (e, shots)
+    if radius > 1.2: s += ' Each shot bursts on impact.'
+    return s + _hit_clause(fx)
+  return ''
+
 def cs(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
 
 def main():
@@ -249,7 +360,8 @@ def main():
     r = by_name[f['name']]
     sp = derive(f['name'], r['delivery'], r['aim'], r['shape'], r['cadence'], r['special'], f['element_combo'], f['attack'])
     a = evo_by_name[f['a']][4]; b = evo_by_name[f['b']][4]
-    w('        R(DroneType.%s, %s, %s, %s, DroneClass.Fusion, Rarity3.Legendary, %s, %s, DroneType.%s, DroneType.%s, "", %s),' % (fus_members[f['name']], cs(f['name'].upper()), cs(snake(f['name'])), cs(slug(f['name'])), cs(f['story']), cs(f['attack']), a, b, spec_cs(sp)))
+    effect = truthful(f['name'], *sp)   # (the attack text of fusions_v2.json is the design brief: it only feeds derive() its numbers)
+    w('        R(DroneType.%s, %s, %s, %s, DroneClass.Fusion, Rarity3.Legendary, %s, %s, DroneType.%s, DroneType.%s, "", %s),' % (fus_members[f['name']], cs(f['name'].upper()), cs(snake(f['name'])), cs(slug(f['name'])), cs(f['story']), cs(effect), a, b, spec_cs(sp)))
   w('    };')
   # per-item one-line effect + story for drones/evolutions/modules are written by hand in RosterTexts.cs
   w('    public const int Count = %d;' % (1 + len(DRONES) + len(MODULES) + len(EVOS) + len(fus)))

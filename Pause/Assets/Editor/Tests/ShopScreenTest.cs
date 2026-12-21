@@ -853,7 +853,7 @@ public static class ShopScreenTest
         var buyLabel = card.BuyButton.GetComponentInChildren<Text>();
         var noLabel = card.DeclineButton.GetComponentInChildren<Text>();
         Check("get dust: honest copy -- the store's price on BUY, pack + bonus apart, ENOUGH FOR the colour, NOT NOW as big as BUY",
-              buyLabel.text == "BUY  $4.00" && noLabel.text == DustOfferCard.DeclineLabel && card.PackText.text == "1,000 STARDUST" &&
+              buyLabel.text == "BUY  $4.00" && noLabel.text == DustOfferCard.DeclineLabel && card.PackText.text == "1,000 STAR DUST" &&
               card.BonusText.text == "+250 BONUS (+25%)" &&
               card.NeedText.text == "COSTS " + price.ToString("N0") + "  /  YOU HAVE " + Mathf.FloorToInt(balance).ToString("N0") + "  /  600 SHORT" &&
               card.ResultText.text == "YOU GET 1,250  /  ENOUGH FOR " + colour &&

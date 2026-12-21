@@ -7,7 +7,7 @@ Generated from the code (`Pause > Achievements > Export store CSV`, or
 |---|---|
 | `play-console.csv` | Play Console > Play Games Services > Achievements: one row per achievement (Order, Name, Description, Points, Incremental steps, Initial state, Icon file). If bulk import rejects it, enter rows by hand in this order. |
 | `game-center.csv` | App Store Connect > Game Center > Achievements: Reference name, Achievement ID (`me.hapticgate.pause.ach_<id>`), points, hidden, titles and descriptions, image file. |
-| `android-ids.csv` | `internal_id,android_id` as the code sees it now (60 real ids, 9 `TODO_android_` placeholders on 2026-12-07). |
+| `android-ids.csv` | `internal_id,android_id` as the code sees it now (60 real ids, 9 `TODO_android_` placeholders on 2026-12-21: world_storm_reached, world_desert_reached, boss_storm, boss_desert, elite_tide_all, elite_storm_all, elite_desert_all, score_1m, escape_danger_10; create those rows in Play Console, then paste each `CgkI...` id into `Pause/Assets/Resources/AchievementStoreIds.csv`. A TODO id is never reported: the achievement still unlocks in the game). |
 
 | `play-icons-512/<id>.png` | The 69 Google Play icons, 512x512 RGB, nearest-neighbour from the 1024 masters (committed). Upload one per row. |
 | `gamecenter-1024/<id>.png` | The 69 App Store Connect images, 1024x1024 RGB, no alpha. Committed (about 1.8 MB). Regenerate with `Pause > Achievements > Export store icons` (or `scripts/unity-batch.sh -executeMethod AchievementStoreExport.ExportIcons`) from `Pause/Assets/Art/Achievements/src~`. |

@@ -349,7 +349,7 @@ ONE TABLE (`MaxedReward.Tiers`):
 
 About one popup in 28 shows a 25. The dust is banked like any run dust (`score.AwardStarDust`: it counts in the run's
 take-home, the DUST x2 booster applies, and Season 3's rules treat it as every kill's dust). No pause is spent, and the cards
-cannot be rerolled (the button stays greyed with "NO REROLL WHEN MAXED OUT"). A loot box whose upgrade has nothing left to raise pays one such card for that upgrade (a six-upgrade legendary vault of a maxed squad pays six cards). A squad one level short of maxed gets an ordinary pick. Tests: `StarDustVarietyTest`.
+cannot be rerolled (the button stays greyed with "NO REROLL WHEN MAXED OUT"). A loot box whose upgrade has nothing left to raise pays one such card for that upgrade (a five-upgrade legendary vault of a maxed squad pays five cards). A squad one level short of maxed gets an ordinary pick. Tests: `StarDustVarietyTest`.
 
 ## Elite chest and boss vault
 
@@ -357,8 +357,9 @@ cannot be rerolled (the button stays greyed with "NO REROLL WHEN MAXED OUT"). A 
 
 - **Elite chest**: a killed elite drops one `DronePickDeck.EliteChestChance` (12%) of the time. Catching it opens one
   pick on the Elite odds in which at least one of the three cards is Epic or better.
-- **Boss vault**: every destroyed boss drops one. It holds 1, 3 or 5 picks (70 / 25 / 5%), opened one after another on
-  the Boss odds.
+- **Boss vault**: every destroyed boss drops one. It never holds more than 5 items (`VaultLine.Max`): the box tier sets the
+  count (3 upgrades, +1 Rare, +2 Elite, +3 Legendary, capped at 5), and a ready fusion or evolution it makes keeps its place among
+  those 5 (one that does not fit waits for the next vault). All of them show in one line (two rows on a narrow screen), the player just gets them.
 
 **The opening** (`DroneChestOpening`): about 1.2 s (chest) / 1.4 s (vault), the world held for free with no PAUSED
 overlay; a new tap skips to the cards. Charge (the box shakes, lightning arcs along the seam, three quickening
@@ -399,8 +400,8 @@ placeholders built from the drone-plan icons.
 | `lvl_card_rare` | Blue Ribbon | Take a Rare card | Bronze | 10 |
 | `lvl_card_epic` | Epic Find | Take an Epic card | Silver | 20 |
 | `lvl_card_legendary` | Gold Standard | Take a Legendary card | Gold | 35 |
-| `lvl_fusion_first` | Better Together | Fuse two drones | Silver | 25 |
-| `lvl_fusion_all` | Fusion Reactor | Perform every fusion (lifetime) | Gold | 35 |
+| `lvl_fusion_first` | Better Together | Evolve a drone with its module, or fuse two evolutions | Silver | 25 |
+| `lvl_fusion_all` | Fusion Reactor | Make every evolution (lifetime; the 20 drone + module evolutions, not the 100 fusions) | Gold | 35 |
 | `lvl_drone_l5` | Top of the Class | Level a drone to L5 | Silver | 20 |
 | `lvl_squad_l5` | Dream Team | A full squad (at the run cap), every drone at L5 | Platinum | 45 |
 | `lvl_mastery_first` | Mastered | Give a drone its Mastery | Gold | 30 |

@@ -55,7 +55,7 @@ public static class AchievementStore
     {
         if (def.counter == null) return IsUnlocked(def) ? 1 : 0;
         int target = def.Target;
-        int v = Counter(def.counter);
+        int v = ProgressCounter(def);
         return IsUnlocked(def) ? Math.Max(v, target) : Math.Min(v, target);
     }
 
@@ -64,7 +64,15 @@ public static class AchievementStore
         if (IsUnlocked(def)) return 100.0;
         int target = def.Target;
         if (def.counter == null || target <= 0) return 0.0;
-        return Math.Min(100.0, Math.Max(0, Counter(def.counter)) * 100.0 / target);
+        return Math.Min(100.0, Math.Max(0, ProgressCounter(def)) * 100.0 / target);
+    }
+
+    // What a progress bar counts. The ATLAS LOG counter is a high-water mark that may once have counted entries that can no longer be found
+    // (the retired shot atoms, drone cores and boss recruit), so it never shows more than the live count: a full bar always means unlockable.
+    static int ProgressCounter(AchievementDef def)
+    {
+        int v = Counter(def.counter);
+        return def.counter == AchievementCatalog.CCodex ? Math.Min(v, Codex.DiscoveredCount) : v;
     }
 
     public static int UnlockedCount

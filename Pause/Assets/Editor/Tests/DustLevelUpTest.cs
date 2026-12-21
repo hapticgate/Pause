@@ -1194,8 +1194,8 @@ public static class DustLevelUpTest
         // the vault: 1 / 3 / 5 picks, on the Boss odds
         int n1 = 0, n3 = 0, n5 = 0;
         var vr = Seeded(43);
-        for (int i = 0; i < 100000; i++) { int n = DronePickDeck.RollVaultPicks(vr()); if (n == 2) n1++; else if (n == 4) n3++; else if (n == 6) n5++; }
-        Check("a vault holds 2, 4 or 6 picks: " + (n1 / 1000f).ToString("0.0") + " / " + (n3 / 1000f).ToString("0.0") + " / " + (n5 / 1000f).ToString("0.0") + "% (70 / 25 / 5)",
+        for (int i = 0; i < 100000; i++) { int n = DronePickDeck.RollVaultPicks(vr()); if (n == 2) n1++; else if (n == 4) n3++; else if (n == 5) n5++; }
+        Check("a vault holds 2, 4 or 5 picks: " + (n1 / 1000f).ToString("0.0") + " / " + (n3 / 1000f).ToString("0.0") + " / " + (n5 / 1000f).ToString("0.0") + "% (70 / 25 / 5)",
               n1 + n3 + n5 == 100000 && Mathf.Abs(n1 / 1000f - 70f) < 1f && Mathf.Abs(n3 / 1000f - 25f) < 1f && Mathf.Abs(n5 / 1000f - 5f) < .5f);
         int queued = DronePicks.QueueVault(.8f);
         bool allBoss = true;
