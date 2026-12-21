@@ -255,14 +255,40 @@ public static class DustDrops
 
     // collisionDetection.AwardDestroyedTarget: the pilot (or a drone) destroyed `target` -- the one place every kill the
     // pilot is paid for ends, so nothing that merely despawns or expires ever gets here.
-    public static bool OnEnemyKilled(GameObject target)
+    public static bool OnEnemyKilled(GameObject target) { return Kill(target, 1f); }
+
+    // A hazard / enemy a hostile weapon destroyed (FRIENDLY FIRE, EliteShip.FriendlyKill): the same roll as the pilot's kill,
+    // paid at ScoreRules.FriendlyFireDustShare of its worth (Scale). Never rolls siphon (that is a drone's perk).
+    public static bool OnFriendlyKilled(GameObject target) { return Kill(target, ScoreRules.FriendlyFireDustShare); }
+
+    // The cluster at `share` of its worth, in quarters, rounded UP (the smallest piece is a quarter), rebuilt from the
+    // biggest pieces down, never with more whole pieces of a kind than the roll had (the rest in fractions). share >= 1 returns it unchanged.
+    public static Cluster Scale(Cluster c, float share)
+    {
+        if (share >= 1f) return c;
+        int q = Mathf.CeilToInt(c.Quarters * Mathf.Max(0f, share) - 1e-4f);
+        var o = new Cluster();
+        // (never more of a whole piece than the roll had, so a cluster of fractions stays fractions: wholes pay differently on pickup)
+        o.fives = Mathf.Min(q / 20, c.fives); q -= o.fives * 20;
+        o.fours = Mathf.Min(q / 16, c.fours); q -= o.fours * 16;
+        o.threes = Mathf.Min(q / 12, c.threes); q -= o.threes * 12;
+        o.twos = Mathf.Min(q / 8, c.twos); q -= o.twos * 8;
+        o.ones = Mathf.Min(q / 4, c.ones); q -= o.ones * 4;
+        o.q3 = q / 3; q %= 3;
+        o.q2 = q / 2; q %= 2;
+        o.q1 = q;
+        return o;
+    }
+
+    static bool Kill(GameObject target, float share)
     {
         if (!Counts()) return false;
         bool enemy = IsOrdinaryEnemy(target);
         if (!enemy && !IsHazard(target)) return false;
         bool drone = DroneScoring.InProgress;
-        float siphon = drone ? DroneBuild.SiphonBonus : 0f;
+        float siphon = drone && share >= 1f ? DroneBuild.SiphonBonus : 0f;
         var c = enemy ? RollEnemy(R, siphon, DroneBuild.LuckyChance, AltitudeChange.DustRate) : RollHazard(R, siphon, DroneBuild.LuckyChance, AltitudeChange.DustRate);
+        c = Scale(c, share);
         if (!enemy) HazardClusters++;
         Vector3 at = target.transform.position;
         Drop(c, at, enemy ? DustPour.Body.Enemy : DustPour.Body.Hazard);
@@ -275,10 +301,10 @@ public static class DustDrops
         return true;
     }
 
-    public static bool OnEliteKilled(Vector3 at)
+    public static bool OnEliteKilled(Vector3 at, float share = 1f)
     {
         if (!Counts()) return false;
-        Drop(Elite(), at, DustPour.Body.Elite);
+        Drop(Scale(Elite(), share), at, DustPour.Body.Elite);
         return true;
     }
 

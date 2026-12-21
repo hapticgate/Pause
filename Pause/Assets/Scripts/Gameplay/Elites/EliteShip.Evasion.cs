@@ -588,12 +588,14 @@ public partial class EliteShip
         }
     }
 
-    // A hazard destroyed by an elite (a crash, its shots): the blast and the
-    // sound, but nothing for the pilot -- no score, no dust, no atlas log.
-    public static void FriendlyKill(GameObject go)
+    // A hazard destroyed by an elite or any hostile weapon (a crash, a shot, a blast): the blast and the sound, and
+    // HALF the star dust the pilot's kill would drop (ScoreRules.FriendlyFireDustShare) -- no score, atlas log, chain or
+    // combo. `pays` false: an elite scuttling its own props pays nothing.
+    public static void FriendlyKill(GameObject go, bool pays = true)
     {
         if (go == null) return;
         FriendlyKills++;
+        if (pays && go.activeInHierarchy) collisionDetection.AwardFriendlyFireDust(go);
         TargetExplosion.Spawn(go, ShipId.None);
         EnemyDeathAudio.Play(go);
         ClearTarget.Release(go);

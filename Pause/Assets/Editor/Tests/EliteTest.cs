@@ -1090,6 +1090,25 @@ public static class EliteTest
         EliteSystem.Step(Dt);
         Check("a lured crash kill pays the same", e == null && EliteShip.LastKillCause == EliteDamage.Crash && RunScore.Total - total == ScoreRules.EliteDown);
 
+        // FRIENDLY FIRE: a hostile shot brings it down -- the same score, HALF the dust (the pilot's kill pays the full 9 above)
+        foreach (var cause in new[] { EliteDamage.FriendlyFire, EliteDamage.Crash, EliteDamage.Rail })
+        {
+            Fresh(.05f);
+            e = InPlay("gunship", new Vector2(0f, 1f));
+            total = RunScore.Total;
+            dust = score.totalCurrency + score.tutorialCurrency;
+            for (int n = 0; n < 12 && e != null; n++)
+            {
+                e.TakeHit(cause, e.Position);
+                Step(EliteShip.GraceSeconds + .1f);
+                for (int w = 0; w < 600 && e != null && e.Hidden; w++) EliteSystem.Step(Dt);
+            }
+            float gotDust = score.totalCurrency + score.tutorialCurrency - dust;
+            float wantDust = ScoreRules.EliteDownDust * ScoreRules.DustRewardScale * ScoreRules.FriendlyFireDustShare;
+            Check("an elite killed by " + cause + " pays the full " + ScoreRules.EliteDown + " points but only half the dust (" + gotDust + " of " + wantDust + ")",
+                  e == null && RunScore.Total - total == ScoreRules.EliteDown && Mathf.Abs(gotDust - wantDust) < .01f);
+        }
+
         foreach (string brain in new[] { "icebreaker", "canopy", "bastion", "sniper", "swooper", "fortress", "wrecker" })
         {
             Fresh(.05f);

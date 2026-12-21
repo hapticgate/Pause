@@ -194,6 +194,17 @@ public class collisionDetection : MonoBehaviour {
         ShotAtomDrops.OnEnemyKilled(target);   // a rare shot-atom coin (1.5%, one per 20 s)
     }
 
+    // FRIENDLY FIRE's dust: a hazard / enemy a hostile weapon destroyed pays ONLY star dust, at
+    // ScoreRules.FriendlyFireDustShare of the pilot's kill (no score, chain, achievements, atlas log, combo or atoms).
+    public static void AwardFriendlyFireDust(GameObject target)
+    {
+        if (target == null || (!target.CompareTag("Enimey") && !target.CompareTag("Astr"))) return;
+        if (FriendlyFire.HostileKillInProgress && FriendlyFire.HostileFireAwardsPlayerCredit) return;   // already paid in full by AwardDestroyedTarget
+        if (RunLevel.Active) { DustDrops.OnFriendlyKilled(target); return; }
+        if (killPayer == null) killPayer = Object.FindFirstObjectByType<collisionDetection>();
+        if (killPayer != null) killPayer.awardKillDust(killPayer.enemyDustValue * ScoreRules.FriendlyFireDustShare);
+    }
+
     // The kill achievements: every enemy (kills_*), rail mine, rock, and a
     // blink kill (bonusPoints > 0) -- weapon, ultimate, power and teleport
     // kills all count (AchievementTracker).

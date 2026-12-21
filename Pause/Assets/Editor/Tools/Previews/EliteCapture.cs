@@ -544,7 +544,7 @@ public static class EliteCapture
                 {
                     Vector2 toD = (Vector2)b.drone.transform.position - b.pos;
                     b.vel = Vector2.MoveTowards(b.vel, toD.normalized * 11f, 60f * dt);
-                    if (toD.magnitude < .35f) { EliteShip.FriendlyKill(b.drone); b.live = false; b.sr.enabled = false; continue; }
+                    if (toD.magnitude < .35f) { EliteShip.FriendlyKill(b.drone, false); b.live = false; b.sr.enabled = false; continue; }
                 }
                 else { b.live = false; b.sr.enabled = false; continue; }
             }

@@ -202,7 +202,7 @@ public sealed class ThrownRock : MonoBehaviour, IMovementFootprint
     public static void Clear() { all.Clear(); }
 
     // Its hauler went down with the rock still in its claws: a blast, nothing paid.
-    public static void Scuttle(GameObject rock) { EliteShip.FriendlyKill(rock); }
+    public static void Scuttle(GameObject rock) { EliteShip.FriendlyKill(rock, false); }
 
     public void Fling(Vector2 velocity)
     {

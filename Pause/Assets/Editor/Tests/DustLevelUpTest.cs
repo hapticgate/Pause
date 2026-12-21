@@ -328,7 +328,7 @@ public static class DustLevelUpTest
         DustDrops.SpawnOverride = null; DustDrops.Roll = null;
         string fx = File.ReadAllText("Assets/Scripts/Gameplay/Elites/EliteFx.cs"), be = File.ReadAllText("Assets/Scripts/Bosses/BossEncounter.cs");
         Check("elites and bosses pay no dust straight to the balance when on (EliteRewards, BossEncounter route to DustDrops and the chest / vault)",
-              fx.Contains("DustDrops.OnEliteKilled(ship.Position); DroneChestPickup.OnEliteKilled(ship.Position);") && fx.Contains("else LastDust = score.AwardRewardDust(def.Dust);") &&
+              fx.Contains("DustDrops.OnEliteKilled(ship.Position, share); DroneChestPickup.OnEliteKilled(ship.Position);") && fx.Contains("else LastDust = score.AwardRewardDust(def.Dust, share);") &&
               be.Contains("DustDrops.OnBossDestroyed(at); DroneChestPickup.OnBossDestroyed(at);"));
     }
 
