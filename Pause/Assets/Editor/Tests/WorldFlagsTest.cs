@@ -48,7 +48,7 @@ public static class WorldFlagsTest
         try
         {
             DeveloperUnlocks.SetEnabled(false);
-            Chain(); SpireOff(); ArtShips();
+            Chain(); SpireOff(); SpireDevDefault(); ArtShips();
         }
         finally
         {
@@ -94,6 +94,37 @@ public static class WorldFlagsTest
             AtlasLog.Reload();
             Check("the switch on: Spire is live, the eighth, the last; Desert has a next world", WorldManager.SpireLive && WorldManager.LastLiveWorld == 7 && WorldManager.LiveWorldCount == 8 && HasNextFrom(Desert) && !HasNextFrom(7));
             Check("... and the atlas log lists its world and boss", AtlasLog.Find(AtlasLog.WorldId(7)) != null && AtlasLog.Find(BossCatalog.AtlasLogPrefix + "spire") != null);
+        }
+        finally
+        {
+            WorldManager.SpireEnabled = was;
+            AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests();
+        }
+    }
+
+    // The default of the Spire switch (no explicit setting): ON in a PAUSE_DEV player (the dev APK is not a Unity development build, so
+    // Debug.isDebugBuild is false there), ON in a Unity development player, OFF in a release player and in the editor / test runs. A
+    // dev default never moves the shared world count (SpireFlipped reads only an explicit setting). And the atlas log lists the world and
+    // the boss whenever SpireLive.
+    static void SpireDevDefault()
+    {
+        Check("Spire default: ON in a PAUSE_DEV player (isDebugBuild false, as on the dev APK)", WorldManager.SpireDefault(false, false, true));
+        Check("Spire default: ON in a Unity development player", WorldManager.SpireDefault(false, true, false));
+        Check("Spire default: OFF in a release player", !WorldManager.SpireDefault(false, false, false));
+        Check("Spire default: OFF in the editor and test runs, whatever the build flags", !WorldManager.SpireDefault(true, false, true) && !WorldManager.SpireDefault(true, true, true) && !WorldManager.SpireDefault(true, false, false));
+        // The getter and the define cannot be exercised in the editor (no PAUSE_DEV), so pin them at source level (as SharedLeaderboardTest does).
+        string src = File.ReadAllText("Assets/Scripts/Worlds/WorldManager.cs");
+        int dev = src.IndexOf("#if PAUSE_DEV");
+        Check("SpireEnabled's default passes PauseDevPlayer, and the const is true only under #if PAUSE_DEV",
+              src.Contains("SpireDefault(Application.isEditor, Debug.isDebugBuild, PauseDevPlayer)") && dev >= 0 &&
+              src.IndexOf("PauseDevPlayer = true;", dev) > dev && src.IndexOf("PauseDevPlayer = true;", dev) < src.IndexOf("#else", dev) &&
+              src.IndexOf("PauseDevPlayer = false;", dev) > src.IndexOf("#else", dev));
+        bool was = WorldManager.SpireEnabled;
+        try
+        {
+            WorldManager.SpireEnabled = true;
+            AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests(); AtlasLog.Reload();
+            Check("SpireLive: the atlas log lists world_spire and the Spire boss", WorldManager.SpireLive && AtlasLog.Find("world_spire") != null && AtlasLog.Find(BossCatalog.AtlasLogPrefix + "spire") != null);
         }
         finally
         {

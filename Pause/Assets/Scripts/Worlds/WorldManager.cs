@@ -129,15 +129,22 @@ public class WorldManager : MonoBehaviour
     //  so tests can flip it (and must restore it). SpireLive is the chain the rest of the code reads.
     // ======================================================================
     //  DEVELOPMENT BUILDS (user 2026-12-20: the tonight's demo has everything, Spire included): with no explicit setting it is ON in a
-    //  development player (Debug.isDebugBuild outside the editor) and OFF in release builds and in the editor / test runs, until the
+    //  development player (Debug.isDebugBuild outside the editor) or a PAUSE_DEV player (the dev APK is NOT a Unity development build, so
+    //  isDebugBuild is false on the phone; the PAUSE_DEV define is the dev-build marker) and OFF in release builds and in the editor / test runs, until the
     //  live flip is approved. Setting it (tests, the developer tools) always wins.
     static bool? spireSetting;
     public static bool SpireEnabled
     {
-        get { return spireSetting ?? SpireDefault(Application.isEditor, Debug.isDebugBuild); }
+        get { return spireSetting ?? SpireDefault(Application.isEditor, Debug.isDebugBuild, PauseDevPlayer); }
         set { spireSetting = value; }
     }
-    public static bool SpireDefault(bool isEditor, bool isDebugBuild) { return !isEditor && isDebugBuild; }
+    // The PAUSE_DEV define is passed only to developer builds (BuildScript.BuildAndroidDev / BuildIOSDev), never to release or share builds.
+#if PAUSE_DEV
+    public const bool PauseDevPlayer = true;
+#else
+    public const bool PauseDevPlayer = false;
+#endif
+    public static bool SpireDefault(bool isEditor, bool isDebugBuild, bool pauseDev) { return !isEditor && (isDebugBuild || pauseDev); }
     // Spire as the shared world count of the boards and the loop maths: only when the switch was set ON explicitly (the deliberate live
     // flip, or a test). A development build's default (above) never moves it, so a demo build and a release build read a stored
     // worlds count the same way (7 a pass until the flip).

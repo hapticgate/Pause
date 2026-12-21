@@ -39,7 +39,7 @@ public static class SpireLoopSoakTest
         using var sandbox = new TestHarness.Sandbox();
         bool was = WorldManager.SpireEnabled;
         Check("the dev default: Spire is on in a development player, off in release builds and in the editor / tests",
-              WorldManager.SpireDefault(false, true) && !WorldManager.SpireDefault(false, false) && !WorldManager.SpireDefault(true, true) && !WorldManager.SpireDefault(true, false));
+              WorldManager.SpireDefault(false, true, false) && !WorldManager.SpireDefault(false, false, false) && !WorldManager.SpireDefault(true, true, false) && !WorldManager.SpireDefault(true, false, false));
         try
         {
             WorldManager.SpireEnabled = false;
