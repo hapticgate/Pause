@@ -19,7 +19,7 @@ public static class RosterTexts
             case DroneType.Afterburner: return "THE NEXT WORLD STARTS +" + Pct(Afterburner(l)) + "% FASTER";
             case DroneType.PhaseCoil: return "+" + PhaseSeconds(l).ToString("0.0") + " S SAFE AFTER A HIT OR A PAUSE";
             case DroneType.PauseCell: return "PAUSE ATTACK HITS ELITES, BOSSES +" + Pct(PauseCell(l)) + "%";
-            case DroneType.Tractor: return "PICKUPS DRAWN IN FROM +" + TractorReach(l).ToString("0.0") + " FARTHER";
+            case DroneType.Tractor: return "DUST, PICKUPS DRAWN IN +" + TractorReach(l).ToString("0.0") + " FARTHER";
             case DroneType.Amplifier: return "ALL DRONES HIT +" + Pct(Amplifier(l)) + "% HARDER";
         }
         var row = DroneTypes.Row(t);
@@ -57,7 +57,7 @@ public static class RosterTexts
             case DroneType.DemolitionField: return "A DENSE FIELD OF MINES AHEAD";
             case DroneType.FlakCurtain: return "A WALL OF FLAK BEHIND THE SHIP";
             case DroneType.Fortress: return "A BASTION TURRET WHERE YOU PAUSE";
-            case DroneType.SalvageFleet: return "3 SCAVENGERS FETCH, THROW, PAY DUST";
+            case DroneType.SalvageFleet: return "FETCH, THROW, PAY DUST; DUST PULL +" + DustReach.FleetBonus.ToString("0.0");
             case DroneType.Vanguard: return "ALL DRONES HIT HARDER, MARK TARGETS";
             case DroneType.Warhead: return "ONE HUGE WARHEAD, A HUGE BLAST";
             case DroneType.Pulsar: return "RINGS OF LIGHT TO THE SCREEN EDGE";

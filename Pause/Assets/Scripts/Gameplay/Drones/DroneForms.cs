@@ -901,6 +901,7 @@ public class DroneForms : MonoBehaviour
                 Vector3 p = t.transform.position;
                 Vector2 d = shipAt - p;
                 if (d.sqrMagnitude > reach * reach || !v.Contains(p)) continue;
+                if (MagnetPull.IsDustTarget(t)) continue;   // (star dust is the ship's own pull, widened by this drone: DustReach)
                 if (!DroneWave2Tuning.MagnetChests(l) && go.TryGetComponent(out DroneChestPickup _)) continue;
                 float dist = d.magnitude;
                 if (dist < .05f) continue;
@@ -926,15 +927,16 @@ public class DroneForms : MonoBehaviour
                     Bent++;
                 }
         }
-        // the reach, faintly (the whole screen at L5: no ring)
+        // the dust reach, faintly (DustReach.Radius: the ship's own pull plus every source that widens it)
         var sr = reachSr[s];
         if (sr == null) reachSr[s] = sr = Sr("reach", DroneWave2Art.RingDashed, RingOrder - 1);
-        if (reach < 20f)
+        float ringReach = DustReach.Radius;   // (the whole stacked radius, one ring per drone slot)
+        if (ringReach < 20f)
         {
             if (!sr.enabled) sr.enabled = true;
             sr.transform.position = shipAt;
             sr.transform.rotation = Quaternion.Euler(0f, 0f, -Time.time * 30f);
-            sr.transform.localScale = Vector3.one * (reach / .48f);
+            sr.transform.localScale = Vector3.one * (ringReach / .48f);
             sr.color = new Color(1f, .35f, .45f, .22f);
         }
         else Hide(sr);
