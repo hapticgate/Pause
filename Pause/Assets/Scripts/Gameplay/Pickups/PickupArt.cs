@@ -33,7 +33,12 @@ public static class PickupArt
     // ShipHitbox's pickup reach touch -- and its SpawnSpace footprint grow
     // with the art. The prefabs themselves (shared with the tutorial, the
     // credits and the atlas log icons) are untouched.
-    public const float StarDustScale = 1.25f;
+    // (user, Dec 21: "make the size of stardusts overall 25% bigger across the board": StarDustBoost is that 25%, on top of the
+    // earlier 1.25. Every in-run dust -- the 1/3/5 stars, the code-built fractions and the 2/4 (DustBitPickup, sized from the
+    // small star's InGameScale), pours, trails, magnet flights -- is this instance scale, and its trigger box, hence the
+    // collect radius, scales with the instance, so reach stays in step with the art.)
+    public const float StarDustBoost = 1.25f;
+    public const float StarDustScale = 1.25f * StarDustBoost;
 
     // The small Star Dust (smStar1) is drawn a further SmallStarExtra bigger than StarDustScale (the large Bright Star
     // is not), so it is easier to spot. Its trigger box grows only SmallStarBoxExtra of that, so collecting it stays
