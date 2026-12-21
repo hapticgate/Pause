@@ -454,6 +454,7 @@ public partial class ScoreHud : MonoBehaviour
         DeathCrash.MegaDominoStarted -= OnMegaDomino;
         DeathCrash.DeathCombo -= OnDeathCombo;
         if (Current == this) Current = null;
+        if (drivingBoard == this) drivingBoard = null;
     }
 
     void Update()

@@ -390,6 +390,7 @@ public static class AllTests
         ("EnemyThreatTest", EnemyThreatTest.Execute),
         ("RunUiPresentationTest", RunUiPresentationTest.Execute),
         ("ShotRowFirstFrameTest", ShotRowFirstFrameTest.Execute),
+        ("DroneHudFadeTest", DroneHudFadeTest.Execute),
         ("PowerCreepTest", PowerCreepTest.Execute),
         ("ShipDamageTest", ShipDamageTest.Execute),
         ("HealDroneTest", HealDroneTest.Execute),
