@@ -40,7 +40,8 @@ public sealed class AtlasLogBackdropViewer : MonoBehaviour
         var l = new Layout();
         float left = safe.xMin + Margin, right = safe.xMax - Margin, bottom = safe.yMin + Margin, top = safe.yMax - Margin;
         float w = Mathf.Max(0f, right - left);
-        float dotsW = 4f * DotSize + 3f * DotGap;
+        int dotCount = BackdropVariants.AbsoluteMax;   // (one dot per variant of the world with the most: Spire's five)
+        float dotsW = dotCount * DotSize + (dotCount - 1) * DotGap;
         l.dots = AtlasLogUi.Centered(safe.center.x, bottom + DotSize * .5f + 4f, dotsW + 40f, DotSize + 8f);
         l.sub = AtlasLogUi.Centered(safe.center.x, l.dots.yMax + 6f + 16f, w, 32f);
         l.title = AtlasLogUi.Centered(safe.center.x, l.sub.yMax + 4f + 34f, w, 68f);
@@ -204,7 +205,7 @@ public sealed class AtlasLogBackdropViewer : MonoBehaviour
         subRt = sub.rectTransform;
 
         dotsRt = AtlasLogUi.NewRect("Dots", root);
-        dots = new Image[BackdropVariants.MaxVariants];
+        dots = new Image[BackdropVariants.AbsoluteMax];
         for (int i = 0; i < dots.Length; i++)
         {
             dots[i] = AtlasLogUi.NewImage("Dot" + i, dotsRt, AtlasLogUi.AtlasLogSprite("cx_circle"), Color.white);

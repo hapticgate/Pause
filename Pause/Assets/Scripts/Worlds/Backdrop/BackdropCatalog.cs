@@ -556,6 +556,14 @@ public static class BackdropCatalog
         return Folder(world);
     }
 
+    // How many ground sets (variant folders v1..vN) a world has: its spec's variantSets (0: none / not a catalog world). The one
+    // count the climb, the menu picks and the atlas log's BACKDROPS tab all read.
+    public static int VariantCount(string world)
+    {
+        var spec = Exact(world);
+        return spec == null ? 0 : spec.variantSets;
+    }
+
     static Spec Exact(string world)
     {
         foreach (var s in specs) if (s.world == world) return s;

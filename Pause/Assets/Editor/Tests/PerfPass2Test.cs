@@ -321,7 +321,7 @@ public static class PerfPass2Test
         {
             if (spec.variantSets <= 0) continue;
             int mask = BackdropVariants.ShippedMask(spec.world);
-            for (int v = 1; v <= BackdropVariants.MaxVariants; v++)
+            for (int v = 1; v <= BackdropVariants.AbsoluteMax; v++)
             {
                 bool onDisk = Resources.Load<Sprite>(BackdropCatalog.TileFolder(spec.world, v) + "sky") != null;
                 bool listed = (mask & (1 << (v - 1))) != 0;

@@ -49,6 +49,7 @@ public static class AtlasLogBackdropTest
         try
         {
             Catalogue();
+            DiskPin();
             Listing();
             Unlocking();
             PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.Worlds.Length - 1);   // every world reached: their details are open
@@ -88,13 +89,62 @@ public static class AtlasLogBackdropTest
             titles &= !string.IsNullOrEmpty(b.title) && b.title != b.world + " " + b.variant;
             aligned &= WorldManager.Worlds[b.worldIndex].displayName == b.world;
         }
-        Check("every world has four backdrops (Space's four skies, each planet's four variant sets): " + all.Count, all.Count == WorldManager.LiveWorldCount * 4);
+        int expected = 0;
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++) expected += System.Math.Max(1, AtlasLogBackdrops.VariantCount(WorldManager.Worlds[w].displayName));
+        Check("every live world lists exactly its own variant count (Space's four skies, each planet's variant sets, Spire's five): " + all.Count, all.Count == expected);
         Check("ids are unique and every card thumbnail loads", unique && thumbs);
         Check("each has its own name and sits under its world, in world order", titles && aligned &&
               all.Select(b => b.worldIndex).SequenceEqual(all.Select(b => b.worldIndex).OrderBy(i => i)));
         Check("names are unique within a world", all.GroupBy(b => b.world).All(g => g.Select(b => b.title).Distinct().Count() == g.Count()));
         Check("ids follow bd_<world>_<variant>", B("Frost", 2).id == "bd_frost_2" && B("Space", 4).id == "bd_space_4");
         Check("Storm and Desert have theirs (Storm's thunderhead field, Desert's salt flat), and Storm's night side and gust front", B("Storm", 2).title == "Thunderhead Field" && B("Storm", 3).title == "Night Side" && B("Storm", 4).title == "Gust Front" && B("Desert", 3).title == "Salt Flat");
+    }
+
+    // Every world's Atlas Log backdrop list equals the variant folders that really exist on disk (Spire 5, the rest 4; Space's skies),
+    // contiguous v1..vN, each with a sky + mid tile and a written title, whether or not the world is live in this build.
+    static void DiskPin()
+    {
+        string root = System.IO.Path.Combine(Application.dataPath, "Art/Backgrounds/Resources");
+        int worldsChecked = 0;
+        for (int i = 0; i < WorldManager.Worlds.Length; i++)
+        {
+            string name = WorldManager.Worlds[i].displayName;
+            string dir = System.IO.Path.Combine(root, BackdropCatalog.Folder(name));
+            int listed = AtlasLogBackdrops.VariantCount(name);
+            int onDisk = 0;
+            if (name == "Space")
+            {
+                for (int v = 1; v <= 9; v++) if (System.IO.File.Exists(System.IO.Path.Combine(dir, "sky_0" + v + ".png"))) onDisk++;
+            }
+            else
+            {
+                bool contiguous = true;
+                for (int v = 1; v <= 9; v++)
+                {
+                    bool has = System.IO.File.Exists(System.IO.Path.Combine(dir, "v" + v, "sky.png")) && System.IO.File.Exists(System.IO.Path.Combine(dir, "v" + v, "mid.png"));
+                    if (has) { onDisk++; if (v != onDisk) contiguous = false; }
+                }
+                Check(name + ": its variant folders are v1..v" + onDisk + " with no gap", contiguous);
+            }
+            Check(name + ": the Atlas Log lists " + listed + " backdrops, the folders on disk hold " + onDisk, listed == onDisk);
+            bool named = true;
+            for (int v = 1; v <= listed; v++) { string t = AtlasLogBackdrops.TitleOf(i, v); named &= !string.IsNullOrEmpty(t) && t != name + " " + v; }
+            Check(name + ": every one of its " + listed + " backdrops has a written title", named);
+            if (i < WorldManager.LiveWorldCount) Check(name + ": a live world lists all of them", AtlasLogBackdrops.All.Count(b => b.world == name) == System.Math.Max(1, listed));
+            if (BackdropCatalog.VariantCount(name) > 0)
+            {
+                var vs = BackdropVariants.For(name);
+                vs.Reset();
+                bool all = true;
+                for (int v = 1; v <= listed; v++) all &= vs.Installed(v);
+                Check(name + ": BackdropVariants knows every one of its " + listed + " sets (the manifest mask and limit are not short)", all && !vs.Installed(listed + 1));
+                vs.Reset();
+            }
+            worldsChecked++;
+        }
+        Check("every world was pinned (" + worldsChecked + ")", worldsChecked == WorldManager.Worlds.Length);
+        Check("Spire has five (Conductor Gallery is the fifth)", AtlasLogBackdrops.VariantCount("Spire") == 5 && AtlasLogBackdrops.TitleOf(7, 5) == "Conductor Gallery");
+        Check("the viewer has a dot for the biggest world's set", BackdropVariants.AbsoluteMax >= AtlasLogBackdrops.VariantCount("Spire"));
     }
 
     static void Listing()

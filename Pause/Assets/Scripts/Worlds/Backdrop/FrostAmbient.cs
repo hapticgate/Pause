@@ -12,7 +12,8 @@ using UnityEngine;
 // world, each its own random stream: gameplay's Random is never touched.
 public class BackdropVariants
 {
-    public const int MaxVariants = 4;
+    public const int MaxVariants = 4;          // the usual number of ground sets a world ships (v1..v4)
+    public const int AbsoluteMax = 5;          // the most any world may ship: Spire's five (ClimbTuning.Variants); a world's own count is its spec's variantSets
 
     static readonly System.Collections.Generic.Dictionary<string, BackdropVariants> worlds =
         new System.Collections.Generic.Dictionary<string, BackdropVariants>();
@@ -39,10 +40,13 @@ public class BackdropVariants
     }
 
     System.Random rng = new System.Random();
-    readonly int[] known = new int[MaxVariants + 1];   // 0 unknown, 1 installed, -1 missing
-    readonly int[] order = new int[MaxVariants];
+    readonly int[] known = new int[AbsoluteMax + 1];   // 0 unknown, 1 installed, -1 missing
+    readonly int[] order = new int[AbsoluteMax];
+    // The highest variant this world can have: its spec's variantSets (Spire 5), never fewer than MaxVariants (a world not in the
+    // catalog probes v1..v4), never more than AbsoluteMax.
+    readonly int limit;
 
-    BackdropVariants(string world) { World = world; }
+    BackdropVariants(string world) { World = world; limit = Mathf.Clamp(BackdropCatalog.VariantCount(world), MaxVariants, AbsoluteMax); }
 
     public void Seed(int seed) { rng = new System.Random(seed); }
 
@@ -61,11 +65,11 @@ public class BackdropVariants
     // they exist. A variant not listed here is still probed from disk (so dropping a new v<N>/ folder in
     // works, and a missing one is skipped); BackdropVariantsManifestTest (PerfPassTest) fails when this list and the
     // Resources folders disagree in either direction.
-    const int AllFour = 0xF;
-    public static readonly string[] ShippedWorlds = { "Frost", "Verdant", "Ember", "Desert", "Tide", "Storm", "Spire" };   // (Spire: Desert's four ground sets until its own; its bands use v1..v3)
+    const int AllFour = 0xF, AllFive = 0x1F;
+    public static readonly string[] ShippedWorlds = { "Frost", "Verdant", "Ember", "Desert", "Tide", "Storm", "Spire" };   // (Spire: five ground sets, v1..v5: ClimbBands)
     public static int ShippedMask(string world)
     {
-        for (int i = 0; i < ShippedWorlds.Length; i++) if (ShippedWorlds[i] == world) return AllFour;
+        for (int i = 0; i < ShippedWorlds.Length; i++) if (ShippedWorlds[i] == world) return world == "Spire" ? AllFive : AllFour;
         return 0;
     }
     // Sky probes that really loaded a texture (tests).
@@ -75,7 +79,7 @@ public class BackdropVariants
     // Is variant `v` on disk (its sky tile resolves)?
     public bool Installed(int v)
     {
-        if (v < 1 || v > MaxVariants) return false;
+        if (v < 1 || v > limit) return false;
         if (known[v] == 0 && (ShippedMask(World) & (1 << (v - 1))) != 0) known[v] = 1;
         if (known[v] == 0)
         {
@@ -88,7 +92,7 @@ public class BackdropVariants
     public int InstalledCount(int count)
     {
         int n = 0;
-        for (int v = 1; v <= Mathf.Min(count, MaxVariants); v++) if (Installed(v)) n++;
+        for (int v = 1; v <= Mathf.Min(count, limit); v++) if (Installed(v)) n++;
         return n;
     }
 
@@ -98,7 +102,7 @@ public class BackdropVariants
     public int Pick(int count)
     {
         if (Reserved > 0) { int r = Reserved; Reserved = 0; return r; }   // the preload already chose (Reserve)
-        count = Mathf.Clamp(count, 1, MaxVariants);
+        count = Mathf.Clamp(count, 1, limit);
         int pick = 0;
         if (Force > 0 && Installed(Force)) pick = Force;
         else
