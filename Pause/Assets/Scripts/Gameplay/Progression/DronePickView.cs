@@ -459,6 +459,7 @@ public sealed class DronePickView : MonoBehaviour
     {
         Rect safe = CodexUi.SafeAreaUnits(canvas);
         laidOutSafe = safe; laidOutScale = canvas.scaleFactor;
+        safe = PickHudClear.Apply(canvas, safe);   // (never under the score board)
         if (safe.width < 1f || safe.height < 1f) return;
         layoutDirty = false;
         rowWidth = Mathf.Min(RowWidthMax, safe.width - 2f * SideMargin);
@@ -774,6 +775,7 @@ public sealed class DronePickRunner : MonoBehaviour
     public const float BanishSwipeShare = .22f;   // of a row's width, sideways, and more sideways than up
     static DronePickRunner instance;
     DronePickView view;
+    DroneVaultLineView vaultView;
     bool wasDown;
     int downOn = -1;
     Vector2 downAt, lastAt;
@@ -802,8 +804,10 @@ public sealed class DronePickRunner : MonoBehaviour
             downOn = -1;
         }
         if (DronePicks.IsOpen && buttonClicks.playerDied) DronePicks.BeginRun();   // (a death under the pick: it goes with the run)
-        if (DronePicks.IsOpen)
+        if (DronePicks.IsOpen && DronePicks.IsVault) UpdateVault(pressed);
+        else if (DronePicks.IsOpen)
         {
+            if (vaultView != null && vaultView.Shown) vaultView.Hide();
             if (view == null) view = DronePickView.Build();
             view.SetGift(DronePicks.IsGift, DronePicks.Cards.Length, DronePicks.IsOffer, DronePicks.VaultOf > 1 && DronePicks.VaultIndex < DronePicks.VaultOf);
             view.Show(DronePicks.Cards, DronePicks.Source, DronePicks.VaultIndex, DronePicks.VaultOf, RunLevel.Level, DronePicks.Version, DronePicks.CanReroll, DronePicks.RerollCost, score.RunDust, score.pauseCounter);
@@ -831,9 +835,17 @@ public sealed class DronePickRunner : MonoBehaviour
         else if (DroneChestOpening.Playing > 0 && RunLevel.Active && !buttonClicks.playerDied)
         {
             // THE BOX IS OPENING: PAUSED! slams over it (the world is already held for free), one sound, then its cards / gift
+            if (vaultView != null && vaultView.Shown) vaultView.Hide();
             if (view == null) view = DronePickView.Build();
             if (!stamping) { stamping = true; ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch); Haptics.Play(Haptics.Pulse.Medium); }
             view.ShowStamp(Time.unscaledTime - DroneChestOpening.StampAt);
+        }
+        else if (vaultView != null && vaultView.Shown)
+        {
+            // the vault's items are flying into their drones, then HOLD TO FLY waits for the finger
+            float now = Time.unscaledTime;
+            if (vaultView.Resolving && (vaultView.FlyActive(now) || DronePicks.AwaitingResume)) vaultView.AnimateResolve(now, DronePicks.AwaitingResume);
+            else vaultView.Hide();
         }
         else if (view != null && view.Shown)
         {
@@ -852,6 +864,42 @@ public sealed class DronePickRunner : MonoBehaviour
 
     float holdStart = -1f;
     bool downValid;
+
+    // THE BOSS VAULT'S LINE: everything is already the squad's; the items fly out and line up (DroneVaultLineView), a tap during it skips to
+    // the end (DronePicks.TickFinger), a NEW tap after it (or VaultLine.HoldSeconds) flies them into their drones.
+    int vaultTicks = -1, vaultVersion = -1;
+    bool vaultDown;
+    void UpdateVault(bool pressed)
+    {
+        if (view != null && view.Shown) view.Hide();
+        if (vaultView == null) vaultView = DroneVaultLineView.Build();
+        if (vaultVersion != DronePicks.Version) { vaultVersion = DronePicks.Version; vaultTicks = 0; holdStart = -1f; }
+        vaultView.Show(DronePicks.Cards, DronePicks.VaultTier, DronePicks.Version);
+        float now = Time.unscaledTime, dealt = DronePicks.RevealSince(now);
+        vaultView.Animate(now - DronePicks.StampedAt, dealt);
+        int n = DronePicks.Cards.Length, landed = DronePicks.RevealSkipped ? n : VaultLine.Landed(dealt, n);
+        if (DronePicks.RevealSkipped) vaultTicks = landed;
+        while (vaultTicks < landed) { vaultTicks++; IntroAudio.PlayTick(); }
+        if (!DronePicks.RevealDone(now)) { vaultDown = false; return; }
+        if (holdStart < 0f) { holdStart = now; Haptics.Play(Haptics.Pulse.Firm); }
+        // handed over on RELEASE (a press that began now is not the HOLD TO FLY press: DronePicks.TickFinger would take it for the resume)
+        if (pressed && !wasDown) vaultDown = true;
+        bool tapped = !pressed && wasDown && vaultDown;
+        if (!pressed) vaultDown = false;
+        if (tapped || now - holdStart >= VaultLine.HoldSeconds) HandOverVault();
+    }
+
+    void HandOverVault()
+    {
+        int n = DronePicks.CollectVault();
+        holdStart = -1f;
+        if (n == 0) return;
+        Haptics.Play(Haptics.Pulse.Firm);
+        var results = DronePicks.VaultResults;
+        var targets = new Vector2[n];   // (once per vault)
+        for (int i = 0; i < n; i++) targets[i] = DroneScreenPoint(results[i].slot);
+        vaultView.BeginFlyAll(targets, n, Time.unscaledTime);
+    }
 
     void HandOverGift(bool all)
     {

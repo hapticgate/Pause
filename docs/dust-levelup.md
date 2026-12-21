@@ -421,10 +421,17 @@ a screen kick, one sound), the cards deal as reels, one tap skips the reveal, an
 (the world stays frozen until the press, however many pauses are left; no pick ever spends one).
 
 Elite chests and boss vaults now **gift upgrades** (`DroneChestPickup.BoxesGift`, on by default): the opening itself slams PAUSED! over
-the box, then each upgrade is its own card, one at a time -- deals in, held 0.8 s (a tap moves on, SKIP ALL hands over the rest), flies
-into its drone. Upgrades are random but useful: +1 level for an armed, not-maxed drone / module (`DroneTypes.MaxLevel`), or a new one
+the box, then (elite chests) the upgrade is its own card -- deals in, held 0.8 s (a tap moves on), flies into its drone. A boss vault is
+one line instead (below). Upgrades are random but useful: +1 level for an armed, not-maxed drone / module (`DroneTypes.MaxLevel`), or a new one
 while a slot is open; star dust only when nothing is left to raise. An upgrade that makes a fusion possible adds the fusion as its own
-card with TAKE / SKIP (never automatic, never skipped by SKIP ALL).
+card with TAKE / SKIP on an elite chest (never automatic); a boss vault merges it on its own.
+
+**Boss vaults are one line** (`DroneVaultLineView`, `DronePicks.IsVault`): when the opening ends, ALL the vault's items are rolled (each sees the
+last) and applied at once, any fusion they make possible merges on its own, and an item nothing can use is star dust. The popup shows
+them in ONE row (two on a narrow screen): each flies out of the opening and lands with a pop, a rarity burst, a shine sweep and a level
+tag that counts up (LV 3, then LV 3>4); a fusion shows EVOLVED! and a callout (EVOLVED: NAME!); then a final burst of confetti mixed with star dust pieces that grows with the reward (`VaultLine.Fx`, one table: items, rarities, a fusion and the box tier give points, the points pick the row). About
+2 to 2.5 s (`VaultLine.Length`); a tap skips to the end, a tap (or 1.1 s) after it flies every item into its drone, then HOLD TO FLY.
+No TAKE / SKIP, no choosing. Elite chests keep their single card.
 
 One table sets the counts (`BoxGifts`): base chest 1, vault 3; tier bonus NORMAL +0, RARE +1, ELITE +2, LEGENDARY +3; tier odds 70 / 22 /
 6 / 2 percent. `DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).
