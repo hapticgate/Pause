@@ -77,7 +77,7 @@ public class WorldBackdropImport : AssetPostprocessor
     public static bool IsStormR3Tile(string path, bool tile)
     {
         // Ember's r1 ground (EmberTuning.TileZoom) is the same format, and so is Verdant's (VerdantTuning.TileZoom)
-        return tile && (path.Contains("/Worlds/Storm/Backdrop3/v") || ((path.Contains("/Worlds/Desert/Backdrop3/v") || path.Contains("/Worlds/Ember/Backdrop3/v") || path.Contains("/Worlds/Verdant/Backdrop3/v")) && path.EndsWith("/mid.png")) || (path.Contains("/Worlds/Tide/Backdrop3/v") && path.EndsWith("/mid.png")) || IsFrostLoopMid(path));   // (Tide r3: all four grounds baked at 896 x 4096; Frost's story loop)
+        return tile && (path.Contains("/Worlds/Storm/Backdrop3/v") || ((path.Contains("/Worlds/Desert/Backdrop3/v") || path.Contains("/Worlds/Ember/Backdrop3/v") || path.Contains("/Worlds/Verdant/Backdrop3/v")) && path.EndsWith("/mid.png")) || (path.Contains("/Worlds/Tide/Backdrop3/v") && path.EndsWith("/mid.png")) || (IsSpireHdTile(path) && path.EndsWith("/mid.png")) || IsFrostLoopMid(path));   // (Spire's five climb grounds are the same 896 x 4096 format; Tide r3: all four grounds baked at 896 x 4096; Frost's story loop)
     }
     public const float StormFlowPixelsPerUnit = 512f / 6f;
     // Frost's story loops (FrostTuning.VariantTileZoom: v2 "Port Halvard", v3 "Jernberg", v1 "The Long Lead" and
@@ -170,7 +170,20 @@ public class WorldBackdropImport : AssetPostprocessor
     // Desert's hi-res pixel-art grounds (v1 day dunes, v2 canyon and ruins, v3 salt flat, v4 night dunes) are the same 1024x2048 format.
     public static bool IsStormHdTile(string path, bool tile)
     {
-        return tile && (path.Contains("/Worlds/Storm/Backdrop3/") || IsDesertHdGround(path) || IsTideHdTile(path) || IsVerdantHdTile(path) || IsEmberHdTile(path) || IsFrostHdTile(path));
+        return tile && (path.Contains("/Worlds/Storm/Backdrop3/") || IsDesertHdGround(path) || IsTideHdTile(path) || IsVerdantHdTile(path) || IsEmberHdTile(path) || IsSpireHdTile(path) || IsFrostHdTile(path));
+    }
+
+    // Spire's five ground sets (Backdrop3/v1..v5: roots, cloud city, crown, ballast, conductor) are painted like Ember's and Desert's r1
+    // grounds: sky 896 x 1792, mid 896 x 4096, a tile still 6 units wide (149.33 px per unit); the tile is fitted to the view width
+    // (BackdropTile.Layout), so the import's pixels per unit never changes its size on screen. They were imported with the 1024 cap every other backdrop atlas gets, which on phones shrank the mid
+    // tile 4x and the sky 2x (the editor, with its 2048 cap, hid it): never clamped, same rules as the grounds above.
+    public static bool IsSpireHdTile(string path)
+    {
+        string f = System.IO.Path.GetFileNameWithoutExtension(path);
+        if (f != "sky" && f != "mid") return false;   // (other files of a set, if any, keep their own rules)
+        for (int v = 1; v <= 5; v++)
+            if (path.Contains("/Worlds/Spire/Backdrop3/v" + v + "/")) return true;
+        return false;
     }
 
     // Tide's four ground variants (v1..v4 sky / far / mid / flow) are 896x1792
@@ -286,13 +299,13 @@ public class WorldBackdropImport : AssetPostprocessor
         {
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
-            ti.spritePixelsPerUnit = stormR3 && file == "flow" ? StormFlowPixelsPerUnit : frostGround ? (IsFrostLoopMid(assetPath) ? TideHdPixelsPerUnit : FrostHdPixelsPerUnit) : IsTideHdTile(assetPath) || IsVerdantHdTile(assetPath) || IsEmberHdTile(assetPath) ? TideHdPixelsPerUnit : stormHd ? 1024f / 6f : tile ? TilePixelsPerUnit : BackdropAtlas.PixelsPerUnit;
+            ti.spritePixelsPerUnit = stormR3 && file == "flow" ? StormFlowPixelsPerUnit : frostGround ? (IsFrostLoopMid(assetPath) ? TideHdPixelsPerUnit : FrostHdPixelsPerUnit) : IsTideHdTile(assetPath) || IsVerdantHdTile(assetPath) || IsEmberHdTile(assetPath) || IsSpireHdTile(assetPath) ? TideHdPixelsPerUnit : stormHd ? 1024f / 6f : tile ? TilePixelsPerUnit : BackdropAtlas.PixelsPerUnit;
             var settings = new TextureImporterSettings();
             ti.ReadTextureSettings(settings);
             settings.spriteMeshType = file == "sky" || sharpSpaceSky || stormHd ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
             settings.spriteAlignment = (int)SpriteAlignment.Center;
             settings.spriteExtrude = 1;
-            settings.wrapModeU = frostGround || stormR3 ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;   // (Frost's and Storm's ground repeat across)
+            settings.wrapModeU = frostGround || (stormR3 && !IsSpireHdTile(assetPath)) ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;   // (Frost's and Storm's ground repeat across; Spire's climb grounds are not left-right seamless, so they clamp)
             settings.wrapModeV = tile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             ti.SetTextureSettings(settings);
             ti.alphaSource = file == "sky" || sharpSpaceSky ? TextureImporterAlphaSource.None
