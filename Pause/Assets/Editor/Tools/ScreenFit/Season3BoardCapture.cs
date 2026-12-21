@@ -102,6 +102,7 @@ public static class Season3BoardCapture
         run.powerUps = table == 1 ? 1 + ship % 3 : 0;
         d.Offer(run);
         d.rounds = 20 + ship * 13; d.hasRounds = true;
+        d.level = ship % 5 == 4 ? 0 : 6 + ship * 3;   // the highest LV reached; every fifth row is from before the field (a dash)
         d.updatedAtMs = LeaderboardAge.NowMs - daysAgo * 24L * 3600000L;
         // The board's label is the last login ("SEEN 3D AGO"): a third of the update age, and every fourth row is a player
         // on an older build with no lastSeen, which falls back to its update time.

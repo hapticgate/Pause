@@ -24,6 +24,9 @@ public struct LeaderboardRunStats
     // lift-off flown (RunScore.Parts.worldCount, the same event that pays the
     // world-cleared points). Entering a world is not clearing it.
     public int worldsCleared;
+    // The highest run LEVEL (the HUD's LV, RunLevel.Level) the run reached; 0 = unknown (the level-ups are off, a practice run).
+    // Submitted to the shared board as its `level` best (docs/leaderboards.md, "Highest level").
+    public int highestLevel;
     // What the run STARTED with (captured at run start, not read at the end):
     // the ship id and its hearts. Shown beside the score on the boards.
     public int startShip;

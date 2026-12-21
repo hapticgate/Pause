@@ -11,8 +11,10 @@ using UnityEngine.UI;
 //   #12  [ship in its skin] (S1)  [robot / apple] NAME                         SEEN 3D
 //   SCORE        DUST         WORLDS        ROUNDS
 //   12,345       1,234        12            87
-//   HEARTS       PAUSES       POWER-UPS (the Power-Ups table)
-//   4 / 2        3            DUST x2 + CLEAR
+//   HEARTS       PAUSES       LEVEL
+//   4 / 2        3            14
+//   POWER-UPS (the Power-Ups table only: a third line, the boosters spelled out in the full row width)
+//   DUST x2 + CLEAR
 //
 // ONLY THE ROWS ON SCREEN ARE BUILT: every fetched row's data is kept (Pager.Rows), but the list holds just enough row views
 // for the viewport plus Overscan rows above and below (a page of 25 used to build 25 full rows of 15+ outlined texts each,
@@ -39,7 +41,11 @@ public sealed class LeaderboardFullView : MonoBehaviour
     public const float DesignWidth = LeaderboardPanel.DesignWidth, DesignHeight = LeaderboardPanel.DesignHeight;
     public const float MaxContentWidth = 960f, SideMargin = 16f;
     public const float TabHeight = 80f, TabGap = 14f, SortHeight = 56f, StatusHeight = 30f;
-    public const float RowHeight = 178f, RowStep = 188f;
+    // A row is two lines of numbers, or three on the Power-Ups table (HEARTS / PAUSES / LEVEL, then the boosters on a line of their own:
+    // the longest, DUST x2 + CLEAR + HOMING, needs more than one cell). The slots are sized on Build, so a table change rebuilds the view.
+    public const float RowHeightMain = 178f, RowGap = 10f;
+    public float RowHeight { get { return Table == SharedTable.Power ? RowHeightMain + LineStep : RowHeightMain; } }
+    public float RowStep { get { return RowHeight + RowGap; } }
     const float TopBand = 60f, LineTop = 64f, LineStep = 54f, LabelHeight = 20f, ValueHeight = 30f;
     const float RankLeft = 14f, RankWidth = 96f, ShipLeft = 112f, ShipWidth = 56f, NameLeft = 178f, UpdatedWidth = 150f, Inset = 14f;
     const int LabelSize = 16, ValueSize = 26, ValueMin = 16, RankSize = 30;
@@ -212,8 +218,11 @@ public sealed class LeaderboardFullView : MonoBehaviour
         Render();
     }
 
+    float builtRowHeight;
+
     void BuildContent()
     {
+        builtRowHeight = RowHeight;
         Rect safe = safeArea.width > 0f && safeArea.height > 0f ? safeArea : new Rect(0f, 0f, screenSize.x, screenSize.y);
         Vector2 screen = new Vector2(Mathf.Max(1f, screenSize.x), Mathf.Max(1f, screenSize.y));
         Scale = ScaleFor(safe);
@@ -355,6 +364,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
     {
         Table = table;
         Column = table == SharedTable.Power ? SharedColumn.Score : mainSort;
+        if (!Mathf.Approximately(builtRowHeight, RowHeight)) Rebuild();   // the row slots change height with the table
         Load();
     }
 
@@ -655,7 +665,8 @@ public sealed class LeaderboardFullView : MonoBehaviour
         Cell(v, "Rounds", 3, 0, 1, cellW, "ROUNDS", false);
         Cell(v, "Hearts", 0, 1, 1, cellW, "HEARTS IN / OUT", false);
         Cell(v, "Pauses", 1, 1, 1, cellW, "PAUSES", false);
-        if (Table == SharedTable.Power) Cell(v, "PowerUps", 2, 1, 2, cellW, "POWER-UPS", false);
+        Cell(v, "Level", 2, 1, 1, cellW, "LEVEL", false);
+        if (Table == SharedTable.Power) Cell(v, "PowerUps", 0, 2, 4, cellW, "POWER-UPS", false);
         return v;
     }
 
@@ -702,7 +713,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
 
         for (int i = 0; i < v.values.Count; i++)
         {
-            string value = i == 0 ? r.score : i == 1 ? r.dust : i == 2 ? r.worlds : i == 3 ? r.rounds : i == 4 ? r.hearts : i == 5 ? r.pauses : r.powerText;
+            string value = i == 0 ? r.score : i == 1 ? r.dust : i == 2 ? r.worlds : i == 3 ? r.rounds : i == 4 ? r.hearts : i == 5 ? r.pauses : i == 6 ? r.level : r.powerText;
             v.captions[i].color = quiet;
             Color color = value == LeaderboardFullRow.Dash ? quiet : mine ? AkiraPalette.Bone : v.sorted[i] ? AkiraPalette.Cyan : AkiraPalette.Amber;
             Set(v.values[i], value, color);

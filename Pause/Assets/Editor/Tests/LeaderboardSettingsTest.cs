@@ -206,12 +206,12 @@ public static class LeaderboardSettingsTest
         long nowMs = 1800000000000L;
         LeaderboardAge.OverrideClockForTests(() => nowMs);
         var full = new SharedDoc { name = "Kaneda", platform = SharedBoardLimits.Ios, score = 12345, dust = 123456, worlds = 12, season = SeasonConfig.BoardSeason,
-                                   rounds = 1087, hasRounds = true, updatedAtMs = nowMs - 3 * LeaderboardAge.DayMs };
+                                   rounds = 1087, hasRounds = true, level = 14, updatedAtMs = nowMs - 3 * LeaderboardAge.DayMs };
         full.run = new SharedRun { ship = 7, hearts = 4, endHearts = 2, pauses = 3, skin = 1, powerUps = LeaderboardRunTag.PowerDust | LeaderboardRunTag.PowerClear };
         var m = LeaderboardFullRow.From(SharedBoardRows.ToEntry(12, "u", full, SharedColumn.Score, false), SharedTable.Power);
         Check("row model: every number under its label",
               m.rank == "#12" && m.name == "KANEDA" && m.platform == "ios" && m.score == "12,345" && m.dust == "1,234" && m.worlds == "12"
-              && m.rounds == "1,087" && m.hearts == "4 / 2" && m.pauses == "3" && m.ship == 7 && m.skin == 1 && m.updated == "SEEN 3D" && m.season == null);
+              && m.rounds == "1,087" && m.hearts == "4 / 2" && m.pauses == "3" && m.ship == 7 && m.skin == 1 && m.updated == "SEEN 3D" && m.season == null && m.level == "14");
         full.lastSeenMs = nowMs - 2 * 3600000L;
         var seen = LeaderboardFullRow.From(SharedBoardRows.ToEntry(12, "u", full, SharedColumn.Score, false), SharedTable.Power);
         Check("row model: the player's last login wins over the last update (3 days ago, seen 2 hours ago: SEEN TODAY)", seen.updated == LeaderboardFullRow.SeenToday);
@@ -238,6 +238,7 @@ public static class LeaderboardSettingsTest
             string uid = i == 60 ? sharedFake.Uid : "g" + i.ToString("D3");
             var d = Doc("G" + i, SharedBoardLimits.Android, 30000 - i * 10, 100 + i, 1 + i % 7, 1 + i % 9);
             d.rounds = 1000 + i; d.hasRounds = true;
+            d.level = i % 2 == 0 ? 3 + i : 0;   // every other row is an old one with no level
             sharedFake.Seed(SharedTable.Main, uid, d);
         }
         for (int i = 0; i < 4; i++) sharedFake.Seed(SharedTable.Power, "h" + i, Doc("H" + i, SharedBoardLimits.Ios, 900 - i, 10, 1, 1, 1));
@@ -258,6 +259,8 @@ public static class LeaderboardSettingsTest
               view.CellText(0, "Rank") == "#1" && view.CellText(0, "Name") == "G0" && view.CellText(0, "Score") == "30,000" && view.CellText(0, "Dust") == "1"
               && view.CellText(0, "Worlds") == "1" && view.CellText(0, "Rounds") == "1,000" && view.CellText(0, "Hearts") == "3 / 0"
               && view.CellText(0, "Pauses") == "1" && view.CellText(0, "RoundsLabel") == "ROUNDS" && view.CellText(0, "PowerUps") == null);
+        Check("view: the LEVEL cell shows the highest LV, and a dash for a row from before the field",
+              view.CellText(0, "Level") == "3" && view.CellText(0, "LevelLabel") == "LEVEL" && view.CellText(1, "Level") == LeaderboardFullRow.Dash && view.CellText(2, "Level") == "5");
         Check("view: the player's row is pinned, rank unknown while off the loaded pages", view.PlayerRankText == "#--");
         for (int i = 0; i < 10 && view.RowCount < 100; i++) view.ScrollTo(view.ContentHeight);
         Check("view: scrolling pages in 25 at a time up to the 100 cap", view.RowCount == 100 && view.FooterText == LeaderboardFullView.FooterCap
@@ -283,6 +286,9 @@ public static class LeaderboardSettingsTest
         Check("view: the POWER-UPS tab shows its table, no sorts, the boosters cell",
               view.Table == SharedTable.Power && view.RowCount == 4 && !view.Sorts[0].gameObject.activeSelf
               && view.CellText(0, "PowerUps") == LeaderboardRunTag.PowerUpLabel(1) && view.FooterText == null);
+        Check("view: the POWER-UPS tab keeps the LEVEL cell next to the boosters (a dash on rows with no level)",
+              view.CellText(0, "Level") == LeaderboardFullRow.Dash && view.CellText(0, "LevelLabel") == "LEVEL" && view.CellText(0, "PowerUpsLabel") == "POWER-UPS");
+        Check("view: the POWER-UPS rows are a line taller (boosters on a line of their own), MAIN rows are not", view.RowHeight > LeaderboardFullView.RowHeightMain);
         view.Tabs[0].onClick.Invoke();
         Check("view: MAIN again keeps the last sort", view.Table == SharedTable.Main && view.Column == SharedColumn.Worlds && view.Sorts[0].gameObject.activeSelf);
         Check("view: the back layer is the view's, above the panel's", ReferenceEquals(BackNavigator.Top, view));

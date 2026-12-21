@@ -372,6 +372,11 @@ public sealed class SharedLeaderboardService
             // not an improvement in this column: the run must not drag it along
             if (c == SharedColumn.Score) filtered.score = 0; else if (c == SharedColumn.Dust) filtered.dust = 0; else filtered.worlds = 0;
         }
+        // The highest level rides on any write, but a run that beats only the level (a long, low-scoring run) must still be sent:
+        // it then goes up with the run's own (lower) bests, which the merge never lets lower a stored best.
+        bool levelBeats = run.level > 0 && run.level > submitted.level && run.level > pending.level;
+        if (levelBeats) filtered.level = run.level; else filtered.level = 0;
+        if (taken == 0 && levelBeats) { filtered = run; taken = 1; }
         if (taken > 0) pending.Offer(filtered);
         if (taken == 0) return 0;
         lanes[(int)table].roundsStuck = false;
@@ -566,7 +571,11 @@ public sealed class SharedLeaderboardService
                 var pending = pendingStore.Of(table);
                 var known = LoadStore(SubmittedKey).Of(table);
                 if (known.IsFull && known.EffectiveSeason >= SeasonConfig.BoardSeason) pending.Prune(known);
-                else foreach (var c in SharedDoc.Columns) if (sent.Has(c) && pending.Has(c) && pending.Metric(c) <= sent.Metric(c)) pending.Clear(c);
+                else if (pending.level <= sent.level)   // (a level the write did not carry keeps the record whole, see SharedDoc.Prune)
+                {
+                    pending.level = 0;
+                    foreach (var c in SharedDoc.Columns) if (sent.Has(c) && pending.Has(c) && pending.Metric(c) <= sent.Metric(c)) pending.Clear(c);
+                }
                 SaveStore(PendingKey, pendingStore);
                 InvalidateCache(table);
                 PrefsSaver.MarkDirty();
@@ -606,7 +615,7 @@ public sealed class SharedLeaderboardService
         target.updatedAtMs = source.updatedAtMs;
         target.lastSeenMs = source.lastSeenMs;
         target.platform = source.platform;
-        target.score = source.score; target.dust = source.dust; target.worlds = source.worlds;
+        target.score = source.score; target.dust = source.dust; target.worlds = source.worlds; target.level = source.level;
         target.run = source.run;
         target.season = source.season;
         target.rounds = source.rounds;
@@ -655,7 +664,7 @@ public sealed class SharedLeaderboardService
             var doc = bests.Of(table);
             if (doc.IsEmpty) continue;
             var run = doc.run;
-            run.score = doc.score; run.dust = doc.dust; run.worlds = doc.worlds;
+            run.score = doc.score; run.dust = doc.dust; run.worlds = doc.worlds; run.level = doc.level;
             n += OfferCandidate(table, run);
         }
         return n;

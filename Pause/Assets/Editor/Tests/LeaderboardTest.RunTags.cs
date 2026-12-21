@@ -523,6 +523,59 @@ public static partial class LeaderboardTest
         }
     }
 
+    // The highest run LEVEL (the HUD's LV, RunLevel.Level) is sampled through the run and survives the next scene's BeginRun; it is 0
+    // (unknown, never a fake LV 1) when the level-ups are not running.
+    static void LevelReached()
+    {
+        bool savedDied = buttonClicks.playerDied, savedTut = startMenu.youAreInTutorial;
+        bool savedOn = RunLevel.ForceForTests, savedOff = RunLevel.ForceOffForTests;
+        var backing = typeof(RunLevel).GetField("<Level>k__BackingField", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        var go = new GameObject("~tracker-level-test");
+        try
+        {
+            RealRunContext();
+            Service(new FakeLeaderboards());
+            var tracker = go.AddComponent<LeaderboardRunTracker>();
+            buttonClicks.playerDied = false;
+            startMenu.youAreInTutorial = false;
+            RunLevel.ForceOffForTests = false; RunLevel.ForceForTests = true;
+            RunLevel.BeginRun();
+            Invoke(tracker, "Start");
+            Invoke(tracker, "Sample");
+            Check("level: a fresh run is at LV 1", tracker.Stats().highestLevel == 1);
+            backing.SetValue(null, 7);
+            Invoke(tracker, "Sample");
+            backing.SetValue(null, 9);
+            Invoke(tracker, "Sample");
+            Check("level: the highest LV of the run is kept (9)", tracker.Stats().highestLevel == 9);
+            RunLevel.BeginRun();   // the next scene's run start puts the static back to 1
+            Invoke(tracker, "Sample");
+            Check("level: it survives the next run's reset", RunLevel.Level == 1 && tracker.Stats().highestLevel == 9);
+            Check("level: SharedRun carries it, clamped to the rules' range",
+                  SharedRun.From(tracker.Stats()).level == 9
+                  && SharedRun.From(new LeaderboardRunStats { score = 1, highestLevel = 5000 }).level == SharedBoardLimits.MaxLevel
+                  && SharedRun.From(new LeaderboardRunStats { score = 1, highestLevel = -3 }).level == 0);
+
+            // Level-ups off (the flag off, a practice run): unknown, 0.
+            Object.DestroyImmediate(go);
+            go = new GameObject("~tracker-level-test");
+            tracker = go.AddComponent<LeaderboardRunTracker>();
+            RunLevel.ForceForTests = false; RunLevel.ForceOffForTests = true;
+            backing.SetValue(null, 6);
+            Invoke(tracker, "Start");
+            Invoke(tracker, "Sample");
+            Check("level: with the level-ups off the run reports 0 (unknown)", tracker.Stats().highestLevel == 0);
+        }
+        finally
+        {
+            RunLevel.BeginRun();
+            RunLevel.ForceForTests = savedOn; RunLevel.ForceOffForTests = savedOff;
+            startMenu.youAreInTutorial = savedTut;
+            buttonClicks.playerDied = savedDied;
+            Object.DestroyImmediate(go);
+        }
+    }
+
     static void PausesAtDeath()
     {
         int savedPauses = score.pauseCounter;

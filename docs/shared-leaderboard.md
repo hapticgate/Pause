@@ -37,12 +37,21 @@ Each document in `main` and `power` carries an optional top-level int **`rounds`
 * **Existing players** start at 0 (no historical count); rows written before the field show a dash on the full-screen board until their next write.
 * `SharedBoardLimits.MaxRounds` / `RoundsOk` mirror the rules; `test-vectors.json` covers a rounds-only update, a decrease, a season-up write that keeps or drops it, an old client against a row with and without it, and the range; `rules.test.js` adds the type checks (string, fractional, null, bool).
 
+## Highest level (`level`, 2026-12-21)
+
+Each document in `main` and `power` carries an optional top-level int **`level`**: the highest **run level** any of the player's runs on that table reached. "Level" is the HUD's **LV** (`RunLevel.Level`, the dust level-ups, `docs/dust-levelup.md`), not the world reached (that is `worlds`). It is a plain best like the others but not a ranked one: no tab sorts by it, so no index is needed. The full-screen board shows it as LEVEL. Details: `docs/leaderboards.md`, "Highest level".
+
+* **Rules.** `validDoc` allows `level` (optional, `ofInt(0, 99)`, `validLevel`); every update needs `level` (absent = 0) to be no lower than the stored one unless `season` goes up (`levelOk`), so the first write of a new season starts the level again, like the bests. The 99 is a sanity range: the XP curve grows x1.35 a level, so the dust cap ends a real run near LV 43. The rules cannot tie a level to the run that earned it (they never read the run), so, like `worlds` and `rounds`, a level is validated for type and range only.
+* **Older builds (2.0.0 and earlier) do not send `level`.** Their update counts as `level` 0, so it is allowed onto a row that holds no level (or 0) and refused onto a row that has one: an old client can never wipe the level. The price is the one `rounds` already has: once a row has a level, an old build on another device of the same account gets permission denied for that table until it updates (its runs stay queued, nothing is lost, the forced-update gate can move such players on).
+* **Rows without it** read as 0 = unknown and show a dash.
+* `SharedBoardLimits.MaxLevel` / `LevelOk` mirror the rules; `test-vectors.json` covers the range, a rise, no change, a drop, an old client against a row with and without it, and a season-up write; `rules.test.js` adds the type checks (string, fractional, null, bool), the lists and the login bump.
+
 ## VIEW ALL: the full-screen board (2026-12-13)
 
 The panel's VIEW ALL opens `LeaderboardFullView`, a full-screen view of the shared board on the panel's table and sort, instead of the store's native screen (`LeaderboardService.ShowNativeUI` is no longer called from the panel; the platform code is kept). It needs only the shared board, so it is offered whenever the panel is in shared mode, or the native panel runs on a device whose shared board is usable; it does not need Play Games / Game Center to be reachable.
 
 * **Paging:** `SharedBoardPager` (SDK-free): the service's cached first page (10 rows), then cursor pages of 25 (the rules' list limit) as the player scrolls, up to 100 rows (the website's cap). No player repeated across pages; ranks follow the rows held. A failed page keeps the rows and retries on a later scroll.
-* **Rows** (`LeaderboardFullRow`, every number under its own label, a dash for what the row does not know): rank, the ship in its skin, the past-season badge (S1), the platform mark, the name, when the player was last seen (**"SEEN TODAY" / "SEEN 3D" / "SEEN 1Y"**, see "Last seen"); then SCORE, DUST, WORLDS, ROUNDS, HEARTS IN / OUT, PAUSES and, on the Power-Ups table, the boosters spelled out. The sorted column's number is lit.
+* **Rows** (`LeaderboardFullRow`, every number under its own label, a dash for what the row does not know): rank, the ship in its skin, the past-season badge (S1), the platform mark, the name, when the player was last seen (**"SEEN TODAY" / "SEEN 3D" / "SEEN 1Y"**, see "Last seen"); then SCORE, DUST, WORLDS, ROUNDS, HEARTS IN / OUT, PAUSES, LEVEL (the highest LV reached, `level`) and, on the Power-Ups table, the boosters spelled out. The sorted column's number is lit.
 * **The player's row** is highlighted where it is in the list and pinned at the bottom with its rank: the rank among the rows held, else `#--` (the first page has no rank for an off-page row; there is no `count()` yet).
 * MAIN / POWER-UPS tabs and SCORE / DUST / WORLDS sorts switch in place. BACK (the shared BackButton) and the Android back key close it (its BackNavigator layer sits above the panel's); closing the panel closes it too. Offline it shows the panel's own message with RETRY.
 * About 10 + 25 x 4 = 110 reads for a full scroll of one board; the first page comes from the panel's cache when fresh.
@@ -144,6 +153,7 @@ main/{uid}  and  power/{uid}
               else the dust run, else the worlds run
   season      int 1..99, optional   the season that wrote the row; absent = Season 1 (builds before Season 2)
   rounds      int 0..9,999,999, optional   lifetime finished runs on this table; absent = 0 (builds before it); never lowered
+  level       int 0..99, optional   the highest run LEVEL (the HUD's LV) any run reached; absent = 0 = unknown (a dash); never lowered inside a season
 ```
 
 * At least one of `score`, `dust`, `worlds` is above 0. The three bests may come from different runs (that is intended); ship, hearts and pauses always come from one run, falling back score run -> dust run -> worlds run when the better one does not know them. **Unknown stays unknown:** `ship 0`, `hearts 0`, `endHearts -1`, `pauses -1`, a best of 0; never a made-up 1 (the old model's `SharedRun` defaulted `score` to 1, so a native dust mark became a "score 1" run).
@@ -159,7 +169,7 @@ main/{uid}  and  power/{uid}
 
 ## 4. Security rules
 
-The rules are `firebase/firestore.rules` (the source of truth, mirrored in C# by `SharedBoardLimits` and checked against `firebase/test-vectors.json` by both the emulator test and `SharedLeaderboardTest`). In short: owner-only writes, `validDoc` (exact key set, name 1..24, platform tied to the sign-in provider, bests 0..max with at least one above 0, `validRun` details with ship 0..40 and `powerUps` 0 on `main` / 1..7 on `power`), `improves()` per best (reading the old or the new stored shape) unless `season` goes up (`seasonOk()`: the season never goes down), `rounds` never lower (`roundsOk()`, see "Rounds played"), a 15 s write interval, public `get` and `list` with `limit <= 25`.
+The rules are `firebase/firestore.rules` (the source of truth, mirrored in C# by `SharedBoardLimits` and checked against `firebase/test-vectors.json` by both the emulator test and `SharedLeaderboardTest`). In short: owner-only writes, `validDoc` (exact key set, name 1..24, platform tied to the sign-in provider, bests 0..max with at least one above 0, `validRun` details with ship 0..40 and `powerUps` 0 on `main` / 1..7 on `power`), `improves()` per best (reading the old or the new stored shape) unless `season` goes up (`seasonOk()`: the season never goes down), `rounds` never lower (`roundsOk()`, see "Rounds played"), `level` (optional 0..99) never lower inside a season (`levelOk()`, see "Highest level"), a 15 s write interval, public `get` and `list` with `limit <= 25`.
 
 Notes and limits:
 

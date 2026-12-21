@@ -98,6 +98,9 @@ public struct LeaderboardEntry
     // written before the field, a native board, an older cached page: none, shown as a dash).
     public bool hasRounds;
     public int rounds;
+    // The shared board's highest run LEVEL (the HUD's LV) the player reached (`level`); 0 = unknown (a row written before the field, a
+    // native board, an older cached page: shown as a dash).
+    public int level;
 }
 
 public sealed class LeaderboardPage

@@ -42,6 +42,14 @@ service cloud.firestore {
     function roundsOf(d) { return d.get('rounds', 0); }
     function validRounds(d) { return !('rounds' in d) || ofInt(d.rounds, 0, 9999999); }
 
+    // The highest run LEVEL (the HUD's LV) any run of the player reached on this table. Optional: builds before the field never send it,
+    // and a document without it counts as 0 (unknown, shown as a dash). It is not a ranked best (no tab sorts by it), but it never
+    // goes down inside a season (an older client that omits it can not wipe it), and the first write of a new season starts it again.
+    // SharedBoardLimits.MaxLevel mirrors the range.
+    function levelOf(d) { return d.get('level', 0); }
+    function validLevel(d) { return !('level' in d) || ofInt(d.level, 0, 99); }
+    function levelOk(n, o) { return seasonOf(n) > seasonOf(o) || levelOf(n) >= levelOf(o); }
+
     // The player's last login (docs/shared-leaderboard.md, "Last seen"): a server timestamp, optional (builds before it never
     // send it; the game then shows `updatedAt`). A full write carries it as the server time too.
     function validLastSeen(d) { return !('lastSeen' in d) || d.lastSeen == request.time; }
@@ -58,7 +66,7 @@ service cloud.firestore {
     // ONE document per player: the three personal bests (each from any run; 0 = none / unknown, at least one
     // above 0) at the top level, so every tab can orderBy one number and every player is in every tab.
     function validDoc(d, power) {
-      return d.keys().hasOnly(['name', 'platform', 'updatedAt', 'score', 'dust', 'worlds', 'run', 'season', 'rounds', 'lastSeen'])
+      return d.keys().hasOnly(['name', 'platform', 'updatedAt', 'score', 'dust', 'worlds', 'run', 'season', 'rounds', 'level', 'lastSeen'])
         && d.keys().hasAll(['name', 'platform', 'updatedAt', 'score', 'dust', 'worlds', 'run'])
         && platformOk(d)
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 24
@@ -69,6 +77,7 @@ service cloud.firestore {
         && (d.score > 0 || d.dust > 0 || d.worlds > 0)
         && validSeason(d)
         && validRounds(d)
+        && validLevel(d)
         && validLastSeen(d)
         && validRun(d.run, power);
     }
@@ -114,6 +123,7 @@ service cloud.firestore {
       allow update: if ownerOnly(uid) && ((validDoc(request.resource.data, false)
                     && seasonOk(request.resource.data, resource.data)
                     && roundsOk(request.resource.data, resource.data)
+                    && levelOk(request.resource.data, resource.data)
                     && request.time > resource.data.updatedAt + duration.value(15, 's'))
                     || lastSeenBump(request.resource.data, resource.data));
       allow delete: if ownerOnly(uid);
@@ -127,6 +137,7 @@ service cloud.firestore {
       allow update: if ownerOnly(uid) && ((validDoc(request.resource.data, true)
                     && seasonOk(request.resource.data, resource.data)
                     && roundsOk(request.resource.data, resource.data)
+                    && levelOk(request.resource.data, resource.data)
                     && request.time > resource.data.updatedAt + duration.value(15, 's'))
                     || lastSeenBump(request.resource.data, resource.data));
       allow delete: if ownerOnly(uid);
