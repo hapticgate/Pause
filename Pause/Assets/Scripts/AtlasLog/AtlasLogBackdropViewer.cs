@@ -390,6 +390,7 @@ public sealed class AtlasLogBackdropViewer : MonoBehaviour
             bool on = i < variants;
             d.gameObject.SetActive(on);
             if (!on) continue;
+            AtlasLogUi.Place(d.rectTransform, AtlasLogUi.Centered(-(variants * DotSize + (variants - 1) * DotGap) * .5f + DotSize * .5f + i * (DotSize + DotGap), 0f, DotSize, DotSize));   // (centred on the world's own count: four dots for four sets, five for Spire)
             var other = b == null ? null : AtlasLogBackdrops.Find(b.world, b.variant == 0 ? 0 : i + 1);
             bool current = b != null && b.variant == i + 1;
             bool unlocked = other != null && AtlasLogBackdrops.IsUnlocked(other);

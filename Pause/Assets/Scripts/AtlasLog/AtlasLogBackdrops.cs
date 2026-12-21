@@ -66,7 +66,8 @@ public static class AtlasLogBackdrops
     public static string TitleOf(int worldIndex, int variant)
     {
         string[] titles = worldIndex >= 0 && worldIndex < Titles.Length ? Titles[worldIndex] : null;
-        return titles != null && variant >= 1 && variant - 1 < titles.Length ? titles[variant - 1] : WorldManager.Worlds[worldIndex].displayName + " " + variant;
+        if (titles != null && variant >= 1 && variant - 1 < titles.Length) return titles[variant - 1];
+        return (worldIndex >= 0 && worldIndex < WorldManager.Worlds.Length ? WorldManager.Worlds[worldIndex].displayName : "World " + worldIndex) + " " + variant;
     }
 
     static List<AtlasLogBackdrop> all;

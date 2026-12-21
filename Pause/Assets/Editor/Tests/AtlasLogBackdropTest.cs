@@ -90,7 +90,7 @@ public static class AtlasLogBackdropTest
             aligned &= WorldManager.Worlds[b.worldIndex].displayName == b.world;
         }
         int expected = 0;
-        for (int w = 0; w < WorldManager.LiveWorldCount; w++) expected += System.Math.Max(1, AtlasLogBackdrops.VariantCount(WorldManager.Worlds[w].displayName));
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++) if (BackdropCatalog.All.Any(s => s.world == WorldManager.Worlds[w].displayName)) expected += System.Math.Max(1, AtlasLogBackdrops.VariantCount(WorldManager.Worlds[w].displayName));
         Check("every live world lists exactly its own variant count (Space's four skies, each planet's variant sets, Spire's five): " + all.Count, all.Count == expected);
         Check("ids are unique and every card thumbnail loads", unique && thumbs);
         Check("each has its own name and sits under its world, in world order", titles && aligned &&

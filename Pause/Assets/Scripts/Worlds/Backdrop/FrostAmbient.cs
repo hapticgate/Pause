@@ -65,11 +65,10 @@ public class BackdropVariants
     // they exist. A variant not listed here is still probed from disk (so dropping a new v<N>/ folder in
     // works, and a missing one is skipped); BackdropVariantsManifestTest (PerfPassTest) fails when this list and the
     // Resources folders disagree in either direction.
-    const int AllFour = 0xF, AllFive = 0x1F;
     public static readonly string[] ShippedWorlds = { "Frost", "Verdant", "Ember", "Desert", "Tide", "Storm", "Spire" };   // (Spire: five ground sets, v1..v5: ClimbBands)
     public static int ShippedMask(string world)
     {
-        for (int i = 0; i < ShippedWorlds.Length; i++) if (ShippedWorlds[i] == world) return world == "Spire" ? AllFive : AllFour;
+        for (int i = 0; i < ShippedWorlds.Length; i++) if (ShippedWorlds[i] == world) return (1 << Mathf.Clamp(BackdropCatalog.VariantCount(world), MaxVariants, AbsoluteMax)) - 1;
         return 0;
     }
     // Sky probes that really loaded a texture (tests).
