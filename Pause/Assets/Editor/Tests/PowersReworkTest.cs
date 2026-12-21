@@ -1219,18 +1219,18 @@ public static class PowersReworkTest
     static void DescriptionsMatch()
     {
         string all = "";
-        for (int id = 1; id <= 7; id++) all += CodexCatalogue.LoadoutLore(id) + "\n";
-        Check("the codex says what the pulse does now", all.Contains("1.2 s") && all.Contains("deletes enemy shots"));
+        for (int id = 1; id <= 7; id++) all += AtlasLogCatalogue.LoadoutLore(id) + "\n";
+        Check("the atlas log says what the pulse does now", all.Contains("1.2 s") && all.Contains("deletes enemy shots"));
         Check("EMP fires on 3 enemies", ShipLoadoutTable.TriggerLine(ShipLoadoutTable.For(2)) == "3+ enemies on screen");
-        Check("Capacitor Dump fires the rail", CodexCatalogue.LoadoutLore(4).Contains("Fires the rail gun at once"));
+        Check("Capacitor Dump fires the rail", AtlasLogCatalogue.LoadoutLore(4).Contains("Fires the rail gun at once"));
         Check("Ion Battery fires at 2 pauses", ShipLoadoutTable.TriggerLine(ShipLoadoutTable.For(5)) == "down to 2 pauses");
         Check("the three top-tier attacks are described",
               ShipLoadoutTable.For(5).attackName == "ION LASER" && ShipLoadoutTable.For(6).attackName == "FROST NOVA" &&
               ShipLoadoutTable.For(7).attackName == "CROWN OF WARDENS" && all.Contains("sweeps") && all.Contains("freezes") && all.Contains("2 to 5 random ultimates"));
         Check("Gold Magnet says double", all.Contains("worth double"));
         string b2 = "";
-        for (int id = 8; id <= 15; id++) b2 += CodexCatalogue.LoadoutLore(id) + "\n";
-        Check("the codex says Thunderclap kills", b2.Contains("Lightning strikes everything within 2.6 dead"));
+        for (int id = 8; id <= 15; id++) b2 += AtlasLogCatalogue.LoadoutLore(id) + "\n";
+        Check("the atlas log says Thunderclap kills", b2.Contains("Lightning strikes everything within 2.6 dead"));
         Check("Flare Decoy mentions shooters", b2.Contains("shooters aim at"));
         Check("Time Bubble mentions the dome and no slow-down", b2.Contains("dome") && b2.Contains("blocks bullets") && !b2.Contains("0.45x"));
         Check("Blink Dash mentions the close threat", b2.Contains("within 2"));

@@ -42,7 +42,7 @@ Jobs: `plan` (a few seconds) -> `test` matrix (shards in parallel) -> `AllTests`
   from 2026-11-29 than on the 4-CPU / 16 GB ones before (each shard's log prints its CPU count and RAM).
 - Long suites are registered as slices so no single suite pins a shard: `FrostSitesTest1..4` (one per
   backdrop variant), `BossSpecialsTest` + `BossSpecialsFairTest0..6` (the dodge-bot fairness section, one
-  per world), `ScreenFitTest1..4` + `ScreenFitViewerTest1..4` (the codex backdrop viewer screen, its devices
+  per world), `ScreenFitTest1..4` + `ScreenFitViewerTest1..4` (the atlas log backdrop viewer screen, its devices
   dealt over four suites). Each class's `Execute()` still runs the whole thing locally.
   The shard count is `min(max shards, suites, ceil(estimated seconds / 900))`, because each shard pays
   roughly 11 billed minutes of runner setup, image pull and editor start. Max shards defaults to 2 (4 in the
@@ -80,7 +80,7 @@ Jobs: `plan` (a few seconds) -> `test` matrix (shards in parallel) -> `AllTests`
     the full lane are the ones that read `TestHarness.FullLane` / `SweepVariants` / `SweepWorld`
     (`grep -rlE 'FullLane|SweepVariants|SweepWorld' Pause/Assets/Editor/Tests`; the list that follows is not complete, the grep is the current one, and the AttackBudget / AttackFairness family reads `AttackBudgetTest.Full` instead): the AttackBudget family,
     AttackFairness, AttackBotAb, BossSpecials, BossLadder, BossLadderBot, BossThemed, ScreenFit, Codex,
-    CodexNewDots, CodexWhiteSprite, CodexAchievementsTab, EliteEvasion, EnemyDensity, EnemyJitter,
+    AtlasLogNewDots, AtlasLogWhiteSprite, AtlasLogAchievementsTab, EliteEvasion, EnemyDensity, EnemyJitter,
     HazardSize, HeartsPlacement, HostileReach, OpenPortal, PerfHitch, PlayerStartWorld, SpaceLegSpawn,
     TitleScreenTraffic, WorldBackdrop, BackdropResolution and WorldLeak. No suite is PR-only or
     full-only: the tiers differ in which suites are selected (PR) and how wide each one sweeps (full).
@@ -108,7 +108,7 @@ Jobs: `plan` (a few seconds) -> `test` matrix (shards in parallel) -> `AllTests`
 
 `WorldHazardsTest` uses one empty scene per suite and destroys its scene roots between cases, including untracked effect roots. Shard 1 of PR #592 timed out after two hours with no failed assertions, immediately after the 2,000-shot pool checks at the next scene's native asset-unload step. Explicit teardown keeps hazard `OnDestroy` and texture releases outside that scene-unload pass. The allocation, ambient, geometry and art checks still run; the normal sandbox restores state and unloads assets at suite end.
 
-The exact-total Codex reward fixtures also clear inherited fusion discoveries and point replay lookup at a unique empty temporary path inside their sandbox. A local playtest save with discovered combos or a Last Stand replay must not add pending rewards or an extra log payout to those fixtures. The sandbox restores the original preferences and replay path afterward; the player's replay file is never removed.
+The exact-total Atlas Log reward fixtures also clear inherited fusion discoveries and point replay lookup at a unique empty temporary path inside their sandbox. A local playtest save with discovered combos or a Last Stand replay must not add pending rewards or an extra log payout to those fixtures. The sandbox restores the original preferences and replay path afterward; the player's replay file is never removed.
 
 ## One-time setup (repo admin)
 
@@ -142,4 +142,4 @@ after merging warms the cache for every PR.
 
 - Job summary: the `[ALL]` totals and any failed suites.
 - Artifacts `unity-log-shard-N`: each shard's full editor log (search `[ALL]` and `FAIL`) and its suite list.
-- Manual run: Actions > Unity tests > Run workflow; optionally `suites` (e.g. `ShopTest,CodexTest`) and `graphics`.
+- Manual run: Actions > Unity tests > Run workflow; optionally `suites` (e.g. `ShopTest,AtlasLogTest`) and `graphics`.

@@ -44,7 +44,7 @@ public static class BossEncounterTest
             ConsecutiveWeaponHitsAllCount();
             HitPointsOrTimerWhicheverFirst();
             ProjectilePoolIsBounded();
-            CodexEntryIsSecretUntilMet();
+            AtlasLogEntryIsSecretUntilMet();
             MusicFallsBackWithoutABossClip();
             DevTriggerWorks();
             DeathShowsTheNormalPanel();
@@ -638,29 +638,29 @@ public static class BossEncounterTest
         Check("every pattern got played", e.Pool == null || e.Actor == null || e.Actor.AttacksStarted >= 6);
     }
 
-    static void CodexEntryIsSecretUntilMet()
+    static void AtlasLogEntryIsSecretUntilMet()
     {
         FreshScene();
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
-        Codex.Reload();
-        var entry = Codex.Find(BossCatalog.ForWorld(0).id);
-        Check("each boss has a codex entry", entry != null && Codex.Find(BossCatalog.ForWorld(3).id) != null);
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
+        AtlasLog.Reload();
+        var entry = AtlasLog.Find(BossCatalog.ForWorld(0).id);
+        Check("each boss has an atlas log entry", entry != null && AtlasLog.Find(BossCatalog.ForWorld(3).id) != null);
         Check("boss lore tells the pilot's story", entry != null && entry.lore.Length > 40);
-        int total = Codex.Total, found = Codex.DiscoveredCount;
-        Check("listed but locked before the first encounter", entry != null && Codex.IsListed(entry) && !Codex.IsDiscovered(entry));
-        Check("CodexPanel skips unlisted entries",
-              File.ReadAllText("Assets/Scripts/Codex/CodexPanel.cs").Contains("!Codex.IsListed(e)"));
+        int total = AtlasLog.Total, found = AtlasLog.DiscoveredCount;
+        Check("listed but locked before the first encounter", entry != null && AtlasLog.IsListed(entry) && !AtlasLog.IsDiscovered(entry));
+        Check("AtlasLogPanel skips unlisted entries",
+              File.ReadAllText("Assets/Scripts/AtlasLog/AtlasLogPanel.cs").Contains("!AtlasLog.IsListed(e)"));
 
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
-        Check("developer mode reveals it", Codex.IsListed(entry) && Codex.IsDiscovered(entry) && Codex.DiscoveredCount == Codex.Total);
+        Check("developer mode reveals it", AtlasLog.IsListed(entry) && AtlasLog.IsDiscovered(entry) && AtlasLog.DiscoveredCount == AtlasLog.Total);
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
-        Check("... without recording it", Codex.IsListed(entry) && !Codex.IsDiscovered(entry));
+        Check("... without recording it", AtlasLog.IsListed(entry) && !AtlasLog.IsDiscovered(entry));
 
         BossEncounter.Begin(0, null);
         BossEncounter.Instance.Step(.1f, 1f);
-        Check("meeting the boss reveals it", Codex.IsListed(entry) && Codex.IsDiscovered(entry) && Codex.Total == total && Codex.DiscoveredCount == found + 1);
-        Codex.Reload();
-        Check("... and it stays revealed", Codex.IsDiscovered(entry));
+        Check("meeting the boss reveals it", AtlasLog.IsListed(entry) && AtlasLog.IsDiscovered(entry) && AtlasLog.Total == total && AtlasLog.DiscoveredCount == found + 1);
+        AtlasLog.Reload();
+        Check("... and it stays revealed", AtlasLog.IsDiscovered(entry));
     }
 
     static void MusicFallsBackWithoutABossClip()

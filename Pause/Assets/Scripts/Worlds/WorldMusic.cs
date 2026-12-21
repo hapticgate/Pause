@@ -101,8 +101,8 @@ public class WorldMusic : MonoBehaviour
             sceneDefault = source.clip;
         }
 
-        // The world's own song counts as heard for the codex MUSIC tab (the tutorial never counts).
-        CodexMusic.HeardWorld(theme);
+        // The world's own song counts as heard for the atlas log MUSIC tab (the tutorial never counts).
+        AtlasLogMusic.HeardWorld(theme);
 
         AudioClip next = UsesStages(theme) ? LoadClip(StageResource(theme, 1)) : null;
         if (next == null)
@@ -353,7 +353,7 @@ public class WorldMusic : MonoBehaviour
         {
             preBossClip = source.clip;
             bossTrackPlaying = true;
-            if (BossClip(theme) == next) CodexMusic.HeardBoss(theme);
+            if (BossClip(theme) == next) AtlasLogMusic.HeardBoss(theme);
             EnsureRunner().StartCoroutine(Swap(source, next, BossClip(theme) == next ? BossStartSeconds(theme) : 0f));
             // the boss song's beat clock (Scripts/Audio/BeatClock.cs): the fight's volleys follow it
             if (BossClip(theme) == next) BossBeat.Attach(source, theme.displayName);

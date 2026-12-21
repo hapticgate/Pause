@@ -45,13 +45,13 @@ public static class AchievementMigrationTest
         PlayerPrefs.DeleteKey(WorldManager.PrefsHighestWorld);
         PlayerPrefs.DeleteKey(RunScore.BestScoreKey);
         PlayerPrefs.DeleteKey(ProgressSnapshot.HighestSpeedKey);
-        PlayerPrefs.SetString(Codex.PrefsKey, "");
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
         for (int i = 1; i <= shopingShips.RosterTotal; i++)
         {
             PlayerPrefs.DeleteKey("boughtship" + i);
             for (int n = 1; n < ShipSkins.PerShip; n++) PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(i, n));
         }
-        Codex.Reload();
+        AtlasLog.Reload();
     }
 
     static void Migrates()
@@ -68,8 +68,8 @@ public static class AchievementMigrationTest
         PlayerPrefs.SetString("boughtship3", "True");
         PlayerPrefs.SetInt(ShipSkins.OwnedKey(2, 1), 1);
         PlayerPrefs.SetInt(RunScore.BestScoreKey, AchievementCatalog.ScoreRookie + 1000);
-        PlayerPrefs.SetString(Codex.PrefsKey, "enemy_space_fighter_1,enemy_frost_alien,hazard_mine,hazard_ember_mine,atom_violet,world_portal");
-        Codex.Reload();
+        PlayerPrefs.SetString(AtlasLog.PrefsKey, "enemy_space_fighter_1,enemy_frost_alien,hazard_mine,hazard_ember_mine,atom_violet,world_portal");
+        AtlasLog.Reload();
 
         Check("a fresh install needs the migration", AchievementMigration.NeedsRun);
         bool ran = AchievementMigration.RunIfNeeded();
@@ -82,7 +82,7 @@ public static class AchievementMigrationTest
         foreach (string id in not) Check("not earned: " + id, !U(id));
         Check("counters seeded from the old ones", AchievementStore.Counter("kills") == 300 && AchievementStore.Counter("rocks") == 1200 &&
               AchievementStore.Counter("deaths") == 30 && AchievementStore.Counter("stars") == 450 && AchievementStore.Counter("ships") == 3);
-        Check("the codex count is current", AchievementStore.Counter("codex") == Codex.DiscoveredCount && Codex.DiscoveredCount >= 6);
+        Check("the atlas log count is current", AchievementStore.Counter("codex") == AtlasLog.DiscoveredCount && AtlasLog.DiscoveredCount >= 6);
         Check("every migrated achievement is UNLOCKED, none claimed",
               AchievementStore.UnlockedCount == AchievementCatalog.All.Count(d => AchievementStore.IsUnlocked(d)) &&
               AchievementStore.ClaimedCount == 0 && AchievementStore.ClaimableCount == AchievementStore.UnlockedCount);

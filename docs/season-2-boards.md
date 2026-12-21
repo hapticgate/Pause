@@ -126,24 +126,24 @@ back to the starter (an owned Paragon stays flown if it was) and every hull to i
 Hazard Clear, Homing Atoms, Atom Rush) go to 0 held. Scores: best score, best speed, the route bests, the native and
 shared queues, submitted marks and caches. Play Games gets new boards; Game Center's never held a score (see the top).
 
-Reset (a fresh start): the codex's discovery records, that is every enemy, elite, boss, hazard, pickup and atom
+Reset (a fresh start): the atlas log's discovery records, that is every enemy, elite, boss, hazard, pickup and atom
 discovered, every song heard and backdrop seen, their NEW marks and tab dots, the killed-by / hurt-by tallies, the
 combo (fusion) log and its dot, and the last-stand replay (the kill cam of a best score, which resets). The worlds
 go back to Space, as on a fresh install: worlds reached, the world a run resumes in, and the START WORLD pick with
 its one-time hint. What unlocks from worlds reached re-locks with it:
 * the START WORLD setting in the dock (it unlocks once Frost is reached);
-* the codex's Worlds entries and the portal entry;
+* the atlas log's Worlds entries and the portal entry;
 * the title screen's backdrop worlds (only worlds reached are shown);
 * each planetfall plays again as a first arrival.
 No world or world unlock is sold for real money, so none of this is kept.
 
 Kept: the star dust balance (the refund is added to it), Paragon and Remove Ads (real money), dust-pack purchase
 tokens, the tutorial flag, achievements (unlocks, claims, counters, and the achievements tab's "seen" marks; a
-"world reached" or codex achievement stays unlocked, so already-claimed dust is not paid again), play time,
-settings, sign-in and account links, and the shared-board sharing switch and name. The codex reward marks
+"world reached" or atlas log achievement stays unlocked, so already-claimed dust is not paid again), play time,
+settings, sign-in and account links, and the shared-board sharing switch and name. The atlas log reward marks
 (`codexPaid`, `codexBackPaid`) are kept as well, because they stop an entry from paying its star dust twice. An
 entry paid in Season 1 pays nothing when it is found again. An entry found but never collected has its reward to
-collect again once it is found again. Codex entries that read live progress follow it: Ships (the starter and Paragon after the reset), Worlds
+collect again once it is found again. Atlas Log entries that read live progress follow it: Ships (the starter and Paragon after the reset), Worlds
 (reset with the worlds), and the Pilot's Log (always open).
 
 The message's small line says: "YOUR JOURNEY STARTS AGAIN FROM SPACE. SHIPS, COLOURS, BOOSTERS AND THE CODEX START
@@ -175,7 +175,7 @@ The dev console logs it as
 | Season 2 | Season 2 | the usual `ProgressMerge` rules; `season2Refunded` ORed |
 | fresh device | Season 1 | merged as Season 1, then migrated once (refund, message) |
 | Season 2, migrated on this device at launch | Season 1 (same account) | the Season 1 merge that save would have had is replayed: the cloud side's dust delta, plus 65% of what only the cloud side owned |
-| Season 2, refund granted | Season 1 (an old device uploaded again) | Season 2 wins the economy, selections, scores, codex and worlds: the Season 1 side is reset first, so it adds only what is kept (achievements, codex reward marks, Paragon, Remove Ads). No refund. |
+| Season 2, refund granted | Season 1 (an old device uploaded again) | Season 2 wins the economy, selections, scores, atlas log and worlds: the Season 1 side is reset first, so it adds only what is kept (achievements, atlas log reward marks, Paragon, Remove Ads). No refund. |
 | Season 2, never had Season 1 data | Season 1 account | separate histories: both balances, one refund |
 
 `season2Refunded` is never cleared and merges by OR, so no device and no merge can grant the refund twice.

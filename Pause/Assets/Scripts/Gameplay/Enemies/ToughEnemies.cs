@@ -147,7 +147,7 @@ public class EnemyHearts : MonoBehaviour, IHpBarSource
         maxQuarters = quarters + Shell.QuartersLeft;
         hpBank = 0f;
         BarMode = EnemyHp.Bars;
-        HeartCodex.Meet(Shell);   // the codex's heart entries: red from the first enemy, blue / crystal when first carried
+        HeartAtlasLog.Meet(Shell);   // the atlas log's heart entries: red from the first enemy, blue / crystal when first carried
         lastHit = -999f;
         if (BarMode)
         {

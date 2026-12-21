@@ -242,7 +242,7 @@ public static class DroneLooksTest
         var canvas = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         var text = new GameObject("Speed", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
-        text.transform.SetParent(canvas.transform, false); text.font = CodexUi.FindFont();
+        text.transform.SetParent(canvas.transform, false); text.font = AtlasLogUi.FindFont();
         var hud = ScoreHud.AttachPopupsOnly(canvas.gameObject, text);
         var at = new Vector3(float.NaN, 0f, 0f);
         var a = hud.ShowWord(collisionDetection.PauseWord, at, Color.cyan, 28);

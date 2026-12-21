@@ -5,7 +5,7 @@ using UnityEngine;
 //
 // On top of the plain tracks in ShipWeaponUpgrades (which are unchanged: same steps, numbers, 4-step
 // structure) every one of these ships unlocks a visible effect with a weapon level. The unlock rows are the
-// tables below, indexed by weapon level 0..4 (ShipLoadout.weaponLevel); the dock and the codex show them because the
+// tables below, indexed by weapon level 0..4 (ShipLoadout.weaponLevel); the dock and the atlas log show them because the
 // label of the step that unlocks them is extended (ShipSignatures2.Tag in the tracks).
 //
 //   Jade Phantom   FROST NOVA        level 2 CHILL: a shatter also chills what is just outside its splash (it stops

@@ -256,7 +256,7 @@ public static class ShipLoadoutTable
         return above < TopTierCount;
     }
 
-    // One-line summaries for the codex and the dock.
+    // One-line summaries for the atlas log and the dock.
     public static string Summary(int shipId)
     {
         var l = For(shipId);

@@ -11,7 +11,7 @@ using UnityEngine;
 //   (OnExternal: MagnetCombo owns its effect and callout). Dove's Mending and
 //   Turtle's Hard Shell report themselves as ship "atoms" (SecretPowers).
 //
-//   When a fusion fires: Apply its effect, record it in the Codex, and show its
+//   When a fusion fires: Apply its effect, record it in the Atlas Log, and show its
 //   atom icons above a small combo name (ScoreHud.ShowFusion). One reusable
 //   notice replaces the previous one; chains keep the name and add xN.
 //   FusionFx supplies the separate flipbook around the ship.
@@ -164,7 +164,7 @@ public static class AtomFusions
         if (first)
         {
             Discoveries++;
-            Codex.NoteFusion(f);   // the combo's Codex star dust (CodexPayout) is left pending: the player collects it in the Codex
+            AtlasLog.NoteFusion(f);   // the combo's Atlas Log star dust (AtlasLogPayout) is left pending: the player collects it in the Atlas Log
         }
         LastCallout = f.name;
         var hud = ScoreHud.Current;

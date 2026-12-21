@@ -26,7 +26,7 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
         public float dustAtStart;
         public float dustWon;       // includes dustBonus
         public float dustBonus;     // the end-of-run score bonus (ScoreRules.ScoreDustBonus)
-        public string killedBy;     // the codex name of what landed the fatal hit (null: unknown)
+        public string killedBy;     // the atlas log name of what landed the fatal hit (null: unknown)
         public string hurtBy;       // hearts lost on the way, "Name x2, Name" (null: none)
     }
 

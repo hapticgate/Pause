@@ -74,7 +74,7 @@ public static class FloatieTuning
         return level >= ShipWeaponUpgrades.MaxLevel ? "-25% DRONE CD" : null;
     }
 
-    // The word the dock, the shop's offer and the Codex add to a step: what the floaties gain at that level (null: nothing).
+    // The word the dock, the shop's offer and the Atlas Log add to a step: what the floaties gain at that level (null: nothing).
     public static string StepNote(int level) { return StepNote(0, level); }
 
     public static string StepNote(int ship, int level)

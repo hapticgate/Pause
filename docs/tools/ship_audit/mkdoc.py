@@ -179,7 +179,7 @@ The mechanical fix for the outline (a 1 px, world-tinted pale outline script run
 | `EliteSystem` / evasion / `ClampGoal` | all read `hullRadius`: rail clearance and the avoid radius grow with it (checked by `EliteEvasionTest`, `EliteSurvivalProbe`) |
 | Landing sites | parked sprite is drawn `scale .3` of the new size: the parked ship grows with it; `landscape pads` are authored per landmark and the site scale is unchanged |
 | Lift-off / dock flare / heat shimmer | use `cellWorldSize`: follow |
-| Codex card / burst / title screen traffic elite | scale with `cellWorldSize` (`EliteScale`); the codex card must still fit (`CodexTest`) |
+| Atlas Log card / burst / title screen traffic elite | scale with `cellWorldSize` (`EliteScale`); the atlas log card must still fit (`AtlasLogTest`) |
 | Death strips, debris | cell-sized: follow |
 | Enemy roster | `EnemyRoster.FrameWorldSize` / `ColliderSize` / `TargetWidth` / `TargetCollider` (x1.2 for Rock, Fighter, Chaser, Alien, Big), roster pins in `EnemyRosterTest`, `HazardSizeTest` (target = TargetWidth x tier), `SpawnSpaceTest` (bodies are >= TargetWidth) |
 | Enemy muzzle points | `EnemyBehaviour.muzzle` (u below the centre) x 1.2 so shots still leave the cannon |

@@ -296,7 +296,7 @@ public static class BoostersTest
 
         float bal = StarDustLedger.Balance;
         StarDustLedger.Grant(5f);
-        Check("a claim (achievement / Codex) is never multiplied", Mathf.Approximately(StarDustLedger.Balance - bal, 5f));
+        Check("a claim (achievement / Atlas Log) is never multiplied", Mathf.Approximately(StarDustLedger.Balance - bal, 5f));
 
         // score
         int scoreBefore = (int)RunScore.Total;
@@ -356,8 +356,8 @@ public static class BoostersTest
               Mathf.Approximately(StarDustLedger.Earned, earnedBefore) && score.dustPickups == pickupsBefore);
         string src = System.IO.File.ReadAllText("Assets/Scripts/Boosters/HazardClear.cs");
         string code = string.Join("\n", System.Array.FindAll(src.Split('\n'), l => !l.TrimStart().StartsWith("//")));
-        Check("the clear's code never calls a kill award, score, codex or achievement path",
-              !code.Contains("AwardDestroyedTarget") && !code.Contains("RunScore.") && !code.Contains("Codex.") && !code.Contains("AchievementTracker") && !code.Contains("AwardStarDust"));
+        Check("the clear's code never calls a kill award, score, atlas log or achievement path",
+              !code.Contains("AwardDestroyedTarget") && !code.Contains("RunScore.") && !code.Contains("AtlasLog.") && !code.Contains("AchievementTracker") && !code.Contains("AwardStarDust"));
         Check("the run still counts (a clear changes no run flag)", RunScore.Scoring && RunScore.SavesBest);
 
         PlayerPrefs.SetInt(Boosters.ClearBoughtKey, 2);   // a second charge (buying is refused inside a run)

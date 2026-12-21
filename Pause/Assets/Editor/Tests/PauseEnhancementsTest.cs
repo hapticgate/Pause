@@ -65,7 +65,7 @@ public static class PauseEnhancementsTest
         var canvas = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         var text = new GameObject("Speed", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
-        text.transform.SetParent(canvas.transform, false); text.font = CodexUi.FindFont();
+        text.transform.SetParent(canvas.transform, false); text.font = AtlasLogUi.FindFont();
         var hud = ScoreHud.AttachPopupsOnly(canvas.gameObject, text);
         foreach (var fusion in AtomFusionTable.All)
         {
@@ -75,7 +75,7 @@ public static class PauseEnhancementsTest
             {
                 var image = hud.FusionIcon(i);
                 icons &= image.gameObject.activeSelf == (i < fusion.atoms.Length);
-                if (i < fusion.atoms.Length) icons &= image.sprite != null && image.sprite == CodexCombosView.GlyphOf(fusion.atoms[i]) && !image.raycastTarget;
+                if (i < fusion.atoms.Length) icons &= image.sprite != null && image.sprite == AtlasLogCombosView.GlyphOf(fusion.atoms[i]) && !image.raycastTarget;
             }
             Check(fusion.name + " uses the actual atom icons with a small name underneath", icons && hud.FusionPopupLabel.rectTransform.anchoredPosition.y < hud.FusionIcon(0).rectTransform.anchoredPosition.y);
         }

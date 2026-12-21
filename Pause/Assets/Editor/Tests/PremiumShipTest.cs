@@ -59,7 +59,7 @@ public static class PremiumShipTest
         Check("three nozzles: a big centre engine and two smaller outboard ones",
               ShipNozzles.For(P)[0].scale > 1f && ShipNozzles.For(P)[1].scale < 1f && ShipNozzles.For(P)[2].scale < 1f &&
               ShipNozzles.For(P)[1].x < ShipNozzles.For(P)[0].x && ShipNozzles.For(P)[2].x > ShipNozzles.For(P)[0].x);
-        Check("it has the codex's weapon art cells (weapon atlas, attack fx row 16, meter row 16)",
+        Check("it has the atlas log's weapon art cells (weapon atlas, attack fx row 16, meter row 16)",
               WeaponArt.Shot(P, 0) != null && WeaponArt.Charge(P, 15) != null && ShipFxArt.AttackLoop(P, 0) != null &&
               ShipFxArt.MeterIcon(P) != null);
         Check("the superseded procedural attack fx atlas stays deleted", Resources.Load<Texture2D>("Weapons/AttackFx") == null && ShipFxArt.Rows == 16);
@@ -130,9 +130,9 @@ public static class PremiumShipTest
     static void Gate()
     {
         Check("a fresh save does not own it", !ShipId.IsOwned(P) && PremiumShips.ComingSoon(P));
-        Check("it is in the berths, last, and in the codex",
+        Check("it is in the berths, last, and in the atlas log",
               SpaceDock.BayOrder.Length == 16 && SpaceDock.BayOrder[15] == P &&
-              System.Linq.Enumerable.Any(CodexCatalogue.All, e => e.id == CodexCatalogue.ShipPrefix + "Paragon"));
+              System.Linq.Enumerable.Any(AtlasLogCatalogue.All, e => e.id == AtlasLogCatalogue.ShipPrefix + "Paragon"));
         Check("no dust price: it sorts after every dust ship in the dock",
               SpaceDock.SlotOf(P) == ShipId.Count - 1 && PremiumShips.DustPurchasable(1) && !PremiumShips.DustPurchasable(P));
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 1e9f);

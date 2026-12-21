@@ -181,7 +181,7 @@ public static partial class WorldBackdropTest
     // caps follow that art (measured: mean luminance .525 / .472 / .414 / .174, value p90 .733 / .604 / .773 / .490, chroma
     // .194 / .073 / .268 / .201):
     //   value p90 .80, tile luminance .55 (chroma .30). These are Desert-only; the sky layer (hidden under the
-    //   opaque mid) is the same painting as the mid (the Codex backdrop thumbnails and the menus read the variant's sky texture), so its
+    //   opaque mid) is the same painting as the mid (the Atlas Log backdrop thumbnails and the menus read the variant's sky texture), so its
     //   luminance cap is .55 too; the far layer (also hidden) is a .8 x copy. Enemy readability is NOT left to these caps:
     //   see DesertReadable (CheckReadability here, DesertBackdropTest.Brightness): the bright ground must still hold the enemies.
     const float DesertTileMaxValueP90 = 0.80f;

@@ -217,7 +217,7 @@ public sealed class DroneCatchFx : MonoBehaviour
         group = holder.GetComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         group.interactable = false;
-        font = CodexUi.FindFont();
+        font = AtlasLogUi.FindFont();
         for (int i = 0; i < flyers.Length; i++)
         {
             var image = new GameObject("Flyer" + i, typeof(RectTransform), typeof(Image)).GetComponent<Image>();

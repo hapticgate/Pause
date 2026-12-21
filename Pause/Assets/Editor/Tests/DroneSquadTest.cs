@@ -69,7 +69,7 @@ public static class DroneSquadTest
         bool overlap = Physics2D.Distance(catcher.ship.GetComponent<Collider2D>(), sensor).isOverlapped;
         Check("a drone core is a real trigger pickup with kinematic physics and hull overlap", sensor.isTrigger && core.GetComponent<Rigidbody2D>().bodyType == RigidbodyType2D.Kinematic && overlap);
         catcher.trigger(sensor);
-        Check("the normal pickup collision activates a drone and discovers its core", core == null && DroneSquad.ActiveCount == 1 && Codex.IsDiscovered(CodexCatalogue.DroneCoreId(DroneMode.Aimed)));
+        Check("the normal pickup collision activates a drone and discovers its core", core == null && DroneSquad.ActiveCount == 1 && AtlasLog.IsDiscovered(AtlasLogCatalogue.DroneCoreId(DroneMode.Aimed)));
         var twin = ShotAtomPickup.Build(ShotAtom.Twin, catcher.ship.transform.position);
         catcher.trigger(twin.GetComponent<Collider2D>());
         Check("the real TWIN pickup path activates the next drone and adds its two-shot upgrade", (twin == null || !twin.GetComponent<Collider2D>().enabled) && DroneSquad.ActiveCount == 2 && ShotAtoms.Level(1, ShotAtom.Twin) == 1);

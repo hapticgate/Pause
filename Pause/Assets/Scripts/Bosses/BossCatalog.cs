@@ -117,7 +117,7 @@ public sealed class BossAttack
 
 public sealed class BossDef
 {
-    public string id;          // codex id
+    public string id;          // atlas log id
     public string name;        // name card + codex
     public string title;       // name card subtitle
     public string artKey;      // Resources/Bosses/<artKey>(_shots|_card)
@@ -182,7 +182,7 @@ public sealed class BossDef
 
 public static class BossCatalog
 {
-    public const string CodexPrefix = "boss_";
+    public const string AtlasLogPrefix = "boss_";
 
     static BossDef[] all;
 
@@ -246,7 +246,7 @@ public static class BossCatalog
             // two engine pods hanging off its shoulders.
             new BossDef
             {
-                id = CodexPrefix + "space", name = "VOID ARCHON", title = "CAPITAL CARRIER", artKey = "Space", damageKey = "Space", deathKey = "Space", expandedCombat = true,
+                id = AtlasLogPrefix + "space", name = "VOID ARCHON", title = "CAPITAL CARRIER", artKey = "Space", damageKey = "Space", deathKey = "Space", expandedCombat = true,
                 lore = "A capital carrier the size of a city, parked across the only lane out of deep space. " +
                        "It doesn't chase - it just fills the sky with fire and waits for you to blink. " +
                        "Hold your nerve for half a minute and even the Archon has to let you pass.",
@@ -279,7 +279,7 @@ public static class BossCatalog
             // blowhole crown on top.
             new BossDef
             {
-                id = CodexPrefix + "frost", name = "HOARFROST LEVIATHAN", title = "CRYO FORTRESS", artKey = "Frost", damageKey = "Frost", deathKey = "Frost",
+                id = AtlasLogPrefix + "frost", name = "HOARFROST LEVIATHAN", title = "CRYO FORTRESS", artKey = "Frost", damageKey = "Frost", deathKey = "Frost",
                 lore = "Half whale, half ice fortress, it has slept under the Frost cliffs since before the first star map. " +
                        "Its glare freezes whole lanes solid, its jaw is full of icicles the size of your ship and its crown spouts hail. " +
                        "Slip between the shards - it is slow to turn and slower to forgive.",
@@ -313,7 +313,7 @@ public static class BossCatalog
             // petal tips, two acid cannons on its flanks.
             new BossDef
             {
-                id = CodexPrefix + "verdant", name = "THE BLOOM QUEEN", title = "HIVE MOTHER", artKey = "Verdant", damageKey = "Verdant", deathKey = "Verdant",
+                id = AtlasLogPrefix + "verdant", name = "THE BLOOM QUEEN", title = "HIVE MOTHER", artKey = "Verdant", damageKey = "Verdant", deathKey = "Verdant",
                 lore = "The jungle planet's heart is a flower with teeth, and every vine on Verdant answers to her. " +
                        "She spits thorns from her stinger, flings spores off every petal and hoses acid from the cannons on her flanks. " +
                        "The pilot swears she smiled at him, which did not help.",
@@ -348,7 +348,7 @@ public static class BossCatalog
             // three drawings per tell).
             new BossDef
             {
-                id = CodexPrefix + "ember", name = "CINDER DRAKE", title = "VOLCANIC WYRM", artKey = "Ember", damageKey = "Ember", deathKey = "Ember", expandedCombat = true,
+                id = AtlasLogPrefix + "ember", name = "CINDER DRAKE", title = "VOLCANIC WYRM", artKey = "Ember", damageKey = "Ember", deathKey = "Ember", expandedCombat = true,
                 lore = "A riveted blue-steel dragon on lava-cell wings that rides the Ember updrafts the way the pilot rides the stars. " +
                        "It guards the forge gate to the deep worlds, breathing fire, hurling magma from its furnace and raking the sky with the gem on its brow. " +
                        "Everything in Ember burns - make sure it isn't you.",
@@ -386,7 +386,7 @@ public static class BossCatalog
             // colours are the mint of its eye.)
             new BossDef
             {
-                id = CodexPrefix + "tide", name = "IRON KRAKEN", title = "TYRANT OF THE DEEP", artKey = "Tide", damageKey = "Tide", deathKey = "Tide", expandedCombat = true,
+                id = AtlasLogPrefix + "tide", name = "IRON KRAKEN", title = "TYRANT OF THE DEEP", artKey = "Tide", damageKey = "Tide", deathKey = "Tide", expandedCombat = true,
                 lore = "A riveted iron kraken that has ruled the Tide trenches since the first hull went down. " +
                        "Its eight pipe-and-cable arms end in cannons, its beak spits a hydraulic jet and its one mint eye never blinks. " +
                        "Everything that sinks here ends up bolted to it.",
@@ -399,7 +399,7 @@ public static class BossCatalog
             // pattern; the crown's hail is its third; the themed table (BossThemed) adds its lane strike and chain-lightning sweep.
             new BossDef
             {
-                id = CodexPrefix + "storm", name = "TEMPEST ENGINE", title = "STORM-MAKING TURBINE", artKey = "Storm",
+                id = AtlasLogPrefix + "storm", name = "TEMPEST ENGINE", title = "STORM-MAKING TURBINE", artKey = "Storm",
                 damageKey = StormDamageKey, deathKey = StormDeathKey,
                 lore = "A floating turbine the size of a city block that builds the weather it hides in. " +
                        "Its twin coils hurl forks of lightning, its crown calls lightning down your lane after the rods spark, and when its eye flares white it burns a beam down the sky. " +
@@ -437,7 +437,7 @@ public static class BossCatalog
             // dune lob and the lens beam; the themed table (BossThemed) adds the burrower strike and the sandstorm wall.
             new BossDef
             {
-                id = CodexPrefix + "desert", name = "DUNE-EATER", title = DesertTitle, artKey = "Desert", damageKey = "Desert", deathKey = "Desert", expandedCombat = true,
+                id = AtlasLogPrefix + "desert", name = "DUNE-EATER", title = DesertTitle, artKey = "Desert", damageKey = "Desert", deathKey = "Desert", expandedCombat = true,
                 lore = "A refinery-sized sand leviathan, half manta, half armoured sandworm, that dredged the dunes for a lifetime and now dredges the sky on sail-wings and turbines. " +
                        "Its maw opens before the grit fan, its crane lowers before the mines drop, and the crown lens flares white before it cuts the sky in half.",
                 swayX = 1.1f, swayY = .16f, freqX = .27f, freqY = .54f, flash = DesertFlash, heartColor = ShipLivesIndicator.HeartTint,
@@ -450,7 +450,7 @@ public static class BossCatalog
             // phase-3 spin and the enrage sheet (CrownWarden_enrage.png, kept in .claude/spire/art) are later work.
             new BossDef
             {
-                id = CodexPrefix + "spire", name = "CROWN WARDEN", title = "THE TOWER'S TOP MACHINE", artKey = "Spire", damageKey = "Spire", deathKey = "Spire",
+                id = AtlasLogPrefix + "spire", name = "CROWN WARDEN", title = "THE TOWER'S TOP MACHINE", artKey = "Spire", damageKey = "Spire", deathKey = "Spire",
                 lore = "The machine that crowns the planet-sized tower: an antenna crown, a lift cage and one cobalt eye that has watched every climber. " +
                        "Its crown sweeps the sky with lightning, its cage drops counterweights down the lanes and its eye never misses.",
                 swayX = 1.1f, swayY = .16f, freqX = .27f, freqY = .54f, flash = SpireFlash, heartColor = ShipLivesIndicator.HeartTint,

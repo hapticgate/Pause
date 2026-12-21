@@ -44,7 +44,7 @@ public static class HomeHighlightShapeTest
             rig.Sync();
             screen.stage(rig);
             rig.Sync();
-            foreach (var name in new[] { "PlayButton", "shopButton", "achivButton", "LeaderboardButton", "CodexButton", "PrivacyButton", "QuitButton" })
+            foreach (var name in new[] { "PlayButton", "shopButton", "achivButton", "LeaderboardButton", "AtlasLogButton", "PrivacyButton", "QuitButton" })
             {
                 var go = GameObject.Find(name);
                 var button = go != null ? go.GetComponent<Button>() : null;

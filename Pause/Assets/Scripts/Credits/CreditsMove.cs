@@ -49,7 +49,7 @@ public class CreditsMove : MonoBehaviour {
     }
 
     // The roll bounces over the whole screen, so it must never swallow taps meant for
-    // the controls (BACK, the codex button): its text takes no raycasts, and every
+    // the controls (BACK, the atlas log button): its text takes no raycasts, and every
     // sibling Button is drawn above it.
     public void KeepControlsReachable()
     {

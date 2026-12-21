@@ -3,7 +3,7 @@ using UnityEngine;
 
 // THE ONE REGISTRY OF PREVIEW CLIPS (docs/preview-videos.md): every "training video" the game can play -- a ship's ultimate
 // (stock and fully upgraded) and secret power in the Space Dock, a drone form / shot / perk / fusion and an atom fusion in the
-// Codex -- is named by a clip id, and this table says which of those ids have a file shipped.
+// Atlas Log -- is named by a clip id, and this table says which of those ids have a file shipped.
 //
 // FILES. MP4 (H.264, no audio, ~360x504 portrait, a few seconds, looping) in Assets/StreamingAssets/PreviewVideos/<id>.mp4.
 // Adding a clip is a drop-in: copy the file there. PreviewVideoIndexBuilder (Editor) rewrites Resources/PreviewVideoIndex.txt
@@ -14,7 +14,7 @@ using UnityEngine;
 //   ships      ult-<key>-stock   ult-<key>-full   power-<key>      <key> = ShipId.KeyOf(id), e.g. ult-neoncomet-stock
 //   drones     form-orbitblade-l1   form-orbitblade-l7   module-echo   fusion-buzzsawhalo (E1)   fusion-buzzsawhalo-e3   fusion-<legendary>
 //   atoms      atomfusion-bloom
-// A missing clip is not an error: the view shows its fallback (the dock's flipbook, the codex's still art).
+// A missing clip is not an error: the view shows its fallback (the dock's flipbook, the atlas log's still art).
 public static class PreviewClips
 {
     public const string Folder = "PreviewVideos";
@@ -37,7 +37,7 @@ public static class PreviewClips
         return key == null ? null : "power-" + key.ToLowerInvariant();
     }
 
-    // Drone clip ids are not built here: each Codex drone entry names its own (DroneEntry.steps, DroneRoster).
+    // Drone clip ids are not built here: each Atlas Log drone entry names its own (DroneEntry.steps, DroneRoster).
 
     // ---- the table ----
 

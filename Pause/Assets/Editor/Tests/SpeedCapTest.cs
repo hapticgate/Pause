@@ -646,16 +646,16 @@ public static class SpeedCapTest
               typeof(DeathPanelView.Results).GetField("bestSpeed") == null && typeof(DeathPanelView.Results).GetField("runSpeed") == null);
         Check("score has no top-speed dust tunables", typeof(score).GetField("topSpeed") == null &&
               typeof(score).GetField("dustPerSecondAtTopSpeed") == null);
-        Check("the codex, tutorial and Stardock text say nothing of a top speed", NoSpeedRecordText());
+        Check("the atlas log, tutorial and Stardock text say nothing of a top speed", NoSpeedRecordText());
         Check("the live SPEED read-out stays in the gameplay HUD", scene.Contains("m_Text: 'Speed : 0.0'"));
     }
 
     static bool NoSpeedRecordText()
     {
         var pattern = new Regex(@"top speed|best speed|highest speed|speed record|fastest run", RegexOptions.IgnoreCase);
-        foreach (var e in CodexCatalogue.All)
-            if (pattern.IsMatch(e.name + " " + e.lore)) { Debug.Log("[CAP] codex " + e.name + " mentions a speed record"); return false; }
-        foreach (var dir in new[] { "Assets/Scripts/Tutorial", "Assets/Scripts/Menu", "Assets/Scripts/Shop", "Assets/Scripts/UI", "Assets/Scripts/Codex" })
+        foreach (var e in AtlasLogCatalogue.All)
+            if (pattern.IsMatch(e.name + " " + e.lore)) { Debug.Log("[CAP] atlas log " + e.name + " mentions a speed record"); return false; }
+        foreach (var dir in new[] { "Assets/Scripts/Tutorial", "Assets/Scripts/Menu", "Assets/Scripts/Shop", "Assets/Scripts/UI", "Assets/Scripts/AtlasLog" })
         {
             if (!Directory.Exists(dir)) continue;
             foreach (string path in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 //   Unity -projectPath Pause -executeMethod HomeHighlightCapture.Run   (needs a GPU: no -nographics)
 public static class HomeHighlightCapture
 {
-    public static readonly string[] Items = { "PlayButton", "shopButton", "achivButton", "LeaderboardButton", "CodexButton", "PrivacyButton", "QuitButton" };
+    public static readonly string[] Items = { "PlayButton", "shopButton", "achivButton", "LeaderboardButton", "AtlasLogButton", "PrivacyButton", "QuitButton" };
 
     public static void Highlight(ScreenFitRig rig)
     {

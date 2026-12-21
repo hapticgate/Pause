@@ -19,7 +19,7 @@ reads), `FirebaseSharedBoard.cs` (the unfiltered live query and the archive), `U
 | Lifetime rounds played | stay lifetime (carried over into the Season 3 row) |
 | Progress, star dust, ships, colours, boosters, codex, worlds | reset once by the economy reset below (refunded) |
 | Achievements, Remove Ads, Paragon, dust packs bought, settings, sign-in | kept (see below) |
-| `SeasonConfig.CurrentSeason` (the game season: economy, codex song pay ids, IAP ledger, cloud-save markers, `Season2Migration`) | **3** |
+| `SeasonConfig.CurrentSeason` (the game season: economy, atlas log song pay ids, IAP ledger, cloud-save markers, `Season2Migration`) | **3** |
 | Native Play Games / Game Center boards | NEW boards, empty (`LeaderboardGeneration` 4; the owner creates them: `docs/leaderboards.md`, "Season 3 console checklist"). Season 2's boards stay in the stores as history |
 | Device score records (local bests, queues, submitted marks) | wiped once (`Season2Migration.WipeLocalScores`) |
 
@@ -136,7 +136,7 @@ Code: `Core/Season2Migration.cs` (the class keeps its Season 2 name; it is the o
 season), `Core/SeasonConfig.cs` (`CurrentSeason`, `Season3VersionCode`, `EarnedRefundPercent`, the message),
 `Billing/IapDustLedger.cs` (`SeasonRefund`), `UI/Season2Popup.cs` (the message), `CloudSave/ProgressSnapshot.cs`
 (`refundedSeason`). Tests: `Season2MigrationTest` (the Season 3 cases: `Season3Reset`, `Season3FreshInstall`,
-`Season3CrashMidReset`, `Season3CloudMerges`, `Season3Refund`), `IapDustLedgerTest`, `CodexPayoutTest`
+`Season3CrashMidReset`, `Season3CloudMerges`, `Season3Refund`), `IapDustLedgerTest`, `AtlasLogPayoutTest`
 (songs re-open), `DustOfferTest` (the policy constants). The Season 2 rules, tables and risks in
 `docs/season-2-boards.md` apply unchanged; this section is what differs.
 
@@ -162,13 +162,13 @@ never reset again; an old device uploading its Season 2 save later is stripped t
 Reset (the same list as Season 2, `Season2Migration.ResetToStock` and friends): every dust ship (the starter stays),
 every colour and Special with the weapon level, hearts and drone slots they unlock, **the limit-break steps (extra
 hearts / dock drones)**, the flown ship (back to the starter; an owned Paragon stays flown), the boosters, best score and
-speed and the score records / queues / caches, the codex's discoveries (so **every codex song's star dust re-opens**: its
-pay id is tagged `@s3`, `CodexPayout.SongPayId`), worlds back to Space, the tutorial (the cold open and the
+speed and the score records / queues / caches, the atlas log's discoveries (so **every atlas log song's star dust re-opens**: its
+pay id is tagged `@s3`, `AtlasLogPayout.SongPayId`), worlds back to Space, the tutorial (the cold open and the
 first-time hints play again, as in Season 2).
 
 Kept (real money and what is not progress): **Paragon, Remove Ads, every dust pack bought** (`IapDustLedger`, lifetime
 unchanged, `iapResetSeason` moves to 3 so the next reset counts packs from zero), the star dust balance (the refund is
-added), achievements and their claims, the codex reward marks (an entry already paid pays nothing twice), settings,
+added), achievements and their claims, the atlas log reward marks (an entry already paid pays nothing twice), settings,
 play time, sign-in, the shared-board name and sharing switch.
 
 Drones and modules in 1.5.0 are run-time (picked in a run, never saved), so nothing was bought with star dust there;

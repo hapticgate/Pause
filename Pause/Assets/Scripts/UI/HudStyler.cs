@@ -339,7 +339,7 @@ public class HudStyler : MonoBehaviour
     }
 
     // The whole HUD block (read-out and the quick actions' column) on a narrow lane, else
-    // empty: what the codex toast, PORTAL DANGER's chip and the tutorial's SKIP, which sit
+    // empty: what the atlas log toast, PORTAL DANGER's chip and the tutorial's SKIP, which sit
     // under the band, drop below. Set by the live HUD whenever it is placed (and by the
     // screen-fit rig for its device).
     public static Rect NarrowBand;

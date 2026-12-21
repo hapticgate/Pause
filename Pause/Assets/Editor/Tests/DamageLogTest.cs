@@ -2,7 +2,7 @@ using UnityEngine;
 
 // What hurt and killed the pilot (DamageLog): the saved "killed you / hurt you
 // N times" tallies, this run's HURT BY / KILLED BY lines, old saves, corrupt
-// prefs, the cloud merge, and the codex line. Pure logic: no scene needed.
+// prefs, the cloud merge, and the atlas log line. Pure logic: no scene needed.
 public static class DamageLogTest
 {
     static int fails;
@@ -24,7 +24,7 @@ public static class DamageLogTest
         DamageLog.BeginRun();
 
         // two real entries to count against
-        string a = Codex.Entries[Codex.Entries.Length - 1].id, b = Codex.Entries[1].id;
+        string a = AtlasLog.Entries[AtlasLog.Entries.Length - 1].id, b = AtlasLog.Entries[1].id;
 
         // ---- an old save has neither key: no counts, nothing to migrate ----
         Check("old save: no counts", DamageLog.KilledCount(a) == 0 && DamageLog.HurtCount(a) == 0 &&
@@ -49,9 +49,9 @@ public static class DamageLogTest
         Check("saved as one pref per tally", PlayerPrefs.GetString(DamageLog.KilledKey) == a + ":1" && PlayerPrefs.GetString(DamageLog.HurtKey).Contains(a + ":2"));
         DamageLog.Reload();
         Check("tallies survive a reload", DamageLog.HurtCount(a) == 2 && DamageLog.KilledCount(a) == 1);
-        // the codex VERSUS YOU table: hurt you / killed you / share of every death on record
-        Check("codex table reads both", string.Join(",", CodexPanel.TallyCells(a)) == "2,1,100%");
-        Check("codex table reads one", string.Join(",", CodexPanel.TallyCells(b)) == "1,0,0%");
+        // the atlas log VERSUS YOU table: hurt you / killed you / share of every death on record
+        Check("atlas log table reads both", string.Join(",", AtlasLogPanel.TallyCells(a)) == "2,1,100%");
+        Check("atlas log table reads one", string.Join(",", AtlasLogPanel.TallyCells(b)) == "1,0,0%");
         Check("every death is counted once in the total", DamageLog.TotalKilled() == 1);
 
         // ---- unknown sources and unsaved runs ----
@@ -95,7 +95,7 @@ public static class DamageLogTest
         Check("panel: NO OTHER HITS only when none", DeathPanelView.HurtByLabel(lbl) == "NO OTHER HITS");
         lbl.hurtBy = "Mine x2, Laser";
         Check("panel: names upper-cased", DeathPanelView.HurtByLabel(lbl) == "MINE X2, LASER");
-        Check("names resolve through the codex (an unknown id has none)", an != null && DamageLog.NameOf("nope") == null);
+        Check("names resolve through the atlas log (an unknown id has none)", an != null && DamageLog.NameOf("nope") == null);
 
         // ---- the cloud save ----
         PlayerPrefs.SetString(DamageLog.KilledKey, a + ":3");

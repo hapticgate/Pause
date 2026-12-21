@@ -11,7 +11,7 @@ Build report: `Textures` 266.6 MB -> 204.3 MB uncompressed, total user assets 32
   - Left uncompressed: launcher icon, UI under Art/UI except Title and Splash, `Splash/HapticGate.png` (tiny text logo), readable textures, anything < 128 px.
 - Hull sheets 9.4 MB -> 1.8 MB; the stray Tide contact sheet lives in `src~` (a copy is still under `Resources/Elites/Tide` on master, see below).
 - `BuildScript`: `[SIZE]` top-120 and `[SIZEDIR]` folder totals in the log; `PAUSE_SKIP_APK=1` builds only the AAB.
-- Codex lists only live worlds (CodexTest fix). `AndroidTextureDiet.ReimportBackgroundsAndExit` re-imports backdrop textures after an importer change.
+- Codex lists only live worlds (AtlasLogTest fix). `AndroidTextureDiet.ReimportBackgroundsAndExit` re-imports backdrop textures after an importer change.
 
 ## Previews (`docs/release/size-diet-previews/`)
 Each asset has `_zoom.png` (3x, dark, source | ASTC | diff x6), `_zoom_bright.png` (bright background) and `_game.png` (0.45x game scale). Produced by `TextureDietPreview.Run` on the Android-target Library (ASTC verified in the log: `format=ASTC_xxx`).

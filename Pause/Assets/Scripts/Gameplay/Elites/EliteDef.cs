@@ -5,7 +5,7 @@ using UnityEngine;
 // One elite ship, as data: Resources/Elites/Defs/<key>.json (JsonUtility).
 //
 // Adding an elite is adding one of these files plus its art strip (add-elite-ship skill: .claude/skills/add-elite-ship/SKILL.md).
-// Nothing in code names an elite: the director spawns whatever the current world's defs are, the codex lists them, the tests walk them.
+// Nothing in code names an elite: the director spawns whatever the current world's defs are, the atlas log lists them, the tests walk them.
 //
 // Art: Resources/Elites/<World>/<key>.png, a strip of square cells copied from Art/Enemies/Elite/<World>/ by EliteArtSync. Optional
 // strips used when present (any number of square cells): <key>_parked.png (on the landing site, engines off), <key>_liftoff.png
@@ -117,9 +117,9 @@ public class EliteCells
         return (bankLeftLoop != null && Array.IndexOf(bankLeftLoop, cell) >= 0) || (bankRightLoop != null && Array.IndexOf(bankRightLoop, cell) >= 0);
     }
 
-    // The codex's idle loop: the flight loop, or -- one flight cell with
+    // The atlas log's idle loop: the flight loop, or -- one flight cell with
     // banks -- a slow weave (straight, left, straight, right). Codex only.
-    public int[] CodexLoop
+    public int[] AtlasLogLoop
     {
         get
         {
@@ -128,9 +128,9 @@ public class EliteCells
         }
     }
 
-    // The codex's attack beat: the tell + action cells, else the launch
+    // The atlas log's attack beat: the tell + action cells, else the launch
     // (parked, engines lit, lift-off). Codex only.
-    public int[] CodexTell
+    public int[] AtlasLogTell
     {
         get
         {
@@ -140,18 +140,18 @@ public class EliteCells
         }
     }
 
-    // Hold ticks (24 fps) per drawing of CodexLoop.
-    public int CodexHold(int i) => flight.Length > 1 || !Banks ? EliteArt.IdleTicks[i % EliteArt.IdleTicks.Length] : (i % 2 == 0 ? 12 : 7);
+    // Hold ticks (24 fps) per drawing of AtlasLogLoop.
+    public int AtlasLogHold(int i) => flight.Length > 1 || !Banks ? EliteArt.IdleTicks[i % EliteArt.IdleTicks.Length] : (i % 2 == 0 ? 12 : 7);
 }
 
 [Serializable]
 public class EliteDef
 {
     // ---- identity ----
-    public string key;                  // "ember_elite_sunstoke": art key, object name, codex match
+    public string key;                  // "ember_elite_sunstoke": art key, object name, atlas log match
     public string displayName;          // "Sunstoke"
     public string world;                // EnemyRoster.WorldKeys entry: "ember"
-    public string role;                 // one line for the codex: "spear interceptor"
+    public string role;                 // one line for the atlas log: "spear interceptor"
     public string codexId;              // "elite_ember_sunstoke"
     public string lore;
 
@@ -416,7 +416,7 @@ public static class EliteCatalog
         return key != null && byKey.TryGetValue(key, out d) ? d : null;
     }
 
-    public static EliteDef FindByCodexId(string id)
+    public static EliteDef FindByAtlasLogId(string id)
     {
         foreach (var d in All) if (d.codexId == id) return d;
         return null;

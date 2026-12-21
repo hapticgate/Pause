@@ -218,7 +218,7 @@ public static class FrostEliteTest
             Check(x.key + ": comparable to the other elites (speed " + d.speed + ", gap " + d.attackGap + ", tell " + d.tellSeconds + ")",
                   d.speed >= 1.2f && d.speed <= 3.4f && d.attackGap >= .8f && d.attackGap <= 5.5f && d.tellSeconds >= .5f);
             Check(x.key + ": Frost's cue colours, never pink (shot " + d.ShotColor + ")", !WorldCue.IsPink(d.ShotColor) && !WorldCue.IsPink(d.ShotCore) && !WorldCue.IsPink(d.HeartColor));
-            Check(x.key + ": a codex entry", global::Codex.Find(d.codexId) != null);
+            Check(x.key + ": an atlas log entry", global::AtlasLog.Find(d.codexId) != null);
         }
         Check("Frost is open to elites after the first FirstSeconds", EliteDirector.Blocked(1, 60f) == null && EliteDirector.Blocked(1, 10f) == "too early");
     }

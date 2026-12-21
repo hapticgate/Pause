@@ -159,17 +159,17 @@ public sealed class DroneVaultLineView : MonoBehaviour
 
     public static DroneVaultLineView Build()
     {
-        var c = CodexUi.NewOverlayCanvas(CanvasName, SortingOrder, true);
+        var c = AtlasLogUi.NewOverlayCanvas(CanvasName, SortingOrder, true);
         var view = c.gameObject.AddComponent<DroneVaultLineView>();
         view.canvas = c;
-        view.font = CodexUi.FindFont();
+        view.font = AtlasLogUi.FindFont();
         view.Make();
         return view;
     }
 
     Text Line(string name, Transform parent, int size, Color colour, TextAnchor align, float ink = 0f)
     {
-        var t = CodexUi.NewText(name, parent, font, "", size, colour, align, true);
+        var t = AtlasLogUi.NewText(name, parent, font, "", size, colour, align, true);
         t.verticalOverflow = VerticalWrapMode.Truncate;
         t.resizeTextForBestFit = true; t.resizeTextMinSize = MinType; t.resizeTextMaxSize = size;
         if (ink > 0f) { ThemedButton.StyleLabel(t, ink); t.color = colour; }
@@ -179,7 +179,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
     // THE GAME'S OWN PAUSED!! lettering (PausedLabel.Letter), for the stamp and for ALL YOURS!.
     Text Lettering(string name, Transform parent, string word, out PausedLabelGradient fill, out Outline contour, out Shadow shadow)
     {
-        var t = CodexUi.NewText(name, parent, WorldBanner.OrbitronOrBuiltin(), word, Mathf.RoundToInt(PausedLabel.LetterPx), Color.white, TextAnchor.MiddleCenter, false);
+        var t = AtlasLogUi.NewText(name, parent, WorldBanner.OrbitronOrBuiltin(), word, Mathf.RoundToInt(PausedLabel.LetterPx), Color.white, TextAnchor.MiddleCenter, false);
         t.fontStyle = FontStyle.Normal;
         t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
         t.supportRichText = false; t.raycastTarget = false;
@@ -189,42 +189,42 @@ public sealed class DroneVaultLineView : MonoBehaviour
 
     void Make()
     {
-        dim = CodexUi.NewImage("Dim", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Night0, 0f));
+        dim = AtlasLogUi.NewImage("Dim", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Night0, 0f));
         dim.raycastTarget = true;   // nothing under the vault takes a tap
-        CodexUi.Stretch(dim.rectTransform);
-        kick = CodexUi.NewImage("Kick", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Bone, 0f));
-        CodexUi.Stretch(kick.rectTransform);
+        AtlasLogUi.Stretch(dim.rectTransform);
+        kick = AtlasLogUi.NewImage("Kick", canvas.transform, null, AkiraPalette.WithAlpha(AkiraPalette.Bone, 0f));
+        AtlasLogUi.Stretch(kick.rectTransform);
         kick.enabled = false;
-        root = CodexUi.NewRect("Vault", canvas.transform);
-        chrome = CodexUi.NewRect("Chrome", root);
+        root = AtlasLogUi.NewRect("Vault", canvas.transform);
+        chrome = AtlasLogUi.NewRect("Chrome", root);
         chrome.anchorMin = chrome.anchorMax = chrome.pivot = new Vector2(.5f, .5f);
         chrome.anchoredPosition = Vector2.zero; chrome.sizeDelta = Vector2.zero;
         chromeGroup = chrome.gameObject.AddComponent<CanvasGroup>(); chromeGroup.blocksRaycasts = false;
-        stampBox = CodexUi.NewRect("Stamp", chrome);
+        stampBox = AtlasLogUi.NewRect("Stamp", chrome);
         stampGroup = stampBox.gameObject.AddComponent<CanvasGroup>(); stampGroup.blocksRaycasts = false;
         stamp = Lettering("StampWord", stampBox, PauseSlam.Caption, out stampGradient, out stampContour, out stampShadow);
         head = Line("Head", chrome, HeadSize, TagPalette.Reward, TextAnchor.MiddleCenter, 2f);
         // THE SHOWER AND THE SPARKS ARE DRAWN BEHIND THE TILES (made before them, so they sit under them): a sparkle never covers a tile's words
-        for (int i = 0; i < confetti.Length; i++) { confetti[i] = CodexUi.NewImage("Confetti" + i, root, null, Color.white); confetti[i].enabled = false; }
-        for (int i = 0; i < dust.Length; i++) { dust[i] = CodexUi.NewImage("Dust" + i, root, null, Color.white); dust[i].preserveAspect = true; dust[i].enabled = false; }
-        for (int i = 0; i < bits.Length; i++) { bits[i] = CodexUi.NewImage("Bit" + i, root, null, Color.white); bits[i].enabled = false; }
+        for (int i = 0; i < confetti.Length; i++) { confetti[i] = AtlasLogUi.NewImage("Confetti" + i, root, null, Color.white); confetti[i].enabled = false; }
+        for (int i = 0; i < dust.Length; i++) { dust[i] = AtlasLogUi.NewImage("Dust" + i, root, null, Color.white); dust[i].preserveAspect = true; dust[i].enabled = false; }
+        for (int i = 0; i < bits.Length; i++) { bits[i] = AtlasLogUi.NewImage("Bit" + i, root, null, Color.white); bits[i].enabled = false; }
         for (int i = 0; i < slots.Length; i++)
         {
-            slots[i] = CodexUi.NewRect("Slot" + i, root);
+            slots[i] = AtlasLogUi.NewRect("Slot" + i, root);
             groups[i] = slots[i].gameObject.AddComponent<CanvasGroup>(); groups[i].blocksRaycasts = false;
             plates[i] = ThemedButton.NewPlate("Plate", slots[i], TagPalette.Neutral);
-            icons[i] = CodexUi.NewImage("Icon", slots[i], null, Color.white); icons[i].preserveAspect = true;
-            shineMasks[i] = CodexUi.NewRect("ShineMask", slots[i]);
+            icons[i] = AtlasLogUi.NewImage("Icon", slots[i], null, Color.white); icons[i].preserveAspect = true;
+            shineMasks[i] = AtlasLogUi.NewRect("ShineMask", slots[i]);
             shineMasks[i].gameObject.AddComponent<RectMask2D>();
-            shines[i] = CodexUi.NewImage("Shine", shineMasks[i], null, AkiraPalette.WithAlpha(AkiraPalette.Bone, .5f));
+            shines[i] = AtlasLogUi.NewImage("Shine", shineMasks[i], null, AkiraPalette.WithAlpha(AkiraPalette.Bone, .5f));
             shines[i].enabled = false;
             names[i] = Line("Name", slots[i], NameSize, AkiraPalette.Bone, TextAnchor.UpperCenter, ThemedButton.LabelInk);
             levels[i] = Line("Level", slots[i], LevelSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         }
-        calloutBox = CodexUi.NewRect("Callout", chrome);
+        calloutBox = AtlasLogUi.NewRect("Callout", chrome);
         calloutGroup = calloutBox.gameObject.AddComponent<CanvasGroup>(); calloutGroup.blocksRaycasts = false; calloutGroup.alpha = 0f;
         callout = Line("CalloutText", calloutBox, CalloutSize, TagPalette.Reward, TextAnchor.MiddleCenter, 2f);
-        promptBox = CodexUi.NewRect("Prompt", canvas.transform);
+        promptBox = AtlasLogUi.NewRect("Prompt", canvas.transform);
         promptGroup = promptBox.gameObject.AddComponent<CanvasGroup>(); promptGroup.blocksRaycasts = false;
         promptPlate = ThemedButton.NewPlate("Plate", promptBox, TagPalette.Reward);
         promptLabel = Line("Label", promptBox, ButtonSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
@@ -271,7 +271,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
             callout.text = "";
             layoutDirty = true;
         }
-        Rect safe = CodexUi.SafeAreaUnits(canvas);
+        Rect safe = AtlasLogUi.SafeAreaUnits(canvas);
         if (layoutDirty || safe != laidOutSafe || canvas.scaleFactor != laidOutScale) Layout();
     }
 
@@ -312,7 +312,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
 
     public void Layout()
     {
-        Rect safe = CodexUi.SafeAreaUnits(canvas);
+        Rect safe = AtlasLogUi.SafeAreaUnits(canvas);
         laidOutSafe = safe; laidOutScale = canvas.scaleFactor;
         safe = PickHudClear.Apply(canvas, safe);
         if (safe.width < 1f || safe.height < 1f) return;
@@ -338,10 +338,10 @@ public sealed class DroneVaultLineView : MonoBehaviour
         if (pw > availW) { stampPx *= availW / pw; stamp.fontSize = Mathf.RoundToInt(stampPx); pw = stamp.preferredWidth; }
         PausedLabel.ScaleLettering(stampContour, stampShadow, stampPx);
         float groupW = Mathf.Min(availW, pw + 24f);
-        CodexUi.Place(stampBox, new Rect(-width * .5f, top - 2f - stampH, width, stampH));
-        CodexUi.Place(stamp.rectTransform, new Rect(-groupW * .5f, -stampH * .5f, groupW, stampH));
+        AtlasLogUi.Place(stampBox, new Rect(-width * .5f, top - 2f - stampH, width, stampH));
+        AtlasLogUi.Place(stamp.rectTransform, new Rect(-groupW * .5f, -stampH * .5f, groupW, stampH));
         stampMaxScale = Mathf.Max(1f, (safe.width - 2f * SideMargin) / Mathf.Max(1f, groupW * fit));
-        CodexUi.Place(head.rectTransform, new Rect(-width * .5f, top - StampH - HeadH, width, HeadH - 4f));
+        AtlasLogUi.Place(head.rectTransform, new Rect(-width * .5f, top - StampH - HeadH, width, HeadH - 4f));
         // the row(s), each centred
         float y = top - StampH - HeadH - VGap;
         origin = new Vector2(0f, y - lineH * .5f);
@@ -351,22 +351,22 @@ public sealed class DroneVaultLineView : MonoBehaviour
             float rowW = inRow * slotW + (inRow - 1) * VaultLine.CellGap;
             float x = -rowW * .5f + c * (slotW + VaultLine.CellGap), yy = y - r * (slotH + VaultLine.CellGap);
             rest[i] = new Vector2(x + slotW * .5f, yy - slotH * .5f);
-            CodexUi.Place(slots[i], new Rect(x, yy - slotH, slotW, slotH));
+            AtlasLogUi.Place(slots[i], new Rect(x, yy - slotH, slotW, slotH));
             ThemedButton.FitBorder(plates[i], slotH);
-            CodexUi.Place(icons[i].rectTransform, new Rect(-icon * .5f, slotH * .5f - pad - icon, icon, icon));
-            CodexUi.Place(levels[i].rectTransform, new Rect(-slotW * .5f + inset, -slotH * .5f + pad + nameH, slotW - 2f * inset - 6f, levelH));
-            CodexUi.Place(names[i].rectTransform, new Rect(-slotW * .5f + inset, -slotH * .5f + pad, slotW - 2f * inset - 6f, nameH));
-            CodexUi.Place(shineMasks[i], new Rect(-slotW * .5f + 5f, -slotH * .5f + 5f, slotW - 10f, slotH - 10f));
-            CodexUi.Place(shines[i].rectTransform, new Rect(-12f, -slotH * .7f, 24f, slotH * 1.4f));
+            AtlasLogUi.Place(icons[i].rectTransform, new Rect(-icon * .5f, slotH * .5f - pad - icon, icon, icon));
+            AtlasLogUi.Place(levels[i].rectTransform, new Rect(-slotW * .5f + inset, -slotH * .5f + pad + nameH, slotW - 2f * inset - 6f, levelH));
+            AtlasLogUi.Place(names[i].rectTransform, new Rect(-slotW * .5f + inset, -slotH * .5f + pad, slotW - 2f * inset - 6f, nameH));
+            AtlasLogUi.Place(shineMasks[i], new Rect(-slotW * .5f + 5f, -slotH * .5f + 5f, slotW - 10f, slotH - 10f));
+            AtlasLogUi.Place(shines[i].rectTransform, new Rect(-12f, -slotH * .7f, 24f, slotH * 1.4f));
             shines[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -18f);
         }
         float ly = y - lineH - VGap;
-        CodexUi.Place(calloutBox, new Rect(-width * .5f, ly - CalloutH, width, CalloutH));
-        CodexUi.Place(callout.rectTransform, new Rect(-width * .5f + 8f, -CalloutH * .5f, width - 16f, CalloutH));
+        AtlasLogUi.Place(calloutBox, new Rect(-width * .5f, ly - CalloutH, width, CalloutH));
+        AtlasLogUi.Place(callout.rectTransform, new Rect(-width * .5f + 8f, -CalloutH * .5f, width - 16f, CalloutH));
         // HOLD TO FLY: low on the safe area (the canvas, not the vault: it is not scaled with it)
         float ph = ThemedButton.ReferenceHeight, ppw = Mathf.Min(420f, safe.width - 2f * SideMargin);
-        CodexUi.Place(promptBox, new Rect(safe.center.x - ppw * .5f, safe.yMin + safe.height * .3f - ph * .5f, ppw, ph));
-        CodexUi.Place(promptLabel.rectTransform, new Rect(-ppw * .5f + 18f, -ph * .5f + 10f, ppw - 36f, ph - 20f));
+        AtlasLogUi.Place(promptBox, new Rect(safe.center.x - ppw * .5f, safe.yMin + safe.height * .3f - ph * .5f, ppw, ph));
+        AtlasLogUi.Place(promptLabel.rectTransform, new Rect(-ppw * .5f + 18f, -ph * .5f + 10f, ppw - 36f, ph - 20f));
         ThemedButton.FitBorder(promptPlate, ph);
     }
 
@@ -403,7 +403,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
                 continue;
             }
             // out of the opening and into its place, with an overshoot
-            float k = CodexUi.EaseOutCubic(u), s = Mathf.LerpUnclamped(.25f, 1f, CodexUi.EaseOutBack(u));
+            float k = AtlasLogUi.EaseOutCubic(u), s = Mathf.LerpUnclamped(.25f, 1f, AtlasLogUi.EaseOutBack(u));
             if (t >= VaultLine.PopSeconds) s += fx.boost * Mathf.Max(0f, 1f - (t - VaultLine.PopSeconds) / .2f);   // (a bigger reward kicks harder as it lands)
             var at = Vector2.LerpUnclamped(origin, rest[i], k);
             if (slots[i].anchoredPosition != at) slots[i].anchoredPosition = at;
@@ -420,7 +420,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
             if (shines[i].enabled != shining) shines[i].enabled = shining;
             if (shining)
             {
-                var p = new Vector2(Mathf.Lerp(-slotW * .7f, slotW * .7f, CodexUi.EaseOutCubic(sh)), 0f);
+                var p = new Vector2(Mathf.Lerp(-slotW * .7f, slotW * .7f, AtlasLogUi.EaseOutCubic(sh)), 0f);
                 if (shines[i].rectTransform.anchoredPosition != p) shines[i].rectTransform.anchoredPosition = p;
             }
             // the tag counts up
@@ -436,9 +436,9 @@ public sealed class DroneVaultLineView : MonoBehaviour
                 bool on = landed >= 0f && bt < 1f && b < fx.bits;
                 if (bit.enabled != on) bit.enabled = on;
                 if (!on) continue;
-                float ang = (b + .5f) / fx.bits * Mathf.PI * 2f + i, r = BurstRadius * CodexUi.EaseOutCubic(bt) * (b % 2 == 0 ? 1f : .62f);
+                float ang = (b + .5f) / fx.bits * Mathf.PI * 2f + i, r = BurstRadius * AtlasLogUi.EaseOutCubic(bt) * (b % 2 == 0 ? 1f : .62f);
                 var c0 = rest[i];
-                CodexUi.Place(bit.rectTransform, new Rect(c0.x + Mathf.Cos(ang) * r - BurstBit * .5f, c0.y + Mathf.Sin(ang) * r - BurstBit * .5f, BurstBit, BurstBit));
+                AtlasLogUi.Place(bit.rectTransform, new Rect(c0.x + Mathf.Cos(ang) * r - BurstBit * .5f, c0.y + Mathf.Sin(ang) * r - BurstBit * .5f, BurstBit, BurstBit));
                 var col = b % 2 == 0 ? rarityColours[i] : AkiraPalette.Bone; col.a = 1f - bt;
                 if (bit.color != col) bit.color = col;
             }
@@ -451,7 +451,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
             callout.text = lastEvolved >= 0 ? evolvedLines[lastEvolved] : "";
         }
         float ca = lastEvolved >= 0 ? 1f : 0f, cs = 1f;
-        if (lastEvolved >= 0) { float ct = (deal - VaultLine.LandAt(lastEvolved, n) - VaultLine.PopSeconds) / .25f; cs = Mathf.Lerp(1.35f, 1f, CodexUi.EaseOutCubic(ct)); }
+        if (lastEvolved >= 0) { float ct = (deal - VaultLine.LandAt(lastEvolved, n) - VaultLine.PopSeconds) / .25f; cs = Mathf.Lerp(1.35f, 1f, AtlasLogUi.EaseOutCubic(ct)); }
         if (calloutGroup.alpha != ca) calloutGroup.alpha = ca;
         var csv = new Vector3(cs, cs, 1f);
         if (calloutBox.localScale != csv) calloutBox.localScale = csv;

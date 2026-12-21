@@ -45,11 +45,11 @@ public class ForceUpdateCard : MonoBehaviour
     public static ForceUpdateCard Show(ForceUpdate service)
     {
         if (current != null) return current;
-        var canvas = CodexUi.NewOverlayCanvas(RootName, SortingOrder, true);
+        var canvas = AtlasLogUi.NewOverlayCanvas(RootName, SortingOrder, true);
         if (Application.isPlaying) DontDestroyOnLoad(canvas.gameObject);
         var card = canvas.gameObject.AddComponent<ForceUpdateCard>();
         card.service = service;
-        card.font = CodexUi.FindFont();
+        card.font = AtlasLogUi.FindFont();
         card.Build((RectTransform)canvas.transform);
         current = card;
         card.Refit();
@@ -66,7 +66,7 @@ public class ForceUpdateCard : MonoBehaviour
     {
         BackNavigator.Register(this, OnBack);
         if (font != null && font.name.StartsWith("Orbitron")) return;
-        var f = CodexUi.FindFont();
+        var f = AtlasLogUi.FindFont();
         if (f == null || !f.name.StartsWith("Orbitron")) return;
         font = f;
         foreach (var t in GetComponentsInChildren<Text>(true)) t.font = f;

@@ -7,9 +7,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-// The SHOT ATOMS (ShotAtoms.cs, FloatieGuns.cs, ShotAtomHud.cs, the Codex entries): every atom's effect at levels 1-10, the world
+// The SHOT ATOMS (ShotAtoms.cs, FloatieGuns.cs, ShotAtomHud.cs, the Atlas Log entries): every atom's effect at levels 1-10, the world
 // schedule and level caps, the dust at the cap, drops (only elites and bosses, at their rates), the coin's catch and callout, the
-// bullet cap, the HUD row on every ScreenFit device, the Codex entries and the reset between runs.
+// bullet cap, the HUD row on every ScreenFit device, the Atlas Log entries and the reset between runs.
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod ShotAtomsTest.Run
 public static class ShotAtomsTest
@@ -48,7 +48,7 @@ public static class ShotAtomsTest
             HudLayout();
             HudLive();
             Spin();
-            CodexEntries();
+            AtlasLogEntries();
             Reset();
         }
         finally
@@ -1090,19 +1090,19 @@ public static class ShotAtomsTest
         Object.DestroyImmediate(host);
         ShotAtoms.BeginRun(3);
 
-        // the Codex entry loops the same drawings at the same pace
-        var anim = CodexAnimations.For(Codex.Find("atom_shot_arc"));
-        Check("the Codex entries loop the 14 drawings at the coin's pace (" + (anim != null ? anim.idle.Length : 0) + " frames)",
+        // the Atlas Log entry loops the same drawings at the same pace
+        var anim = AtlasLogAnimations.For(AtlasLog.Find("atom_shot_arc"));
+        Check("the Atlas Log entries loop the 14 drawings at the coin's pace (" + (anim != null ? anim.idle.Length : 0) + " frames)",
               anim != null && anim.idle.Length == 14 && anim.idleHold != null && anim.idleHold.Length == 14 && Mathf.Abs(anim.idleHold[0] - PickupArt.ShotFrameSeconds) < 1e-5f);
     }
 
-    // ---- the Codex ----------------------------------------------------------------------
+    // ---- the Atlas Log ----------------------------------------------------------------------
 
-    static void CodexEntries()
+    static void AtlasLogEntries()
     {
-        PlayerPrefs.DeleteKey(Codex.PrefsKey);
+        PlayerPrefs.DeleteKey(AtlasLog.PrefsKey);
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
-        Codex.Reload();
+        AtlasLog.Reload();
         var wanted = new[]
         {
             (ShotAtom.Twin, "Twin Atom", ""), (ShotAtom.Pierce, "Pierce Atom", ""), (ShotAtom.Split, "Split Atom", ""),
@@ -1111,30 +1111,30 @@ public static class ShotAtomsTest
         bool all = true, lore = true, art = true, locked = true, bulleted = true, match = true;
         foreach (var (atom, name, world) in wanted)
         {
-            var e = Codex.Find(CodexCatalogue.ShotAtomId(atom));
-            all &= e != null && e.name == name && e.category == CodexCategory.Atoms;
+            var e = AtlasLog.Find(AtlasLogCatalogue.ShotAtomId(atom));
+            all &= e != null && e.name == name && e.category == AtlasLogCategory.Atoms;
             if (e == null) continue;
             lore &= e.lore.Contains("DROPPED BY  every elite") && !e.lore.Contains("UNLOCKS") && e.lore.Contains("LEVEL 1  ") && e.lore.Contains("LEVEL 10  ") &&
                     e.lore.Contains("MAX LEVEL  10");
             art &= e.Sprite != null && e.Sprite.name.StartsWith("shot_" + ShotAtoms.Key(atom) + "_idle");
             PickupKind kind;
-            art &= CodexAnimations.TryPickupKind(e.id, out kind) && kind == ShotAtoms.KindOf(atom) && CodexAnimations.For(e) != null;
-            bulleted &= CodexCatalogue.IsBulleted(e);
+            art &= AtlasLogAnimations.TryPickupKind(e.id, out kind) && kind == ShotAtoms.KindOf(atom) && AtlasLogAnimations.For(e) != null;
+            bulleted &= AtlasLogCatalogue.IsBulleted(e);
             var coin = ShotAtomPickup.Build(atom, Vector3.zero);
-            match &= Codex.IdFor(coin) == e.id;
+            match &= AtlasLog.IdFor(coin) == e.id;
             Object.DestroyImmediate(coin);
-            locked &= !Codex.IsDiscovered(e.id);
+            locked &= !AtlasLog.IsDiscovered(e.id);
         }
-        Check("the Codex lists the six shot atoms with their names in the Atoms tab", all);
+        Check("the Atlas Log lists the six shot atoms with their names in the Atoms tab", all);
         Check("... each with its level effects, 'dropped by every elite and boss', no world unlock line, and the level cap", lore);
         Check("... each with its coin as the icon and its idle flipbook", art);
         Check("... the lore is a bullet list (one line each)", bulleted);
         Check("... catching a coin (its name) resolves to its own entry, so the first catch discovers it like every atom", match);
         Check("... and a fresh profile keeps every coin locked until discovery", locked);
-        var twin = Codex.Find("atom_shot_twin");
+        var twin = AtlasLog.Find("atom_shot_twin");
         Check("the TWIN lore quotes the tuning range (2 parallel shots at level 1, 7 in a fan at level 10) and the max level", twin != null && twin.lore.Contains("2 parallel shots") && twin.lore.Contains("7 shots in a narrow fan") && twin.lore.Contains("MAX LEVEL  10"));
-        Check("the old atoms are untouched (blue, red, green, violet, magnetic still there)", Codex.Find("atom_blue") != null && Codex.Find("atom_red") != null && Codex.Find("atom_green") != null &&
-              Codex.Find(CodexCatalogue.VioletAtomId) != null && Codex.Find(CodexCatalogue.MagnetAtomId) != null);
+        Check("the old atoms are untouched (blue, red, green, violet, magnetic still there)", AtlasLog.Find("atom_blue") != null && AtlasLog.Find("atom_red") != null && AtlasLog.Find("atom_green") != null &&
+              AtlasLog.Find(AtlasLogCatalogue.VioletAtomId) != null && AtlasLog.Find(AtlasLogCatalogue.MagnetAtomId) != null);
         Check("every shot atom kind has its art (14 idle frames, 6 burst frames)", AllFrames());
     }
 

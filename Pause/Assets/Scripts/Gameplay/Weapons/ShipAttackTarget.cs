@@ -116,7 +116,7 @@ public static class ShipAttackHits
     public static Vector3? HitFrom;
 
     // Destroys a hazard the way every player weapon does (explosion in the
-    // weapon's colour, sound, star dust, codex, secret-meter credit), or hands
+    // weapon's colour, sound, star dust, atlas log, secret-meter credit), or hands
     // the hit to an IShipAttackTarget. Returns true when the target was
     // destroyed. `budget` is what is left of this firing's allowance for capped
     // targets (elites); uncapped ones (the boss, backdrop rocks) ignore it.

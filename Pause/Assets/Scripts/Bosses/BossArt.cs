@@ -7,7 +7,7 @@ using UnityEngine;
 //     row 0  idle 0..3 | hit
 //     row 1  tell0 a,b | tell1 a,b | fire
 //     row 2  tell2 a,b | death 0..2
-//     row 3  death 3..4 | retreat 0..1 | portrait (codex)
+//     row 3  death 3..4 | retreat 0..1 | portrait (atlas log)
 //   Resources/Bosses/<Key>_shots.png  8 x 1 cells
 //     bolt 0..1 | shard 0..1 | lane telegraph | beam 0..1 | muzzle charge
 //     (the bolt and shard cells also get a rim built from their alpha: ShotRim)
@@ -52,7 +52,7 @@ public static class BossArt
             ? SpaceIdle0 + FrameAt(SpaceIdleTicks, seconds, true)
             : Idle0 + FrameAt(IdleTicks, seconds, true);
     }
-    // The idle loop as data (BossActor plays it by FrameAt; the codex steps it):
+    // The idle loop as data (BossActor plays it by FrameAt; the atlas log steps it):
     // how many drawings it has and the ticks each is held.
     public static int IdleCount(BossDef boss) => HasExpandedCombat(boss) ? SpaceIdleFrames : IdleFrames;
     public static int[] IdleTicksFor(BossDef boss) => HasExpandedCombat(boss) ? SpaceIdleTicks : IdleTicks;

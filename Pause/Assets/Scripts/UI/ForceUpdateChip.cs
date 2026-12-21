@@ -40,10 +40,10 @@ public class ForceUpdateChip : MonoBehaviour
     public static ForceUpdateChip Show(ForceUpdate service)
     {
         if (current != null) return current;
-        var canvas = CodexUi.NewOverlayCanvas(RootName, SortingOrder, true);
+        var canvas = AtlasLogUi.NewOverlayCanvas(RootName, SortingOrder, true);
         var chip = canvas.gameObject.AddComponent<ForceUpdateChip>();
         chip.service = service;
-        chip.font = CodexUi.FindFont();
+        chip.font = AtlasLogUi.FindFont();
         chip.Build((RectTransform)canvas.transform);
         current = chip;
         chip.Refit();
@@ -194,7 +194,7 @@ public class ForceUpdateChip : MonoBehaviour
                                Mathf.Max(corners[0].x, corners[2].x), Mathf.Max(corners[0].y, corners[2].y));
     }
 
-    // The home screen's pieces in screen pixels: the menu column (every drawn piece, the codex count included), the
+    // The home screen's pieces in screen pixels: the menu column (every drawn piece, the atlas log count included), the
     // footer buttons and the PAUSE logo.
     static List<Obstacle> Obstacles()
     {

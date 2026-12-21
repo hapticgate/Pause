@@ -12,7 +12,7 @@ public struct DroneStep
     public DroneStep(string label, int level, string clip, string effect = "") { this.label = label; this.level = level; this.clip = clip; this.effect = effect; }
 }
 
-// THE ONE DEFINITION OF A CODEX DRONE ENTRY. The Codex's DRONES page, its locked / unlocked logic and its clip lookup read
+// THE ONE DEFINITION OF A ATLAS LOG DRONE ENTRY. The Atlas Log's DRONES page, its locked / unlocked logic and its clip lookup read
 // nothing but these fields, so a new roster is data only: write DroneEntry rows (DroneRoster.Build below is today's) and set
 // them with DroneRoster.Use(...). Nothing else in the page names a drone.
 public sealed class DroneEntry

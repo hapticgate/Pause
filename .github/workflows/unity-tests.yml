@@ -22,7 +22,7 @@ on:
         default: false
         type: boolean
       suites:
-        description: "Comma-separated suites to run (empty = all). Example: ShopTest,CodexTest"
+        description: "Comma-separated suites to run (empty = all). Example: ShopTest,AtlasLogTest"
         required: false
         default: ""
       graphics:

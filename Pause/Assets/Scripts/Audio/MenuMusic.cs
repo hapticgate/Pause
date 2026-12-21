@@ -18,11 +18,11 @@ using UnityEngine.SceneManagement;
 // or when the intro goes away without getting there. The cold open (ColdOpen) plays no music: it takes the carried source
 // (HushForTutorial) and fades it out.
 //
-// Volume stays under SoundSettings (the source is registered as music there). The Codex MUSIC tab still finds the source
+// Volume stays under SoundSettings (the source is registered as music there). The Atlas Log MUSIC tab still finds the source
 // by name and pauses/resumes it.
 public static class MenuMusic
 {
-    public const string SourceName = CodexMusic.MenuSourceName;
+    public const string SourceName = AtlasLogMusic.MenuSourceName;
     public const string HomeScene = "startS4";
     public const string CreditsScene = "creditsS7";
     public const string OptionsScene = "leaderboardS3";
@@ -105,7 +105,7 @@ public static class MenuMusic
         SoundSettings.MarkMusic(credits);
         SoundSettings.RegisterMusic(credits);   // MUSIC toggle / slider apply
         Play(credits);
-        CodexMusic.HeardCredits();
+        AtlasLogMusic.HeardCredits();
     }
 
     // Anywhere else: the song stops (its object goes with the scene) and the

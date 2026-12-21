@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using UnityEngine;
 
-// Dock / codex screens on the Z Flip7 cover screen next to a tall phone, as PNGs:
+// Dock / atlas log screens on the Z Flip7 cover screen next to a tall phone, as PNGs:
 //
 //   scripts/unity-batch.sh -executeMethod WideCapture.Run
 //   (env WIDE_CAPTURE_DIR, else /private/tmp/wide-capture; WIDE_CAPTURE_SCREENS / WIDE_CAPTURE_DEVICES = comma lists)

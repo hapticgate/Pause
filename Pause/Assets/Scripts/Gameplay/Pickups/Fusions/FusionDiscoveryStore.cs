@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// What the pilot has found of the ATOMIC FUSIONS (the codex's COMBOS page): per fusion, whether it has ever fired,
+// What the pilot has found of the ATOMIC FUSIONS (the atlas log's COMBOS page): per fusion, whether it has ever fired,
 // how many times, the best chain and the day it was first seen. One PlayerPrefs string (PrefsKey):
 //   "bloom:12:3:20261026,vacuum:4:2:20261025"   key:count:bestChain:yyyymmdd
 // Parse / Serialize are pure; unknown keys in a save are kept, so an older build never drops a newer combo. Written

@@ -4,7 +4,7 @@ using UnityEngine;
 //
 //   DUST MULTIPLIER  2x star dust for 5 minutes of PLAY. The clock runs only on unfrozen frames of a real run (score.payDust),
 //                    never in a menu, a frozen world, a scripted entrance or the tutorial. Buying more adds 5 minutes onto
-//                    what is left. Doubles pickups and rewards; never a claim (achievements, Codex), a purchase (packs) or
+//                    what is left. Doubles pickups and rewards; never a claim (achievements, Atlas Log), a purchase (packs) or
 //                    the end-of-run score bonus. Score is untouched.
 //   HAZARD CLEAR     a charge held in inventory, fires BY ITSELF when a hit would cost a heart (collisionDetection -> HazardClear.AutoSave).
 //   HOMING ATOMS     5 minutes of PLAY (same clock rules) during which every atom on screen locks onto the ship and flies at

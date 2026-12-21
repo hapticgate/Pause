@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The preview videos (docs/preview-videos.md): the clip registry and its ids, the view's fallback while a clip is missing or not
-// yet decoding, the dock card's ULT / ULT MAX / POWER tabs, the Codex DRONES page's roster-as-data (hidden Medic and Shield Warden, the
+// yet decoding, the dock card's ULT / ULT MAX / POWER tabs, the Atlas Log DRONES page's roster-as-data (hidden Medic and Shield Warden, the
 // wave-2 flag, locked / unlocked steps, the recipe) and its layout on tall, wide, short and square bodies. No decoder runs here:
 // PreviewVideoPlayer.Suppressed stands in, and a view is told "first frame in" by hand.
 public static class PreviewVideoTest
@@ -301,7 +301,7 @@ public static class PreviewVideoTest
 
     static bool Inside(Rect outer, Rect inner) { return inner.xMin >= outer.xMin - .5f && inner.xMax <= outer.xMax + .5f && inner.yMin >= outer.yMin - .5f && inner.yMax <= outer.yMax + .5f; }
 
-    static bool Scrolled(CodexDronesView view, float w, float h)
+    static bool Scrolled(AtlasLogDronesView view, float w, float h)
     {
         view.ApplyLayout(new Rect(-w * .5f, -h * .5f, w, h));
         return view.Scrolled;
@@ -316,7 +316,7 @@ public static class PreviewVideoTest
         PreviewClips.SetIndex("");
         var canvasGo = new GameObject("~pv-canvas", typeof(RectTransform), typeof(Canvas));
         var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        var view = new CodexDronesView((RectTransform)canvasGo.transform, font);
+        var view = new AtlasLogDronesView((RectTransform)canvasGo.transform, font);
         var bodies = new[]
         {
             new Vector2(716f, 1100f), new Vector2(716f, 760f), new Vector2(900f, 700f), new Vector2(1500f, 640f), new Vector2(2300f, 900f), new Vector2(560f, 900f),
@@ -367,9 +367,9 @@ public static class PreviewVideoTest
         {
             view.Select(locked);
             var e = view.SelectedEntry;
-            Check("a locked entry shows ??? and how to unlock it", view.CardName.text == CodexDronesView.LockedName && view.CardLine.text == e.howTo);
-            Check("a locked entry's art is the ink silhouette and no clip is asked for", CodexUi.IsSilhouette(view.Still) && view.Video.ClipId == null);
-            Check("its row reads ??? too", view.RowTitle(locked).text == CodexDronesView.LockedName);
+            Check("a locked entry shows ??? and how to unlock it", view.CardName.text == AtlasLogDronesView.LockedName && view.CardLine.text == e.howTo);
+            Check("a locked entry's art is the ink silhouette and no clip is asked for", AtlasLogUi.IsSilhouette(view.Still) && view.Video.ClipId == null);
+            Check("its row reads ??? too", view.RowTitle(locked).text == AtlasLogDronesView.LockedName);
             if (e.recipe.Length > 0) Check("a locked evolution still shows its recipe", view.CardTag.text.Contains(DroneRoster.RecipeText(e)) && view.RowTag(locked).text.Contains(DroneRoster.RecipeText(e)));
         }
         // an unlocked one: its clip id goes to the view, and the step tabs pick L1 / L7
@@ -382,7 +382,7 @@ public static class PreviewVideoTest
         {
             view.Select(blade);
             Check("the saw moon row exists", blade >= 0);
-        Check("an unlocked entry opens on its best step and asks for that clip", view.Step == 1 && view.Video.ClipId == "form-orbitblade-l7" && view.TabCount == 2 && !CodexUi.IsSilhouette(view.Still));
+        Check("an unlocked entry opens on its best step and asks for that clip", view.Step == 1 && view.Video.ClipId == "form-orbitblade-l7" && view.TabCount == 2 && !AtlasLogUi.IsSilhouette(view.Still));
             view.SelectStep(0);
             Check("the L1 tab asks for the L1 clip", view.Video.ClipId == "form-orbitblade-l1" && view.TabLabel(0).text == "L1");
         }

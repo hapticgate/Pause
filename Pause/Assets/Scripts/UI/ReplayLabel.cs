@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The REPLAY label of the kill cam and the codex's last-stand viewer: the
+// The REPLAY label of the kill cam and the atlas log's last-stand viewer: the
 // same lettering as the in-run PAUSED caption (PausedLabel) -- the PAUSE
 // logo's red gradient fill, thin white contour, muted-red drop shadow knocked
 // down-right and soft red halo, set in the game's UI face -- built on a

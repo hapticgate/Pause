@@ -708,14 +708,14 @@ public static class ShopScreenTest
         Check("the Shop list overflows its viewport (the free dust row is below the fold)", overflow > ScrollHint.FitSlack);
         hint.Tick(10f);
         Check("content below: the hint is visible", hint.Shown && hint.Alpha > .99f && hint.Label.text == ShopPanel.ScrollHintLabel);
-        Check("the hint's tap strip is finger-sized", hint.TapStrip.rect.height >= CodexUi.TapUnits - .5f && hint.TapStrip.rect.width >= CodexUi.TapUnits - .5f);
+        Check("the hint's tap strip is finger-sized", hint.TapStrip.rect.height >= AtlasLogUi.TapUnits - .5f && hint.TapStrip.rect.width >= AtlasLogUi.TapUnits - .5f);
         Check("the fade and the label never take taps", !hint.GetComponentInChildren<Text>().raycastTarget);
         foreach (var img in hint.GetComponentsInChildren<Image>())
             Check("hint image " + img.name + " raycast: only the tap strip", img.raycastTarget == (img.rectTransform == hint.TapStrip));
         // solid band: opaque, full width, the viewport is shrunk by exactly its height, so nothing renders behind it
         Check("the Shop hint uses the solid band", hint.BandMode && hint.Band != null);
         Check("the band is opaque", hint.Band.GetComponent<Image>().color.a > .99f && hint.Band.GetComponent<Image>().color.a <= 1f);
-        Check("the band is finger-sized", hint.BandHeight >= CodexUi.TapUnits - .5f);
+        Check("the band is finger-sized", hint.BandHeight >= AtlasLogUi.TapUnits - .5f);
         Check("the viewport is shrunk by the band height", Mathf.Abs(hint.BandInset - hint.BandHeight) < .5f
               && Mathf.Abs(panel.Scroll.viewport.offsetMin.y - hint.BandHeight) < .5f);
         Check("the band takes the whole bottom width as its tap target", hint.TapStrip.anchorMin.x < .01f && hint.TapStrip.anchorMax.x > .99f);
@@ -756,7 +756,7 @@ public static class ShopScreenTest
         {
             var rt = (RectTransform)go.transform; rt.sizeDelta = new Vector2(400f, 600f);
             var vp = new GameObject("vp", typeof(RectTransform)).GetComponent<RectTransform>(); vp.SetParent(rt, false);
-            CodexUi.Stretch(vp);
+            AtlasLogUi.Stretch(vp);
             var content = new GameObject("c", typeof(RectTransform)).GetComponent<RectTransform>(); content.SetParent(vp, false);
             content.anchorMin = content.anchorMax = content.pivot = new Vector2(.5f, 1f); content.sizeDelta = new Vector2(400f, 300f);
             var sr = go.GetComponent<ScrollRect>(); sr.viewport = vp; sr.content = content;

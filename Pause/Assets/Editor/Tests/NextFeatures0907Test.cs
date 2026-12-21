@@ -519,7 +519,7 @@ public static class NextFeatures0907Test
     // quick actions are >= 44 pt / 48 dp; the read-out keeps at least
     // TopBand.ReadoutMinScale -- beside them, or with them standing in a column at
     // the right edge where the lane is too narrow (the board never moves) -- and every piece (read-out, buttons, BOSS
-    // INCOMING's chip and banner, PORTAL DANGER's chip, the codex toast's
+    // INCOMING's chip and banner, PORTAL DANGER's chip, the atlas log toast's
     // top) stays inside the rails' inner edges and the safe area, clear of
     // the cutouts and of each other. Where the floor does not raise the
     // actions, the band is exactly what it was without it.
@@ -585,7 +585,7 @@ public static class NextFeatures0907Test
                             var l = BossWarningHud.ComputeLayout(c.safe, size, read, band);
                             float portalScale = Mathf.Min(size.x / 800f, size.y / 1200f);   // its overlay canvas: 800x1200, Expand
                             Rect portal = PortalPressureHud.ChipScreenRect(band, portalScale);
-                            float toastTop = size.y - CodexToast.TopOffset(0f, size.y, 1f, default(Rect), default(Rect), portal);
+                            float toastTop = size.y - AtlasLogToast.TopOffset(0f, size.y, 1f, default(Rect), default(Rect), portal);
                             if (narrow) narrowCases++;
                             worstFit = Mathf.Min(worstFit, fit);
                             worstTap = Mathf.Min(worstTap, Mathf.Min(home.width, home.height) / shape.pxPerPt);
@@ -619,7 +619,7 @@ public static class NextFeatures0907Test
                             if (why == "" && (portal.Overlaps(read) || portal.Overlaps(actions) || portal.xMin < band.left - .5f || portal.xMax > band.right + .5f))
                                 why = "PORTAL DANGER's chip on the band or outside it: " + portal + " [" + c.name + "]";
                             if (why == "" && (toastTop > read.yMin + .5f || toastTop > actions.yMin + .5f || toastTop > portal.yMin + .5f))
-                                why = "the codex toast's top " + toastTop.ToString("F0") + " is over the band [" + c.name + "]";
+                                why = "the atlas log toast's top " + toastTop.ToString("F0") + " is over the band [" + c.name + "]";
                             // (with no dpi reported the fallback takes the screen as small
                             // as its shape can be, so it may raise these too: only checked
                             // with the density the device really reports)

@@ -24,7 +24,7 @@ public static class DroneTypes
 {
     public static readonly int Count = RosterV3Data.Count;
     // THE ONE MAX LEVEL (user, 2026-12-20: drones and modules go L1 -> L7; "start with L7 as max and we'll add more levels if it
-    // doesn't feel right"). EVERYTHING reads these two (the pick deck, the HUD notches, the loot boxes, the codex, the drone art):
+    // doesn't feel right"). EVERYTHING reads these two (the pick deck, the HUD notches, the loot boxes, the atlas log, the drone art):
     // never write 5 or 7 for a level anywhere else. The Mastery (a Legendary's one step past the max) is MaxLevel + 1.
     public const int MaxLevel = 7, MasteryLevel = MaxLevel + 1;
     // EVOLUTIONS NEED BOTH DRONES AT THE MAX LEVEL: the next pick that can offer the fusion is dealt only then.

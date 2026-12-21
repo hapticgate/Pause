@@ -181,7 +181,7 @@ public class BoosterHud : MonoBehaviour
         group = holder.GetComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         group.interactable = false;
-        font = CodexUi.FindFont();
+        font = AtlasLogUi.FindFont();
 
         for (int i = 0; i < MaxSlots; i++)
         {

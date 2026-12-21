@@ -67,7 +67,7 @@ public sealed class ScrollHint : MonoBehaviour, IPointerClickHandler
     {
         if (bandMode) return;
         bandMode = true;
-        bandHeight = height > 0f ? height : Mathf.Max(BandMinHeight, CodexUi.TapUnits);
+        bandHeight = height > 0f ? height : Mathf.Max(BandMinHeight, AtlasLogUi.TapUnits);
         var vp = scroll.viewport;
         baseOffMin = vp.offsetMin; baseOffMax = vp.offsetMax;
         var rt = (RectTransform)transform;
@@ -78,7 +78,7 @@ public sealed class ScrollHint : MonoBehaviour, IPointerClickHandler
         fade.anchorMin = new Vector2(0f, 0f); fade.anchorMax = new Vector2(1f, 0f);
         fade.pivot = new Vector2(.5f, 0f);
         fade.anchoredPosition = new Vector2(0f, bandHeight); fade.sizeDelta = new Vector2(0f, BandSoftEdge);
-        var solid = CodexUi.NewImage("Band", rt, null, bandColor);
+        var solid = AtlasLogUi.NewImage("Band", rt, null, bandColor);
         solid.raycastTarget = false;
         bandRoot = solid.rectTransform;
         bandRoot.anchorMin = new Vector2(0f, 0f); bandRoot.anchorMax = new Vector2(1f, 0f);
@@ -90,7 +90,7 @@ public sealed class ScrollHint : MonoBehaviour, IPointerClickHandler
         OneSizeText.SetRange(label, 16, 30); label.fontStyle = FontStyle.Bold;
         chevronImage.color = col;
         chevron.localScale = new Vector3(1.4f, 1.4f, 1f);
-        var l2 = CodexUi.NewImage("ChevronR", rt, chevronImage.sprite, col);
+        var l2 = AtlasLogUi.NewImage("ChevronR", rt, chevronImage.sprite, col);
         l2.raycastTarget = false;
         bandChevronR = l2.rectTransform;
         bandChevronL = chevron;
@@ -138,30 +138,30 @@ public sealed class ScrollHint : MonoBehaviour, IPointerClickHandler
     // Builds the hint as the last child of the scroll's rect. `font` may be null (default font).
     public static ScrollHint Attach(ScrollRect scroll, Font font, string text, Color accent, Color fadeColor)
     {
-        var rt = CodexUi.NewRect("ScrollHint", scroll.transform);
-        CodexUi.Stretch(rt);
+        var rt = AtlasLogUi.NewRect("ScrollHint", scroll.transform);
+        AtlasLogUi.Stretch(rt);
         var hint = rt.gameObject.AddComponent<ScrollHint>();
         hint.scroll = scroll;
         hint.group = rt.gameObject.AddComponent<CanvasGroup>();
         hint.group.alpha = 0f; hint.group.blocksRaycasts = false; hint.group.interactable = false;
 
-        hint.fadeImage = CodexUi.NewImage("Fade", rt, FadeSprite(), fadeColor);
+        hint.fadeImage = AtlasLogUi.NewImage("Fade", rt, FadeSprite(), fadeColor);
         hint.fade = hint.fadeImage.rectTransform;
         hint.fade.anchorMin = new Vector2(0f, 0f); hint.fade.anchorMax = new Vector2(1f, 0f);
         hint.fade.pivot = new Vector2(.5f, 0f);
         hint.fade.anchoredPosition = Vector2.zero; hint.fade.sizeDelta = new Vector2(0f, FadeHeight);
         hint.fadeImage.raycastTarget = false;
 
-        hint.chevronImage = CodexUi.NewImage("Chevron", rt, ChevronSprite(), accent);
+        hint.chevronImage = AtlasLogUi.NewImage("Chevron", rt, ChevronSprite(), accent);
         hint.chevron = hint.chevronImage.rectTransform;
         hint.chevronImage.raycastTarget = false;
-        hint.label = CodexUi.NewText("Label", rt, font, text, 20, accent, TextAnchor.MiddleCenter);
-        CodexUi.AddOutline(hint.label.gameObject, CodexUi.Ink, 2f);
+        hint.label = AtlasLogUi.NewText("Label", rt, font, text, 20, accent, TextAnchor.MiddleCenter);
+        AtlasLogUi.AddOutline(hint.label.gameObject, AtlasLogUi.Ink, 2f);
         OneSizeText.Apply(hint.label, 15, 20);
         hint.label.horizontalOverflow = HorizontalWrapMode.Wrap; hint.label.verticalOverflow = VerticalWrapMode.Truncate;
 
         // the chevron's tap strip: invisible, finger-sized, the only part of the hint that takes a tap
-        var strip = CodexUi.NewImage("Tap", rt, null, new Color(0f, 0f, 0f, 0f));
+        var strip = AtlasLogUi.NewImage("Tap", rt, null, new Color(0f, 0f, 0f, 0f));
         strip.raycastTarget = true;
         hint.tapStrip = strip.rectTransform;
         hint.Place(0f, 0f);   // the host re-places it once it knows its layout
@@ -173,8 +173,8 @@ public sealed class ScrollHint : MonoBehaviour, IPointerClickHandler
     public void Place(float centerX, float width, float bottomPad = 10f)
     {
         if (bandMode) return;   // the band is full width and centred; nothing to place
-        float tapH = CodexUi.TapUnits;
-        float w = Mathf.Max(CodexUi.TapUnits, width);
+        float tapH = AtlasLogUi.TapUnits;
+        float w = Mathf.Max(AtlasLogUi.TapUnits, width);
         SetBottomCenter(tapStrip, centerX, bottomPad, w, tapH);
         SetBottomCenter(label.rectTransform, centerX, bottomPad + 44f, w, 30f);
         SetBottomCenter(chevron, centerX, bottomPad + 12f, 40f, 20f);

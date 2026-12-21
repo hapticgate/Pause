@@ -424,7 +424,7 @@ public static class BossEntranceTest
         int words = 0;
         FriendlyFire.WordHook = (w, at) => { if (w == "FRIENDLY FIRE") words++; };
         long scoreBefore = RunScore.Total;
-        int discovered = Codex.DiscoveredCount;
+        int discovered = AtlasLog.DiscoveredCount;
         var e = Begin();
         var near = Hazard("rock_near", "Astr", new Vector2(0f, 2f));
         var far = Hazard("alien_far(Clone)", "Enimey", new Vector2(-2f, -4.5f));
@@ -455,7 +455,7 @@ public static class BossEntranceTest
               words - before == FriendlyFire.BossPopupsPerFrame);
         Check("the pilot is paid nothing for them (no score, as any hostile-fire kill)",
               RunScore.Total == scoreBefore && !FriendlyFire.HostileFireAwardsPlayerCredit);
-        Check("... and meets nothing new in the codex through them", Codex.DiscoveredCount == discovered);
+        Check("... and meets nothing new in the atlas log through them", AtlasLog.DiscoveredCount == discovered);
         Check("the ring is put away", wave != null && wave.Finished && wave.Visual == null && GameObject.Find("~BossShockwave") == null);
         Check("the attribution is the hostile-fire source during the kill only", !FriendlyFire.HostileKillInProgress);
         if (pickup != null) Object.DestroyImmediate(pickup);

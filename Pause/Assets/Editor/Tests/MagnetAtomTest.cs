@@ -99,9 +99,9 @@ public static class MagnetAtomTest
         foreach (var s in idle) all &= s != null && s.rect.width == 196f;
         foreach (var s in burst) all &= s != null && s.rect.width == 388f;
         Check("every magnet idle (196 px) and burst (388 px) frame loads, like the other atoms", all);
-        Check("the codex lists the Magnetic Atom with an animation",
-              System.Array.Exists(CodexCatalogue.All, e => e.id == CodexCatalogue.MagnetAtomId) &&
-              CodexAnimations.TryPickupKind(CodexCatalogue.MagnetAtomId, out kindOut) && kindOut == PickupKind.Magnet);
+        Check("the atlas log lists the Magnetic Atom with an animation",
+              System.Array.Exists(AtlasLogCatalogue.All, e => e.id == AtlasLogCatalogue.MagnetAtomId) &&
+              AtlasLogAnimations.TryPickupKind(AtlasLogCatalogue.MagnetAtomId, out kindOut) && kindOut == PickupKind.Magnet);
     }
     static PickupKind kindOut;
 

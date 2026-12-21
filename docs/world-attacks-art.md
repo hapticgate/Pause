@@ -4,7 +4,7 @@ Companion to `world-attacks-design.md`. Ready-to-run prompts for every file belo
 Palette and readability rules: design doc section 0.1 (the pink-cue contract PC1-PC5). Codex makes anything that is *painted*
 (bodies, trails, impact bursts, jets, bands, bolts); everything geometric and everything that must match a hitbox exactly is code.
 
-## 1. What needs NO Codex (code / procedural)
+## 1. What needs NO Atlas Log (code / procedural)
 
 | Item | Why code | Where |
 | --- | --- | --- |

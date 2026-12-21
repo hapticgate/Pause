@@ -129,7 +129,7 @@ public static class EmberTuning
     public static readonly LandingKind[] SiteKinds = { LandingKind.FoundryHangar, LandingKind.MagmaBay, LandingKind.SlagPad, LandingKind.FurnaceBay, LandingKind.Hatch,
                                                        LandingKind.CrucibleSilo, LandingKind.MoatBunker, LandingKind.BrassGantry, LandingKind.KilnMouth };
     public static readonly int[] SiteWeights = { 3, 2, 2, 3, 2, 2, 2, 2, 2 };
-    // where the elite comes out of the launch-strip sites: fractions of the drawing's bounds from its centre (y up), the pad pixels of Codex's
+    // where the elite comes out of the launch-strip sites: fractions of the drawing's bounds from its centre (y up), the pad pixels of Atlas Log's
     // masters (new_docks_lights~/manifest.md: (384,399) of 768x767, (384,384) of 767x768, (256,407) of 512x768, (384,276) of 768x512)
     public static readonly Vector2[] SitePads =
     {

@@ -79,7 +79,7 @@ The Options screen has its DAMAGE NUMBERS row back (`DamageNumbersOptions`, ON /
 ## L1 -> L7
 
 One constant: `DroneTypes.MaxLevel` (7), `MasteryLevel` = MaxLevel + 1 (a Legendary's step past the max). Everything reads them (the
-pick deck, the HUD notches, the marks, the loot boxes, the codex text, the achievements' words, the art loader); never
+pick deck, the HUD notches, the marks, the loot boxes, the atlas log text, the achievements' words, the art loader); never
 write 5 or 7 for a level anywhere else. More levels later: raise `MaxLevel`; every table below stretches by itself.
 
 **The tables are stretched, not rewritten** (`DroneTypes.Spread` / `SpreadInts`): every ladder written for L1..L5 + the

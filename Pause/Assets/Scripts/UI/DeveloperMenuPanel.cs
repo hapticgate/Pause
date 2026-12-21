@@ -137,7 +137,7 @@ public class DeveloperMenuPanel : MonoBehaviour
         panelRoot.anchorMin = panelRoot.anchorMax = panelRoot.pivot = new Vector2(.5f, .5f);
         ApplyLayout(false);
         BuildPanel();
-        BackButton.Create(transform, font != null ? font : CodexUi.FindFont());
+        BackButton.Create(transform, font != null ? font : AtlasLogUi.FindFont());
     }
 
     void BuildPanel()

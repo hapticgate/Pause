@@ -50,7 +50,7 @@ public static class DesertRosterTest
         foreach (var x in Expected)
         {
             var d = EnemyRoster.Find(x.key);
-            Check(x.key + ": " + x.name + ", " + x.role + ", tier " + x.tier + ", world 6, codex id, concept and lore",
+            Check(x.key + ": " + x.name + ", " + x.role + ", tier " + x.tier + ", world 6, atlas log id, concept and lore",
                   d != null && d.displayName == x.name && d.role == x.role && d.tier == x.tier && d.world == Desert && !string.IsNullOrEmpty(d.concept) && !string.IsNullOrEmpty(d.lore) &&
                   d.codexId == (x.role == EnemyRole.Rock || x.role == EnemyRole.Mine ? "hazard_" : "enemy_") + x.key.Replace("desert_", "desert_") &&
                   d.explosion == (x.role == EnemyRole.Mine ? TargetExplosion.Kind.Mine : TargetExplosion.Kind.Rock));

@@ -142,8 +142,8 @@ public static class ShipAttacksTest
         foreach (int id in ShipId.All) attacks.Add(ShipLoadoutTable.For(id).attack);
         Check("every ship has its own distinct ShipAttack (" + attacks.Count + " of " + ShipId.Count + ")", attacks.Count == ShipId.Count);
 
-        Check("the codex lists each ship's attack and secret power",
-              CodexCatalogue.LoadoutLore(4).Contains("RAIL GUN") && CodexCatalogue.LoadoutLore(4).Contains("CAPACITOR DUMP"));
+        Check("the atlas log lists each ship's attack and secret power",
+              AtlasLogCatalogue.LoadoutLore(4).Contains("RAIL GUN") && AtlasLogCatalogue.LoadoutLore(4).Contains("CAPACITOR DUMP"));
     }
 
     static void OnlyTheTopPriceTierClearsTheScreen()

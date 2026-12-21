@@ -56,7 +56,7 @@ public static class RailMineArtTest
         SizeMatchesTheOriginal();
         ArmingPlaysWakingThenCharging();
         DetonationShowsTheBurst();
-        CodexShowsTheDormantMine();
+        AtlasLogShowsTheDormantMine();
         FlatMineStripsAreGone();
 
         Debug.Log("[RM] failures: " + fails);
@@ -471,21 +471,21 @@ public static class RailMineArtTest
               File.ReadAllText("Assets/Scripts/Gameplay/Weapons/TargetExplosion.cs").Contains("RailBombAnimator.Burst(target)"));
     }
 
-    static void CodexShowsTheDormantMine()
+    static void AtlasLogShowsTheDormantMine()
     {
         for (int w = 0; w < Mathf.Min(RailMineArt.Worlds, WorldManager.LiveWorldCount); w++)
         {
             var def = EnemyRoster.One(w, EnemyRole.Mine);
-            var entry = Codex.Find(def.codexId);
-            Check(def.codexId + " codex entry exists", entry != null);
-            // a mine with its own codex still (Mirage Mine, desert_mine_codex) shows that still instead of the dormant atlas frame
-            if (CodexCatalogue.HasStillArt(def.codexId))
+            var entry = AtlasLog.Find(def.codexId);
+            Check(def.codexId + " atlas log entry exists", entry != null);
+            // a mine with its own atlas log still (Mirage Mine, desert_mine_codex) shows that still instead of the dormant atlas frame
+            if (AtlasLogCatalogue.HasStillArt(def.codexId))
             {
-                Check(def.codexId + " codex sprite is its own still (CodexCatalogue.StillArtFor)",
-                      entry != null && entry.Sprite == CodexCatalogue.StillArtFor(def.codexId));
+                Check(def.codexId + " atlas log sprite is its own still (AtlasLogCatalogue.StillArtFor)",
+                      entry != null && entry.Sprite == AtlasLogCatalogue.StillArtFor(def.codexId));
                 continue;
             }
-            Check(def.codexId + " codex sprite is the dormant " + EnemyRoster.WorldKeys[w] + " mine",
+            Check(def.codexId + " atlas log sprite is the dormant " + EnemyRoster.WorldKeys[w] + " mine",
                   entry != null && entry.Sprite == RailMineArt.Frame(w, RailMineArt.Dormant));
         }
     }

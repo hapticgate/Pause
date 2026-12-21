@@ -3,7 +3,7 @@ using UnityEngine;
 // The rewarded "double your star dust" rules, pure.
 //
 // The reward doubles ONE thing: the dust the run itself earned (StarDustLedger.Earned,
-// which includes flight dust, pickups and the score bonus; achievement and Codex
+// which includes flight dust, pickups and the score bonus; achievement and Atlas Log
 // claims go through StarDustLedger.Grant into the baseline, never into Earned). It pays
 // exactly once per death: each death panel has a token (its UTC ticks); the token of the
 // last paid death is persisted, and a claim for a token that is not newer than it pays

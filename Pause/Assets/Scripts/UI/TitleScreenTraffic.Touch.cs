@@ -10,12 +10,12 @@ using UnityEngine.UI;
 // velocity that decays (PushDecay), so the ship's own steering brings it back onto its path.
 //
 // A touch that starts on interactive UI (an EventSystem raycast hitting a pointer handler, or another overlay such as the
-// codex panel) pushes nothing for its whole life. Every finger is its own pointer; without a touchscreen the left mouse
+// atlas log panel) pushes nothing for its whole life. Every finger is its own pointer; without a touchscreen the left mouse
 // button is one.
 //
 // Tap and fling (told apart by how the touch moves). A quick press that stays put (TapMaxTime, TapSlop) and lifts on a ship
 // destroys it: the shoot-down's wreck into the walls and the standard explosion cue. The elite is tappable too
-// (TitleScreenTraffic.Elite.cs); nothing persistent ever happens (no score, dust, codex, stats or leaderboard). A pressed
+// (TitleScreenTraffic.Elite.cs); nothing persistent ever happens (no score, dust, atlas log, stats or leaderboard). A pressed
 // ship holds still until the press becomes a hold or a drag. A fast swipe through a ship (FlingMinSpeed) throws it with the
 // finger's velocity (FlingGain, capped at FlingMax), which then decays at PushDecay. Destroyed ships come back through the
 // normal spawn logic (respawnDelay).
@@ -227,7 +227,7 @@ public partial class TitleScreenTraffic
     }
 
     // True when a touch at `screen` lands on interactive UI: a control, or
-    // any overlay other than the home menu's own canvas (the codex panel).
+    // any overlay other than the home menu's own canvas (the atlas log panel).
     public bool StartsOnUi(int pointerId, Vector2 screen)
     {
         var es = EventSystem.current;

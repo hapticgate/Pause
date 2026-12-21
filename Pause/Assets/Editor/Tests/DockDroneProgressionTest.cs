@@ -87,7 +87,7 @@ public static class DockDroneProgressionTest
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         Level(3, 3);
-        var root = new GameObject("Dock"); var bay = DockBay.Create(root.transform, 3, CodexUi.FindFont());
+        var root = new GameObject("Dock"); var bay = DockBay.Create(root.transform, 3, AtlasLogUi.FindFont());
         bay.RefreshStatus(true, false, shopingShips.CostFor(3));
         Check("owned berth shows current health and the three starting drones", bay.ShowsLoadout && bay.DroneCountText == "3" && bay.HealthCountText == ShipLives.Max(3).ToString());
         foreach (Facing facing in System.Enum.GetValues(typeof(Facing)))

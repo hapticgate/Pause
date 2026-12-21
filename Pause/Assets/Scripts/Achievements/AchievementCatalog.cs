@@ -11,7 +11,7 @@ using System.Collections.Generic;
 // Counters (lifetime, shared between achievements):
 //   kills rocks mines elites stars deaths blinks spent   Add()ed per event
 //   home_kills                                           ships tapped down on the home screen (TitleScreenTraffic)
-//   ships codex bosses elite_w0..6                       recounted from owned state
+//   ships atlas log bosses elite_w0..6                       recounted from owned state
 //   best_chain best_loop best_score                      SetAtLeast()
 public static class AchievementCatalog
 {
@@ -54,7 +54,7 @@ public static class AchievementCatalog
     public const int ScoreRookie = 5000, ScoreAce = 20000, ScoreLegend = 80000, ScoreMillion = 1000000;
 
     public const string CKills = "kills", CRocks = "rocks", CMines = "mines", CElites = "elites", CStars = "stars",
-        CDeaths = "deaths", CBlinks = "blinks", CSpent = "spent", CShips = "ships", CCodex = "codex",
+        CDeaths = "deaths", CBlinks = "blinks", CSpent = "spent", CShips = "ships", CAtlasLog = "codex",
         CBosses = "bosses", CHomeKills = "home_kills", CLowDust = "low_dust", CChain = "best_chain", CLoop = "best_loop", CScore = "best_score";
 
     public static string EliteCounter(int world) { return "elite_w" + world; }
@@ -69,7 +69,7 @@ public static class AchievementCatalog
 
     const AchievementTier B = AchievementTier.Bronze, S = AchievementTier.Silver, G = AchievementTier.Gold, P = AchievementTier.Platinum;
     const AchievementGroup Meta = AchievementGroup.Meta, World = AchievementGroup.World, Boss = AchievementGroup.Boss,
-        Elite = AchievementGroup.Elite, Enemy = AchievementGroup.Enemy, Cdx = AchievementGroup.Codex,
+        Elite = AchievementGroup.Elite, Enemy = AchievementGroup.Enemy, Cdx = AchievementGroup.AtlasLog,
         Coll = AchievementGroup.Collection, Dust = AchievementGroup.Dust, Skill = AchievementGroup.Skill, Pause = AchievementGroup.Pause;
 
     // How many elites a world defines (grows as elites are added).
@@ -121,10 +121,10 @@ public static class AchievementCatalog
         D("mines_25", "Minesweeper", "Destroy 50 rail mines.", 5, B, Enemy, "collisionDetection.AwardDestroyedTarget (EnemyRole.Mine)", CMines, 50, steps: 50),
         D("chain_10", "Chain Reaction", "Reach a 15-kill chain.", 5, S, Enemy, "RunScore.OnKill chain", CChain, 15),
         D("mega_domino", "MEGA DOMINO", "Trigger a MEGA DOMINO.", 10, S, Enemy, "DeathCrashDomino.MegaDominoStarted", hidden: true),
-        D("codex_10", "Curious Pilot", "Discover 20 Atlas Log entries.", 5, B, Cdx, "Codex.Discovered", CCodex, 20, steps: 20),
-        D("codex_50", "Cartographer", "Discover 75 Atlas Log entries.", 5, S, Cdx, "Codex.Discovered", CCodex, 75, steps: 75),
-        D("codex_field_guide", "Field Guide", "Fully catalogue one world's enemies and hazards.", 10, S, Cdx, "Codex.Discovered (per-world sets)"),
-        D("codex_complete", "Completionist", "Discover every Atlas Log entry.", 35, P, Cdx, "Codex.Discovered", CCodex, 0, () => Codex.ReachableCount),
+        D("codex_10", "Curious Pilot", "Discover 20 Atlas Log entries.", 5, B, Cdx, "AtlasLog.Discovered", CAtlasLog, 20, steps: 20),
+        D("codex_50", "Cartographer", "Discover 75 Atlas Log entries.", 5, S, Cdx, "AtlasLog.Discovered", CAtlasLog, 75, steps: 75),
+        D("codex_field_guide", "Field Guide", "Fully catalogue one world's enemies and hazards.", 10, S, Cdx, "AtlasLog.Discovered (per-world sets)"),
+        D("codex_complete", "Completionist", "Discover every Atlas Log entry.", 35, P, Cdx, "AtlasLog.Discovered", CAtlasLog, 0, () => AtlasLog.ReachableCount),
         D("ship_first", "Hangar Debut", "Buy your first ship.", 5, B, Coll, "shopingShips.TryPurchase"),
         D("ship_half", "Squadron", "Own half the hangar.", 15, S, Coll, "shopingShips.TryPurchase", CShips, 8, steps: 8),
         D("ship_all", "Fleet Admiral", "Own every ship.", 40, P, Coll, "shopingShips.TryPurchase", CShips, 0, () => PremiumShips.StandardCount),
@@ -188,7 +188,7 @@ public static class AchievementCatalog
     };
     public const int LowDustTarget = 500;
 
-    // In-game only (user, 2026-11-29): unlocked, shown in the Codex tab and paid like any other, but never a Play Games
+    // In-game only (user, 2026-11-29): unlocked, shown in the Atlas Log tab and paid like any other, but never a Play Games
     // or Game Center achievement (no store row, no id, never reported: AchievementSync / AchievementIds check InStores).
     public static readonly HashSet<string> InGameOnly = MakeInGameOnly();
     static HashSet<string> MakeInGameOnly()
@@ -268,7 +268,7 @@ public static class AchievementCatalog
             case AchievementSection.Elites: return "ELITES";
             case AchievementSection.Combat: return "COMBAT";
             case AchievementSection.Pause: return "PAUSE";
-            case AchievementSection.Codex: return "ATLAS LOG";
+            case AchievementSection.AtlasLog: return "ATLAS LOG";
             default: return "COLLECTION";
         }
     }

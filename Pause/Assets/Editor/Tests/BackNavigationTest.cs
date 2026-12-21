@@ -6,7 +6,7 @@ using UnityEngine;
 
 // "Back undoes one level", everywhere (BackNavigator):
 //   dock: a tapped ship is deselected (nothing saved), then home
-//   home: codex detail -> grid -> closed -> quit armed -> quit
+//   home: atlas log detail -> grid -> closed -> quit armed -> quit
 //   home Leaderboard: the panel closes first, then home's own back
 //   Options: home; credits (entered from Options): Options
 //   gameS1 / tutorial: home
@@ -43,7 +43,7 @@ public static class BackNavigationTest
             EscapeIsConsumedOnce();
             OnlyTheNavigatorReadsEscape();
             Dock();
-            HomeCodexThenQuit();
+            HomeAtlasLogThenQuit();
             HomeDoubleBack();
             IosHasNoQuit();
             OptionsLeaderboard();
@@ -238,34 +238,34 @@ public static class BackNavigationTest
 
     // ------------------------------------------------------------- home
 
-    static void HomeCodexThenQuit()
+    static void HomeAtlasLogThenQuit()
     {
         EditorSceneLoader.Open("startS4", OpenSceneMode.Single);
         Stub(RuntimePlatform.Android);
         now = 50f;
-        var entry = Object.FindFirstObjectByType<CodexHomeButton>();
-        Check("home: has the CODEX button", entry != null);
+        var entry = Object.FindFirstObjectByType<AtlasLogHomeButton>();
+        Check("home: has the ATLAS LOG button", entry != null);
         if (entry == null) return;
         entry.Build();
-        entry.OpenCodex();
-        var panel = CodexPanel.Current;
-        Check("codex: opens", panel != null && panel.IsOpen);
+        entry.OpenAtlasLog();
+        var panel = AtlasLogPanel.Current;
+        Check("atlas log: opens", panel != null && panel.IsOpen);
         if (panel == null) return;
         panel.SkipAnimations();
-        panel.ShowDetail(Codex.Entries[0]);
+        panel.ShowDetail(AtlasLog.Entries[0]);
         panel.SkipAnimations();
-        Check("codex: detail shown", panel.InDetail);
+        Check("atlas log: detail shown", panel.InDetail);
 
         BackNavigator.Back();
         panel.SkipAnimations();
-        Check("codex: Back goes detail -> grid", !panel.InDetail && panel.IsOpen);
+        Check("atlas log: Back goes detail -> grid", !panel.InDetail && panel.IsOpen);
         BackNavigator.Back();
         panel.SkipAnimations();
-        Check("codex: Back again closes it", !panel.IsOpen && !panel.gameObject.activeSelf);
-        Check("codex: ...without arming quit", !BackNavigator.QuitIsArmed && quits == 0);
+        Check("atlas log: Back again closes it", !panel.IsOpen && !panel.gameObject.activeSelf);
+        Check("atlas log: ...without arming quit", !BackNavigator.QuitIsArmed && quits == 0);
 
         BackNavigator.Back();
-        Check("codex: Back with it closed arms quitting", BackNavigator.QuitIsArmed && quits == 0 && loads.Count == 0);
+        Check("atlas log: Back with it closed arms quitting", BackNavigator.QuitIsArmed && quits == 0 && loads.Count == 0);
         BackNavigator.Disarm();
     }
 

@@ -8,7 +8,7 @@ using UnityEngine;
 //
 //   1  the roster: where every world's sling lands, which worlds go round the end of the chain
 //   2  PORTAL DANGER 10 survived loads the next roster world after the gateway's (and not before)
-//   3  the skipped world is not beaten (no bonus, boss, arrival, achievement, Codex entry, not a start world); the world
+//   3  the skipped world is not beaten (no bonus, boss, arrival, achievement, Atlas Log entry, not a start world); the world
 //      left is paid as on any way out; reaching it later unlocks it
 //   4  the first skip ever: star dust + the Slingshot achievement, exactly once (and not outside a real run)
 //   5  ... also across a cloud merge (the flag ORs, the dust is topped up once); the masks merge
@@ -189,7 +189,7 @@ public static class PlanetSkipTest
     {
         foreach (string k in PlanetSkip.AllKeys) PlayerPrefs.DeleteKey(k);
         AchievementStore.ResetAll();
-        Codex.Reload();
+        AtlasLog.Reload();
     }
 
     static float Dust { get { return PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey, 0f); } }
@@ -304,9 +304,9 @@ public static class PlanetSkipTest
               parts.bossCount == bossesBefore && !BossEncounter.DoneInWorld(1) && !AchievementStore.IsUnlocked(AchievementCatalog.Find("boss_frost")));
         Check("Frost was never entered: no Cold Front achievement, Verdant's Into the Green unlocked",
               !AchievementStore.IsUnlocked(AchievementCatalog.Find("world_frost_reached")) && AchievementStore.IsUnlocked(AchievementCatalog.Find("world_verdant_reached")));
-        var frost = Codex.Find(Codex.WorldId(1));
-        var verdant = Codex.Find(Codex.WorldId(2));
-        Check("the Codex knows Verdant, not Frost", frost != null && verdant != null && !Codex.IsDiscovered(frost) && Codex.IsDiscovered(verdant));
+        var frost = AtlasLog.Find(AtlasLog.WorldId(1));
+        var verdant = AtlasLog.Find(AtlasLog.WorldId(2));
+        Check("the Atlas Log knows Verdant, not Frost", frost != null && verdant != null && !AtlasLog.IsDiscovered(frost) && AtlasLog.IsDiscovered(verdant));
         Check("Frost is marked skipped (locked), Verdant reached", PlanetSkip.IsSkipped(1) && !PlanetSkip.IsSkipped(2) &&
               !PlanetSkip.IsReached(1, 2) && PlanetSkip.IsReached(2, 2) && PlanetSkip.Count == 1);
         Check("START WORLD: Frost is not a choice; stepping goes Verdant -> Space -> Verdant",
@@ -356,9 +356,9 @@ public static class PlanetSkipTest
             Check("not a real run: no reward, flag still clear", !PlanetSkip.RecordSkip(3, 2) && !PlanetSkip.Rewarded && Dust == 40f && unlocks == 0);
             Achievements.ForceReal = true;
 
-            // the real thing, through the real sling (the worlds' Codex entries known already: their own discovery dust aside)
+            // the real thing, through the real sling (the worlds' Atlas Log entries known already: their own discovery dust aside)
             ResetSaves();
-            for (int w = 0; w < WorldManager.LiveWorldCount; w++) Codex.Discover(Codex.WorldId(w));
+            for (int w = 0; w < WorldManager.LiveWorldCount; w++) AtlasLog.Discover(AtlasLog.WorldId(w));
             PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 40f);
             FreshScene(1, 1);
             BeginRealRun();
@@ -369,7 +369,7 @@ public static class PlanetSkipTest
             Check("the first skip (Frost -> past Verdant -> Ember): +" + PlanetSkip.FirstSkipDust + " star dust (" + Dust + ") and Slingshot, once",
                   WorldManager.CurrentIndex == 3 && Mathf.Approximately(Dust, 40f + PlanetSkip.FirstSkipDust) && PlanetSkip.Rewarded &&
                   AchievementStore.IsUnlocked(def) && unlocks == 1);
-            Check("... the achievement pays its own claim (" + def.Reward + ") on top, from the Codex", AchievementStore.IsClaimable(def));
+            Check("... the achievement pays its own claim (" + def.Reward + ") on top, from the Atlas Log", AchievementStore.IsClaimable(def));
             Clean(wm);
 
             // a second skip: no more

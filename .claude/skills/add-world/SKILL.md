@@ -94,7 +94,7 @@ lower-case key ("tide"), `N` = world index (Space 0, Frost 1, Verdant 2, Ember 3
 | Explosions / audio | `Gameplay/Weapons/TargetExplosion.cs` (`Kind`, `KindForWorld`), `Gameplay/EnemyDeathAudio.cs` | A world material per world; authored WAVs `Resources/Audio/EnemyDeath/<key>_<n>.wav` + `_scream_<n>` |
 | Elites | `Gameplay/Elites/*` (see the `add-elite-ship` skill), `Art/Resources/Elites/Defs/<key>.json` | 5-6 per world: brain + attack + landing sites |
 | Boss | `Bosses/BossCatalog.cs` (`BossDef`, `BossAttack`), `BossArt.cs`, `BossEmitterTable.cs` (**generated**), `BossHearts.cs` (`Body` ellipse), `BossWarning.cs` (`Accents`), `BossAttackFx.cs` (a row per boss), `BossEncounter.cs` | Index-aligned with `WorldManager.Worlds` (`BossCatalog.ForWorld(world)`); 5 hearts -> 4 damage stages; deathKey/damageKey |
-| Meta | `Codex/CodexCatalogue.cs` (`WorldIds`), `Codex/CodexPanel.cs` (`MaxSections`), `Core/DeveloperUnlocks.cs` (F-keys), `Menu/DeveloperOptions.cs` (picker, automatic), `Core/Leaderboards/LeaderboardBoards.cs` (`FormatWorld`, automatic), `Core/Scoring/ScoreRules.cs` (`WorldClearedPoints`, automatic), `Worlds/Backdrop/MenuBackdrop.cs` (pool of unlocked worlds, automatic) | |
+| Meta | `AtlasLog/AtlasLogCatalogue.cs` (`WorldIds`), `Codex/AtlasLogPanel.cs` (`MaxSections`), `Core/DeveloperUnlocks.cs` (F-keys), `Menu/DeveloperOptions.cs` (picker, automatic), `Core/Leaderboards/LeaderboardBoards.cs` (`FormatWorld`, automatic), `Core/Scoring/ScoreRules.cs` (`WorldClearedPoints`, automatic), `Worlds/Backdrop/MenuBackdrop.cs` (pool of unlocked worlds, automatic) | |
 
 ### 1b. Art tree
 
@@ -115,7 +115,7 @@ lower-case key ("tide"), `N` = world index (Space 0, Frost 1, Verdant 2, Ember 3
 
 `WorldManager.Worlds[]` order; `EnemyRoster.WorldKeys`; `BossCatalog.All` order;
 `BossEmitterTable.Worlds`; `BossAttackFx` rows; `RailMineArt` rows;
-`CodexCatalogue.WorldIds`; `PlanetfallCatalog.All`; `LiftoffCatalog.Defs`;
+`AtlasLogCatalogue.WorldIds`; `PlanetfallCatalog.All`; `LiftoffCatalog.Defs`;
 `EnemyDensity.PilotLoadAt*Speed`; `BossWarning.Accents`; `TargetExplosion.Kind`
 rows. Run `scripts/world_audit.sh Ember <World>` after the scaffold to list
 every one still missing (section 2 of its output is the hard-coded-count list).
@@ -375,7 +375,7 @@ were *held back from master* for failing this.
 its strip barely changes (0.3-0.4% of pixels between cells, measured by
 `verify_enemy_strip.py`) *and* the game special-cased it to a 2-cell loop
 (`EnemyRoster.FlipbookIdleTicks`: `space_chaser` -> `{6, 6}`, used by
-`EnemyFlipbook` and `CodexAnimations`), which hid the animation altogether. New
+`EnemyFlipbook` and `AtlasLogAnimations`), which hid the animation altogether. New
 worlds must **not** special-case any chaser (or other enemy) in `IdleTicks` /
 `FlipbookIdleTicks`: every strip plays its 4 idle cells at the role's ticks.
 
@@ -537,7 +537,7 @@ reaches master before Phase 17** (art-only `~` merges excepted).
    HUD 32 and 35"), `WorldPaceTest` (every phase incl. Chaos before the boss at
    starts 0 and 30), `SpeedCapTest`; update the tests that pin the early-ramp
    list. Update the header comments of `WorldManager`.
-2. `EnemyRoster.WorldKeys += "<w>"`; `CodexCatalogue.WorldIds += "world_<w>"`;
+2. `EnemyRoster.WorldKeys += "<w>"`; `AtlasLogCatalogue.WorldIds += "world_<w>"`;
    `BossEmitterTable.Worlds`/`Parts`/`Points` (empty entry now, regenerated in
    Phase 13); `BackdropSet.CreateDirector` case; `WorldPainter`:
    `RailTextureName`, `RailBounds`, the world list in `VisibleRailEdges`,
@@ -546,8 +546,8 @@ reaches master before Phase 17** (art-only `~` merges excepted).
    to the last, so a missing entry silently reuses Ember's -- there is no
    assertion; add one). Ember: 3.5/2.5; later worlds may go up by .5.
 4. `DeveloperUnlocks`: F5/F6 keys (the picker `DeveloperOptions` is automatic).
-5. `CodexPanel.MaxSections` = worlds + 1 (**7** with 6 worlds); re-check
-   `CodexTest` layout at the tested aspect ratios (a seventh chip may wrap).
+5. `AtlasLogPanel.MaxSections` = worlds + 1 (**7** with 6 worlds); re-check
+   `AtlasLogTest` layout at the tested aspect ratios (a seventh chip may wrap).
 6. `BossCatalog`: a placeholder boss entry (index-aligned) reusing an art key so
    `BossEncounterTest` "one boss per world" holds until Phase 13.
 7. Make every test that hard-codes the world count/list generic or extend it. Run
@@ -556,7 +556,7 @@ reaches master before Phase 17** (art-only `~` merges excepted).
 8. Docs: `docs/leaderboards.md` `furthest_world` range 1..N (see #15 below).
 
 **Accept:** compiles; `AllTests.RunSuites -suites WorldLogicTest,WorldGatingTest,
-WorldLeakTest,CodexTest,DeveloperModeTest,EnemyRosterTest,BossEncounterTest,
+WorldLeakTest,AtlasLogTest,DeveloperModeTest,EnemyRosterTest,BossEncounterTest,
 DifficultyRetuneTest,WorldPaceTest,SpeedCapTest` clean against a plain-master
 control (art-dependent checks stay red until their phase).
 
@@ -662,7 +662,7 @@ inventing: `<World>Backdrop.cs`, `<World>Ambient.cs`, a `<World>BackdropPreview`
 
 **Accept:** `<World>BackdropTest`, `WorldBackdropTest`, `WorldLogicTest`,
 `MenuBackdropTest`, `UnusedAssetGuardTest`, `BackdropCellClipTest`,
-`CodexTest` clean vs the control; the user has seen the real frames.
+`AtlasLogTest` clean vs the control; the user has seen the real frames.
 
 ### Phase 12 -- Roster, behaviours, mines, explosions (Claude agent)
 
@@ -722,7 +722,7 @@ inventing: `<World>Backdrop.cs`, `<World>Ambient.cs`, a `<World>BackdropPreview`
 
 **Accept:** `EnemyRosterTest`, `EnemyBehaviourTest`, `HazardSizeTest`,
 `EnemyDensityTest`, `EnemyDeathFlipbookTest`, `RailMineArtTest`, `RailMineLaserTest`,
-`WorldGatingTest`, `WorldLeakTest`, `CodexTest`, `ExplosionV2Test` clean vs control.
+`WorldGatingTest`, `WorldLeakTest`, `AtlasLogTest`, `ExplosionV2Test` clean vs control.
 
 ### Phase 12b -- THEMED ATTACKS (Codex J12 for art, Claude agent for code, **mandatory**)
 
@@ -792,7 +792,7 @@ constraint 10; the method is in repo `docs/world-attacks-design.md` (catalogue, 
    (`BOSSDAMAGE_PREVIEW_DIR`), `BossWarningPreview` -> contact sheets.
 
 **Accept:** `BossAttackTest`, `BossEncounterTest`, `BossHeartsTest`,
-`BossDamageTest`, `BossIntroTest`, `BossWarningTest`, `CodexTest` clean vs control.
+`BossDamageTest`, `BossIntroTest`, `BossWarningTest`, `AtlasLogTest` clean vs control.
 **Show:** attack previews with telegraph frames; damage sheet; hearts overlay.
 
 ### Phase 14 -- Elite wiring (Claude agent, `add-elite-ship` skill)
@@ -806,7 +806,7 @@ are defined", distinct brains/attacks inside the world, and a
 hearts/shots: shot colours pass through `HostileShotPalette`; hearts must not be
 red (`EliteTest`). Elites do not spawn in the first 20 s, during a boss or the
 tutorial.
-**Accept:** `EliteTest`, `EliteEvasionTest`, `<World>EliteTest`, `CodexTest`,
+**Accept:** `EliteTest`, `EliteEvasionTest`, `<World>EliteTest`, `AtlasLogTest`,
 `EnemyRosterTest.CellsHoldOnePoseEach`.
 
 ### Phase 15 -- Audio hookup (Claude agent)
@@ -826,7 +826,7 @@ tutorial.
    animation works for any enemy with a death strip (not mines/elites/bosses; 46
    today -- each new enemy needs its `Enemies/Death/<key>.png`). The world entry
    uses the world's **real backdrop tile** (the Space entry uses Space `sky_01`,
-   `CodexCatalogue.SpaceSkyTexture`); no bespoke art. Test the triple-tap with
+   `AtlasLogCatalogue.SpaceSkyTexture`); no bespoke art. Test the triple-tap with
    **real pointer events** (see "Testing UI" below).
 2. **Menus**: `MenuBackdrop` picks from the worlds up to
    `PrefsHighestWorld` and each installed variant -- automatic: a new world needs
@@ -955,7 +955,7 @@ auditing the code for this skill.**
 5. **NEW -- `TargetExplosion.Kind` rows are tied to `Explosions.png` rows.**
 6. **NEW -- `LandingKind` is an enum per world** (+ `KindOf` strings); no
    `LandingSites` override = no elites.
-7. **NEW -- `CodexPanel.MaxSections = 5`** (4 worlds + bosses): 6 worlds need 7.
+7. **NEW -- `AtlasLogPanel.MaxSections = 5`** (4 worlds + bosses): 6 worlds need 7.
 8. **NEW -- `EnemyDensity.PilotLoadAt*Speed` arrays clamp silently.**
 9. **NEW -- `docs/leaderboards.md` `furthest_world` range 1..4** is also a store-side
    setting (Play Console / Game Center) the user must change.

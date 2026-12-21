@@ -8,8 +8,8 @@ using Object = UnityEngine.Object;
 // The medium star dust, the drone-core flipbooks and the redrawn magnet atom (Art/Pickups/src~/generate_dust_medium.py,
 // generate_cores_magnet.py):
 //   1  points: small 1, medium 3, Bright Star 5 (ScoreRules / RunScore); dust payout 0.5 / 0.75 / 1 and the secret-meter fill
-//   2  the medium dust prefab (medStar_1): kind, tag, sizes, frames, spawn mix, magnet / codex / scale handling
-//   3  every dust FX site can load all three sprites (Shop and Codex bursts, death panel, splash gate, credits)
+//   2  the medium dust prefab (medStar_1): kind, tag, sizes, frames, spawn mix, magnet / atlas log / scale handling
+//   3  every dust FX site can load all three sprites (Shop and Atlas Log bursts, death panel, splash gate, credits)
 //   4  each drone-core mode (and the recruit) maps to its own flipbook: 14 idle + 6 burst frames, in its colour
 //   5  the magnet's 14 idle + 6 burst frames, import settings of every new frame
 //
@@ -55,46 +55,46 @@ public static class PickupArtTest
         Check("secret-meter fill: small 3 < medium 4.5 < large 6", powers.Contains("perSmallDust = 3f") && powers.Contains("perMediumDust = 4.5f") && powers.Contains("perLargeDust = 6f"));
     }
 
-    // The codex lists the medium dust between Star Dust and the Bright Star, quotes its points, has art, an animation and a payout.
-    static void CodexMediumEntry()
+    // The atlas log lists the medium dust between Star Dust and the Bright Star, quotes its points, has art, an animation and a payout.
+    static void AtlasLogMediumEntry()
     {
-        var entry = Codex.Find("atom_medstar");
-        Check("the codex has a Medium Star entry in Atoms", entry != null && entry.category == CodexCategory.Atoms && entry.name == "Medium Star");
+        var entry = AtlasLog.Find("atom_medstar");
+        Check("the atlas log has a Medium Star entry in Atoms", entry != null && entry.category == AtlasLogCategory.Atoms && entry.name == "Medium Star");
         if (entry == null) return;
-        int small = System.Array.FindIndex(Codex.Entries, e => e.id == "atom_stardust");
-        int med = System.Array.FindIndex(Codex.Entries, e => e.id == "atom_medstar");
-        int big = System.Array.FindIndex(Codex.Entries, e => e.id == "atom_bigstar");
-        Check("codex order is small < medium < Bright Star", small >= 0 && small < med && med < big);
+        int small = System.Array.FindIndex(AtlasLog.Entries, e => e.id == "atom_stardust");
+        int med = System.Array.FindIndex(AtlasLog.Entries, e => e.id == "atom_medstar");
+        int big = System.Array.FindIndex(AtlasLog.Entries, e => e.id == "atom_bigstar");
+        Check("atlas log order is small < medium < Bright Star", small >= 0 && small < med && med < big);
         Check("its lore states +3 points; neighbours state theirs", entry.lore.Contains("+" + ScoreRules.MediumDust + " points") &&
-              Codex.Find("atom_stardust").lore.Contains("+" + ScoreRules.SmallDust + " point") &&
-              Codex.Find("atom_bigstar").lore.Contains("+" + ScoreRules.LargeDust + " points"));
+              AtlasLog.Find("atom_stardust").lore.Contains("+" + ScoreRules.SmallDust + " point") &&
+              AtlasLog.Find("atom_bigstar").lore.Contains("+" + ScoreRules.LargeDust + " points"));
         Check("its art is the medium idle frame", entry.Sprite != null);
         PickupKind kind;
-        Check("its codex animation is the medium flipbook", CodexAnimations.TryPickupKind("atom_medstar", out kind) && kind == PickupKind.DustMedium &&
-              CodexAnimations.Atom(entry) != null);
-        Check("it pays the plain atom payout", CodexPayout.For(entry) == CodexPayout.Atom);
-        Check("a Star Dust discovery no longer claims the medium prefab", !System.Array.Exists(Codex.Find("atom_stardust").matches, m => m == "medstar"));
+        Check("its atlas log animation is the medium flipbook", AtlasLogAnimations.TryPickupKind("atom_medstar", out kind) && kind == PickupKind.DustMedium &&
+              AtlasLogAnimations.Atom(entry) != null);
+        Check("it pays the plain atom payout", AtlasLogPayout.For(entry) == AtlasLogPayout.Atom);
+        Check("a Star Dust discovery no longer claims the medium prefab", !System.Array.Exists(AtlasLog.Find("atom_stardust").matches, m => m == "medstar"));
     }
 
-    // Nothing playable may lack a codex entry: every pickup kind, roster enemy / hazard, elite, boss, hazard rock, ship and world.
-    static void CodexCoverage()
+    // Nothing playable may lack an atlas log entry: every pickup kind, roster enemy / hazard, elite, boss, hazard rock, ship and world.
+    static void AtlasLogCoverage()
     {
         var kinds = new HashSet<PickupKind>();
-        foreach (var e in Codex.Entries)
+        foreach (var e in AtlasLog.Entries)
         {
             PickupKind k;
-            if (e.category == CodexCategory.Atoms && CodexAnimations.TryPickupKind(e.id, out k)) kinds.Add(k);
+            if (e.category == AtlasLogCategory.Atoms && AtlasLogAnimations.TryPickupKind(e.id, out k)) kinds.Add(k);
         }
         foreach (PickupKind kind in System.Enum.GetValues(typeof(PickupKind)))
-            Check("codex has an entry for pickup kind " + kind, kinds.Contains(kind));
+            Check("atlas log has an entry for pickup kind " + kind, kinds.Contains(kind));
         int missing = 0;
-        foreach (var def in EnemyRoster.All) if (def.world <= WorldManager.LastLiveWorld && Codex.Find(def.codexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for roster " + def.key); }
-        foreach (var d in EliteCatalog.All) if (Codex.Find(d.codexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for elite " + d.key); }
-        foreach (var b in BossCatalog.All) if (b.WorldIndex <= WorldManager.LastLiveWorld && Codex.Find(b.id) == null) { missing++; Debug.Log("[PICKART] no codex entry for boss " + b.id); }
-        foreach (var r in SpaceHazardRockTypes.All) if (Codex.Find(r.CodexId) == null) { missing++; Debug.Log("[PICKART] no codex entry for rock " + r.key); }
-        foreach (int ship in ShipId.All) if (Codex.Find(CodexCatalogue.ShipPrefix + ShipId.KeyOf(ship)) == null) { missing++; Debug.Log("[PICKART] no codex entry for ship " + ship); }
-        for (int w = 0; w < WorldManager.LiveWorldCount; w++) if (Codex.Find(Codex.WorldId(w)) == null) { missing++; Debug.Log("[PICKART] no codex entry for world " + w); }
-        Check("every roster enemy / hazard, elite, boss, hazard rock, ship and world has a codex entry", missing == 0);
+        foreach (var def in EnemyRoster.All) if (def.world <= WorldManager.LastLiveWorld && AtlasLog.Find(def.codexId) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for roster " + def.key); }
+        foreach (var d in EliteCatalog.All) if (AtlasLog.Find(d.codexId) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for elite " + d.key); }
+        foreach (var b in BossCatalog.All) if (b.WorldIndex <= WorldManager.LastLiveWorld && AtlasLog.Find(b.id) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for boss " + b.id); }
+        foreach (var r in SpaceHazardRockTypes.All) if (AtlasLog.Find(r.AtlasLogId) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for rock " + r.key); }
+        foreach (int ship in ShipId.All) if (AtlasLog.Find(AtlasLogCatalogue.ShipPrefix + ShipId.KeyOf(ship)) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for ship " + ship); }
+        for (int w = 0; w < WorldManager.LiveWorldCount; w++) if (AtlasLog.Find(AtlasLog.WorldId(w)) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for world " + w); }
+        Check("every roster enemy / hazard, elite, boss, hazard rock, ship and world has an atlas log entry", missing == 0);
     }
 
     static void MediumPrefab()
@@ -129,11 +129,11 @@ public static class PickupArtTest
         Check("the medium burst is its own art", PickupArt.BurstName(PickupKind.DustMedium) == "dustmd_burst" && PickupArt.IdleName(PickupKind.DustMedium) == "dustmd_idle");
         Check("it flies bigger like the other star dust (StarDustScale)", Mathf.Approximately(PickupArt.InGameScale(prefab), PickupArt.StarDustScale));
         Check("no atom ring / spin for it", !PickupGlow.IsAtom(PickupKind.DustMedium));
-        string codex = File.ReadAllText("Assets/Scripts/Codex/CodexCatalogue.cs");
-        Check("catching one discovers its own Medium Star codex entry (not Star Dust)", Codex.IdForName("medStar 1(Clone)") == "atom_medstar" &&
-              Codex.IdForName("smStar 1(Clone)") == "atom_stardust" && codex.Contains("\"medstar\"") && !codex.Contains("\"smstar\", \"medstar\""));
-        CodexMediumEntry();
-        CodexCoverage();
+        string atlasLog = File.ReadAllText("Assets/Scripts/AtlasLog/AtlasLogCatalogue.cs");
+        Check("catching one discovers its own Medium Star atlas log entry (not Star Dust)", AtlasLog.IdForName("medStar 1(Clone)") == "atom_medstar" &&
+              AtlasLog.IdForName("smStar 1(Clone)") == "atom_stardust" && atlasLog.Contains("\"medstar\"") && !atlasLog.Contains("\"smstar\", \"medstar\""));
+        AtlasLogMediumEntry();
+        AtlasLogCoverage();
         string pull = File.ReadAllText("Assets/Scripts/Gameplay/Pickups/MagnetPull.cs");
         Check("the magnet pulls it (IsStarDust)", pull.Contains("PickupArt.IsStarDust(go)"));
         var go = Object.Instantiate(prefab);
@@ -174,14 +174,14 @@ public static class PickupArtTest
 
         // Shop burst
         var canvas = new GameObject("~dustCanvas", typeof(RectTransform)).GetComponent<RectTransform>();
-        var layer = CodexUi.NewRect("ShopLayer", canvas);
+        var layer = AtlasLogUi.NewRect("ShopLayer", canvas);
         var shop = new ShopDustFx(layer);
         shop.Warm(null);
         Check("the Shop's payout burst uses all three sizes", SizesIn(layer) == 3);
-        // Codex COLLECT ALL burst
-        var codexFx = new CodexDustFx(CodexUi.NewRect("CodexLayer", canvas), null);
+        // Atlas Log COLLECT ALL burst
+        var atlasLogFx = new AtlasLogDustFx(AtlasLogUi.NewRect("AtlasLogLayer", canvas), null);
         bool slots = true;
-        for (int i = 0; i < CodexDustFx.Slots; i++) slots &= codexFx.Slot(i).LayerRect != null && SizesIn(codexFx.Slot(i).LayerRect) >= 2;
+        for (int i = 0; i < AtlasLogDustFx.Slots; i++) slots &= atlasLogFx.Slot(i).LayerRect != null && SizesIn(atlasLogFx.Slot(i).LayerRect) >= 2;
         Check("COLLECT ALL's dust bursts mix the sizes in every slot", slots);
         Object.DestroyImmediate(canvas.gameObject);
 
@@ -257,7 +257,7 @@ public static class PickupArtTest
         var recruit = DroneRewardPickup.Spawn(Vector3.zero);
         Check("the recruit coin is the gold reward flipbook", ReferenceEquals(recruit.GetComponent<SpriteRenderer>().sprite, Resources.Load<Sprite>("Pickups/Cores/core_reward_idle_0")));
         Object.DestroyImmediate(recruit);
-        Check("the HUD / codex icons use the same art", ReferenceEquals(DronePickupArt.For(DroneMode.Aimed), Resources.Load<Sprite>("Pickups/Cores/core_aimed_idle_0")) &&
+        Check("the HUD / atlas log icons use the same art", ReferenceEquals(DronePickupArt.For(DroneMode.Aimed), Resources.Load<Sprite>("Pickups/Cores/core_aimed_idle_0")) &&
               ReferenceEquals(DronePickupArt.Reward, Resources.Load<Sprite>("Pickups/Cores/core_reward_idle_0")));
     }
 

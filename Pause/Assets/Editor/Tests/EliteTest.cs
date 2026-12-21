@@ -12,7 +12,7 @@ using UnityEngine.UI;
 // asteroids are SpaceEliteTest's), shots from muzzles,
 // friendly fire, dodging and baited crashes, perception after a teleport,
 // hearts, every damage source, rewards, the director's limits, Frost and
-// Verdant landing sites, freezing, allocations and the codex silhouettes.
+// Verdant landing sites, freezing, allocations and the atlas log silhouettes.
 //
 //   Unity -batchmode -quit -projectPath <abs>/Pause -executeMethod EliteTest.Run
 public static class EliteTest
@@ -63,7 +63,7 @@ public static class EliteTest
             WorldSites();
             Frozen();
             Allocations();
-            Codex();
+            AtlasLogEntries();
         }
         finally
         {
@@ -192,7 +192,7 @@ public static class EliteTest
             Check(d.key + ": shots are not the player's red", HueGap(d.ShotColor, PlayerRed) > 30f && HueGap(d.ShotCore, PlayerRed) > 30f &&
                   HueGap(d.ShotColor, AkiraPalette.Red) > 30f);
             Check(d.key + ": has muzzles and nozzles", d.muzzles.Length > 0 && d.nozzles.Length > 0);
-            Check(d.key + ": a codex id", !string.IsNullOrEmpty(d.codexId) && d.codexId.StartsWith("elite_"));
+            Check(d.key + ": an atlas log id", !string.IsNullOrEmpty(d.codexId) && d.codexId.StartsWith("elite_"));
 
             // every muzzle sits on the drawing (the action / tell cell, else
             // the flight frame), every nozzle on the flight frame
@@ -582,9 +582,9 @@ public static class EliteTest
             Check(k + "after its first lost heart: the damaged cell, steady (" + string.Join(",", after) + ")",
                   e.Hearts == def.hearts - 1 && e.Damaged && e.Hull.color == Color.white &&
                   (c.HasDamagedLoop ? after.IsSubsetOf(c.damagedLoop) : after.Count == 1 && after.Contains(c.damaged)));   // (a damaged burn loop plays its own drawings, nothing else)
-            Check(k + "the codex weaves through flight and banks; its locked card uses the flight cell",
-                  c.CodexLoop.Length == 4 && (ten || c.flight.Length > 1 || (c.CodexLoop[1] == c.bankLeft && c.CodexLoop[3] == c.bankRight)) &&
-                  global::Codex.Find(def.codexId) != null && global::Codex.Find(def.codexId).Sprite == EliteArt.Frame(def, c.Flight0));
+            Check(k + "the atlas log weaves through flight and banks; its locked card uses the flight cell",
+                  c.AtlasLogLoop.Length == 4 && (ten || c.flight.Length > 1 || (c.AtlasLogLoop[1] == c.bankLeft && c.AtlasLogLoop[3] == c.bankRight)) &&
+                  global::AtlasLog.Find(def.codexId) != null && global::AtlasLog.Find(def.codexId).Sprite == EliteArt.Frame(def, c.Flight0));
         }
     }
 
@@ -1317,31 +1317,31 @@ public static class EliteTest
         Check("zero per-frame allocations stepping the Rimebreaker and Resin Warden (" + allocated + " bytes over 90 frames)", allocated == 0);
     }
 
-    // ---- codex -------------------------------------------------------------------
+    // ---- atlas log -------------------------------------------------------------------
 
-    static void Codex()
+    static void AtlasLogEntries()
     {
         foreach (var d in EliteCatalog.All)
         {
-            var entry = global::Codex.Find(d.codexId);
-            Check(d.key + ": a codex entry in Enemies", entry != null && entry.category == CodexCategory.Enemies && entry.Sprite != null);
-            var anim = CodexAnimations.For(entry);
-            Check(d.key + ": the codex animates its idle loop", anim != null && anim.HasArt && anim.idle.Length == d.cells.CodexLoop.Length);
+            var entry = global::AtlasLog.Find(d.codexId);
+            Check(d.key + ": an atlas log entry in Enemies", entry != null && entry.category == AtlasLogCategory.Enemies && entry.Sprite != null);
+            var anim = AtlasLogAnimations.For(entry);
+            Check(d.key + ": the atlas log animates its idle loop", anim != null && anim.HasArt && anim.idle.Length == d.cells.AtlasLogLoop.Length);
         }
-        Check("an elite object resolves to its entry", global::Codex.IdForName("ember_elite_sunstoke") == "elite_ember_sunstoke");
+        Check("an elite object resolves to its entry", global::AtlasLog.IdForName("ember_elite_sunstoke") == "elite_ember_sunstoke");
 
-        // the locked cards: readable solid silhouettes (CodexTest's renderer)
+        // the locked cards: readable solid silhouettes (AtlasLogTest's renderer)
         EditorSceneManager.OpenScene("Assets/Scenes/startS4.unity", OpenSceneMode.Single);
-        PlayerPrefs.SetString(global::Codex.PrefsKey, "enemy_space_fighter_1");
-        global::Codex.Reload();
-        var entryButton = Object.FindFirstObjectByType<CodexHomeButton>();
-        if (entryButton == null) { Check("codex panel opens", false); return; }
+        PlayerPrefs.SetString(global::AtlasLog.PrefsKey, "enemy_space_fighter_1");
+        global::AtlasLog.Reload();
+        var entryButton = Object.FindFirstObjectByType<AtlasLogHomeButton>();
+        if (entryButton == null) { Check("atlas log panel opens", false); return; }
         entryButton.Build();
         entryButton.Button.onClick.Invoke();
-        var panel = CodexPanel.Current;
+        var panel = AtlasLogPanel.Current;
         panel.ApplyLayout(new Rect(-400f, -640f, 800f, 1280f));   // the 800 x 1280 frame the art is rendered in: a tall phone's layout, not the wide rail
         panel.SkipAnimations();
-        panel.ShowCategory(CodexCategory.Enemies);
+        panel.ShowCategory(AtlasLogCategory.Enemies);
         panel.SkipAnimations();
         if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
@@ -1352,13 +1352,13 @@ public static class EliteTest
         for (int i = 0; i < panel.VisibleCards; i++)
         {
             var e = panel.CardEntry(i);
-            if (EliteCatalog.FindByCodexId(e.id) == null) continue;
+            if (EliteCatalog.FindByAtlasLogId(e.id) == null) continue;
             tested++;
             float centre = -panel.CardRect(i).anchoredPosition.y;
             panel.SetScrollY(Mathf.Clamp(centre - panel.Viewport.rect.height * .5f, 0f, panel.MaxScroll));
             var a = panel.CardAnimator(i);
-            var r = CodexTest.RenderArt(panel, new Graphic[] { a.Image, a.Overlay });
-            Color32 ink = (Color)CodexUi.Silhouette;
+            var r = AtlasLogTest.RenderArt(panel, new Graphic[] { a.Image, a.Overlay });
+            Color32 ink = (Color)AtlasLogUi.Silhouette;
             bool inkOk = Mathf.Abs(r.first.r - ink.r) <= 1 && Mathf.Abs(r.first.g - ink.g) <= 1 && Mathf.Abs(r.first.b - ink.b) <= 1;
             Check(e.id + ": locked card is a readable flat silhouette (" + r.opaque + "/" + r.covered + " px, " + r.colours + " colour)",
                   panel.CardName(i).text == "???" && r.rendered && r.opaque >= 200 && r.colours == 1 && inkOk);

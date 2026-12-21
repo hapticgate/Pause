@@ -532,7 +532,7 @@ public class BossWarningHud : MonoBehaviour
     void SetNameLine(int world)
     {
         var boss = BossCatalog.ForWorld(world);
-        bool known = BossWarningConfig.RevealNameBeforeFirstSight || Codex.IsDiscovered(boss.id);
+        bool known = BossWarningConfig.RevealNameBeforeFirstSight || AtlasLog.IsDiscovered(boss.id);
         string line = known ? knownLines[Mathf.Clamp(world, 0, knownLines.Length - 1)] : BossWarningConfig.UnknownLine;
         if (!ReferenceEquals(sub.text, line)) sub.text = line;
     }

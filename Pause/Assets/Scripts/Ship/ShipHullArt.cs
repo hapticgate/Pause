@@ -444,7 +444,7 @@ public static class ShipHullArt
         if (sheet != null) DestroyObject(sheet);   // (a key only ever holds its own decoded sheet)
     }
 
-    // ------------------------------------------------------------ idle strip (the codex's colours)
+    // ------------------------------------------------------------ idle strip (the atlas log's colours)
     //
     // The six idle drawings of damage state 0 of a skin, cropped out of its sheet into a texture of their own:
     // IdleStripWidth x Cell instead of the whole sheet, so a ninth of the memory and of the GPU compress. The
@@ -503,7 +503,7 @@ public static class ShipHullArt
         return sprite;
     }
 
-    // The stock art, whatever skin is equipped (the codex entry).
+    // The stock art, whatever skin is equipped (the atlas log entry).
     public static Sprite StockRest(int id) { return Get(id, ShipSkins.Stock, 0, 0); }
 
     public static Sprite Rest(int id, int state = 0) { return Get(id, state, 0); }

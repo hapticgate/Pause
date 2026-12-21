@@ -18,7 +18,7 @@ using UnityEngine;
 //
 // BossActor plays them while it fights: the hover loop; a turn each time its sway reverses; every attack as tell (wound
 // up over the real telegraph) -> fire (from the moment the shots leave) -> recoil (once the attack is over); a flinch when
-// hit while idle. The body frame (BossActor.BodyFrame: emitters, codex, arrival, death, retreat) is separate.
+// hit while idle. The body frame (BossActor.BodyFrame: emitters, atlas log, arrival, death, retreat) is separate.
 //
 // Battle damage: Resources/Bosses/<Key>_anim_damage.png, laid out like <Key>_damage.png (2 x 4: column = the damaged idle
 // loop's A / B, row = stage 1..4), holds only the damaged hull's pixels that differ from the pristine idle, over the

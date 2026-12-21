@@ -141,7 +141,7 @@ public static class ShipSignatures2Test
 
     static void LabelsMentionTheEffectsAndKeepTheNumbers()
     {
-        // the dock row and the codex read the step labels: the unlocking step names the effect
+        // the dock row and the atlas log read the step labels: the unlocking step names the effect
         Check("Jade Phantom: level 2 and 4 name the chill",
               ShipWeaponUpgrades.Step(6, 2).label.Contains("CHILL") && ShipWeaponUpgrades.Step(6, 4).label.Contains("CHILL") &&
               !ShipWeaponUpgrades.Step(6, 1).label.Contains("CHILL"));

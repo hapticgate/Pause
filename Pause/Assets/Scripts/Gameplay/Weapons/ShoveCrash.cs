@@ -304,7 +304,7 @@ public static class ShoveCrash
     }
 
     // The pilot's kill: the blast and sound as for any kill, then the normal
-    // pay (score, counters, dust, codex), no DEATH COMBO.
+    // pay (score, counters, dust, atlas log), no DEATH COMBO.
     static void KillPaid(GameObject go)
     {
         if (go == null) return;

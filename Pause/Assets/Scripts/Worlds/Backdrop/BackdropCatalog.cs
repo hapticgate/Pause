@@ -261,7 +261,7 @@ public static class BackdropCatalog
         // The asteroid boulder floats just above the far planets; stations, docks and dust pass over it.
         new Spec { world = "Space", boulderLayer = "planet_near", layers = new[] {
             // Cross-fade the sky's last rows into its first at render time
-            // (BackdropSkyWrap). One of Codex's sky_01..04 per run (SpaceSkySelection).
+            // (BackdropSkyWrap). One of Atlas Log's sky_01..04 per run (SpaceSkySelection).
             Layer.Tile("sky", 0.006f, new Color(0.84f, 0.84f, 0.94f), Role.Sky).WrapBlended(SkyWrapBlend),
             Layer.Pieces("wisps", 0.007f, Role.Sky),
             Layer.Pieces("galaxies", 0.008f, Role.Sky),

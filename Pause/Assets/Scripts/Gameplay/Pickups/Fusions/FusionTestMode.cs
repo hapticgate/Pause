@@ -7,7 +7,7 @@ using UnityEngine;
 //   * Not a feature flag and not progress: the choice lives in memory only (never PlayerPrefs), and is cleared the
 //     moment developer mode goes off (DeveloperUnlocks.SetEnabled).
 //   * Never applied unless developer mode is on (Active), and a developer run is already "DEV RUN - NOT SAVED".
-//     Fusions fired in a test are not recorded in the codex (AtomFusions.Fire).
+//     Fusions fired in a test are not recorded in the atlas log (AtomFusions.Fire).
 //   * OFF is the extra position at the end of the cycle: spawning is then exactly the normal rules.
 //   * Atoms come every FusionTestMode.AtomGap seconds, round-robin through the combo's pickup atoms. The ship powers
 //     (Dove's Mending, Turtle's Hard Shell) are not pickups: FEATHER STORM and SHELL BURST release their pickup half

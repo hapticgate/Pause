@@ -80,21 +80,21 @@ public class ProgressSnapshot
     public int[] limitHearts = new int[0];
     public int[] limitDrones = new int[0];
 
-    // Codex (Codex.PrefsKey / NewKey / AckKey), each a sorted, de-duplicated id
+    // Atlas Log (AtlasLog.PrefsKey / NewKey / AckKey), each a sorted, de-duplicated id
     // list. Discovered entries; entries marked NEW (opened-detail not yet seen);
     // and the NEW entries whose tab dot was dismissed, plus "ach:" claimable
     // acknowledgements. Older saves lack all three (= nothing known). Merged
-    // by ProgressMerge.MergeCodex; no schema bump (additive, like skins).
+    // by ProgressMerge.MergeAtlasLog; no schema bump (additive, like skins).
     public string[] codexSeen = new string[0];
     public string[] codexNew = new string[0];
     public string[] codexNewAck = new string[0];
-    // Codex entries whose 5 star dust unlock reward was collected (Codex.PaidKey). Additive, no schema
+    // Atlas Log entries whose 5 star dust unlock reward was collected (AtlasLog.PaidKey). Additive, no schema
     // bump: an older blob lacks it (= nothing collected there). Merged by union; a restore never shrinks the local set.
     public string[] codexPaid = new string[0];
-    // The one-time Codex back-pay already ran (Codex.BackPaidKey). Additive: an older blob lacks it (false). Merged
+    // The one-time Atlas Log back-pay already ran (AtlasLog.BackPaidKey). Additive: an older blob lacks it (false). Merged
     // by OR and never cleared by a restore, so a second device or an account switch cannot pay it again.
     public bool codexBackPaid;
-    // How often each codex entry killed / hurt the pilot (DamageLog: "id:n,id:n"). Additive, no schema bump: an
+    // How often each atlas log entry killed / hurt the pilot (DamageLog: "id:n,id:n"). Additive, no schema bump: an
     // older blob lacks both (= no counts). Merged per id by the larger count; a restore never lowers a tally.
     public string codexKilled = "";
     public string codexHurt = "";
@@ -159,9 +159,9 @@ public class ProgressSnapshot
     public long IapDustLifetime { get { return IapDustLedger.Lifetime(iapDustPurchases); } }
     public long IapDustSinceReset { get { return IapDustLedger.SinceReset(iapDustPurchases, iapResetSeason); } }
 
-    // Hard cap per list: the Codex has ~95 entries (+ achievement acks), so this
+    // Hard cap per list: the Atlas Log has ~95 entries (+ achievement acks), so this
     // only guards the cloud blob against a corrupt pref.
-    public const int MaxCodexIds = 512;
+    public const int MaxAtlasLogIds = 512;
 
     // Highest ship index whose ownership is synced (inclusive).
     public static int MaxShipIndex { get { return shopingShips.shipTotal; } }
@@ -183,7 +183,7 @@ public class ProgressSnapshot
 
     // True once the snapshot holds value the player would miss: star dust, a reached world, a best score, a bought ship (not
     // the starter) or skin. A snapshot without any (fresh install, cleared data, tutorial only) must never win a "newer"
-    // comparison against a cloud save nor be uploaded over one. Selections, the tutorial flag, the codex and derived achievement
+    // comparison against a cloud save nor be uploaded over one. Selections, the tutorial flag, the atlas log and derived achievement
     // counters deliberately do not count: they appear on a new install within seconds (and merge by union / max anyway).
     public bool HasProgress()
     {
@@ -257,11 +257,11 @@ public class ProgressSnapshot
         s.limitHearts = lbHearts.ToArray();
         s.limitDrones = lbDrones.ToArray();
 
-        s.codexSeen = IdList(PlayerPrefs.GetString(Codex.PrefsKey, ""));
-        s.codexNew = IdList(PlayerPrefs.GetString(Codex.NewKey, ""));
-        s.codexNewAck = IdList(PlayerPrefs.GetString(Codex.AckKey, ""));
-        s.codexPaid = IdList(PlayerPrefs.GetString(Codex.PaidKey, ""));
-        s.codexBackPaid = Codex.BackPayDone;
+        s.codexSeen = IdList(PlayerPrefs.GetString(AtlasLog.PrefsKey, ""));
+        s.codexNew = IdList(PlayerPrefs.GetString(AtlasLog.NewKey, ""));
+        s.codexNewAck = IdList(PlayerPrefs.GetString(AtlasLog.AckKey, ""));
+        s.codexPaid = IdList(PlayerPrefs.GetString(AtlasLog.PaidKey, ""));
+        s.codexBackPaid = AtlasLog.BackPayDone;
         s.codexKilled = DamageLog.MergeMax(PlayerPrefs.GetString(DamageLog.KilledKey, ""), "");
         s.codexHurt = DamageLog.MergeMax(PlayerPrefs.GetString(DamageLog.HurtKey, ""), "");
         s.fusionLog = FusionDiscoveryStore.Normalize(PlayerPrefs.GetString(FusionDiscoveryStore.PrefsKey, ""));
@@ -353,14 +353,14 @@ public class ProgressSnapshot
             if (!values.ContainsKey(key)) PlayerPrefs.DeleteKey(key);
         foreach (var pair in values) PlayerPrefs.SetInt(pair.Key, pair.Value);
 
-        WriteIds(Codex.PrefsKey, codexSeen);
-        WriteIds(Codex.NewKey, codexNew);
-        WriteIds(Codex.AckKey, codexNewAck);
+        WriteIds(AtlasLog.PrefsKey, codexSeen);
+        WriteIds(AtlasLog.NewKey, codexNew);
+        WriteIds(AtlasLog.AckKey, codexNewAck);
         // Never lose a collected reward (that would let it be collected, and paid, twice).
-        var paidNow = new HashSet<string>(IdList(PlayerPrefs.GetString(Codex.PaidKey, "")));
+        var paidNow = new HashSet<string>(IdList(PlayerPrefs.GetString(AtlasLog.PaidKey, "")));
         paidNow.UnionWith(codexPaid ?? new string[0]);
-        WriteIds(Codex.PaidKey, IdList(paidNow));
-        if (codexBackPaid) PlayerPrefs.SetInt(Codex.BackPaidKey, 1);   // never cleared: the back-pay stays once-only
+        WriteIds(AtlasLog.PaidKey, IdList(paidNow));
+        if (codexBackPaid) PlayerPrefs.SetInt(AtlasLog.BackPaidKey, 1);   // never cleared: the back-pay stays once-only
         WriteTally(DamageLog.KilledKey, DamageLog.MergeMax(PlayerPrefs.GetString(DamageLog.KilledKey, ""), codexKilled));
         WriteTally(DamageLog.HurtKey, DamageLog.MergeMax(PlayerPrefs.GetString(DamageLog.HurtKey, ""), codexHurt));
         WriteTally(FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.Normalize(fusionLog));
@@ -394,7 +394,7 @@ public class ProgressSnapshot
         SetOrDelete(PlanetSkip.ReachedKey, reachedWorlds);
         SetOrDelete(PlanetSkip.CountKey, planetSkips);
         if (skipRewarded) PlayerPrefs.SetInt(PlanetSkip.RewardKey, 1);   // never cleared: the first-skip reward stays once-only
-        Codex.OnExternalChange();   // drop the cached sets so the next write can't undo this
+        AtlasLog.OnExternalChange();   // drop the cached sets so the next write can't undo this
     }
 
     // id -> count from limitHearts / limitDrones codes (the larger when an id is listed twice).
@@ -422,7 +422,7 @@ public class ProgressSnapshot
                 if (id.Length > 0 && id.IndexOf(',') < 0) set.Add(id);
             }
         var list = new List<string>(set);
-        if (list.Count > MaxCodexIds) list.RemoveRange(MaxCodexIds, list.Count - MaxCodexIds);
+        if (list.Count > MaxAtlasLogIds) list.RemoveRange(MaxAtlasLogIds, list.Count - MaxAtlasLogIds);
         return list.ToArray();
     }
 

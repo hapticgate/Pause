@@ -12,7 +12,7 @@ using UnityEngine;
 //  - every nozzle carries per-cell offsets (ElitePoint.offsets) for every cell, and on every flight, bank and lift-off cell the
 //    moved point lands on the drawing (the bell / its plume), well inside the cell
 //  - no elite drawing carries a baked pale outline ring (the old outline pass's world tones on the silhouette's edge)
-//  - the Codex source copies and the Resources copies of the changed strips are byte-identical (EliteArtSync copies byte for byte)
+//  - the Atlas Log source copies and the Resources copies of the changed strips are byte-identical (EliteArtSync copies byte for byte)
 //  - in play: sliding sideways plays the bank loop (animated where it has one), the engine glows sit on the displayed cell's bells,
 //    the lights wear the same cell, and straight flight brings the hover cell back
 //
@@ -210,7 +210,7 @@ public static class EliteBankTest
         foreach (var rel in pairs)
         {
             string src = "Assets/Art/Enemies/Elite/" + rel, live = "Assets/Art/Resources/Elites/" + rel;
-            Check(rel + ": the Resources copy is byte-identical to the Codex source", File.Exists(src) && File.Exists(live) &&
+            Check(rel + ": the Resources copy is byte-identical to the Atlas Log source", File.Exists(src) && File.Exists(live) &&
                   File.ReadAllBytes(src).SequenceEqual(File.ReadAllBytes(live)));
         }
     }

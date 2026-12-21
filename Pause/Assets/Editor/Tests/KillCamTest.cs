@@ -2,7 +2,7 @@ using System.IO;
 using UnityEngine;
 
 // The kill cam (KillCam, KillCamRecorder, KillCamStage, KillCamClip) and its
-// codex slot (KillCamArchive): the slow-motion clock, the tape (frames, the
+// atlas log slot (KillCamArchive): the slow-motion clock, the tape (frames, the
 // ring dropping the oldest, a GC-free capture), drawing a clip between two
 // frames, the live replay hiding the board and handing it back untouched
 // (no zoom: the camera's size never changes), the crash held meanwhile, and
@@ -677,7 +677,7 @@ public static class KillCamTest
         KillCamArchive.Clear();
     }
 
-    // ---- quitting before the codex is opened still keeps the record ----
+    // ---- quitting before the atlas log is opened still keeps the record ----
     static void RecordSettledOnFlush(System.Collections.Generic.List<Object> made)
     {
         KillCamArchive.Clear();
@@ -696,7 +696,7 @@ public static class KillCamTest
         KillCamArchive.Clear();
     }
 
-    // ---- the codex slot ----
+    // ---- the atlas log slot ----
     static void Archive(System.Collections.Generic.List<Object> made)
     {
         Check("only a new best on a ranked run is kept",
@@ -708,7 +708,7 @@ public static class KillCamTest
         Check("an old save has no record, and another version reads as none",
               KillCamArchive.Latest == null && !KillCamArchive.HasRecord && KillCamArchive.Record.Parse("9|1|2|3|a|b") == null &&
               KillCamArchive.Record.Parse("garbage") == null);
-        Check("the codex says how to earn one", KillCamArchive.Describe().StartsWith("No last stand"));
+        Check("the atlas log says how to earn one", KillCamArchive.Describe().StartsWith("No last stand"));
 
         // the file round trip, by hand (no GPU): a 4x4 atlas, two frames
         var p = new KillCamArchive.Packed { meta = r, camHalfHeight = 6.6f, camAspect = .5f, camZ = -10f, background = new Color32(1, 2, 3, 255) };
@@ -733,7 +733,7 @@ public static class KillCamTest
         Check("a loaded clip starts at 0, its entries back in world space, its sprite from the atlas",
               loaded != null && loaded.clip.frameCount == 2 && loaded.clip.time[0] == 0f && Mathf.Abs(loaded.clip.time[1] - .05f) < 1e-4f &&
               Mathf.Abs(loaded.clip.Entry(1, 0).pos.y - 2.5f) < .01f && loaded.clip.Entry(0, 0).sprite != null);
-        Check("the blast tag survives the file (the codex's replay clears the contact beat too)",
+        Check("the blast tag survives the file (the atlas log's replay clears the contact beat too)",
               loaded != null && loaded.clip.Entry(1, 0).IsBlast && !loaded.clip.Entry(0, 0).IsBlast);
         if (loaded != null) loaded.Dispose();
         var wrong = (byte[])bytes.Clone();
@@ -774,7 +774,7 @@ public static class KillCamTest
         var second = KillCamArchive.Load();
         Check("the next new best replaces it: one slot, the latest", KillCamArchive.Latest.score == 20000 && second != null && second.meta.score == 20000);
         if (second != null) second.Dispose();
-        Check("the codex describes the latest", KillCamArchive.Describe().Contains("20,000") || KillCamArchive.Describe().Contains("20000") || KillCamArchive.Describe().Contains("20"));
+        Check("the atlas log describes the latest", KillCamArchive.Describe().Contains("20,000") || KillCamArchive.Describe().Contains("20000") || KillCamArchive.Describe().Contains("20"));
 
         Baked(made, r);
 
@@ -869,7 +869,7 @@ public static class KillCamTest
         bool saved = KillCamArchive.Save(clip, r, false);
         ShipId.Equip(b);   // the dock moves on to another ship
         PlayerPrefs.SetInt(ShipSkins.EquippedKey(a), 0);
-        var icon = CodexCatalogue.LastStandArt();
+        var icon = AtlasLogCatalogue.LastStandArt();
         Check("last stand icon: the record keeps ship and colour", saved && r.ship == a && r.skin == 2 && KillCamArchive.Latest.skin == 2);
         Check("last stand icon: the flown ship in the flown colour, not the equipped ship",
               icon != null && icon == ShipHullArt.Get(a, 2, 0, 0) && icon != ShipHullArt.Get(b, 0, 0, 0));

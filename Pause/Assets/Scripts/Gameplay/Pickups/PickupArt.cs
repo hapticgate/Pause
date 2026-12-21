@@ -32,7 +32,7 @@ public static class PickupArt
     // prefab: the instance's scale, so its trigger box -- what the hull and
     // ShipHitbox's pickup reach touch -- and its SpawnSpace footprint grow
     // with the art. The prefabs themselves (shared with the tutorial, the
-    // credits and the codex icons) are untouched.
+    // credits and the atlas log icons) are untouched.
     public const float StarDustScale = 1.25f;
 
     // The small Star Dust (smStar1) is drawn a further SmallStarExtra bigger than StarDustScale (the large Bright Star

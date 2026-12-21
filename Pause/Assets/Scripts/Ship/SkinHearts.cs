@@ -10,11 +10,11 @@ using UnityEngine;
 //   extra hearts            0  +1  +1  +2  +2      (ByColoursOwned)
 //
 // The complete set: once EVERY colour of EVERY ship is owned (60 skins), every ship flies with AllSkinsBonus more
-// hearts. The dock announces it on the purchase that completes the set (SpaceDock.BuySkin -> CodexToast).
+// hearts. The dock announces it on the purchase that completes the set (SpaceDock.BuySkin -> AtlasLogToast).
 //
 // Never past the ship's cap (ShipLives.Cap, by dock position: 3 on the first two ships, 4 on the next two, 10 on every
 // other, 12 on Paragon; Paragon goes 10, 10, 11, 11, 12 by skin tier, PremiumShips). Every number the player reads
-// (GainIfBought, HeartsLine, BuyLine, the codex) is worked out AFTER the cap, so a colour a capped ship can't use
+// (GainIfBought, HeartsLine, BuyLine, the atlas log) is worked out AFTER the cap, so a colour a capped ship can't use
 // shows no "+1 HEART".
 //
 // Nothing is saved: the bonus is worked out from the owned-skin keys every time, so old saves, cloud restores and
@@ -178,7 +178,7 @@ public static class SkinHearts
                           : "BUY: +" + fromSet + " " + HeartsWord(fromSet) + " ALL SKINS";
     }
 
-    // The codex's line: when the colours add their hearts.
+    // The atlas log's line: when the colours add their hearts.
     public static string LoreLine()
     {
         var parts = new System.Collections.Generic.List<string>();

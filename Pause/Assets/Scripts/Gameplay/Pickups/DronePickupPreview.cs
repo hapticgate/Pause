@@ -23,7 +23,7 @@ public sealed class DronePickupPreview : MonoBehaviour
         text.transform.localPosition = Vector3.up * .4f;
         float scale = Mathf.Max(.01f, transform.lossyScale.x);
         text.transform.localScale = Vector3.one / scale;
-        label = text.GetComponent<TextMesh>(); label.font = CodexUi.FindFont(); label.fontSize = 64;
+        label = text.GetComponent<TextMesh>(); label.font = AtlasLogUi.FindFont(); label.fontSize = 64;
         label.characterSize = .12f * 10f / 64f; label.anchor = TextAnchor.LowerCenter; label.alignment = TextAlignment.Center;
         var renderer = label.GetComponent<MeshRenderer>(); renderer.sharedMaterial = label.font.material; renderer.sortingOrder = 76;
         var ray = new GameObject("Receiver", typeof(LineRenderer)); ray.transform.SetParent(transform, false);

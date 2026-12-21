@@ -86,11 +86,11 @@ public class DustOfferCard : MonoBehaviour
     public static DustOfferCard Show(DustOffer.Offer offer, Action onClosed = null)
     {
         if (current != null) current.Close();
-        var canvas = CodexUi.NewOverlayCanvas(RootName, SortingOrder, true);
+        var canvas = AtlasLogUi.NewOverlayCanvas(RootName, SortingOrder, true);
         var card = canvas.gameObject.AddComponent<DustOfferCard>();
         card.offer = offer;
         card.onClosed = onClosed;
-        card.font = CodexUi.FindFont();
+        card.font = AtlasLogUi.FindFont();
         card.group = canvas.gameObject.AddComponent<CanvasGroup>();
         card.BuildUi((RectTransform)canvas.transform);
         current = card;

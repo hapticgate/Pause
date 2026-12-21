@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The Shop screen: a full-screen panel over the home menu (like the Codex), reached from the SHOP row (ShopHomeEntry)
+// The Shop screen: a full-screen panel over the home menu (like the Atlas Log), reached from the SHOP row (ShopHomeEntry)
 // or from the dock's Paragon berth. It scrolls vertically and lays out from the canvas' size. Top to bottom
 // (ShopCatalog.Rows):
 //
@@ -17,7 +17,7 @@ using UnityEngine.UI;
 //                  button that turns the booster off and on again (Boosters.SetOn).
 //     a restore note, BACK
 //
-// Rows are flat bands (no outlines), in the codex's cel style. Every state comes from ShopCatalog; a row without a
+// Rows are flat bands (no outlines), in the atlas log's cel style. Every state comes from ShopCatalog; a row without a
 // Play price reads UNAVAILABLE and does nothing. Purchase results keep using the existing toasts (PlayBilling); this
 // panel only redraws: the balance follows SupportPurchase.Rewarded, the rows follow the *Purchase.Changed events and
 // the Buying flags.
@@ -25,10 +25,10 @@ using UnityEngine.UI;
 // Art: placeholders from existing assets only (star dust glyph, Paragon's hull, a plain NO ADS tile).
 public class ShopPanel : MonoBehaviour
 {
-    public const int SortingOrder = 500;       // the codex's: one of them is up at a time
+    public const int SortingOrder = 500;       // the atlas log's: one of them is up at a time
     public const float MaxContentWidth = 680f;
     public const float Margin = 24f;
-    public const float ButtonHeight = 96f;     // CodexUi.TapUnits: never under a finger target
+    public const float ButtonHeight = 96f;     // AtlasLogUi.TapUnits: never under a finger target
     public const float ButtonMaxWidth = 220f;
     public const float RowPad = 20f;
     public const float SectionGap = 36f;
@@ -128,10 +128,10 @@ public class ShopPanel : MonoBehaviour
 
     static ShopPanel Build()
     {
-        var c = CodexUi.NewOverlayCanvas("ShopPanel", SortingOrder, true);
+        var c = AtlasLogUi.NewOverlayCanvas("ShopPanel", SortingOrder, true);
         var view = c.gameObject.AddComponent<ShopPanel>();
         view.canvas = c;
-        view.font = CodexUi.FindFont();
+        view.font = AtlasLogUi.FindFont();
         view.BuildAll();
         return view;
     }
@@ -142,24 +142,24 @@ public class ShopPanel : MonoBehaviour
     {
         var root = (RectTransform)transform;
         var scrimColor = AkiraPalette.Night0; scrimColor.a = MenuScrimAlpha;   // the menu's star backdrop shows through; the menu rows themselves are hidden while open
-        scrim = CodexUi.NewImage("Scrim", root, null, scrimColor);
-        CodexUi.Stretch(scrim.rectTransform);
+        scrim = AtlasLogUi.NewImage("Scrim", root, null, scrimColor);
+        AtlasLogUi.Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;   // the home screen underneath stays untouchable
 
-        panel = CodexUi.NewRect("Panel", root);
-        CodexUi.Stretch(panel);
+        panel = AtlasLogUi.NewRect("Panel", root);
+        AtlasLogUi.Stretch(panel);
 
         // header
-        headerRoot = CodexUi.NewRect("Header", panel);
-        title = CodexUi.NewText("Title", headerRoot, font, ShopCatalog.Title, 52, CodexUi.Title, TextAnchor.MiddleLeft);
+        headerRoot = AtlasLogUi.NewRect("Header", panel);
+        title = AtlasLogUi.NewText("Title", headerRoot, font, ShopCatalog.Title, 52, AtlasLogUi.Title, TextAnchor.MiddleLeft);
         title.fontStyle = FontStyle.BoldAndItalic;
-        CodexUi.AddOutline(title.gameObject, CodexUi.Ink, 3f);
+        AtlasLogUi.AddOutline(title.gameObject, AtlasLogUi.Ink, 3f);
         OneSizeText.Apply(title, 24, 52);
         title.horizontalOverflow = HorizontalWrapMode.Wrap; title.verticalOverflow = VerticalWrapMode.Truncate;
-        dustIcon = CodexUi.NewImage("DustIcon", headerRoot, DockArt.Get("icon_dust"), Color.white);
+        dustIcon = AtlasLogUi.NewImage("DustIcon", headerRoot, DockArt.Get("icon_dust"), Color.white);
         dustIcon.preserveAspect = true;
-        dust = CodexUi.NewText("Dust", headerRoot, font, "0", 30, AkiraPalette.Amber, TextAnchor.MiddleRight);
-        CodexUi.AddOutline(dust.gameObject, CodexUi.Ink, 2f);
+        dust = AtlasLogUi.NewText("Dust", headerRoot, font, "0", 30, AkiraPalette.Amber, TextAnchor.MiddleRight);
+        AtlasLogUi.AddOutline(dust.gameObject, AtlasLogUi.Ink, 2f);
         OneSizeText.Apply(dust, 16, 30);
         dust.horizontalOverflow = HorizontalWrapMode.Wrap; dust.verticalOverflow = VerticalWrapMode.Truncate;
 
@@ -167,13 +167,13 @@ public class ShopPanel : MonoBehaviour
         var go = new GameObject("Scroll", typeof(RectTransform), typeof(ScrollRect));
         go.transform.SetParent(panel, false);
         var scrollRt = (RectTransform)go.transform;
-        viewport = CodexUi.NewRect("Viewport", scrollRt);
-        CodexUi.Stretch(viewport);
+        viewport = AtlasLogUi.NewRect("Viewport", scrollRt);
+        AtlasLogUi.Stretch(viewport);
         viewport.gameObject.AddComponent<RectMask2D>();
         var hit = viewport.gameObject.AddComponent<Image>();
         hit.color = new Color(0f, 0f, 0f, 0f);
         hit.raycastTarget = true;   // drags that start between rows still scroll
-        content = CodexUi.NewRect("Content", viewport);
+        content = AtlasLogUi.NewRect("Content", viewport);
         content.anchorMin = content.anchorMax = new Vector2(.5f, 1f);
         content.pivot = new Vector2(.5f, 1f);
         scroll = go.GetComponent<ScrollRect>();
@@ -184,28 +184,28 @@ public class ShopPanel : MonoBehaviour
         scroll.movementType = ScrollRect.MovementType.Elastic;
         scroll.inertia = true;
         scroll.scrollSensitivity = 60f;   // wheel / trackpad (iPhone apps on a Mac); a finger drag ignores it
-        hint = ScrollHint.Attach(scroll, font, ScrollHintLabel, CodexUi.Accent, AkiraPalette.Night0);
+        hint = ScrollHint.Attach(scroll, font, ScrollHintLabel, AtlasLogUi.Accent, AkiraPalette.Night0);
         hint.UseBand(AkiraPalette.Night0);   // solid band: no row renders behind the hint
 
-        storeNote = CodexUi.NewText("StoreNote", content, font, ShopCatalog.StoreDownNote, 20, TagPalette.Warn, TextAnchor.MiddleLeft, true);
+        storeNote = AtlasLogUi.NewText("StoreNote", content, font, ShopCatalog.StoreDownNote, 20, TagPalette.Warn, TextAnchor.MiddleLeft, true);
         FitText(storeNote, 15, 20);
-        restoreNote = CodexUi.NewText("RestoreNote", content, font, ShopCatalog.RestoreNote, 18, CodexUi.Muted, TextAnchor.UpperLeft, true);
+        restoreNote = AtlasLogUi.NewText("RestoreNote", content, font, ShopCatalog.RestoreNote, 18, AtlasLogUi.Muted, TextAnchor.UpperLeft, true);
         FitText(restoreNote, 15, 18);
 
         // RESTORE PURCHASES (iOS only; Apple review needs it): a finger-sized button above the note, inside the scroll.
-        restoreRoot = CodexUi.NewRect("RestoreButton", content);
-        var rFrame = CodexUi.NewImage("Frame", restoreRoot, CodexUi.CodexSprite("cx_button"), Color.white, true);
+        restoreRoot = AtlasLogUi.NewRect("RestoreButton", content);
+        var rFrame = AtlasLogUi.NewImage("Frame", restoreRoot, AtlasLogUi.AtlasLogSprite("cx_button"), Color.white, true);
         rFrame.raycastTarget = true;
-        CodexUi.Stretch(rFrame.rectTransform);
-        var rEdge = CodexUi.NewImage("Edge", rFrame.rectTransform, CodexUi.CodexSprite("cx_button_edge"), CodexUi.Accent, true);
-        CodexUi.Stretch(rEdge.rectTransform);
+        AtlasLogUi.Stretch(rFrame.rectTransform);
+        var rEdge = AtlasLogUi.NewImage("Edge", rFrame.rectTransform, AtlasLogUi.AtlasLogSprite("cx_button_edge"), AtlasLogUi.Accent, true);
+        AtlasLogUi.Stretch(rEdge.rectTransform);
         restoreButton = rFrame.gameObject.AddComponent<Button>();
         restoreButton.targetGraphic = rFrame;
-        var rColors = restoreButton.colors; rColors.pressedColor = CodexUi.Select; rColors.fadeDuration = .08f; restoreButton.colors = rColors;
+        var rColors = restoreButton.colors; rColors.pressedColor = AtlasLogUi.Select; rColors.fadeDuration = .08f; restoreButton.colors = rColors;
         restoreButton.onClick.AddListener(RestoreTapped);
-        restoreLabel = CodexUi.NewText("Label", rFrame.rectTransform, font, ShopCatalog.RestoreLabel, 28, CodexUi.Body, TextAnchor.MiddleCenter);
-        CodexUi.AddOutline(restoreLabel.gameObject, CodexUi.Ink, 2f);
-        CodexUi.Stretch(restoreLabel.rectTransform);
+        restoreLabel = AtlasLogUi.NewText("Label", rFrame.rectTransform, font, ShopCatalog.RestoreLabel, 28, AtlasLogUi.Body, TextAnchor.MiddleCenter);
+        AtlasLogUi.AddOutline(restoreLabel.gameObject, AtlasLogUi.Ink, 2f);
+        AtlasLogUi.Stretch(restoreLabel.rectTransform);
         FitText(restoreLabel, 16, 28);
 
         // Sections come from the catalog, so a new one (Boosters) needs no change here beyond its row kind's art.
@@ -239,12 +239,12 @@ public class ShopPanel : MonoBehaviour
 
     void AddSection(string label)
     {
-        var rt = CodexUi.NewRect("Section_" + label, content);
-        var text = CodexUi.NewText("Label", rt, font, label, 24, CodexUi.Accent, TextAnchor.LowerLeft);
-        CodexUi.AddOutline(text.gameObject, CodexUi.Ink, 2f);
+        var rt = AtlasLogUi.NewRect("Section_" + label, content);
+        var text = AtlasLogUi.NewText("Label", rt, font, label, 24, AtlasLogUi.Accent, TextAnchor.LowerLeft);
+        AtlasLogUi.AddOutline(text.gameObject, AtlasLogUi.Ink, 2f);
         FitText(text, 15, 24);
-        CodexUi.Stretch(text.rectTransform);
-        var line = CodexUi.NewImage("Divider", rt, CodexUi.CodexSprite("cx_divider"), Color.white);
+        AtlasLogUi.Stretch(text.rectTransform);
+        var line = AtlasLogUi.NewImage("Divider", rt, AtlasLogUi.AtlasLogSprite("cx_divider"), Color.white);
         line.preserveAspect = false;
         sectionHeads.Add(rt);
         sectionLabels.Add(text);
@@ -253,42 +253,42 @@ public class ShopPanel : MonoBehaviour
     RowView BuildRow(ShopRow row)
     {
         var v = new RowView { row = row };
-        v.rt = CodexUi.NewRect("Row_" + row.kind + (row.pack != null ? "_" + row.pack.id : ""), content);
-        v.band = CodexUi.NewImage("Band", v.rt, null, WithAlpha(AkiraPalette.Indigo0, .85f));
-        CodexUi.Stretch(v.band.rectTransform);
-        v.icon = CodexUi.NewImage("Icon", v.rt, null, Color.white);
+        v.rt = AtlasLogUi.NewRect("Row_" + row.kind + (row.pack != null ? "_" + row.pack.id : ""), content);
+        v.band = AtlasLogUi.NewImage("Band", v.rt, null, WithAlpha(AkiraPalette.Indigo0, .85f));
+        AtlasLogUi.Stretch(v.band.rectTransform);
+        v.icon = AtlasLogUi.NewImage("Icon", v.rt, null, Color.white);
         v.icon.preserveAspect = true;
-        v.iconText = CodexUi.NewText("IconText", v.icon.rectTransform, font, "", 26, AkiraPalette.Bone, TextAnchor.MiddleCenter);
-        CodexUi.AddOutline(v.iconText.gameObject, CodexUi.Ink, 2f);
+        v.iconText = AtlasLogUi.NewText("IconText", v.icon.rectTransform, font, "", 26, AkiraPalette.Bone, TextAnchor.MiddleCenter);
+        AtlasLogUi.AddOutline(v.iconText.gameObject, AtlasLogUi.Ink, 2f);
         FitText(v.iconText, 15, 26);
-        CodexUi.Stretch(v.iconText.rectTransform);
-        v.title = CodexUi.NewText("Title", v.rt, font, row.title, 32, CodexUi.Body, TextAnchor.LowerLeft, true);
-        CodexUi.AddOutline(v.title.gameObject, CodexUi.Ink, 2f);
+        AtlasLogUi.Stretch(v.iconText.rectTransform);
+        v.title = AtlasLogUi.NewText("Title", v.rt, font, row.title, 32, AtlasLogUi.Body, TextAnchor.LowerLeft, true);
+        AtlasLogUi.AddOutline(v.title.gameObject, AtlasLogUi.Ink, 2f);
         FitText(v.title, 18, 32);
-        v.sub = CodexUi.NewText("Sub", v.rt, font, row.subtitle ?? "", 20, CodexUi.Muted, TextAnchor.UpperLeft, true);
+        v.sub = AtlasLogUi.NewText("Sub", v.rt, font, row.subtitle ?? "", 20, AtlasLogUi.Muted, TextAnchor.UpperLeft, true);
         FitText(v.sub, 15, 20);
         if (!string.IsNullOrEmpty(row.tag))
         {
-            v.tagPlate = CodexUi.NewImage("Tag", v.rt, null, DockArt.Gold);
+            v.tagPlate = AtlasLogUi.NewImage("Tag", v.rt, null, DockArt.Gold);
             v.tagPlate.raycastTarget = false;
-            v.tagText = CodexUi.NewText("Label", v.tagPlate.rectTransform, font, row.tag, 20, AkiraPalette.Night0, TextAnchor.MiddleCenter);
+            v.tagText = AtlasLogUi.NewText("Label", v.tagPlate.rectTransform, font, row.tag, 20, AkiraPalette.Night0, TextAnchor.MiddleCenter);
             FitText(v.tagText, 13, 20);
-            CodexUi.Stretch(v.tagText.rectTransform);
+            AtlasLogUi.Stretch(v.tagText.rectTransform);
         }
 
-        v.button = CodexUi.NewImage("Buy", v.rt, CodexUi.CodexSprite("cx_button"), Color.white, true);
+        v.button = AtlasLogUi.NewImage("Buy", v.rt, AtlasLogUi.AtlasLogSprite("cx_button"), Color.white, true);
         v.button.raycastTarget = true;
-        v.edge = CodexUi.NewImage("Edge", v.button.rectTransform, CodexUi.CodexSprite("cx_button_edge"), AkiraPalette.Amber, true);
-        CodexUi.Stretch(v.edge.rectTransform);
+        v.edge = AtlasLogUi.NewImage("Edge", v.button.rectTransform, AtlasLogUi.AtlasLogSprite("cx_button_edge"), AkiraPalette.Amber, true);
+        AtlasLogUi.Stretch(v.edge.rectTransform);
         v.click = v.button.gameObject.AddComponent<Button>();
         v.click.targetGraphic = v.button;
-        var colors = v.click.colors; colors.pressedColor = CodexUi.Select; colors.fadeDuration = .08f; v.click.colors = colors;
+        var colors = v.click.colors; colors.pressedColor = AtlasLogUi.Select; colors.fadeDuration = .08f; v.click.colors = colors;
         var captured = v;
         v.click.onClick.AddListener(() => Tapped(captured));
-        v.buttonText = CodexUi.NewText("Label", v.button.rectTransform, font, "", 28, CodexUi.Body, TextAnchor.MiddleCenter);
-        CodexUi.AddOutline(v.buttonText.gameObject, CodexUi.Ink, 2f);
+        v.buttonText = AtlasLogUi.NewText("Label", v.button.rectTransform, font, "", 28, AtlasLogUi.Body, TextAnchor.MiddleCenter);
+        AtlasLogUi.AddOutline(v.buttonText.gameObject, AtlasLogUi.Ink, 2f);
         FitText(v.buttonText, 15, 22);   // UNAVAILABLE and a long price must stay inside the plate
-        CodexUi.Stretch(v.buttonText.rectTransform);
+        AtlasLogUi.Stretch(v.buttonText.rectTransform);
         v.buttonText.rectTransform.offsetMin = new Vector2(8f, 0f);
         v.buttonText.rectTransform.offsetMax = new Vector2(-8f, 0f);
         if (row.IsBooster) BuildSwitch(v);
@@ -298,23 +298,23 @@ public class ShopPanel : MonoBehaviour
     // The booster's held line and its switch: flat pixel blocks (an ink frame, a teal / gunmetal fill, a bone knob), no sprite.
     void BuildSwitch(RowView v)
     {
-        v.status = CodexUi.NewText("Status", v.rt, font, "", 22, AkiraPalette.Amber, TextAnchor.MiddleLeft);
-        CodexUi.AddOutline(v.status.gameObject, CodexUi.Ink, 2f);
+        v.status = AtlasLogUi.NewText("Status", v.rt, font, "", 22, AkiraPalette.Amber, TextAnchor.MiddleLeft);
+        AtlasLogUi.AddOutline(v.status.gameObject, AtlasLogUi.Ink, 2f);
         FitText(v.status, 15, 22);
-        v.switchHit = CodexUi.NewImage("Switch", v.rt, null, new Color(0f, 0f, 0f, 0f));
+        v.switchHit = AtlasLogUi.NewImage("Switch", v.rt, null, new Color(0f, 0f, 0f, 0f));
         v.switchHit.raycastTarget = true;
-        v.track = CodexUi.NewImage("Track", v.switchHit.rectTransform, null, CodexUi.Ink);
+        v.track = AtlasLogUi.NewImage("Track", v.switchHit.rectTransform, null, AtlasLogUi.Ink);
         v.track.raycastTarget = false;
-        v.trackFill = CodexUi.NewImage("Fill", v.track.rectTransform, null, AkiraPalette.Teal);
+        v.trackFill = AtlasLogUi.NewImage("Fill", v.track.rectTransform, null, AkiraPalette.Teal);
         v.trackFill.raycastTarget = false;
-        v.knob = CodexUi.NewImage("Knob", v.track.rectTransform, null, AkiraPalette.Bone);
+        v.knob = AtlasLogUi.NewImage("Knob", v.track.rectTransform, null, AkiraPalette.Bone);
         v.knob.raycastTarget = false;
-        v.switchLabel = CodexUi.NewText("Label", v.switchHit.rectTransform, font, ShopCatalog.OnLabel, 22, CodexUi.Body, TextAnchor.MiddleRight);
-        CodexUi.AddOutline(v.switchLabel.gameObject, CodexUi.Ink, 2f);
+        v.switchLabel = AtlasLogUi.NewText("Label", v.switchHit.rectTransform, font, ShopCatalog.OnLabel, 22, AtlasLogUi.Body, TextAnchor.MiddleRight);
+        AtlasLogUi.AddOutline(v.switchLabel.gameObject, AtlasLogUi.Ink, 2f);
         FitText(v.switchLabel, 15, 22);
         v.switchClick = v.switchHit.gameObject.AddComponent<Button>();
         v.switchClick.targetGraphic = v.trackFill;
-        var colors = v.switchClick.colors; colors.pressedColor = CodexUi.Select; colors.fadeDuration = .08f; v.switchClick.colors = colors;
+        var colors = v.switchClick.colors; colors.pressedColor = AtlasLogUi.Select; colors.fadeDuration = .08f; v.switchClick.colors = colors;
         var captured = v;
         v.switchClick.onClick.AddListener(() => SwitchTapped(captured));
     }
@@ -351,19 +351,19 @@ public class ShopPanel : MonoBehaviour
         v.buttonText.text = r.button ?? "";
         bool live = r.state == ShopRowState.Buyable;
         // Only a buyable row (or one waiting on the store) is bright; owned, locked and unavailable ones are muted.
-        Color edgeColor = live ? AkiraPalette.Amber : r.state == ShopRowState.Buying ? CodexUi.Accent : CodexUi.Locked;
+        Color edgeColor = live ? AkiraPalette.Amber : r.state == ShopRowState.Buying ? AtlasLogUi.Accent : AtlasLogUi.Locked;
         v.edge.color = edgeColor;
-        v.buttonText.color = live || r.state == ShopRowState.Buying ? CodexUi.Body : CodexUi.Muted;
+        v.buttonText.color = live || r.state == ShopRowState.Buying ? AtlasLogUi.Body : AtlasLogUi.Muted;
         v.button.color = live ? Color.white : new Color(.8f, .8f, .9f, 1f);
         // a locked Paragon still takes the tap (it explains the gate); other non-buyable rows do not
         // (and nothing is while another product's sheet is open: one purchase flow at a time)
         // (booster rows spend dust, not a store sheet, so an open sheet never greys them)
         bool other = ShopCatalog.AnyBuying && r.state != ShopRowState.Buying && !r.IsBooster && r.kind != ShopRowKind.WatchAd && r.kind != ShopRowKind.QuickAd;
-        if (other) { v.edge.color = CodexUi.Locked; v.button.color = new Color(.8f, .8f, .9f, 1f); v.buttonText.color = CodexUi.Muted; }
+        if (other) { v.edge.color = AtlasLogUi.Locked; v.button.color = new Color(.8f, .8f, .9f, 1f); v.buttonText.color = AtlasLogUi.Muted; }
         v.click.interactable = !other && (live || r.state == ShopRowState.Locked);
         PaintIcon(v);
         PaintSwitch(v);
-        v.sub.color = r.state == ShopRowState.Locked ? TagPalette.Warn : CodexUi.Muted;   // what unlocks it: a warning, not a danger
+        v.sub.color = r.state == ShopRowState.Locked ? TagPalette.Warn : AtlasLogUi.Muted;   // what unlocks it: a warning, not a danger
         // the dock's GET STAR DUST pack (DockShopLink): a deep teal band, its bonus line in gold, a cyan plate edge
         v.band.color = r.focus ? WithAlpha(AkiraPalette.TealShadow, .9f) : WithAlpha(AkiraPalette.Indigo0, .85f);
         if (r.focus)
@@ -379,11 +379,11 @@ public class ShopPanel : MonoBehaviour
         var r = v.row;
         v.status.text = r.status ?? "";
         // held and on: amber; held and off: bone (paused, still yours); nothing held: muted
-        v.status.color = !r.owned ? CodexUi.Muted : r.switchedOn ? AkiraPalette.Amber : CodexUi.Body;
+        v.status.color = !r.owned ? AtlasLogUi.Muted : r.switchedOn ? AkiraPalette.Amber : AtlasLogUi.Body;
         v.switchHit.gameObject.SetActive(r.HasSwitch);
         v.switchClick.interactable = r.HasSwitch;
         v.switchLabel.text = r.switchedOn ? ShopCatalog.OnLabel : ShopCatalog.OffLabel;
-        v.switchLabel.color = r.switchedOn ? CodexUi.Body : CodexUi.Muted;
+        v.switchLabel.color = r.switchedOn ? AtlasLogUi.Body : AtlasLogUi.Muted;
         v.trackFill.color = r.switchedOn ? AkiraPalette.Teal : AkiraPalette.Gun;
         v.knob.color = r.switchedOn ? AkiraPalette.Bone : AkiraPalette.GunHi;
         // the icon dims while the booster is off, so the row reads "paused" at a glance
@@ -431,7 +431,7 @@ public class ShopPanel : MonoBehaviour
         dirty = false;
         Canvas.ForceUpdateCanvases();
         var size = ((RectTransform)canvas.transform).rect.size;
-        var safe = CodexUi.SafeAreaUnits(canvas);
+        var safe = AtlasLogUi.SafeAreaUnits(canvas);
         lastSize = size;
         lastSafe = safe;
         safe = global::BackButton.BelowBand(safe, canvas);   // the header sits under BACK's band
@@ -500,7 +500,7 @@ public class ShopPanel : MonoBehaviour
         // the hint sits left of the buy plates (right-hand column) so its finger strip never covers one
         float btnW = Mathf.Min(ButtonMaxWidth, width * .36f);
         float leftRegion = width - RowPad - btnW;
-        float tapW = Mathf.Clamp(leftRegion - 8f, CodexUi.TapUnits, 180f);
+        float tapW = Mathf.Clamp(leftRegion - 8f, AtlasLogUi.TapUnits, 180f);
         float buttonLeft = -width * .5f + leftRegion;
         hint.Place(Mathf.Min(0f, buttonLeft - 4f - tapW * .5f), tapW);
     }
@@ -604,7 +604,7 @@ public class ShopPanel : MonoBehaviour
 
     // ---- rect helpers: centre-origin placement and top-left placement ----
 
-    static void Place(RectTransform rt, Rect r) { CodexUi.Place(rt, r); }
+    static void Place(RectTransform rt, Rect r) { AtlasLogUi.Place(rt, r); }
 
     // x/y from the parent's top-left, size w x h (parent anchored top-left style).
     static void SetRect(RectTransform rt, float x, float y, float w, float h, Transform parent, bool topLeft = false)
@@ -824,8 +824,8 @@ public class ShopPanel : MonoBehaviour
         pending = false;
         if (fx == null)
         {
-            var layer = CodexUi.NewRect("DustFx", canvas.transform);
-            CodexUi.Stretch(layer);
+            var layer = AtlasLogUi.NewRect("DustFx", canvas.transform);
+            AtlasLogUi.Stretch(layer);
             fx = new ShopDustFx(layer);
         }
         fx.LayerRect.SetAsLastSibling();
@@ -942,6 +942,6 @@ public class ShopPanel : MonoBehaviour
             if (Signature() != signature) { Refresh(); return; }
         }
         var size = ((RectTransform)canvas.transform).rect.size;
-        if (dirty || size != lastSize || CodexUi.SafeAreaUnits(canvas) != lastSafe) Layout();
+        if (dirty || size != lastSize || AtlasLogUi.SafeAreaUnits(canvas) != lastSafe) Layout();
     }
 }

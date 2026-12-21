@@ -145,7 +145,7 @@ public static class HomeButtonFit
     }
 
     // One column row after its label changed on its own (a longer word, a language): re-hug it now, so a badge that rides the
-    // word (the Codex button's) always has the whole word and its padding inside the plate. No-op for a row FitColumn never sized.
+    // word (the Atlas Log button's) always has the whole word and its padding inside the plate. No-op for a row FitColumn never sized.
     public static void RefitRow(RectTransform button)
     {
         var element = button != null ? button.GetComponent<LayoutElement>() : null;

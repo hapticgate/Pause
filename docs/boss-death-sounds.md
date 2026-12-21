@@ -3,7 +3,7 @@
 Status 2026-10-11: authored for all five bosses (Space, Frost, Verdant, Ember, Tide). Since then the death cues were replaced by each boss's own scream (`own_boss_<world>.wav`, all seven bosses, `EnemyDeathAudio.OwnTable`); the hurt blows are still those five (Storm and Desert have none and stay silent).
 
 `EnemyDeathAudio.PlayBossDeath(artKey)` runs from `BossActor.BeginOutro(explode: true)` (real boss kill)
-and from the Codex boss triple-tap (`CodexPanel.PlayDetailDeath`). `EnemyDeathAudio.PlayBossHurt(artKey)` runs from
+and from the Atlas Log boss triple-tap (`AtlasLogPanel.PlayDetailDeath`). `EnemyDeathAudio.PlayBossHurt(artKey)` runs from
 `BossActor.SetHearts` whenever a blow costs a heart (never the last one) and from `BossEncounter.Land`. Both play authored clips from
 `Pause/Assets/Audio/Resources/Audio/EnemyDeath/`; a missing hurt clip stays silent (no warning, no beep), a boss without an own death clip falls back to the shared roar (`SharedTable`).
 

@@ -254,7 +254,7 @@ public static class EnemyDeathAudio
         PlayKey(key, role);
     }
 
-    // The same cue without a target object (the codex's tapped enemy).
+    // The same cue without a target object (the atlas log's tapped enemy).
     public static void PlayKey(string key, EnemyRole role)
     {
         if (!(Application.isPlaying || Simulate) || string.IsNullOrEmpty(key)) return;
@@ -271,7 +271,7 @@ public static class EnemyDeathAudio
         return ok;
     }
 
-    // A boss going down (BossActor.BeginOutro, the codex's tapped boss): its own scream (OwnTable boss_<artKey>) if approved, else the shared roar at the boss's own pitch (SharedTable boss_<artKey>).
+    // A boss going down (BossActor.BeginOutro, the atlas log's tapped boss): its own scream (OwnTable boss_<artKey>) if approved, else the shared roar at the boss's own pitch (SharedTable boss_<artKey>).
     public static float BossVolume = 1f;
     public static string BossKey(string artKey) { return string.IsNullOrEmpty(artKey) ? null : "boss_" + artKey.ToLowerInvariant(); }
     public static bool PlayBossDeath(string artKey)

@@ -26,12 +26,12 @@ using UnityEngine;
 //   boosters        Dust x2, Hazard Clear, Homing Atoms, Atom Rush: bought / used counters to 0 (nothing held)
 //   scores          best score (and the legacy speed field), the leaderboard bests / queues / submitted marks, the shared-board
 //                   queue and cache (NewBestReset.Keys); the store boards are NEW ids (board generation 3)
-//   codex           (ResetCodex / WipeLocalCodex) every discovery (enemies, elites, bosses, hazards, pickups, atoms,
+//   atlas log           (ResetAtlasLog / WipeLocalAtlasLog) every discovery (enemies, elites, bosses, hazards, pickups, atoms,
 //                   songs heard, backdrops seen), its NEW marks and tab dots, the killed-by / hurt-by tallies, the
 //                   combo (fusion) log and the last-stand replay (it is the kill cam of a best score, which resets)
 //   worlds          (ResetWorlds) the journey starts again from Space, as on a fresh install: worlds reached, the
 //                   world a run resumes in and the START WORLD pick (with its one-time hint). What reads worlds
-//                   reached re-locks with it: the START WORLD setting (unlocked once Frost is reached), the codex's
+//                   reached re-locks with it: the START WORLD setting (unlocked once Frost is reached), the atlas log's
 //                   Worlds entries and the portal, the title screen's backdrop worlds, and each planetfall plays as
 //                   a first arrival again. No world or world unlock is sold for real money, so nothing here is kept.
 //   tutorial        (ResetTutorial) the tutorial flag and, on the device, every first-time hint bit: a returning
@@ -41,9 +41,9 @@ using UnityEngine;
 //   star dust balance (+ the refund), Paragon (IAP), Remove Ads (IAP), dust-pack purchase tokens (IAP),
 //   achievements (unlocks, claims, counters, and their tab's "seen" marks; a "world reached" achievement stays
 //   unlocked), play time, settings, sign-in and account links, the shared-board sharing switch and name.
-//   Codex entries that are not discovery records but read live progress follow that progress: the Ships entries
+//   Atlas Log entries that are not discovery records but read live progress follow that progress: the Ships entries
 //   (ships owned: the starter and Paragon after the reset), the Worlds entries (worlds reached, reset with them),
-//   the Pilot's Log (always open). The codex reward marks (codexPaid,
+//   the Pilot's Log (always open). The atlas log reward marks (codexPaid,
 //   codexBackPaid) are kept too: they are what stops an entry paying its star dust twice, so rediscovering an
 //   entry in Season 2 pays nothing again (an entry discovered but never collected can be collected once found again).
 //   The real-money dust ledger (IapDustLedger: one entry per dust-pack purchase, Android and iOS) is kept whole, so
@@ -67,7 +67,7 @@ using UnityEngine;
 // (ProgressSnapshot). The cloud merge (Merge, from CloudSync.Reconcile) handles a Season 1 save meeting Season 2:
 //   both Season 1 (or a fresh device restoring a Season 1 cloud save)  merge as Season 1, then migrate once
 //   Season 2 + Season 1, refund already granted   Season 2 wins the economy and the scores; the Season 1 side only
-//                                                 adds what is kept (codex, achievements, worlds, IAP); no refund
+//                                                 adds what is kept (atlas log, achievements, worlds, IAP); no refund
 //   this device migrated its own Season 1 save at launch, and the account's cloud save is still Season 1
 //                                                 the Season 1 merge it would have had is replayed on top (dust the
 //                                                 cloud side earned or spent, and 65% of what only it owned)
@@ -93,7 +93,7 @@ public static class Season2Migration
     // Device-local, NEVER written from a cloud save: the season THIS device itself booted into (StampDevice: after its own reset, or
     // as a fresh install). SeasonKey alone cannot say that: every build since Season 2 raises it from the account's cloud save
     // (ProgressSnapshot.Apply), so an older build on a second phone that read the account's Season 3 save was stamped Season 3
-    // without ever being reset, and this build then skipped its reset for good (its old purchases, scores and codex stayed).
+    // without ever being reset, and this build then skipped its reset for good (its old purchases, scores and atlas log stayed).
     public const string DeviceSeasonKey = "season_deviceSeason";
     // Device-local: 1 from the moment RunAtBoot finds such a cloud-made stamp until the reset it owes has finished. Written before
     // anything else, so a launch that dies part-way (before or after the journal) still owes the reset on the next one, and a key
@@ -219,7 +219,7 @@ public static class Season2Migration
         s.boostHomingBought = s.boostHomingBought5m = s.boostHomingUsedMs = 0;
         s.boostRushBought = s.boostRushUsed = 0;
         s.ClearRecords();
-        ResetCodex(s);
+        ResetAtlasLog(s);
         ResetWorlds(s);
         ResetTutorial(s);
         s.scoreSystemVersion = Math.Max(s.scoreSystemVersion, NewBestReset.CurrentScoreSystem);
@@ -228,24 +228,24 @@ public static class Season2Migration
         Stamp(s);
     }
 
-    // The codex's discovery records back to a fresh install's. The reward marks and the achievement tab's acks stay
+    // The atlas log's discovery records back to a fresh install's. The reward marks and the achievement tab's acks stay
     // (see the header). In a cross-season merge the Season 1 side goes through this first, so it adds nothing back.
-    // The one thing it ADDS is the Season 1 proof of the songs this save had paid (CodexPayout: LEGACY MARKS): `s` is a
+    // The one thing it ADDS is the Season 1 proof of the songs this save had paid (AtlasLogPayout: LEGACY MARKS): `s` is a
     // Season 1 save at this moment, so every bare song mark in it is a Season 1 payment, and saying so here -- in the
     // save, which the cloud carries -- is what lets those songs be collected once in Season 2 on any device, while a
     // bare mark without the proof (a song collected in Season 2 by 1.2.0) never pays again.
-    public static void ResetCodex(ProgressSnapshot s)
+    public static void ResetAtlasLog(ProgressSnapshot s)
     {
         var paid = new HashSet<string>(s.codexPaid ?? new string[0]);
-        if (CodexPayout.AddSeason1Proof(paid, s.codexPaid)) s.codexPaid = ProgressSnapshot.IdList(paid);
+        if (AtlasLogPayout.AddSeason1Proof(paid, s.codexPaid)) s.codexPaid = ProgressSnapshot.IdList(paid);
         s.codexSeen = new string[0];
         s.codexNew = new string[0];
         s.codexNewAck = Array.FindAll(s.codexNewAck ?? new string[0],
-                                      id => id != null && id.StartsWith(Codex.AchievementAckPrefix, StringComparison.Ordinal));
+                                      id => id != null && id.StartsWith(AtlasLog.AchievementAckPrefix, StringComparison.Ordinal));
         s.codexKilled = "";
         s.codexHurt = "";
         s.fusionLog = "";
-        s.droneLog = "";   // the Codex DRONES page: levels reached per drone type are discovery records like the combo log
+        s.droneLog = "";   // the Atlas Log DRONES page: levels reached per drone type are discovery records like the combo log
     }
 
     // Back to Space, the fresh-install world state. In a cross-season merge the Season 1 side goes through this first,
@@ -319,11 +319,11 @@ public static class Season2Migration
         outcome = new MergeOutcome { rule = "same season" };
         if (local == null && cloud == null) return null;
         // This device's Season 1 backup proves which songs its Season 1 save had paid: the proof goes into the local side
-        // (and so into the merged save the account gets) before anything is compared (CodexPayout: LEGACY MARKS).
+        // (and so into the merged save the account gets) before anything is compared (AtlasLogPayout: LEGACY MARKS).
         if (localS1 != null && local != null)
         {
             var paid = new HashSet<string>(local.codexPaid ?? new string[0]);
-            if (CodexPayout.AddSeason1Proof(paid, localS1.codexPaid)) local.codexPaid = ProgressSnapshot.IdList(paid);
+            if (AtlasLogPayout.AddSeason1Proof(paid, localS1.codexPaid)) local.codexPaid = ProgressSnapshot.IdList(paid);
         }
         if (local == null || cloud == null)
         {
@@ -472,7 +472,7 @@ public static class Season2Migration
         if (stampedByCloud) ResetToStock(after); else refund = Migrate(after);
         after.Apply();
         WipeLocalScores();
-        WipeLocalCodex();
+        WipeLocalAtlasLog();
         PlayerPrefs.DeleteKey(PlayerStartWorld.HintKey);   // the START WORLD hint shows again when it unlocks again
         WipeLocalTutorial();
         PlayerPrefs.SetInt(RefundedKey, 1);
@@ -515,10 +515,10 @@ public static class Season2Migration
         PrefsSaver.MarkDirty();
     }
 
-    // The codex records Apply cannot lower (the tallies merge by max with the device's) and the device-only ones:
+    // The atlas log records Apply cannot lower (the tallies merge by max with the device's) and the device-only ones:
     // the killed-by / hurt-by tallies, the combos' unseen dot and the last-stand replay. Discoveries and NEW marks
     // were already overwritten by Apply. In-memory copies are dropped so nothing writes the old sets back.
-    public static void WipeLocalCodex()
+    public static void WipeLocalAtlasLog()
     {
         PlayerPrefs.DeleteKey(DamageLog.KilledKey);
         PlayerPrefs.DeleteKey(DamageLog.HurtKey);
@@ -527,7 +527,7 @@ public static class Season2Migration
         KillCamArchive.Clear();
         DamageLog.Reload();
         FusionDiscoveryStore.Reload();
-        Codex.OnExternalChange();
+        AtlasLog.OnExternalChange();
         PrefsSaver.MarkDirty();
     }
 
@@ -558,7 +558,7 @@ public static class Season2Migration
     public static void ClearS1Backup()
     {
         // what the backup proves about the songs paid in Season 1 goes into the paid list (and the next cloud save) first
-        try { Codex.KeepSeason1SongProof(); }
+        try { AtlasLog.KeepSeason1SongProof(); }
         catch (Exception e) { Debug.LogException(e); }
         PlayerPrefs.DeleteKey(S1BackupKey);
         PlayerPrefs.DeleteKey(S1BackupAccountKey);
@@ -652,7 +652,7 @@ public static class Season2Migration
              + "; skins " + (before.ownedSkins ?? new int[0]).Length + " -> " + (after.ownedSkins ?? new int[0]).Length
              + "; best score " + before.bestScore + " -> " + after.bestScore
              + "; worlds reached " + before.highestWorld + " -> " + after.highestWorld
-             + "; codex " + (before.codexSeen ?? new string[0]).Length + " -> " + (after.codexSeen ?? new string[0]).Length
+             + "; atlas log " + (before.codexSeen ?? new string[0]).Length + " -> " + (after.codexSeen ?? new string[0]).Length
              + "; tutorial " + (before.hasDoneTut ? "done" : "new") + " -> " + (after.hasDoneTut ? "done" : "new")
              + "; boosters held " + (before.boostClearBought - before.boostClearUsed) + " clear / "
              + (before.boostRushBought - before.boostRushUsed) + " rush -> 0";

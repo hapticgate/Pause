@@ -7,11 +7,11 @@ using UnityEngine.UI;
 //
 // One of these rides along in a real run (gameS1) until every hint has been seen, then deletes itself; an install that
 // has seen them all never builds it. It WATCHES the run (the elites' and rail mines' lists, the pause count, hearts lost,
-// BOSS INCOMING's beat, the codex's discovery event, and 5x a second the pickups and enemies on screen), so nothing in
+// BOSS INCOMING's beat, the atlas log's discovery event, and 5x a second the pickups and enemies on screen), so nothing in
 // the run knows it exists apart from three questions it asks: is the world held (moveBackGround), is this press free
 // (score, movePlayer, PauseSlam), is this press on a chip (movePlayer).
 //
-// THE CHIP is the CodexToast strip (same plate, type and width), one line, in the top band under the HUD; it moves to the
+// THE CHIP is the AtlasLogToast strip (same plate, type and width), one line, in the top band under the HUD; it moves to the
 // bottom strip whenever the finger is high. It hides after FirstTimeHints.DwellSeconds; a tap puts it out at once and is
 // nothing else: the world holds, no pause is spent, the ship stays put.
 //
@@ -41,16 +41,16 @@ public class FirstTimeHintsRunner : MonoBehaviour
     public const float ScanEvery = .2f;
     public const float BlinkRangeShare = 230f / 844f;    // of the view's height: how close the first enemy gets
     public const float BlinkLaneUnits = 1.8f;            // ... and how near the ship's column
-    // BOSS INCOMING's chip: after its banner (Covered holds it until the banner is gone). The codex chip: after the NEW
-    // CODEX ENTRY toast it explains has been read (CodexToast's in, hold and out), so the two never ask to be read at once.
-    public const float BossDelay = .9f, CodexDelay = CodexToast.InDuration + CodexToast.HoldDuration + CodexToast.OutDuration;
+    // BOSS INCOMING's chip: after its banner (Covered holds it until the banner is gone). The atlas log chip: after the NEW
+    // ATLAS LOG ENTRY toast it explains has been read (AtlasLogToast's in, hold and out), so the two never ask to be read at once.
+    public const float BossDelay = .9f, AtlasLogDelay = AtlasLogToast.InDuration + AtlasLogToast.HoldDuration + AtlasLogToast.OutDuration;
     public const int QueueMax = 3;
     public const float Requeue = 1.5f;                   // a chip cut off sooner than this by an urgent one comes back
     public const float HighFingerShare = .46f;           // a finger above this share of the screen: the chip goes down
     public const float InDuration = .2f, OutDuration = .25f;
     public const float RingUnits = 1.15f;
     public const float TapReach = 22f;                   // extra reach of the chip's tap, canvas units (56 + 2 x 22 >= 96)
-    public const float BottomLift = TapReach - CodexToast.BottomMargin + 2f;   // the bottom strip, lifted so the tap reach clears the home indicator
+    public const float BottomLift = TapReach - AtlasLogToast.BottomMargin + 2f;   // the bottom strip, lifted so the tap reach clears the home indicator
     public const int ChipType = 20;                      // the line's largest size, canvas units
     // The PAUSED look: the glow bars' slot (the drawing carries a wide margin, so its slot is bigger than
     // the drawn bars' 32-unit one, ending short of the line), and how far PausedLabel's halo spreads past the chip.
@@ -137,7 +137,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
 
     // The tab over a time-stopped chip, in the PAUSED wordmark's lettering.
     public const string TagCaption = "TIME STOPPED";
-    public const int TagType = 18;   // canvas units (CodexUi.TextUnits is the floor)
+    public const int TagType = 18;   // canvas units (AtlasLogUi.TextUnits is the floor)
     // The emphasis of a time-stopped line: the PAUSED logo's red, lifted toward white so it reads on the chip's plate
     // over the brightest backdrops (over 5:1 on the chip's ink, where the logo's own red is under 4.5:1).
     public static readonly Color Emphasis = Color.Lerp(PausedLabel.FillTop, Color.white, .35f);
@@ -192,8 +192,8 @@ public class FirstTimeHintsRunner : MonoBehaviour
     {
         if (on == subscribed) return;
         subscribed = on;
-        if (on) { BossWarning.Beat += OnBossBeat; Codex.Discovered += OnDiscovered; }
-        else { BossWarning.Beat -= OnBossBeat; Codex.Discovered -= OnDiscovered; }
+        if (on) { BossWarning.Beat += OnBossBeat; AtlasLog.Discovered += OnDiscovered; }
+        else { BossWarning.Beat -= OnBossBeat; AtlasLog.Discovered -= OnDiscovered; }
     }
 
     void OnDestroy()
@@ -207,7 +207,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
     }
 
     void OnBossBeat(BossWarningBeat beat) { if (beat == BossWarningBeat.Announce && LiveRun()) Fire(HintId.BossWarning, null, null, BossDelay); }
-    void OnDiscovered(CodexEntry entry) { if (entry != null && LiveRun()) Fire(HintId.Codex, null, null, CodexDelay); }
+    void OnDiscovered(AtlasLogEntry entry) { if (entry != null && LiveRun()) Fire(HintId.AtlasLog, null, null, AtlasLogDelay); }
 
     // A real run, under way: not the run's entry, not a death, not the kill cam.
     public static bool LiveRun()
@@ -551,16 +551,16 @@ public class FirstTimeHintsRunner : MonoBehaviour
 
     void BuildUi()
     {
-        canvas = CodexUi.NewOverlayCanvas("~FirstTimeHint", 645, false, CodexUi.TapUnits, CodexUi.TextUnits);
+        canvas = AtlasLogUi.NewOverlayCanvas("~FirstTimeHint", 645, false, AtlasLogUi.TapUnits, AtlasLogUi.TextUnits);
         canvas.transform.SetParent(transform, false);
-        Font font = CodexUi.FindFont();
+        Font font = AtlasLogUi.FindFont();
 
         var go = new GameObject("Chip", typeof(RectTransform), typeof(CanvasGroup));
         go.transform.SetParent(canvas.transform, false);
         box = (RectTransform)go.transform;
         box.anchorMin = box.anchorMax = new Vector2(.5f, 1f);
         box.pivot = new Vector2(.5f, 1f);
-        box.sizeDelta = new Vector2(CodexToast.Width, CodexToast.Height);
+        box.sizeDelta = new Vector2(AtlasLogToast.Width, AtlasLogToast.Height);
         group = go.GetComponent<CanvasGroup>();
         group.interactable = false;
         group.blocksRaycasts = false;
@@ -570,58 +570,58 @@ public class FirstTimeHintsRunner : MonoBehaviour
         haloTex = PausedLabel.BuildHaloTexture();
         haloSprite = Sprite.Create(haloTex, new Rect(0, 0, haloTex.width, haloTex.height), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
         haloSprite.hideFlags = HideFlags.HideAndDontSave;
-        halo = CodexUi.NewImage("Halo", box, haloSprite, PausedLabel.Halo);
+        halo = AtlasLogUi.NewImage("Halo", box, haloSprite, PausedLabel.Halo);
         halo.raycastTarget = false;
-        CodexUi.Stretch(halo.rectTransform);
+        AtlasLogUi.Stretch(halo.rectTransform);
         halo.rectTransform.offsetMin = new Vector2(-HaloPad.x, -HaloPad.y);
         halo.rectTransform.offsetMax = HaloPad;
         halo.enabled = false;
 
-        // CodexToast's own plate, drawn the same way.
-        var bg = CodexUi.NewImage("Background", box, CodexUi.CodexSprite("cx_toast"), new Color(1f, 1f, 1f, CodexToast.PlateAlpha), true);
+        // AtlasLogToast's own plate, drawn the same way.
+        var bg = AtlasLogUi.NewImage("Background", box, AtlasLogUi.AtlasLogSprite("cx_toast"), new Color(1f, 1f, 1f, AtlasLogToast.PlateAlpha), true);
         bg.pixelsPerUnitMultiplier = 1.5f;
         bg.raycastTarget = false;
-        CodexUi.Stretch(bg.rectTransform);
+        AtlasLogUi.Stretch(bg.rectTransform);
 
-        icon = CodexUi.NewImage("Icon", box, null, Color.white);
+        icon = AtlasLogUi.NewImage("Icon", box, null, Color.white);
         icon.preserveAspect = true;
         icon.raycastTarget = false;
         Left(icon.rectTransform, 12f, 32f, 32f);
         // the pause bars, drawn: two red bars in the icon's slot
-        barA = CodexUi.NewImage("BarA", box, null, HomeIntro.SeamRed); barA.raycastTarget = false;
-        barB = CodexUi.NewImage("BarB", box, null, HomeIntro.SeamRed); barB.raycastTarget = false;
+        barA = AtlasLogUi.NewImage("BarA", box, null, HomeIntro.SeamRed); barA.raycastTarget = false;
+        barB = AtlasLogUi.NewImage("BarB", box, null, HomeIntro.SeamRed); barB.raycastTarget = false;
         Left(barA.rectTransform, 19f, 7f, 26f);
         Left(barB.rectTransform, 30f, 7f, 26f);
         // ... or, while time is stopped, the PAUSED icon's red-glow bars with its pop and glint (PausedOverlayAnim)
-        glyph = CodexUi.NewImage("PausedGlyph", box, null, Color.white);
+        glyph = AtlasLogUi.NewImage("PausedGlyph", box, null, Color.white);
         glyph.preserveAspect = true;
         glyph.raycastTarget = false;
         Left(glyph.rectTransform, GlyphX, GlyphSize, GlyphSize);
         glyph.gameObject.SetActive(false);
         glyphAnim = glyph.gameObject.AddComponent<PausedOverlayAnim>();
 
-        line = CodexUi.NewText("Line", box, font, "", ChipType, CodexUi.Title, TextAnchor.MiddleLeft, true);
+        line = AtlasLogUi.NewText("Line", box, font, "", ChipType, AtlasLogUi.Title, TextAnchor.MiddleLeft, true);
         line.supportRichText = true;
         line.color = Color.white;
         line.horizontalOverflow = HorizontalWrapMode.Wrap;
         line.verticalOverflow = VerticalWrapMode.Truncate;
-        OneSizeText.Apply(line, CodexToast.MinType, ChipType);
+        OneSizeText.Apply(line, AtlasLogToast.MinType, ChipType);
         line.raycastTarget = false;
-        CodexUi.AddOutline(line.gameObject, CodexUi.Ink, 1.5f);
+        AtlasLogUi.AddOutline(line.gameObject, AtlasLogUi.Ink, 1.5f);
         // time stopped: a solid ink drop shadow under the outline as well, for the busiest backdrops behind the plate
         inkShadow = line.gameObject.AddComponent<Shadow>();
-        inkShadow.effectColor = CodexUi.Ink;
+        inkShadow.effectColor = AtlasLogUi.Ink;
         inkShadow.effectDistance = new Vector2(1.5f, -2f);
 
         // time stopped: a red accent along the chip's foot (PausedLabel's red, its halo's glow around it) ...
-        accent = CodexUi.NewImage("PausedAccent", box, null, PausedLabel.FillTop);
+        accent = AtlasLogUi.NewImage("PausedAccent", box, null, PausedLabel.FillTop);
         accent.raycastTarget = false;
         var art = accent.rectTransform;
         art.anchorMin = new Vector2(0f, 0f); art.anchorMax = new Vector2(1f, 0f);
         art.pivot = new Vector2(.5f, 0f);
         art.offsetMin = new Vector2(10f, 0f); art.offsetMax = new Vector2(-10f, 2f);
         // ... and the "TIME STOPPED" tab sitting on its top edge, in the PAUSED wordmark's lettering
-        tag = CodexUi.NewText("PausedTag", box, WorldBanner.OrbitronOrBuiltin(), TagCaption, TagType, Color.white, TextAnchor.LowerLeft);
+        tag = AtlasLogUi.NewText("PausedTag", box, WorldBanner.OrbitronOrBuiltin(), TagCaption, TagType, Color.white, TextAnchor.LowerLeft);
         tag.supportRichText = false;
         tag.raycastTarget = false;
         tag.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -635,7 +635,7 @@ public class FirstTimeHintsRunner : MonoBehaviour
         trt.sizeDelta = new Vector2(220f, TagType * 1.3f);
         Restyle(false);
 
-        close = CodexUi.NewText("Close", box, font, "X", CodexToast.MinType, AkiraPalette.Muted, TextAnchor.MiddleCenter);
+        close = AtlasLogUi.NewText("Close", box, font, "X", AtlasLogToast.MinType, AkiraPalette.Muted, TextAnchor.MiddleCenter);
         close.resizeTextForBestFit = false;
         close.raycastTarget = false;
         var crt = close.rectTransform;
@@ -697,38 +697,38 @@ public class FirstTimeHintsRunner : MonoBehaviour
     void ApplyChip(float now)
     {
         float t = now - shownAt;
-        float a = t < InDuration ? CodexUi.EaseOutCubic(t / InDuration) : paused || read <= hideAt ? 1f : 1f - Mathf.Clamp01((read - hideAt) / OutDuration);
-        group.alpha = a * CodexToast.PeakAlpha;
+        float a = t < InDuration ? AtlasLogUi.EaseOutCubic(t / InDuration) : paused || read <= hideAt ? 1f : 1f - Mathf.Clamp01((read - hideAt) / OutDuration);
+        group.alpha = a * AtlasLogToast.PeakAlpha;
         // time stopped: the whole chip pops in on the PAUSED caption's own squash and stretch ticks
         Vector2 pose = pausedStyle ? PausedLabel.PopPose(PausedLabel.PopStepAt(t)) : Vector2.one;
         box.localScale = new Vector3(pose.x, pose.y, 1f);
         float sf = Mathf.Max(canvas.scaleFactor, .0001f);
-        float ease = CodexUi.EaseOutCubic(Mathf.Clamp01(t / InDuration));
-        float width = Mathf.Min(CodexToast.Width, Mathf.Max(0f, ScreenInfo.SafeArea.width / sf - 2f * CodexToast.SideMargin));
+        float ease = AtlasLogUi.EaseOutCubic(Mathf.Clamp01(t / InDuration));
+        float width = Mathf.Min(AtlasLogToast.Width, Mathf.Max(0f, ScreenInfo.SafeArea.width / sf - 2f * AtlasLogToast.SideMargin));
         if (atBottom)
         {
-            // CodexToast's own bottom strip; over it when a NEW CODEX ENTRY is sitting there.
-            Rect r = CodexToast.StripUnits(ScreenInfo.Size, ScreenInfo.SafeArea, sf, AdManager.BannerReserveUnits(sf));
-            var toast = CodexToast.Current;
-            float lift = toast != null && toast.Showing && toast.AtBottom ? CodexToast.Height + 8f : 0f;
+            // AtlasLogToast's own bottom strip; over it when a NEW ATLAS LOG ENTRY is sitting there.
+            Rect r = AtlasLogToast.StripUnits(ScreenInfo.Size, ScreenInfo.SafeArea, sf, AdManager.BannerReserveUnits(sf));
+            var toast = AtlasLogToast.Current;
+            float lift = toast != null && toast.Showing && toast.AtBottom ? AtlasLogToast.Height + 8f : 0f;
             SetAnchor(0f);
-            box.sizeDelta = new Vector2(r.width, CodexToast.Height);
+            box.sizeDelta = new Vector2(r.width, AtlasLogToast.Height);
             // (a little higher than the toast's own strip: the chip's tap reach stays inside the safe area too)
-            box.anchoredPosition = new Vector2(r.center.x, r.yMin + BottomLift + lift - (1f - ease) * CodexToast.Rise);
+            box.anchoredPosition = new Vector2(r.center.x, r.yMin + BottomLift + lift - (1f - ease) * AtlasLogToast.Rise);
             return;
         }
-        // The top band, under the HUD and under whatever warning is hanging there (CodexToast's own rule).
+        // The top band, under the HUD and under whatever warning is hanging there (AtlasLogToast's own rule).
         if (warning == null) warning = BossWarningHud.Live != null ? BossWarningHud.Live : FindFirstObjectByType<BossWarningHud>();
         bool warn = warning != null;
         var portal = PortalPressureHud.Instance;
         float safeTop = (ScreenInfo.Height - ScreenInfo.SafeArea.yMax) / sf;
-        float top = CodexToast.TopOffset(safeTop, ScreenInfo.Height, sf,
+        float top = AtlasLogToast.TopOffset(safeTop, ScreenInfo.Height, sf,
             warn && warning.BannerVisible ? warning.CurrentLayout.banner : default(Rect),
             warn && warning.ChipVisible ? warning.CurrentLayout.chip : default(Rect),
             portal != null && portal.Showing ? portal.ChipRect : default(Rect));
         SetAnchor(1f);
-        box.sizeDelta = new Vector2(width, CodexToast.Height);
-        box.anchoredPosition = new Vector2(0f, -CodexToast.UnderCard(top, ScreenInfo.Height, sf, WorldBanner.ScreenRect) + (1f - ease) * 24f);
+        box.sizeDelta = new Vector2(width, AtlasLogToast.Height);
+        box.anchoredPosition = new Vector2(0f, -AtlasLogToast.UnderCard(top, ScreenInfo.Height, sf, WorldBanner.ScreenRect) + (1f - ease) * 24f);
     }
 
     void SetAnchor(float y)

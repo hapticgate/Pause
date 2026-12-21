@@ -77,10 +77,10 @@ public class AccountHintToast : MonoBehaviour
 
     static AccountHintToast Build()
     {
-        var c = CodexUi.NewOverlayCanvas("~AccountHintToast", 640, false, 0f, 18f);
+        var c = AtlasLogUi.NewOverlayCanvas("~AccountHintToast", 640, false, 0f, 18f);
         var toast = c.gameObject.AddComponent<AccountHintToast>();
         toast.canvas = c;
-        toast.BuildUi(CodexUi.FindFont());
+        toast.BuildUi(AtlasLogUi.FindFont());
         return toast;
     }
 
@@ -96,16 +96,16 @@ public class AccountHintToast : MonoBehaviour
         group.interactable = false;
         group.blocksRaycasts = false;
 
-        var bg = CodexUi.NewImage("Background", box, CodexUi.CodexSprite("cx_toast"), Color.white, true);
+        var bg = AtlasLogUi.NewImage("Background", box, AtlasLogUi.AtlasLogSprite("cx_toast"), Color.white, true);
         bg.raycastTarget = false;
-        CodexUi.Stretch(bg.rectTransform);
+        AtlasLogUi.Stretch(bg.rectTransform);
 
-        label = CodexUi.NewText("Label", box, font, "", 22, CodexUi.Title, TextAnchor.MiddleCenter);
+        label = AtlasLogUi.NewText("Label", box, font, "", 22, AtlasLogUi.Title, TextAnchor.MiddleCenter);
         label.raycastTarget = false;
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         OneSizeText.Apply(label, 14, 22);
-        CodexUi.AddOutline(label.gameObject, CodexUi.Ink, 1.5f);
-        CodexUi.Place(label.rectTransform, CodexUi.Centered(0f, 0f, Width - 56f, Height - 16f));
+        AtlasLogUi.AddOutline(label.gameObject, AtlasLogUi.Ink, 1.5f);
+        AtlasLogUi.Place(label.rectTransform, AtlasLogUi.Centered(0f, 0f, Width - 56f, Height - 16f));
     }
 
     void Update()
@@ -123,13 +123,13 @@ public class AccountHintToast : MonoBehaviour
     void ApplyAt(float t)
     {
         float a;
-        if (t < InDuration) a = CodexUi.EaseOutCubic(t / InDuration);
+        if (t < InDuration) a = AtlasLogUi.EaseOutCubic(t / InDuration);
         else if (t < Duration) a = 1f;
         else a = 1f - Mathf.Clamp01((t - Duration) / OutDuration);
         group.alpha = a;
         float sf = Mathf.Max(canvas.scaleFactor, .0001f);
         float safeBottom = ScreenInfo.SafeArea.yMin / sf;
-        float slide = (1f - CodexUi.EaseOutCubic(Mathf.Clamp01(t / InDuration))) * -18f;
+        float slide = (1f - AtlasLogUi.EaseOutCubic(Mathf.Clamp01(t / InDuration))) * -18f;
         box.anchoredPosition = new Vector2(0f, safeBottom + BottomMargin + slide);
     }
 

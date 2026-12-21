@@ -12,7 +12,7 @@ and each world has 4 key poses: dormant → waking → charging → burst. The s
 green heal atom (`Pause/Assets/Art/Resources/Pickups/heal_atom_green.png`).
 
 > **Superseded (v1).** The flat-cartoon cel "Akira" guide (bold flat fills, thick ink, no
-> gradients) still governs **only the UI** (HUD, death panel, dock, quick actions, codex, menus)
+> gradients) still governs **only the UI** (HUD, death panel, dock, quick actions, atlas log, menus)
 > **and the player ships**. The ships stay unchanged for now. Everything else in gameplay
 > converts to v2. The v1 text and its sample images are in git history only
 > (`git log -- docs/art-style.md docs/art-samples`); `docs/art-samples/src/` stays because the

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-// The one BACK button. Every page that can be backed out of (the codex and its viewers, the Shop, the leaderboard and its
+// The one BACK button. Every page that can be backed out of (the atlas log and its viewers, the Shop, the leaderboard and its
 // settings modal, Options, Credits, the Space Dock) shows this, and only this:
 //
 //   WHERE   the top-left corner of the screen's safe area (clear of a notch, punch hole or Dynamic Island), InsetDp in from
@@ -11,7 +11,7 @@ using UnityEngine.UI;
 //           page's own canvas, so it lands on the same pixels whatever canvas, scaler or reference the page uses.
 //   SIZE    WidthDp x HeightDp: over the 44 pt / 48 dp minimum touch target.
 //   LOOK    the themed button (ThemedButton): the cut-corner dp_button plate in the NEUTRAL (bone) accent, with the
-//           codex's bone back chevron and BACK in bold bone Orbitron with an ink stroke.
+//           atlas log's bone back chevron and BACK in bold bone Orbitron with an ink stroke.
 //   PRESS   the cel squash (CelPress), one soft click on the effects bus and a light haptic, the same on every page.
 //   DOES    BackNavigator.Back(): exactly what Android Back / Escape does on that page (each page's back layer).
 [DisallowMultipleComponent]
@@ -71,7 +71,7 @@ public class BackButton : MonoBehaviour
         return Rect.MinMaxRect(safe.xMin, safe.yMin, safe.xMax, Mathf.Max(safe.yMin, top));
     }
 
-    // The button in `canvas`'s root canvas units, centre origin (as CodexUi.SafeAreaUnits).
+    // The button in `canvas`'s root canvas units, centre origin (as AtlasLogUi.SafeAreaUnits).
     public static Rect UnitsRect(Canvas canvas)
     {
         var root = canvas != null ? canvas.rootCanvas : null;
@@ -108,7 +108,7 @@ public class BackButton : MonoBehaviour
     {
         var existing = go.GetComponent<BackButton>();
         if (existing != null) { existing.Place(); return existing; }
-        if (font == null) font = CodexUi.FindFont();
+        if (font == null) font = AtlasLogUi.FindFont();
         for (int i = go.transform.childCount - 1; i >= 0; i--)
         {
             var child = go.transform.GetChild(i).gameObject;
@@ -138,12 +138,12 @@ public class BackButton : MonoBehaviour
         hit.color = new Color(0f, 0f, 0f, 0f);
         hit.raycastTarget = true;
 
-        face = CodexUi.NewRect("Face", rt);
-        CodexUi.Stretch(face);
+        face = AtlasLogUi.NewRect("Face", rt);
+        AtlasLogUi.Stretch(face);
         plate = ThemedButton.NewPlate("Plate", face, ThemedButton.Neutral);
-        icon = CodexUi.NewImage("Icon", face, CodexUi.CodexSprite("cx_back"), Color.white);
+        icon = AtlasLogUi.NewImage("Icon", face, AtlasLogUi.AtlasLogSprite("cx_back"), Color.white);
         icon.preserveAspect = true;
-        label = CodexUi.NewText("Label", face, font, Caption, 20, TagPalette.Neutral, TextAnchor.MiddleLeft);
+        label = AtlasLogUi.NewText("Label", face, font, Caption, 20, TagPalette.Neutral, TextAnchor.MiddleLeft);
         ThemedButton.StyleLabel(label);
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
         label.verticalOverflow = VerticalWrapMode.Overflow;
@@ -260,8 +260,8 @@ public class BackButton : MonoBehaviour
         float iconW = IconDp * k, gap = IconGapDp * k;
         float textW = Mathf.Ceil(label.preferredWidth) + 2f;
         float x = -Mathf.Min(w * .5f - PadDp * k, (iconW + gap + textW) * .5f);
-        CodexUi.Place(icon.rectTransform, CodexUi.Centered(x + iconW * .5f, 0f, iconW, iconW));
-        CodexUi.Place(label.rectTransform, new Rect(x + iconW + gap, -rt.sizeDelta.y * .5f, textW, rt.sizeDelta.y));
+        AtlasLogUi.Place(icon.rectTransform, AtlasLogUi.Centered(x + iconW * .5f, 0f, iconW, iconW));
+        AtlasLogUi.Place(label.rectTransform, new Rect(x + iconW + gap, -rt.sizeDelta.y * .5f, textW, rt.sizeDelta.y));
     }
 
     // ---- the popup X: the same themed plate, label and press, drawn into `rt` (the popup's own units) ----
@@ -270,8 +270,8 @@ public class BackButton : MonoBehaviour
     {
         var plateImg = ThemedButton.NewPlate("Plate", rt, ThemedButton.Neutral);
         ThemedButton.FitBorder(plateImg, rt.rect.height > 0f ? rt.rect.height : rt.sizeDelta.y);
-        var x = CodexUi.NewText("X", rt, font, "X", labelSize, TagPalette.Neutral, TextAnchor.MiddleCenter);
-        CodexUi.Stretch(x.rectTransform);
+        var x = AtlasLogUi.NewText("X", rt, font, "X", labelSize, TagPalette.Neutral, TextAnchor.MiddleCenter);
+        AtlasLogUi.Stretch(x.rectTransform);
         ThemedButton.StyleLabel(x);
         CelPress.AddTo(rt.gameObject);
     }

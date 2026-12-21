@@ -449,13 +449,13 @@ public static class SkinHeartsTest
 
         // Everything else owned: Solar Fang's special is the last skin.
         foreach (int id in PremiumShips.StandardIds) if (id != fang) Own(id, ShipSkins.PerShip - 1);
-        var old = CodexToast.Current;
+        var old = AtlasLogToast.Current;
         if (old != null) Object.DestroyImmediate(old.gameObject);
         popup.TapSwatch(4);
         Check("dock: previewing the last skin promises the set's +2 (" + popup.HeartsLineText + ")",
               popup.HeartsLineText == "BUY: +2 HEARTS ALL SKINS" && popup.LivesGainShown == 2);
         popup.Press();
-        var toast = CodexToast.Current;
+        var toast = AtlasLogToast.Current;
         Check("dock: the last skin: " + dock.LastPurchaseMessage + ", hearts " + popup.LivesShown,
               dock.LastPurchaseMessage == "ACQUIRED  +2 HEARTS" && DroneSquad.StartingFor(fang) == DroneSquad.BaseStartingSlots && popup.LivesShown == 6 && SkinHearts.AllSkinsOwned);
         Check("dock: and the one-time ALL SKINS: +2 HEARTS toast",
@@ -474,25 +474,25 @@ public static class SkinHeartsTest
 
         // The toast shows it, in any scene, with its own heading.
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        CodexToast.Announce(SkinHearts.AllSkinsHeading, SkinHearts.AllSkinsTitle, Resources.Load<Sprite>("Vfx/lifeHeart"));
-        var toast = CodexToast.Current;
+        AtlasLogToast.Announce(SkinHearts.AllSkinsHeading, SkinHearts.AllSkinsTitle, Resources.Load<Sprite>("Vfx/lifeHeart"));
+        var toast = AtlasLogToast.Current;
         Check("the all-skins toast shows (" + (toast != null ? toast.ShowingHeading + " / " + toast.ShowingName : "none") + ")",
               toast != null && toast.Showing && toast.ShowingName == "ALL SKINS: UP TO +2 HEARTS" &&
               toast.ShowingHeading == SkinHearts.AllSkinsHeading);
         if (toast != null) Object.DestroyImmediate(toast.gameObject);
 
-        // The codex says how it works.
-        string lore = CodexCatalogue.LivesLore(ShipId.FromKey("GoldWarden"));
-        Check("the codex lore tells the hearts story (" + lore.Replace("\n", " / ") + ")",
+        // The atlas log says how it works.
+        string lore = AtlasLogCatalogue.LivesLore(ShipId.FromKey("GoldWarden"));
+        Check("the atlas log lore tells the hearts story (" + lore.Replace("\n", " / ") + ")",
               lore.Contains("HULL  5 HEARTS") && lore.Contains("9 with every skin") && lore.Contains("max 10") &&
               lore.Contains("ALL SKINS  +2") && lore.Contains("never past its max"));
-        string comet = CodexCatalogue.LivesLore(ShipId.Starter);
-        Check("the codex lore never promises the starter more than its cap (" + comet.Replace("\n", " / ") + ")",
+        string comet = AtlasLogCatalogue.LivesLore(ShipId.Starter);
+        Check("the atlas log lore never promises the starter more than its cap (" + comet.Replace("\n", " / ") + ")",
               comet.Contains("HULL  1 HEART (up to 3 with its colours; max 3)") && !comet.Contains("with every skin"));
-        string lightning = CodexCatalogue.LivesLore(ShipId.FromKey("Lightning"));
-        Check("the codex lore: Lightning 3 with colours, 4 with every skin, max 4 (" + lightning.Replace("\n", " / ") + ")",
+        string lightning = AtlasLogCatalogue.LivesLore(ShipId.FromKey("Lightning"));
+        Check("the atlas log lore: Lightning 3 with colours, 4 with every skin, max 4 (" + lightning.Replace("\n", " / ") + ")",
               lightning.Contains("HULL  1 HEART (up to 3 with its colours, 4 with every skin; max 4)"));
-        string paragon = CodexCatalogue.LivesLore(PremiumShips.Paragon);
-        Check("the codex lore: Paragon 10, up to 12 (" + paragon + ")", paragon.Contains("HULL  10 HEARTS (up to 12 with its skins"));
+        string paragon = AtlasLogCatalogue.LivesLore(PremiumShips.Paragon);
+        Check("the atlas log lore: Paragon 10, up to 12 (" + paragon + ")", paragon.Contains("HULL  10 HEARTS (up to 12 with its skins"));
     }
 }

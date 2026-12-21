@@ -518,7 +518,7 @@ public class WorldManager : MonoBehaviour
         // The planetfall shows the banner after its clouds (ShowEntryWorld).
         // (not when the cold open hands its flight over: the pilot is already flying, a banner would read as a restart)
         if (entryKind != WorldEntry.Kind.Planetfall && !ColdOpenHandOff.Active) WorldBanner.Show(Current.displayName);
-        Codex.Discover(Codex.WorldId(CurrentIndex));
+        AtlasLog.Discover(AtlasLog.WorldId(CurrentIndex));
         AchievementTracker.OnWorldEntered(CurrentIndex);
     }
 
@@ -869,7 +869,7 @@ public class WorldManager : MonoBehaviour
         WorldBackdrop.Apply(theme, crossfade);
         ArtWarm.Begin(CurrentIndex);   // the next world's lazy art, loaded now rather than at its boss's entrance
         if (showBanner) WorldBanner.Show(banner);
-        Codex.Discover(Codex.WorldId(CurrentIndex));
+        AtlasLog.Discover(AtlasLog.WorldId(CurrentIndex));
         AchievementTracker.OnWorldEntered(CurrentIndex);
         ShowStartWorldHint(firstArrival);
         return banner;

@@ -1509,16 +1509,16 @@ public static class DustLevelUpTest
         AchievementStore.SetCounter(LevelUpAchievements.CPieces, 60000);
         AchievementStore.SetCounter(LevelUpAchievements.CBestLevel, 20);
         int listed = 0;
-        foreach (var sec in CodexAchievementsView.BuildSections()) foreach (var d in sec.defs) if (LevelUpAchievements.Owns(d.id)) listed++;
-        Check("flag off: none is active, listed in the Codex tab, counted or unlockable (even with its counter past the target)",
+        foreach (var sec in AtlasLogAchievementsView.BuildSections()) foreach (var d in sec.defs) if (LevelUpAchievements.Owns(d.id)) listed++;
+        Check("flag off: none is active, listed in the Atlas Log tab, counted or unlockable (even with its counter past the target)",
               !anyActive && !anyUnlocked && listed == 0 && AchievementCatalog.ActiveCount == AchievementCatalog.BaseCount && AchievementStore.UnlockedCount == 0 && !Has("dust_pieces_500") && !Has("lvl_run_15"));
         AchievementStore.ResetAll();
 
         // flag on
         On(3);
         listed = 0;
-        foreach (var sec in CodexAchievementsView.BuildSections()) foreach (var d in sec.defs) if (LevelUpAchievements.Owns(d.id)) listed++;
-        Check("flag on: all 24 are active and listed in the Codex tab (" + AchievementCatalog.ActiveCount + " live)", listed == 24 && AchievementCatalog.ActiveCount == AchievementCatalog.Count);
+        foreach (var sec in AtlasLogAchievementsView.BuildSections()) foreach (var d in sec.defs) if (LevelUpAchievements.Owns(d.id)) listed++;
+        Check("flag on: all 24 are active and listed in the Atlas Log tab (" + AchievementCatalog.ActiveCount + " live)", listed == 24 && AchievementCatalog.ActiveCount == AchievementCatalog.Count);
 
         // the run level
         RunLevel.AddXp(RunLevel.TotalFor(5));

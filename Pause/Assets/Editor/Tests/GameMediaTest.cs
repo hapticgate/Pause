@@ -2,7 +2,7 @@ using System.IO;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// No gameplay video ships -- one exception: the PREVIEW CLIPS (the dock's ship previews and the codex's drone videos,
+// No gameplay video ships -- one exception: the PREVIEW CLIPS (the dock's ship previews and the atlas log's drone videos,
 // Scripts/Preview, docs/preview-videos.md). They live only in StreamingAssets/PreviewVideos, play only through
 // PreviewVideoPlayer, and no scene carries a video component.
 // The title-menu loop (TitleVideo, title_loop.mp4) and the Options "HOW TO PLAY" clip (HowToPlayClip, tutorial_demo.mp4),

@@ -397,7 +397,7 @@ LOUDNESS (a bug the user hit: "randomly some of them scream really loudly"): equ
 level of the loudest 50 ms of every death cue within +-1.5 dB of -15 dB (bigs/elites up to 2 dB louder), no ringing 1-3 kHz
 resonance with a tonal run > 100 ms. Print the A-weighted table and fix until it passes.
 DEATH CUES (x3): inspect every sprite (./Pause/Assets/Art/Resources/Enemies/<key>.png, elites in Resources/Elites/<World>/) and the names
-in CodexCatalogue so the sound fits the drawn creature/machine: <one line per key: material event, ~duration>. Insect machines =
+in AtlasLogCatalogue so the sound fits the drawn creature/machine: <one line per key: material event, ~duration>. Insect machines =
 chitin crunch + small servo/wing buzz-burst (noise based, < 90 ms, masked); pilots' machines = servo/metal tear; creatures =
 wet/organic burst; rocks = their material; mines = a concussive pop with the mine's contents.
 SCREAMS (x3, <key>_scream_<0|1|2>.wav): ONLY for units with a living occupant or creatures: <list; justify each in the notes>. NO screams

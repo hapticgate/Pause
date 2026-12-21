@@ -7,15 +7,15 @@ using UnityEngine;
 // Art: Resources/Worlds/Space/HazardRocks/
 //   space_hazard_rock_<key>_blink.png        2048x512 = 4 frames of 512x512, the whole rock; only its accent pulses
 //   space_hazard_rock_<key>_chunk_blink.png  the same for the chunk a split leaves (the chunk keeps its parent's type)
-//   space_hazard_rock_<key>.png              frame 0 of the rock: the Codex icon
+//   space_hazard_rock_<key>.png              frame 0 of the rock: the Atlas Log icon
 // The frames are cut once per type and shared by every rock. The measured numbers (Fill, Radius, ChunkFill,
 // ChunkRadius) come from the strips' alpha (>= 128): run Tools/measure_space_hazard_rocks.py <folder>. SpaceHazardRocksTest
 // re-measures the PNGs and fails when they drift, so a re-drawn strip must update this table.
 public sealed class SpaceHazardRockType
 {
     public readonly string key;
-    public readonly string name;            // Codex name
-    public readonly string lore;            // Codex text
+    public readonly string name;            // Atlas Log name
+    public readonly string lore;            // Atlas Log text
     public readonly Color accent;           // the glow colour: hit chips take it
     public readonly float fill;             // widest side of the rock's art / frame width (max over the 4 frames)
     public readonly float radius;           // area-equivalent radius of the rock's art / frame width
@@ -28,8 +28,8 @@ public sealed class SpaceHazardRockType
         this.fill = fill; this.radius = radius; this.chunkFill = chunkFill; this.chunkRadius = chunkRadius;
     }
 
-    public string CodexId { get { return "hazard_space_rock_" + key; } }
-    // The spawned object's name, which the Codex matches (Codex.IdForName).
+    public string AtlasLogId { get { return "hazard_space_rock_" + key; } }
+    // The spawned object's name, which the Atlas Log matches (AtlasLog.IdForName).
     public string ObjectName { get { return "space_hazard_rock_" + key; } }
 
     // A chunk is drawn so its art is as wide as a whole rock's art of its size tier: its strip is padded more.
@@ -71,7 +71,7 @@ public static class SpaceHazardRockTypes
     public const string Folder = "Worlds/Space/HazardRocks/";
     public const int BlinkFrames = 4;
     public const float BlinkFps = 7f;               // the loop's rate (6-8 fps)
-    public const string CodexPrefix = "hazard_space_rock_";
+    public const string AtlasLogPrefix = "hazard_space_rock_";
 
     public static readonly SpaceHazardRockType[] All =
     {
@@ -94,9 +94,9 @@ public static class SpaceHazardRockTypes
     public const float ColliderFit = .92f;
 
     public static SpaceHazardRockType Type(int index) { return All[((index % All.Length) + All.Length) % All.Length]; }
-    public static SpaceHazardRockType FindByCodexId(string id)
+    public static SpaceHazardRockType FindByAtlasLogId(string id)
     {
-        for (int i = 0; i < All.Length; i++) if (All[i].CodexId == id) return All[i];
+        for (int i = 0; i < All.Length; i++) if (All[i].AtlasLogId == id) return All[i];
         return null;
     }
 

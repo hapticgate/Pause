@@ -131,8 +131,8 @@ public static class RowHeartsTest
         Check("every ship's dock badge shows its row's hearts", true);
         Check("HEARTS line for a row-3 ship with a colour", RowLine());
         Check("1 heart reads HEART", SkinHearts.HeartsWord(1) == "HEART");
-        string lore = CodexCatalogue.LivesLore(ShipId.Starter);
-        Check("codex: the starter's lore says 1 HEARTS... (" + lore.Replace("\n", " / ") + ")", lore.Contains("HULL  1 HEART"));
+        string lore = AtlasLogCatalogue.LivesLore(ShipId.Starter);
+        Check("atlas log: the starter's lore says 1 HEARTS... (" + lore.Replace("\n", " / ") + ")", lore.Contains("HULL  1 HEART"));
         Object.DestroyImmediate(popup.gameObject);
         Object.DestroyImmediate(anchor.gameObject);
     }

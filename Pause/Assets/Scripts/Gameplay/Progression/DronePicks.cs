@@ -315,7 +315,7 @@ public static class DronePicks
         if (!result.ok) return result;
         LastTaken = card; LastResult = result; Taken++;
         LevelUpAchievements.OnCardTaken(card, Source);
-        if (Achievements.Real)   // a developer-mode run never writes the real Codex's discoveries
+        if (Achievements.Real)   // a developer-mode run never writes the real Atlas Log's discoveries
         {
             DroneDiscoveryStore.OnCardTaken(card);
             // LIMIT BREAK: the overcharge also raised another drone, which counts as reaching that level
@@ -425,7 +425,7 @@ public static class DronePicks
         vaultBuf[n] = card; vaultResBuf[n] = r; n++;
         Taken++;
         LevelUpAchievements.OnCardTaken(card, PickSource.BossVault);
-        if (Achievements.Real)   // (a developer-mode run never writes the real Codex's discoveries, as in Choose)
+        if (Achievements.Real)   // (a developer-mode run never writes the real Atlas Log's discoveries, as in Choose)
         {
             DroneDiscoveryStore.OnCardTaken(card);
             if (r.overcharged) DroneDiscoveryStore.Note(DroneBuild.TypeOf(r.bonusSlot), r.bonusLevel);

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// THE CODEX DRONES PAGE'S LOGIC over the roster data (DroneRoster): which entries are listed, which are unlocked, which clip a
+// THE ATLAS LOG DRONES PAGE'S LOGIC over the roster data (DroneRoster): which entries are listed, which are unlocked, which clip a
 // tab plays. Reads only DroneEntry fields, so a new roster needs no change here.
 public static class DroneClipCatalog
 {

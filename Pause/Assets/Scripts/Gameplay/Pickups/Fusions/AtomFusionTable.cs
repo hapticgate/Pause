@@ -3,7 +3,7 @@ using UnityEngine;
 // ATOMIC FUSIONS: what can fuse with what. Catch two atoms close together
 // (the first one still primed on the ship: AtomFusionState) and, if the pair
 // is a row here, it FUSES: a named effect (AtomFusions runs the row's
-// handler), a big callout, and the fusion is recorded in the codex's COMBOS
+// handler), a big callout, and the fusion is recorded in the atlas log's COMBOS
 // page (FusionDiscoveryStore). Order never matters: a recipe is an unordered
 // set of atoms (Recipe). Adding a fusion later = one row here + its handler
 // in AtomFusions.Apply (and its numbers in FusionTuning).
@@ -37,7 +37,7 @@ public sealed class FusionDef
     public string name;          // "BLOOM"
     public AtomKind[] atoms;     // the recipe, in display order
     public string recipe;        // "SHIELD + HEAL"
-    public string hint;          // the locked codex row's clue
+    public string hint;          // the locked atlas log row's clue
     public string description;   // one line: what it does
     public FusionWindow window;
     public float seconds;        // Fixed: the window; otherwise unused
@@ -72,7 +72,7 @@ public static class AtomFusionTable
         return m | (atoms.Length << 8);
     }
 
-    // The colour an atom is shown in (motes, codex glyphs).
+    // The colour an atom is shown in (motes, atlas log glyphs).
     public static Color ColourOf(AtomKind k)
     {
         switch (k)

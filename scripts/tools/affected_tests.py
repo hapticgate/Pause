@@ -103,7 +103,7 @@ TABLE = [
     ("Pause/Assets/Art/Pickups/", r"Pickup|Atom"),
     ("Pause/Assets/Art/Enemies/", r"Enem|Elite|Mine|Death"),
     ("Pause/Assets/Art/Bosses/", r"Boss"),
-    ("Pause/Assets/Art/UI/", r"Intro|Title|Home|Codex|Tutorial|ScreenFit|Shop|Menu"),
+    ("Pause/Assets/Art/UI/", r"Intro|Title|Home|AtlasLog|Tutorial|ScreenFit|Shop|Menu"),
     ("Pause/Assets/Audio/", r"Music|Sound|Audio|Sfx|Beat"),
     ("Pause/Assets/Resources/Audio/", r"Music|Sound|Audio|Sfx|Beat"),
     ("Pause/Assets/Art/Achievements/", r"Achievement"),

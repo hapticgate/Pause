@@ -151,7 +151,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
         ApplyLayout(false);
         BuildPanel();
         // BACK: the shared BackButton (top-left of the safe area, as on every page); BackNavigator closes the modal
-        backControl = BackButton.Create(transform, font != null ? font : CodexUi.FindFont());
+        backControl = BackButton.Create(transform, font != null ? font : AtlasLogUi.FindFont());
     }
 
     void BuildPanel()

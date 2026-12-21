@@ -7,7 +7,7 @@ editors at once and prints one summary. Same pass/fail results as `AllTests.RunA
 scripts/run-tests-parallel.sh                  # gate lane, 2 shards (side by side only with UNITY_BATCH_MAX_JOBS=2 or more: unity-batch.sh admits 1 editor by default)
 UNITY_BATCH_MAX_JOBS=3 scripts/run-tests-parallel.sh -j 3
 scripts/run-tests-parallel.sh --full           # exhaustive lane (sets PAUSE_TEST_FULL=1 for the editors)
-scripts/run-tests-parallel.sh --suites ShopTest,CodexTest
+scripts/run-tests-parallel.sh --suites ShopTest,AtlasLogTest
 scripts/run-tests-parallel.sh --plan           # show the shard split, run nothing
 scripts/run-tests-parallel.sh --clean          # delete the shard copies afterwards (default: keep, they hold the reusable Library)
 ```
@@ -67,7 +67,7 @@ without starting Unity.
 ## Lanes and timing notes
 
 * `AttackBotAbTest` (dodge-bot reference-vs-fast equivalence, ~43 s) runs only in the full lane (`PAUSE_TEST_FULL=1`); in the gate lane it is registered but returns at once.
-* `ScreenFitScreens.All` is split into `ScreenFitTest1..4` (plus `ScreenFitViewerTest1..4`: the codex backdrop viewer screen, by device) at screen ids (`ScreenFitTest.SliceStarts`), by measured time, not count. The `[FITTIME]` log lines give each screen's seconds.
+* `ScreenFitScreens.All` is split into `ScreenFitTest1..4` (plus `ScreenFitViewerTest1..4`: the atlas log backdrop viewer screen, by device) at screen ids (`ScreenFitTest.SliceStarts`), by measured time, not count. The `[FITTIME]` log lines give each screen's seconds.
 * Balancing: shard s starts with (s-1) x the start stagger as load (editors start one stagger apart; the runner sets `UNITY_BATCH_STAGGER` to 12 s unless you set it).
 * The summary marks a shard INCOMPLETE only when it has suites without a result line.
 * Steady-state fixed cost per shard: ~4-7 s editor startup (2 domain reloads, ~3 s asset refresh when nothing changed) plus the start stagger; a script change adds a 6-14 s compile per shard.

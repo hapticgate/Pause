@@ -150,7 +150,7 @@ public class WorldBackdrop : MonoBehaviour
         LastShown = next;
         BackdropPieceStock.Learn(next.Spec.world, next);
         WorldArtPreload.Swapped(next.Spec.world);
-        if (Application.isPlaying) CodexBackdrops.SeenInPlay(next.Spec.world, next.Variant);
+        if (Application.isPlaying) AtlasLogBackdrops.SeenInPlay(next.Spec.world, next.Variant);
         FixWallQueue();
         float v0 = ScrollVelocity(moveBackGround.speed);
         next.Tick(0f, v0);
@@ -251,9 +251,9 @@ public class WorldBackdrop : MonoBehaviour
         LastShown = next;
         BackdropPieceStock.Learn(next.Spec.world, next);   // remembers the piece count; the stock's leftovers drain a few a frame
         WorldArtPreload.Swapped(next.Spec.world);   // the swap used what was preloaded (or fell back to loading): let go of the hold
-        // The codex BACKDROPS tab: this backdrop was shown in play (the tutorial and developer mode record nothing).
+        // The atlas log BACKDROPS tab: this backdrop was shown in play (the tutorial and developer mode record nothing).
         if (Application.isPlaying)
-            CodexBackdrops.SeenInPlay(next.Spec.world, next.Spec.world == "Space" ? SpaceSkySelection.Variant : next.Variant);
+            AtlasLogBackdrops.SeenInPlay(next.Spec.world, next.Spec.world == "Space" ? SpaceSkySelection.Variant : next.Variant);
         HideSceneStarfield();
         FixWallQueue();
         ColdOpenHandOff.ApplyTiles(next);   // (the cold open's sky carries on from where it had scrolled to)

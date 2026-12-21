@@ -3,7 +3,7 @@
 User feedback (Oct 10): "the UFO laser attack is really ugly; we need proper animations for all the ultimates (boss / elite signature
 attacks) that may require proper attack art." This is the audit (what is there, what is wrong, ranked) and the per-attack art spec.
 Ready-to-run Codex prompts: `ultimates-codex-prompts.md`. Geometry source for the older themed-hazard atlases: `world-attacks-art.md`.
-Codex is rate-limited until Oct 13 22:53, so nothing here is generated yet.
+AtlasLog is rate-limited until Oct 13 22:53, so nothing here is generated yet.
 
 ## 1. The "UFO laser"
 

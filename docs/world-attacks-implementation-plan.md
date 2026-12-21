@@ -6,7 +6,7 @@ phases, files, tests.
 Rules inherited from the project: one worktree + branch per agent (`feature/attacks-<name>`), integrate on **`integrate/world-attacks`**, never merge
 to master without the user's go-ahead, never edit the main checkout or other sessions' worktrees, Codex works headless
 in `codex-<job>` worktrees (max 2 jobs, 3 Claude agents), every Claude agent is spawned with `model: sonnet`, art is opened for the user before it is wired,
-audit every Codex commit batch before trusting it, compare any red suite against a control worktree of master before blaming the branch.
+audit every Atlas Log commit batch before trusting it, compare any red suite against a control worktree of master before blaming the branch.
 
 ## 1. Architecture in one page
 

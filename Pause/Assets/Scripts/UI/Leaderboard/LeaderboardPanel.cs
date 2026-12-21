@@ -348,7 +348,7 @@ public partial class LeaderboardPanel : MonoBehaviour
         ApplyLayout();
         BuildPanel();
         // BACK: the shared BackButton (top-left of the safe area, as on every page); BackNavigator closes the panel
-        backControl = BackButton.Create(transform, font != null ? font : CodexUi.FindFont());
+        backControl = BackButton.Create(transform, font != null ? font : AtlasLogUi.FindFont());
     }
 
     // Everything inside the panel, for its current size.

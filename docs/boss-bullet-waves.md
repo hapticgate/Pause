@@ -137,7 +137,7 @@ The Tempest Engine's song used to be walls and slants only (rain curtains, light
 
 ### Readability
 
-A ricochet bullet wears the **ricochet cue**: a thin ring broken into three dashes round the shot (a procedural 32 px sprite, `BossRicochetCue`, no art asset), in the world's pale cue colour (`WorldCue.Trace`: pink only in Space), spinning (200 deg/s) and breathing (3 Hz), dimming as its bounces run out. It is a renderer of its own over the shot, so it works whatever drawing the shot wears (the per-attack projectile art). The rail contact sparks in the same colour. Silent (no ricochet sound). The in-game Codex's boss pages say it in one line (`CodexCatalogue.BossAttackLore`: "RINGED SHOTS  3 in 10 bounce off the rails").
+A ricochet bullet wears the **ricochet cue**: a thin ring broken into three dashes round the shot (a procedural 32 px sprite, `BossRicochetCue`, no art asset), in the world's pale cue colour (`WorldCue.Trace`: pink only in Space), spinning (200 deg/s) and breathing (3 Hz), dimming as its bounces run out. It is a renderer of its own over the shot, so it works whatever drawing the shot wears (the per-attack projectile art). The rail contact sparks in the same colour. Silent (no ricochet sound). The in-game Codex's boss pages say it in one line (`AtlasLogCatalogue.BossAttackLore`: "RINGED SHOTS  3 in 10 bounce off the rails").
 
 ## Telegraphs
 

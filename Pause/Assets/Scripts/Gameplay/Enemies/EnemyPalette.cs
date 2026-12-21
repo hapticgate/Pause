@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Runtime copies of the enemy art palette (Art/Enemies/src~/palette.env), for
-// anything that has to match a world's enemies -- codex accents, effects and
+// anything that has to match a world's enemies -- atlas log accents, effects and
 // the per-world bosses (Theme). Field names are the env keys in PascalCase;
 // EnemyRosterTest checks they agree. The player's red is deliberately
 // absent: red means friendly.

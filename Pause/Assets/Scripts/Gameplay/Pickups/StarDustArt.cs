@@ -3,7 +3,7 @@ using UnityEngine;
 public enum DustSize { Small = 0, Medium = 1, Large = 2 }
 
 // The three star-dust drawings (small dustsm, medium dustmd, large dust: frame 0 of each idle flipbook in
-// Resources/Pickups/Atoms) for everything that shows star dust OUTSIDE the in-run pickups: the Shop's and Codex's
+// Resources/Pickups/Atoms) for everything that shows star dust OUTSIDE the in-run pickups: the Shop's and Atlas Log's
 // payout bursts, the death panel's dust sparkles, the splash gate's dust burst, the credits' falling stars.
 // A burst mixes all three sizes: Mixed(i) cycles small, medium, large, medium so the sizes interleave.
 public static class StarDustArt

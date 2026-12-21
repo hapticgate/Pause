@@ -185,7 +185,7 @@ public static class EmberEliteTest
             Check(x.key + ": hearts orbiting tighter than the player's (" + orbit.ToString("0.00") + " u)", orbit < .52f);
             var frames = EliteArt.Frames(d);
             Check(x.key + ": the painted strip loads with the Ember HD cell map", frames != null && frames.Length >= d.cells.Count && d.cells.flight.Length == 2 && d.cells.damaged == 7);
-            Check(x.key + ": a codex entry", global::Codex.Find(d.codexId) != null);
+            Check(x.key + ": an atlas log entry", global::AtlasLog.Find(d.codexId) != null);
             Check(x.key + ": has muzzles and nozzles (EliteTest checks them on the art)", d.muzzles.Length > 0 && d.nozzles.Length > 0);
         }
         foreach (var x in BaseUsers)

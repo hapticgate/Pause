@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 // "PRESS BACK AGAIN TO QUIT": the home screen's guard against an accidental
 // system-back quit (BackNavigator.HomeBack). A small angular ink-outlined cel
-// -- the codex toast's plate, per docs/art-style.md -- pops up above the
+// -- the atlas log toast's plate, per docs/art-style.md -- pops up above the
 // footer, stays for the quit window and fades. It never blocks input (no
 // raycaster, no raycast targets) and belongs to the scene it was shown in.
 public class BackQuitToast : MonoBehaviour
@@ -36,10 +36,10 @@ public class BackQuitToast : MonoBehaviour
 
     static BackQuitToast Build()
     {
-        var c = CodexUi.NewOverlayCanvas("~BackQuitToast", 650, false, 0f, 18f);
+        var c = AtlasLogUi.NewOverlayCanvas("~BackQuitToast", 650, false, 0f, 18f);
         var toast = c.gameObject.AddComponent<BackQuitToast>();
         toast.canvas = c;
-        toast.BuildUi(CodexUi.FindFont());
+        toast.BuildUi(AtlasLogUi.FindFont());
         return toast;
     }
 
@@ -55,16 +55,16 @@ public class BackQuitToast : MonoBehaviour
         group.interactable = false;
         group.blocksRaycasts = false;
 
-        var bg = CodexUi.NewImage("Background", box, CodexUi.CodexSprite("cx_toast"), Color.white, true);
+        var bg = AtlasLogUi.NewImage("Background", box, AtlasLogUi.AtlasLogSprite("cx_toast"), Color.white, true);
         bg.raycastTarget = false;
-        CodexUi.Stretch(bg.rectTransform);
+        AtlasLogUi.Stretch(bg.rectTransform);
 
-        label = CodexUi.NewText("Label", box, font, Message, 22, CodexUi.Title, TextAnchor.MiddleCenter);
+        label = AtlasLogUi.NewText("Label", box, font, Message, 22, AtlasLogUi.Title, TextAnchor.MiddleCenter);
         label.raycastTarget = false;
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         OneSizeText.Apply(label, 14, 22);
-        CodexUi.AddOutline(label.gameObject, CodexUi.Ink, 1.5f);
-        CodexUi.Place(label.rectTransform, CodexUi.Centered(0f, 0f, Width - 48f, Height - 12f));
+        AtlasLogUi.AddOutline(label.gameObject, AtlasLogUi.Ink, 1.5f);
+        AtlasLogUi.Place(label.rectTransform, AtlasLogUi.Centered(0f, 0f, Width - 48f, Height - 12f));
     }
 
     void Update()
@@ -83,13 +83,13 @@ public class BackQuitToast : MonoBehaviour
     void ApplyAt(float t)
     {
         float a;
-        if (t < InDuration) a = CodexUi.EaseOutCubic(t / InDuration);
+        if (t < InDuration) a = AtlasLogUi.EaseOutCubic(t / InDuration);
         else if (t < BackNavigator.QuitWindow) a = 1f;
         else a = 1f - Mathf.Clamp01((t - BackNavigator.QuitWindow) / OutDuration);
         group.alpha = a;
         float sf = Mathf.Max(canvas.scaleFactor, .0001f);
         float safeBottom = ScreenInfo.SafeArea.yMin / sf;
-        float slide = (1f - CodexUi.EaseOutCubic(t / InDuration)) * -18f;
+        float slide = (1f - AtlasLogUi.EaseOutCubic(t / InDuration)) * -18f;
         box.anchoredPosition = new Vector2(0f, safeBottom + BottomMargin + slide);
     }
 

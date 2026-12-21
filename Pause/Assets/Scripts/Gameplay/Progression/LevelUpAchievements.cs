@@ -5,7 +5,7 @@ using UnityEngine;
 // chest, the cards, fusions, Masteries, Recruit, rerolls, banishes and a maxed squad's payouts.
 //
 // IN GAME ONLY: every id is in AchievementCatalog.InGameOnly, so there is no Play Games / Game Center row or store
-// id, and AchievementSync never reports one (AchievementCatalog.InStores). They unlock, show in the Codex tab, and
+// id, and AchievementSync never reports one (AchievementCatalog.InStores). They unlock, show in the Atlas Log tab, and
 // are claimed and paid like any other (AchievementCatalog.RewardFor: 10-50 star dust by points).
 //
 // HIDDEN AND INACTIVE WHILE THE FLAG IS OFF: AchievementCatalog.IsActive is RunLevel.On for these ids, so they are

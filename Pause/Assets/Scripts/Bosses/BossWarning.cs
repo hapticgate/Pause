@@ -45,7 +45,7 @@ public static class BossWarningConfig
     // left, and is skipped under MinBannerTotal (the compact count only).
     public static float BannerMaxShare = .4f;
     public static float MinBannerTotal = 4f;
-    // The boss's name stays a secret until it has been met (the codex entry
+    // The boss's name stays a secret until it has been met (the atlas log entry
     // unlocks on first sight): before that the banner says UnknownLine.
     public static bool RevealNameBeforeFirstSight = false;
     // The banner is the danger card (DangerCard): Title is its kicker, the name line its big title.

@@ -96,7 +96,7 @@ public partial class BossActor
         white.color = new Color(1f, 1f, 1f, whitePeak * Mathf.Clamp01(whiteLeft / BossImpact.WhiteSeconds));
     }
 
-    // Test / codex reads.
+    // Test / atlas log reads.
     public float WhiteAlpha => white != null && white.enabled ? white.color.a : 0f;
 
     // The tell's charge gathering at each part about to fire (a ring closing

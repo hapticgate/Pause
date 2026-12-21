@@ -34,7 +34,7 @@ using UnityEngine;
 //              nearest the puff's size) shed from the hot spots and pushed back against the rock's travel. Bigger
 //              rocks smoke more.
 //   scenery    no collider or hit body; the ship, shots, auto-aim, homing and powers cannot touch them; no score,
-//              dust, codex or kill credit.
+//              dust, atlas log or kill credit.
 //
 // Pixel look without mipmaps: the atlas carries each rock pre-shrunk to 256 / 128 / 64 px (Codex's 512 original above
 // that) and a rock picks the copy nearest its drawn size at spawn, so it is never minified more than ~1.6x.
@@ -97,7 +97,7 @@ public partial class SpaceDirector
     public const float DebrisSpeedMin = 0.2f, DebrisSpeedMax = 0.5f;   // u/s the debris flies out at
     public static bool EventsDisabled;                  // test switch: no fates, no collisions, no impacts
     // Like the hit bodies, the burst events (real explosion effects) only happen while a run is on (or a test forces them),
-    // never in the menus / codex viewer.
+    // never in the menus / atlas log viewer.
     public static bool EventsOn { get { return !EventsDisabled && RunOn; } }
     public const int MarkSlots = 4;                     // pooled crater marks
     public const float MarkLife = 3.2f;                 // s a crater mark glows

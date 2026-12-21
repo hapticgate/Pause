@@ -187,7 +187,7 @@ public static class ShipWeaponUpgrades
 
     // ---------------------------------------------------------- dock text
 
-    // A step's dock / shop / Codex text: its own label, then what the floaties (FloatieGuns.cs) gain at that level.
+    // A step's dock / shop / Atlas Log text: its own label, then what the floaties (FloatieGuns.cs) gain at that level.
     public static string StepText(int shipId, int level)
     {
         string label = Step(shipId, level).label;

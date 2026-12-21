@@ -374,7 +374,7 @@ public static class PickupHitchTest
 
         PrefabName.CacheInEditMode = true;   // as in play mode: one name read per contact
         PickupBurst.Prewarm();
-        Codex.Prewarm();
+        AtlasLog.Prewarm();
         ForgetShipContours();
 
         foreach (int id in new[] { ShipId.Starter, 4, 14 })

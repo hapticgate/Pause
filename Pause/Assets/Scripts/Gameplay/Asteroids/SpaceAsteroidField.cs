@@ -307,7 +307,7 @@ public class FieldAsteroid : MonoBehaviour, IShipAttackTargetUncapped
         }
     }
 
-    // Bursts like any destroyed rock (explosion, sound, score, codex, meter), then splits.
+    // Bursts like any destroyed rock (explosion, sound, score, atlas log, meter), then splits.
     public void Break(int ship)
     {
         if (Broken) return;
@@ -323,7 +323,7 @@ public class FieldAsteroid : MonoBehaviour, IShipAttackTargetUncapped
         if (Application.isPlaying) Destroy(gameObject); else DestroyImmediate(gameObject);
     }
 
-    // Removed with no credit and no split (the Hazard Clear booster, HazardClear): no score, codex, meter or dust.
+    // Removed with no credit and no split (the Hazard Clear booster, HazardClear): no score, atlas log, meter or dust.
     public void Vanish()
     {
         if (Broken) return;

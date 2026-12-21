@@ -2,12 +2,12 @@ using UnityEngine;
 
 // Carries the pilot's old progress into the new achievements (once), and re-derives what can be derived from owned state
 // whenever it may have changed. There was no local "unlocked" flag before: only lifetime counters (achv_count_*,
-// achv_progress_*) and what the game keeps (tutorial, highest world, owned ships and skins, codex, best score).
+// achv_progress_*) and what the game keeps (tutorial, highest world, owned ships and skins, atlas log, best score).
 //
 //   first launch of the new build (ach_schema < 1)
 //     seed the counters from the legacy ones (kills <- Aliens, rocks <- Asteroids, deaths, stars: lower bounds), then Reevaluate()
 //   Reevaluate() (that launch, and after every cloud restore / account switch)
-//     unlock everything derivable: tutorial, worlds reached, ships, skins, codex counts, best score
+//     unlock everything derivable: tutorial, worlds reached, ships, skins, atlas log counts, best score
 //
 // Everything unlocked this way is UNLOCKED but not claimed, so each is still worth its reward (5 or 25 star dust).
 // It never runs in developer mode (the keys it reads are overridden there).
@@ -88,8 +88,8 @@ public static class AchievementMigration
         if (ships >= 2) AchievementStore.Unlock(AchievementCatalog.Find("ship_first"));
         AchievementTracker.EvaluateSkins();
 
-        Codex.Reload();
-        AchievementTracker.RefreshCodex();
+        AtlasLog.Reload();
+        AchievementTracker.RefreshAtlasLog();
 
         AchievementStore.SetCounterAtLeast(AchievementCatalog.CScore, RunScore.SavedBest);
         AchievementStore.RecountDerived();

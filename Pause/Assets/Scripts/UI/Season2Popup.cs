@@ -88,12 +88,12 @@ public class Season2Popup : MonoBehaviour
 
     static Season2Popup Build(long refund, bool wait, SeasonRefund.Breakdown? lines = null)
     {
-        var canvas = CodexUi.NewOverlayCanvas(RootName, SortingOrder, true);
+        var canvas = AtlasLogUi.NewOverlayCanvas(RootName, SortingOrder, true);
         var popup = canvas.gameObject.AddComponent<Season2Popup>();
         popup.amount = refund;
         popup.breakdown = lines;
         popup.height = lines.HasValue ? BreakdownHeight : Height;
-        popup.font = CodexUi.FindFont();
+        popup.font = AtlasLogUi.FindFont();
         popup.group = canvas.gameObject.AddComponent<CanvasGroup>();
         popup.BuildUi((RectTransform)canvas.transform);
         current = popup;

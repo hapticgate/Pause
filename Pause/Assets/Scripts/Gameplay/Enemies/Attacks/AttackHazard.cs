@@ -49,7 +49,7 @@ public abstract class AttackHazard : MonoBehaviour, IHostileZone, IAttackStep, I
     public float TellSeconds => tellTotal;
     public float TellLeft => State == Phase.Tell ? Mathf.Max(0f, tellTotal - t) : 0f;
     public GameObject Shooter => shooter;
-    // The codex id of whoever made this attack, resolved when its tell begins so the damage log still names a shooter
+    // The atlas log id of whoever made this attack, resolved when its tell begins so the damage log still names a shooter
     // that died before the hazard went live (HurtBy). Reset on every reuse.
     public string SourceId { get; private set; }
     public GameObject Hitbox => hitbox;

@@ -46,8 +46,8 @@ public class ShipPowerController : MonoBehaviour
     public float secondsPerCooldownAtom = CooldownAtomCutSeconds;
 
     // The atoms' charge cuts as shipped (the fields' defaults; the controller
-    // is added at runtime, so these are the values played). The codex quotes
-    // them (CodexCatalogue.*Cut).
+    // is added at runtime, so these are the values played). The atlas log quotes
+    // them (AtlasLogCatalogue.*Cut).
     public const float DustCutSeconds = 0.4f;       // Star Dust (smStar1)
     public const float BrightStarCutSeconds = 0.8f; // Bright Star (LargeStar1)
     public const float AtomCutSeconds = 7f;          // blue shield, green heal

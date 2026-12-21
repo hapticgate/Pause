@@ -186,7 +186,7 @@ public static class WorldLogicTest
             string tile = "Assets/Art/Backgrounds/Resources/" + BackdropCatalog.TileFolder("Tide", 1) + layer + ".png";
             Check("art present for Tide (" + tile + ")", AssetDatabase.LoadAssetAtPath<Texture2D>(tile) != null || AssetDatabase.LoadAssetAtPath<Sprite>(tile) != null);
         }
-        Check("... its codex backdrop tile resolves through BackdropCatalog.TileFolder (" + BackdropCatalog.TileFolder("Tide", 1) + ")",
+        Check("... its atlas log backdrop tile resolves through BackdropCatalog.TileFolder (" + BackdropCatalog.TileFolder("Tide", 1) + ")",
               BackdropCatalog.TileFolder("Tide", 1) == "Worlds/Tide/Backdrop3/v1/");
         DeveloperUnlocks.SelectWorld(Tide);
         Check("... a developer run may start on it: the picker can pick it", DeveloperUnlocks.SelectedWorld == Tide);

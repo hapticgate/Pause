@@ -157,7 +157,7 @@ public static class FirstTimeHintsTest
         var want = new[]
         {
             HintId.Blink, HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.OutOfPauses, HintId.FirstHit, HintId.Shield,
-            HintId.MineLaser, HintId.Elite, HintId.BossWarning, HintId.Codex,
+            HintId.MineLaser, HintId.Elite, HintId.BossWarning, HintId.AtlasLog,
             HintId.PullBack, HintId.PullBackOffer,   // (1.3.0, the pull-back ultimate: PullBackUltimateTest)
             HintId.LevelUp,                          // (dust level-ups, on by default since 1.5.0: DustLevelUpTest; counts as seen with the flag off)
         };
@@ -276,7 +276,7 @@ public static class FirstTimeHintsTest
                     int want = FirstTimeHints.Plain(h.line).Length;
                     float pt = t.fontSize * sf / Mathf.Max(.01f, d.pxPerPt);
                     if (!runner.Showing || runner.Shown != h.id || gen.characterCountVisible < want || t.fontSize < t.resizeTextMinSize ||
-                        t.fontSize < CodexToast.MinType || pt < ScreenFitRig.MinTextPt)
+                        t.fontSize < AtlasLogToast.MinType || pt < ScreenFitRig.MinTextPt)
                         cut.Add(d.id + " " + h.key + " (" + gen.characterCountVisible + "/" + want + " at " + t.fontSize + ")");
                     runner.Dismiss();
                 }
@@ -306,7 +306,7 @@ public static class FirstTimeHintsTest
     static void Store()
     {
         ClearBits();
-        Check("a fresh install has seen nothing", !FirstTimeHints.AllSeen && !FirstTimeHints.Seen(HintId.Blink) && !FirstTimeHints.Seen(HintId.Codex));
+        Check("a fresh install has seen nothing", !FirstTimeHints.AllSeen && !FirstTimeHints.Seen(HintId.Blink) && !FirstTimeHints.Seen(HintId.AtlasLog));
         FirstTimeHints.MarkSeen(HintId.Elite);
         Check("a hint seen is saved under its own key, and only it",
               FirstTimeHints.Seen(HintId.Elite) && PlayerPrefs.GetInt("hint_seen_elite", 0) == 1 && !FirstTimeHints.Seen(HintId.Blink) && !FirstTimeHints.AllSeen);
@@ -406,10 +406,10 @@ public static class FirstTimeHintsTest
     // never fires; the let-go / blink mechanic and the real threats stay, with a shorter freeze.
     static void Trimmed()
     {
-        var retired = new[] { HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.FirstHit, HintId.Shield, HintId.BossWarning, HintId.Codex };
+        var retired = new[] { HintId.StarDust, HintId.ShotAtom, HintId.PauseLimit, HintId.FirstHit, HintId.Shield, HintId.BossWarning, HintId.AtlasLog };
         bool same = FirstTimeHints.Retired.Length == retired.Length;
         foreach (var id in retired) same &= FirstTimeHints.IsRetired(id) && !FirstTimeHints.Applies(id);
-        Check("retired: star dust, shot atoms, the 2-pauses warning, the first hit, the shield, BOSS INCOMING, the codex", same);
+        Check("retired: star dust, shot atoms, the 2-pauses warning, the first hit, the shield, BOSS INCOMING, the atlas log", same);
         Check("kept: the blink (first enemy), out of pauses, the rail mine, the elite",
               FirstTimeHints.Applies(HintId.Blink) && FirstTimeHints.Applies(HintId.OutOfPauses) && FirstTimeHints.Applies(HintId.MineLaser) &&
               FirstTimeHints.Applies(HintId.Elite) && !FirstTimeHints.IsRetired(HintId.PullBack) && !FirstTimeHints.IsRetired(HintId.PullBackOffer));
@@ -440,12 +440,12 @@ public static class FirstTimeHintsTest
               runner.Fire(HintId.StarDust, Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.one * .5f)) && runner.Showing &&
               runner.Shown == HintId.StarDust && runner.ShownLine.Contains("Star dust") && runner.ShownLine.Contains("<color=#") &&
               FirstTimeHints.Seen(HintId.StarDust) && IntroAudio.Ticks == 1 && runner.Ui.gameObject.activeSelf);
-        Check("it is the CodexToast strip: same width and height, same plate, no raycast target, no raycaster",
-              Mathf.Approximately(runner.Box.sizeDelta.y, CodexToast.Height) && runner.Box.sizeDelta.x <= CodexToast.Width + .01f &&
+        Check("it is the AtlasLogToast strip: same width and height, same plate, no raycast target, no raycaster",
+              Mathf.Approximately(runner.Box.sizeDelta.y, AtlasLogToast.Height) && runner.Box.sizeDelta.x <= AtlasLogToast.Width + .01f &&
               runner.Ui.GetComponent<GraphicRaycaster>() == null && NoRaycastTargets(runner) &&
-              runner.Box.Find("Background").GetComponent<Image>().sprite == CodexUi.CodexSprite("cx_toast"));
-        Check("its type never goes under the canvas's text floor", runner.Line.resizeTextMinSize >= Mathf.CeilToInt(CodexUi.TextUnits) && runner.Line.fontSize >= runner.Line.resizeTextMinSize &&
-              runner.CloseMark.fontSize >= Mathf.CeilToInt(CodexUi.TextUnits));
+              runner.Box.Find("Background").GetComponent<Image>().sprite == AtlasLogUi.AtlasLogSprite("cx_toast"));
+        Check("its type never goes under the canvas's text floor", runner.Line.resizeTextMinSize >= Mathf.CeilToInt(AtlasLogUi.TextUnits) && runner.Line.fontSize >= runner.Line.resizeTextMinSize &&
+              runner.CloseMark.fontSize >= Mathf.CeilToInt(AtlasLogUi.TextUnits));
         Check("star dust is no danger: no self-pause, the world is not held", !runner.SelfPausing && !runner.HoldsWorld && runner.SelfPausesUsed == 0);
         Check("it never fires twice", !runner.Fire(HintId.StarDust) && IntroAudio.Ticks == 1);
         Step(runner, 2.5f, true, Low);
@@ -464,15 +464,15 @@ public static class FirstTimeHintsTest
         runner.Tick(now, true, Low);
         runner.Fire(HintId.StarDust);
         Step(runner, 1f, true, Low);
-        Check("one second in: the chip is up at full strength", runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
+        Check("one second in: the chip is up at full strength", runner.Showing && Mathf.Abs(runner.ChipAlpha - AtlasLogToast.PeakAlpha) < 1e-4f);
         gamePaused = true;
         float read = runner.ReadClock;
         Step(runner, 10f, false, Low);
         Check("the pilot pauses for ten seconds: the chip is still up, still at full strength, and none of its time has passed",
-              runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f && runner.ReadClock == read);
+              runner.Showing && Mathf.Abs(runner.ChipAlpha - AtlasLogToast.PeakAlpha) < 1e-4f && runner.ReadClock == read);
         gamePaused = false;
         Step(runner, 1.5f, true, Low);
-        Check("resumed: 1.5 s later it is still there (2.5 s of its time read)", runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
+        Check("resumed: 1.5 s later it is still there (2.5 s of its time read)", runner.Showing && Mathf.Abs(runner.ChipAlpha - AtlasLogToast.PeakAlpha) < 1e-4f);
         Step(runner, Dwell(HintId.StarDust) - 2.5f + FirstTimeHintsRunner.OutDuration + .1f, true, Low);
         Check("... and it hides after the time that was left", !runner.Showing);
 
@@ -481,10 +481,10 @@ public static class FirstTimeHintsTest
         runner.Fire(HintId.Shield);
         UntilShowing(runner);
         Step(runner, Dwell(HintId.Shield) + FirstTimeHintsRunner.OutDuration * .5f, true, Low);
-        bool fading = runner.Showing && runner.ChipAlpha < CodexToast.PeakAlpha * .9f;
+        bool fading = runner.Showing && runner.ChipAlpha < AtlasLogToast.PeakAlpha * .9f;
         gamePaused = true;
         Step(runner, 5f, false, Low);
-        Check("paused mid fade-out: the chip comes back to full and waits", fading && runner.Showing && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
+        Check("paused mid fade-out: the chip comes back to full and waits", fading && runner.Showing && Mathf.Abs(runner.ChipAlpha - AtlasLogToast.PeakAlpha) < 1e-4f);
         gamePaused = false;
         Step(runner, FirstTimeHintsRunner.OutDuration + .1f, true, Low);
         Check("... then fades out once the game runs again", !runner.Showing);
@@ -494,7 +494,7 @@ public static class FirstTimeHintsTest
         runner.SeenForTests(HintId.FirstHit, false);
         runner.Fire(HintId.FirstHit);
         Step(runner, 6f, false, Low);
-        Check("a chip shown during a pause appears and stays for the whole pause", runner.Showing && runner.Shown == HintId.FirstHit && Mathf.Abs(runner.ChipAlpha - CodexToast.PeakAlpha) < 1e-4f);
+        Check("a chip shown during a pause appears and stays for the whole pause", runner.Showing && runner.Shown == HintId.FirstHit && Mathf.Abs(runner.ChipAlpha - AtlasLogToast.PeakAlpha) < 1e-4f);
         gamePaused = false;
         Step(runner, Dwell(HintId.FirstHit) - .2f, true, Low);
         Check("... then gets its full reading time of play", runner.Showing && runner.Shown == HintId.FirstHit);
@@ -635,8 +635,8 @@ public static class FirstTimeHintsTest
         covered = false;
         Step(boss, .1f, true, Low);
         Check("... then shows", boss.Showing && boss.Shown == HintId.BossWarning);
-        Check("the codex chip comes after the NEW CODEX ENTRY toast it explains has been read",
-              FirstTimeHintsRunner.CodexDelay >= CodexToast.InDuration + CodexToast.HoldDuration + CodexToast.OutDuration - 1e-4f);
+        Check("the atlas log chip comes after the NEW ATLAS LOG ENTRY toast it explains has been read",
+              FirstTimeHintsRunner.AtlasLogDelay >= AtlasLogToast.InDuration + AtlasLogToast.HoldDuration + AtlasLogToast.OutDuration - 1e-4f);
         Check("the default cover is a banner or danger card (WorldBanner) or BOSS INCOMING's banner",
               TestHarness.StripComments(File.ReadAllText("Assets/Scripts/Tutorial/FirstTimeHintsRunner.cs")).Contains("if (WorldBanner.Showing) return true;"));
     }
@@ -885,15 +885,15 @@ public static class FirstTimeHintsTest
               tag.gameObject.activeInHierarchy && tag.text == FirstTimeHintsRunner.TagCaption && tag.font == WorldBanner.OrbitronOrBuiltin() &&
               tagFill != null && tagFill.top == PausedLabel.FillTop && tagFill.bottom == PausedLabel.FillBottom &&
               tagContour != null && tagContour.effectColor == PausedLabel.Contour && tagDrop != null && tagDrop.effectColor == PausedLabel.DropShadow &&
-              tag.fontSize >= CodexToast.MinType && tag.rectTransform.anchorMin.y == 1f);
+              tag.fontSize >= AtlasLogToast.MinType && tag.rectTransform.anchorMin.y == 1f);
         Shadow lineOutline = null, lineShadow = null;
         foreach (var e in line.GetComponents<Shadow>()) { if (e is Outline) lineOutline = e; else lineShadow = e; }
         Check("... its line stays readable: the chip's own face, sentence case, white with the ink outline and an ink shadow, no logo lettering",
-              line.GetComponent<PausedLabelGradient>() == null && line.color == Color.white && line.fontSize >= CodexToast.MinType &&
-              lineOutline != null && lineOutline.enabled && lineOutline.effectColor == CodexUi.Ink && lineShadow != null && lineShadow.enabled && lineShadow.effectColor == CodexUi.Ink &&
+              line.GetComponent<PausedLabelGradient>() == null && line.color == Color.white && line.fontSize >= AtlasLogToast.MinType &&
+              lineOutline != null && lineOutline.enabled && lineOutline.effectColor == AtlasLogUi.Ink && lineShadow != null && lineShadow.enabled && lineShadow.effectColor == AtlasLogUi.Ink &&
               line.text == FirstTimeHints.Rich(def.line, FirstTimeHintsRunner.Emphasis));
         Check("... its emphasis in the PAUSED red, lifted so it reads (over 5:1 on the chip's ink)",
-              Contrast(FirstTimeHintsRunner.Emphasis, CodexUi.Ink) >= 5f && FirstTimeHintsRunner.Emphasis.r > FirstTimeHintsRunner.Emphasis.g + .2f);
+              Contrast(FirstTimeHintsRunner.Emphasis, AtlasLogUi.Ink) >= 5f && FirstTimeHintsRunner.Emphasis.r > FirstTimeHintsRunner.Emphasis.g + .2f);
         Check("... a red accent along its foot", runner.Accent.enabled && runner.Accent.color == PausedLabel.FillTop);
         Check("... over PausedLabel's soft red halo", runner.Halo.enabled && runner.Halo.color == PausedLabel.Halo && runner.Halo.sprite != null &&
               runner.Halo.transform.GetSiblingIndex() < runner.Box.Find("Background").GetSiblingIndex());
@@ -970,8 +970,8 @@ public static class FirstTimeHintsTest
         Step(runner, .5f, false, Low);
         Vector2 chip = ChipCentre(runner);
         Check("the chip knows its own rect (with a finger's reach around it)", runner.ChipContains(chip) && !runner.ChipContains(chip + new Vector2(0f, -2000f)) &&
-              runner.ChipContains(chip + new Vector2(0f, (CodexToast.Height * .5f + FirstTimeHintsRunner.TapReach * .5f) * runner.Ui.scaleFactor)));
-        Check("its tap area is at least the canvas's tap floor tall", CodexToast.Height + 2f * FirstTimeHintsRunner.TapReach >= CodexUi.TapUnits);
+              runner.ChipContains(chip + new Vector2(0f, (AtlasLogToast.Height * .5f + FirstTimeHintsRunner.TapReach * .5f) * runner.Ui.scaleFactor)));
+        Check("its tap area is at least the canvas's tap floor tall", AtlasLogToast.Height + 2f * FirstTimeHintsRunner.TapReach >= AtlasLogUi.TapUnits);
 
         // whatever the script order: the run's own scripts may ask before the runner has seen the press this frame
         TouchInput.PressedOverride = () => true;
@@ -1013,10 +1013,10 @@ public static class FirstTimeHintsTest
         Check("finger low: the chip is in the top band", !runner.AtBottom && runner.Box.anchorMin.y == 1f);
         Step(runner, .2f, true, new Vector2(100f, h * .7f));
         Check("finger high (above 46 % of the screen): the chip moves to the bottom strip, never under the finger", runner.AtBottom && runner.Box.anchorMin.y == 0f);
-        Rect strip = CodexToast.StripUnits(ScreenInfo.Size, ScreenInfo.SafeArea, Mathf.Max(runner.Ui.scaleFactor, .0001f), AdManager.BannerReserveUnits(Mathf.Max(runner.Ui.scaleFactor, .0001f)));
-        Check("... CodexToast's strip, lifted by its tap reach so the whole tap area stays over the safe area's bottom",
+        Rect strip = AtlasLogToast.StripUnits(ScreenInfo.Size, ScreenInfo.SafeArea, Mathf.Max(runner.Ui.scaleFactor, .0001f), AdManager.BannerReserveUnits(Mathf.Max(runner.Ui.scaleFactor, .0001f)));
+        Check("... AtlasLogToast's strip, lifted by its tap reach so the whole tap area stays over the safe area's bottom",
               Mathf.Abs(runner.Box.anchoredPosition.y - (strip.yMin + FirstTimeHintsRunner.BottomLift)) < .5f && Mathf.Abs(runner.Box.sizeDelta.x - strip.width) < .5f &&
-              CodexToast.BottomMargin + FirstTimeHintsRunner.BottomLift >= FirstTimeHintsRunner.TapReach);
+              AtlasLogToast.BottomMargin + FirstTimeHintsRunner.BottomLift >= FirstTimeHintsRunner.TapReach);
         Step(runner, .2f, false, new Vector2(100f, h * .7f));
         Check("the finger lifts: it stays where it was (no jumping about while paused)", runner.AtBottom);
         Step(runner, .2f, true, new Vector2(100f, h * .3f));

@@ -283,7 +283,7 @@ public partial class ShotAtomHud : MonoBehaviour
         group = holder.GetComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         group.interactable = false;
-        font = CodexUi.FindFont();
+        font = AtlasLogUi.FindFont();
         for (int i = 0; i < MaxLines; i++) lines[i] = BuildLine(holder.transform, i);
     }
 

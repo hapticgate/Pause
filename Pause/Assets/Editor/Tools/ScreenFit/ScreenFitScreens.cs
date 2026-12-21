@@ -61,7 +61,7 @@ public static class ScreenFitScreens
         new FitWaiver { screen = "leaderboard-shared", kind = "LEADERBOARD", element = "name Row", devices = "iphone-16pm,flip7-cover-948x1048",
                         reason = "CJK stage name in the narrower marked name column measures over its box on this device in the rig; open follow-up" },
         // The flight-complete panel was never laid out for a near-square screen: its small type sits exactly on the
-        // floor (7.0 dp) on the Flip7 cover. Open follow-up (dock + codex are the wide-screen pass).
+        // floor (7.0 dp) on the Flip7 cover. Open follow-up (dock + atlas log are the wide-screen pass).
         new FitWaiver { screen = "game-death", kind = "SMALLTEXT", element = "Panel/", devices = "flip7-cover-948x1048",
                         reason = "death panel on the near-square cover screen: type on the floor, wide layout still to do" },
         // New coverage of the ship offer card (it had no screen-fit screen before): its trigger line is 6.8 dp on the
@@ -84,13 +84,13 @@ public static class ScreenFitScreens
         new FitScreen { id = "home", fullBleed = true, scene = "startS4", title = "Title / main menu", stage = r => Home(r, false) },
         new FitScreen { id = "home-signin", fullBleed = true, scene = "startS4", title = "Home + SIGN IN button (launch sign-in failed)", stage = r => HomeBase(r, true) },
         new FitScreen { id = "home-toasts", fullBleed = true, scene = "startS4", title = "Home + quit / account toasts", stage = r => Home(r, true) },
-        new FitScreen { id = "codex-grid", fullBleed = true, scene = "startS4", title = "Codex / pilot's log: list", stage = r => CodexScreen(r, false) },
-        new FitScreen { id = "codex-detail", fullBleed = true, scene = "startS4", title = "Codex / pilot's log: entry", stage = r => CodexScreen(r, true) },
-        new FitScreen { id = "codex-music", fullBleed = true, scene = "startS4", title = "Codex / music tab", stage = r => CodexMusicScreen(r) },
-        new FitScreen { id = "codex-drones", fullBleed = true, scene = "startS4", title = "Codex / combos tab: DRONES page (clip card + list)", stage = r => CodexDronesScreen(r) },
-        new FitScreen { id = "codex-world-detail", fullBleed = true, scene = "startS4", title = "Codex / world detail (INFO | BACKDROPS)", stage = r => CodexBackdropsScreen(r, false, false) },
-        new FitScreen { id = "codex-backdrops", fullBleed = true, scene = "startS4", title = "Codex / world detail: backdrops sub-tab", stage = r => CodexBackdropsScreen(r, false, true) },
-        new FitScreen { id = "codex-backdrop-viewer", fullBleed = true, scene = "startS4", title = "Codex / backdrop viewer", stage = r => CodexBackdropsScreen(r, true, false) },
+        new FitScreen { id = "codex-grid", fullBleed = true, scene = "startS4", title = "Atlas Log / pilot's log: list", stage = r => AtlasLogScreen(r, false) },
+        new FitScreen { id = "codex-detail", fullBleed = true, scene = "startS4", title = "Atlas Log / pilot's log: entry", stage = r => AtlasLogScreen(r, true) },
+        new FitScreen { id = "codex-music", fullBleed = true, scene = "startS4", title = "Atlas Log / music tab", stage = r => AtlasLogMusicScreen(r) },
+        new FitScreen { id = "codex-drones", fullBleed = true, scene = "startS4", title = "Atlas Log / combos tab: DRONES page (clip card + list)", stage = r => AtlasLogDronesScreen(r) },
+        new FitScreen { id = "codex-world-detail", fullBleed = true, scene = "startS4", title = "Atlas Log / world detail (INFO | BACKDROPS)", stage = r => AtlasLogBackdropsScreen(r, false, false) },
+        new FitScreen { id = "codex-backdrops", fullBleed = true, scene = "startS4", title = "Atlas Log / world detail: backdrops sub-tab", stage = r => AtlasLogBackdropsScreen(r, false, true) },
+        new FitScreen { id = "codex-backdrop-viewer", fullBleed = true, scene = "startS4", title = "Atlas Log / backdrop viewer", stage = r => AtlasLogBackdropsScreen(r, true, false) },
         new FitScreen { id = "shop", fullBleed = true, scene = "startS4", title = "Shop: every product priced", stage = r => ShopScreen(r, 0) },
         new FitScreen { id = "shop-owned-gated", fullBleed = true, scene = "startS4", title = "Shop: Remove Ads owned, Paragon gated (OWN 5 SHIPS)", stage = r => ShopScreen(r, 1) },
         new FitScreen { id = "shop-unavailable", fullBleed = true, scene = "startS4", title = "Shop: no store (iOS / editor / no price)", stage = r => ShopScreen(r, 2) },
@@ -116,7 +116,7 @@ public static class ScreenFitScreens
         new FitScreen { id = "dock-popup-limit-cue", fullBleed = true, scene = "shopS6", title = "Dock: LIMIT BREAK cue (berth frame + pill, promoted card row)", stage = r => DockLimitCue(r, true) },
         new FitScreen { id = "game-launch", scene = "gameS1", title = "Run start: READY countdown", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Launch) },
         new FitScreen { id = "game-paused", scene = "gameS1", title = "Paused: PAUSED label, quick actions", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Paused) },
-        new FitScreen { id = "game-popups", scene = "gameS1", title = "Score popups, banner, codex toast", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Popups) },
+        new FitScreen { id = "game-popups", scene = "gameS1", title = "Score popups, banner, atlas log toast", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Popups) },
         new FitScreen { id = "game-hint", scene = "gameS1", title = "First-time hint chip: the top band", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Hint) },
         new FitScreen { id = "game-hint-low", scene = "gameS1", title = "First-time hint chip: the bottom strip (finger high)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.HintLow) },
         new FitScreen { id = "game-world-banner", scene = "gameS1", title = "World banner + portal", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Banner) },
@@ -410,7 +410,7 @@ public static class ScreenFitScreens
         if (signedOutAfterLaunch) HomeSignInTest.StageFailedLaunch(rig.device.ios);
         PlayerPrefs.SetString("HasDoneTut", "true");
         MenuStyler.StyleScene();
-        foreach (var cb in UnityEngine.Object.FindObjectsByType<CodexHomeButton>(FindObjectsInactive.Include, FindObjectsSortMode.None)) cb.Build();
+        foreach (var cb in UnityEngine.Object.FindObjectsByType<AtlasLogHomeButton>(FindObjectsInactive.Include, FindObjectsSortMode.None)) cb.Build();
         var menu = UnityEngine.Object.FindFirstObjectByType<startMenu>();
         menu.quitB.gameObject.SetActive(!rig.device.ios);   // BackNavigator.QuitAllowed: never on iOS
         rig.Sync();
@@ -435,23 +435,23 @@ public static class ScreenFitScreens
         Call(hint, "ApplyAt", .5f);
     }
 
-    static void CodexScreen(ScreenFitRig rig, bool detail)
+    static void AtlasLogScreen(ScreenFitRig rig, bool detail)
     {
         HomeBase(rig);
         DeveloperUnlocks.SetEnabled(true);   // every entry discovered: the fullest lists and details
-        Codex.Reload();
-        var panel = CodexPanel.Open(null);
+        AtlasLog.Reload();
+        var panel = AtlasLogPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(AtlasLogPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.ShowGrid();
-        panel.ShowCategory(CodexPanel.Tabs[0]);
+        panel.ShowCategory(AtlasLogPanel.Tabs[0]);
         panel.SkipAnimations();
         if (detail)
         {
             // the entry with the longest name and text
-            CodexEntry longest = null;
-            foreach (var tab in CodexPanel.Tabs)
+            AtlasLogEntry longest = null;
+            foreach (var tab in AtlasLogPanel.Tabs)
             {
                 panel.ShowCategory(tab);
                 panel.SkipAnimations();
@@ -465,7 +465,7 @@ public static class ScreenFitScreens
             if (longest != null) panel.ShowDetail(longest);
             panel.SkipAnimations();
         }
-        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(AtlasLogPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         // the home menu is behind the panel's scrim: covered, not part of this screen
@@ -506,37 +506,37 @@ public static class ScreenFitScreens
     }
 
     // The COMBOS tab's DRONES page with everything found (the fullest list; no clip is shipped, so the card shows its still).
-    static void CodexDronesScreen(ScreenFitRig rig)
+    static void AtlasLogDronesScreen(ScreenFitRig rig)
     {
         HomeBase(rig);
         DeveloperUnlocks.SetEnabled(true);
-        Codex.Reload();
-        var panel = CodexPanel.Open(null);
+        AtlasLog.Reload();
+        var panel = AtlasLogPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
-        panel.ShowTab(CodexPanel.CombosTab);
+        panel.ApplyLayout(AtlasLogPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        panel.ShowTab(AtlasLogPanel.CombosTab);
         panel.ShowDrones();
         panel.SkipAnimations();
-        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(AtlasLogPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         rig.Ignore("MainMenuCanvas");
     }
 
     // The MUSIC tab with every track unlocked (the longest list); the rig checks its text for truncation.
-    static void CodexMusicScreen(ScreenFitRig rig)
+    static void AtlasLogMusicScreen(ScreenFitRig rig)
     {
         HomeBase(rig);
         DeveloperUnlocks.SetEnabled(true);
-        Codex.Reload();
-        var panel = CodexPanel.Open(null);
+        AtlasLog.Reload();
+        var panel = AtlasLogPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
-        panel.ShowTab(CodexPanel.MusicTab);
+        panel.ApplyLayout(AtlasLogPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        panel.ShowTab(AtlasLogPanel.MusicTab);
         panel.SkipAnimations();
-        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(AtlasLogPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         rig.Ignore("MainMenuCanvas");
@@ -544,43 +544,43 @@ public static class ScreenFitScreens
 
     // A world's detail (the world with the longest backdrop name; developer mode: every backdrop unlocked) on its
     // INFO sub-tab or, with `gallery`, its BACKDROPS sub-tab; or the full-screen viewer opened on the longest-named one.
-    static void CodexBackdropsScreen(ScreenFitRig rig, bool viewer, bool gallery)
+    static void AtlasLogBackdropsScreen(ScreenFitRig rig, bool viewer, bool gallery)
     {
         HomeBase(rig);
         DeveloperUnlocks.SetEnabled(true);
-        Codex.Reload();
+        AtlasLog.Reload();
         if (viewer)
         {
-            CodexBackdrops.UnlockedList();
-            CodexBackdrop longest = null;
-            foreach (var b in CodexBackdrops.All)
-                if (CodexBackdrops.IsListed(b) && (longest == null || b.title.Length > longest.title.Length)) longest = b;
-            var v = CodexBackdropViewer.Open(null, longest);
+            AtlasLogBackdrops.UnlockedList();
+            AtlasLogBackdrop longest = null;
+            foreach (var b in AtlasLogBackdrops.All)
+                if (AtlasLogBackdrops.IsListed(b) && (longest == null || b.title.Length > longest.title.Length)) longest = b;
+            var v = AtlasLogBackdropViewer.Open(null, longest);
             rig.Sync();
-            v.ApplyLayout(CodexUi.SafeAreaUnits(v.GetComponent<Canvas>()));
+            v.ApplyLayout(AtlasLogUi.SafeAreaUnits(v.GetComponent<Canvas>()));
             for (int i = 0; i < 20; i++) v.Step(1f / 30f);
             Canvas.ForceUpdateCanvases();
             rig.Ignore("MainMenuCanvas");
             return;
         }
-        var panel = CodexPanel.Open(null);
+        var panel = AtlasLogPanel.Open(null);
         rig.Sync();
         panel.Refresh();
-        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
-        CodexBackdrop longestBackdrop = null;
-        foreach (var b in CodexBackdrops.All)
-            if (CodexBackdrops.IsListed(b) && (longestBackdrop == null || b.title.Length > longestBackdrop.title.Length)) longestBackdrop = b;
+        panel.ApplyLayout(AtlasLogPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        AtlasLogBackdrop longestBackdrop = null;
+        foreach (var b in AtlasLogBackdrops.All)
+            if (AtlasLogBackdrops.IsListed(b) && (longestBackdrop == null || b.title.Length > longestBackdrop.title.Length)) longestBackdrop = b;
         panel.ShowTab(4);   // WORLDS
-        panel.ShowDetail(Codex.Find(CodexCatalogue.WorldIds[longestBackdrop.worldIndex]));
-        if (gallery) panel.SelectDetailTab(CodexPanel.DetailTabBackdrops);
+        panel.ShowDetail(AtlasLog.Find(AtlasLogCatalogue.WorldIds[longestBackdrop.worldIndex]));
+        if (gallery) panel.SelectDetailTab(AtlasLogPanel.DetailTabBackdrops);
         panel.SkipAnimations();
-        panel.ApplyLayout(CodexPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
+        panel.ApplyLayout(AtlasLogPanel.PageSafeUnits(panel.GetComponent<Canvas>()));
         panel.SkipAnimations();
         Canvas.ForceUpdateCanvases();
         rig.Ignore("MainMenuCanvas");
     }
 
-    static int Weight(CodexEntry e)
+    static int Weight(AtlasLogEntry e)
     {
         return (e.name != null ? e.name.Length * 8 : 0) + (e.lore != null ? e.lore.Length : 0);
     }
@@ -1685,7 +1685,7 @@ public static class ScreenFitScreens
 
     // `what` (an overlay near the top) must not cover any part of the band.
     // `banner`: also BOSS INCOMING's banner (it is up for the warning's first
-    // seconds; the codex toast dodges it at run time, and it is gone by the
+    // seconds; the atlas log toast dodges it at run time, and it is gone by the
     // time the boss's name plate comes up).
     static void ClearOfBand(ScreenFitRig rig, HudStyler styler, string what, Rect r, bool banner = true, bool chip = true)
     {
@@ -2059,7 +2059,7 @@ public static class ScreenFitScreens
                     foreach (var key in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(key);
                     Rect chip = rig.PixelRect(runner.Box);
                     if (!runner.Showing) rig.Fail("PLACE", "hint chip", "the chip is not showing");
-                    // (the top chip drops under a live BOSS INCOMING banner / chip by CodexToast.TopOffset, as the toast's top slot does)
+                    // (the top chip drops under a live BOSS INCOMING banner / chip by AtlasLogToast.TopOffset, as the toast's top slot does)
                     ClearOfBand(rig, styler, "hint chip", chip, shot == GameShot.HintLow, shot == GameShot.HintLow);
                     rig.AddImportant("hint chip", chip);
                     float reach = FirstTimeHintsRunner.TapReach * runner.Ui.scaleFactor;
@@ -2129,9 +2129,9 @@ public static class ScreenFitScreens
                     Canvas.ForceUpdateCanvases();
                     ClearOfBand(rig, styler, "new record popup", rig.PixelRect(recordPopup.Box), false, false);
                     rig.AddImportant("new record popup", rig.PixelRect(recordPopup.Box));
-                    var toast = CodexToast.Build();
+                    var toast = AtlasLogToast.Build();
                     rig.Sync();
-                    var entry = LongestCodexEntry();
+                    var entry = LongestAtlasLogEntry();
                     if (entry != null)
                     {
                         toast.Enqueue(entry);
@@ -2143,12 +2143,12 @@ public static class ScreenFitScreens
                             // in a run it is the bottom strip: clear of the top band, inside the safe area (the rig's
                             // "content" check: screen, safe area, cutouts, rounded corners), with or without a boss warning
                             Rect r = rig.PixelRect(box);
-                            ClearOfBand(rig, styler, "codex toast", r, true, true);
-                            rig.AddImportant("codex toast", r);
+                            ClearOfBand(rig, styler, "atlas log toast", r, true, true);
+                            rig.AddImportant("atlas log toast", r);
                             if (!toast.AtBottom)
-                                rig.Fail("PLACE", "codex toast", "not the bottom strip in a run", r);
+                                rig.Fail("PLACE", "atlas log toast", "not the bottom strip in a run", r);
                             else if (r.center.y > rig.H * .25f)
-                                rig.Fail("PLACE", "codex toast", "the run's strip is not at the bottom of the screen", r);
+                                rig.Fail("PLACE", "atlas log toast", "the run's strip is not at the bottom of the screen", r);
                         }
                     }
                     break;
@@ -2371,7 +2371,7 @@ public static class ScreenFitScreens
     // An open portal kept waiting past its grace (PortalPressure): the portal
     // at its station, the ENTER THE PORTAL banner, PORTAL DANGER's chip at a
     // two-digit Level and the glows down the lane's edges (PortalPressureHud),
-    // with a codex toast up as well. The HUD reads Screen.* itself (as
+    // with an atlas log toast up as well. The HUD reads Screen.* itself (as
     // BossWarningHud does), so its pure placement is applied for the device.
     static void PortalPressureShot(ScreenFitRig rig, HudStyler styler, int world)
     {
@@ -2421,10 +2421,10 @@ public static class ScreenFitScreens
                 rig.Fail("BAND", "portal " + glow.name, "does not run the screen's height: " + g, g);
         }
 
-        // NEW CODEX ENTRY while the chip is up: dropped in under it
-        var toast = CodexToast.Build();
+        // NEW ATLAS LOG ENTRY while the chip is up: dropped in under it
+        var toast = AtlasLogToast.Build();
         rig.Sync();
-        var entry = LongestCodexEntry();
+        var entry = LongestAtlasLogEntry();
         if (entry != null)
         {
             toast.Enqueue(entry);
@@ -2434,11 +2434,11 @@ public static class ScreenFitScreens
             if (box != null)
             {
                 Rect r = rig.PixelRect(box);
-                rig.AddImportant("codex toast (portal chip up)", r);
-                ClearOfBand(rig, styler, "codex toast (portal chip up)", r, false, false);
+                rig.AddImportant("atlas log toast (portal chip up)", r);
+                ClearOfBand(rig, styler, "atlas log toast (portal chip up)", r, false, false);
                 if (r.Overlaps(chip) && Rect.MinMaxRect(Mathf.Max(r.xMin, chip.xMin), Mathf.Max(r.yMin, chip.yMin),
                                                         Mathf.Min(r.xMax, chip.xMax), Mathf.Min(r.yMax, chip.yMax)).height > 1f)
-                    rig.Fail("OVERLAP", "codex toast (portal chip up)", "covers the PORTAL DANGER chip", r);
+                    rig.Fail("OVERLAP", "atlas log toast (portal chip up)", "covers the PORTAL DANGER chip", r);
                 // nor the ENTER THE PORTAL card (WorldBanner): on a short phone
                 // the toast, dropped under a stacked read-out, reaches it
                 var bannerObj = (WorldBanner)typeof(WorldBanner).GetField("instance", PrivateStatic).GetValue(null);
@@ -2450,7 +2450,7 @@ public static class ScreenFitScreens
                     Rect cardPx = rig.PixelRect(card);
                     if (Rect.MinMaxRect(Mathf.Max(r.xMin, cardPx.xMin), Mathf.Max(r.yMin, cardPx.yMin),
                                         Mathf.Min(r.xMax, cardPx.xMax), Mathf.Min(r.yMax, cardPx.yMax)) is Rect o && o.width > 1f && o.height > 1f)
-                        rig.Fail("OVERLAP", "codex toast (portal chip up)", "runs into the ENTER THE PORTAL card " + cardPx, r);
+                        rig.Fail("OVERLAP", "atlas log toast (portal chip up)", "runs into the ENTER THE PORTAL card " + cardPx, r);
                 }
             }
         }
@@ -2462,10 +2462,10 @@ public static class ScreenFitScreens
         return null;
     }
 
-    static CodexEntry LongestCodexEntry()
+    static AtlasLogEntry LongestAtlasLogEntry()
     {
-        CodexEntry longest = null;
-        foreach (var e in CodexCatalogue.All)
+        AtlasLogEntry longest = null;
+        foreach (var e in AtlasLogCatalogue.All)
             if (e != null && e.name != null && (longest == null || e.name.Length > longest.name.Length)) longest = e;
         return longest;
     }

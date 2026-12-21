@@ -5,7 +5,7 @@ using UnityEngine;
 //
 //   EnemyIdentity.Of(go)          -> EnemyDef (null for non-roster objects)
 //   EnemyIdentity.IsRole(go, r)   -> role check (Alien, Mine, ...)
-//   def.key / def.codexId         -> stable ids (art key / codex entry)
+//   def.key / def.codexId         -> stable ids (art key / atlas log entry)
 //   def.explosion / explosionSize -> TargetExplosion variant and size
 [DisallowMultipleComponent]
 public class EnemyIdentity : MonoBehaviour

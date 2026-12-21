@@ -291,7 +291,7 @@ trusting fractions.
 
 ### 7. Codex entry
 
-Automatic: `CodexCatalogue` lists every `EliteCatalog` def in Enemies (after
+Automatic: `AtlasLogCatalogue` lists every `EliteCatalog` def in Enemies (after
 the roster's enemies; the panel files it under its own world's section)
 with `displayName`, `lore`, the card drawing `cells.flight[0]`, the
 `CodexLoop` and the `CodexTell` beat. The locked card must be a **readable solid

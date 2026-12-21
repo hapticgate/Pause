@@ -43,13 +43,13 @@ public static class SpireLoopSoakTest
         try
         {
             WorldManager.SpireEnabled = false;
-            CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests(); Codex.Reload();
+            AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests(); AtlasLog.Reload();
             last = 6;
             Chain(0, new[] { 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0 });
             Chain(6, new[] { 6, 0, 1, 2 });
             Chain(7, new[] { 7, 0, 1 });   // a developer start on Spire with the switch off: it is the last world, its lift-off loops
             WorldManager.SpireEnabled = true;
-            CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests(); Codex.Reload();
+            AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests(); AtlasLog.Reload();
             last = 7;
             Chain(0, new[] { 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0 });
             Chain(3, new[] { 3, 4, 5, 6, 7, 0, 1, 2, 3 });
@@ -59,7 +59,7 @@ public static class SpireLoopSoakTest
         finally
         {
             WorldManager.SpireEnabled = was;
-            CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests(); Codex.Reload();
+            AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests(); AtlasLog.Reload();
             Cleanup();
         }
         Debug.Log("[SPIRESOAK] failures: " + fails);
@@ -99,7 +99,7 @@ public static class SpireLoopSoakTest
         BossEncounter.ResetRun();
         RunLoop.Reset();
         PortalPressure.Reset();
-        // the scene's background music source (WorldMusic only plays, and marks the codex song heard, with one)
+        // the scene's background music source (WorldMusic only plays, and marks the atlas log song heard, with one)
         new GameObject("MovingMusic", typeof(AudioSource));
         var camGo = new GameObject("Main Camera", typeof(Camera));
         camGo.tag = "MainCamera";
@@ -227,7 +227,7 @@ public static class SpireLoopSoakTest
                        bd.Current.Spec.world == BackdropCatalog.For(WorldManager.Worlds[now].displayName).world;
             bool leftovers = GameObject.Find("~LiftoffStage") != null || GameObject.Find("~Liftoff") != null ||
                              GameObject.Find("~PlanetfallStage") != null;
-            bool hooks = Codex.IsDiscovered(Codex.WorldId(now)) && (string.IsNullOrEmpty(WorldManager.Worlds[now].musicResource) || Codex.IsTrackHeard(CodexMusic.WorldId(WorldManager.Worlds[now].displayName)));
+            bool hooks = AtlasLog.IsDiscovered(AtlasLog.WorldId(now)) && (string.IsNullOrEmpty(WorldManager.Worlds[now].musicResource) || AtlasLog.IsTrackHeard(AtlasLogMusic.WorldId(WorldManager.Worlds[now].displayName)));
             if (!sky || leftovers || Time.timeScale != 1f || buttonClicks.playerDied || !hooks)
             { tidy = false; why += " [leak at " + from + "->" + now + ": sky " + sky + " leftovers " + leftovers + " timeScale " + Time.timeScale + " hooks " + hooks + "]"; }
             noStray &= Object.FindObjectsByType<Portal>(FindObjectsSortMode.None).Length == 0;
@@ -239,7 +239,7 @@ public static class SpireLoopSoakTest
 
         Check(label + ": the order is " + Names(expect) + " (walked " + Names(visited.ToArray()) + ")", Same(visited, expect));
         Check(label + ": every arrival clean: level stage, no transition, no portal or pressure" + why, clean && noStray);
-        Check(label + ": every arrival leak-free: one backdrop of the arrival world, no stage left, timeScale 1, codex marks and song heard" + why, tidy);
+        Check(label + ": every arrival leak-free: one backdrop of the arrival world, no stage left, timeScale 1, atlas log marks and song heard" + why, tidy);
         Check(label + ": every arrival at the loop's arrival speed, on the right world's roster, no calm left on", speedOk && rosterOk && calmOk);
         Check(label + ": score never lost, hearts untouched through " + loopsSeen + " loop(s)", scoreOk);
         int expectLoops = 0;

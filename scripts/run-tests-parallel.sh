@@ -4,7 +4,7 @@
 #   scripts/run-tests-parallel.sh                 # gate lane, 2 shards
 #   scripts/run-tests-parallel.sh -j 3            # 3 shards (needs UNITY_BATCH_MAX_JOBS=3)
 #   scripts/run-tests-parallel.sh --full          # nightly lane: exhaustive sampling (PAUSE_TEST_FULL=1)
-#   scripts/run-tests-parallel.sh --suites ShopTest,CodexTest
+#   scripts/run-tests-parallel.sh --suites ShopTest,AtlasLogTest
 #   scripts/run-tests-parallel.sh --plan          # print the shard split, run nothing
 #   scripts/run-tests-parallel.sh --clean         # delete the shard copies afterwards
 #

@@ -6,12 +6,12 @@ using UnityEngine;
 //
 // The wipe resets what dust or play earned and keeps what real money or the account owns:
 //   WIPED   star dust; every owned ship except Paragon (back to the starter); owned / equipped skins and limit-break steps;
-//           world progress (highest / current world, START WORLD pick, planet-skip marks and first-skip reward); Codex
+//           world progress (highest / current world, START WORLD pick, planet-skip marks and first-skip reward); Atlas Log
 //           discoveries, NEW dots, collected-reward marks, killed / hurt tallies, combo discoveries and the last-stand
 //           replay; boosters and their switches; the dust-offer streak; achievement unlocks, claims, counters and flags.
 //   KEPT    Remove Ads (AdFree) and Paragon; best score, leaderboard bookkeeping and shared-board settings; play time; the
 //           tutorial flag; audio, vibration, perch, offer-toggle and other settings; developer mode and its world pick;
-//           sign-in and account link; the Codex back-pay marker.
+//           sign-in and account link; the Atlas Log back-pay marker.
 //
 // Cloud saves: the wipe is local. Once the session's cloud save is Ready, the changed progress uploads and overwrites the
 // account's save. A session that never reached Ready leaves the old save in the cloud, and the next sync merges it back in:
@@ -91,11 +91,11 @@ public static class DeveloperDustTools
         PlayerPrefs.DeleteKey(PlayerStartWorld.Key);
         foreach (string key in PlanetSkip.AllKeys) PlayerPrefs.DeleteKey(key);   // skipped / reached worlds, the first-skip reward
 
-        // Codex and combo discoveries.
-        PlayerPrefs.DeleteKey(Codex.PrefsKey);
-        PlayerPrefs.DeleteKey(Codex.NewKey);
-        PlayerPrefs.DeleteKey(Codex.AckKey);
-        PlayerPrefs.DeleteKey(Codex.PaidKey);
+        // Atlas Log and combo discoveries.
+        PlayerPrefs.DeleteKey(AtlasLog.PrefsKey);
+        PlayerPrefs.DeleteKey(AtlasLog.NewKey);
+        PlayerPrefs.DeleteKey(AtlasLog.AckKey);
+        PlayerPrefs.DeleteKey(AtlasLog.PaidKey);
         PlayerPrefs.DeleteKey(DamageLog.KilledKey);
         PlayerPrefs.DeleteKey(DamageLog.HurtKey);
         PlayerPrefs.DeleteKey(FusionDiscoveryStore.PrefsKey);
@@ -116,7 +116,7 @@ public static class DeveloperDustTools
         foreach (string key in AchievementMigration.LegacyKeys()) PlayerPrefs.DeleteKey(key);
 
         // Drop the in-memory copies so open screens and the next write see the wiped state.
-        Codex.OnExternalChange();
+        AtlasLog.OnExternalChange();
         FusionDiscoveryStore.Reload();
         Boosters.Reload();
     }

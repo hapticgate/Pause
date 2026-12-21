@@ -589,7 +589,7 @@ public partial class EliteShip
     }
 
     // A hazard destroyed by an elite (a crash, its shots): the blast and the
-    // sound, but nothing for the pilot -- no score, no dust, no codex.
+    // sound, but nothing for the pilot -- no score, no dust, no atlas log.
     public static void FriendlyKill(GameObject go)
     {
         if (go == null) return;

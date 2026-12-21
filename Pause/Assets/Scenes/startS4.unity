@@ -1901,7 +1901,7 @@ GameObject:
   - component: {fileID: 1729000002}
   - component: {fileID: 1729000003}
   m_Layer: 5
-  m_Name: CodexButton
+  m_Name: AtlasLogButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
