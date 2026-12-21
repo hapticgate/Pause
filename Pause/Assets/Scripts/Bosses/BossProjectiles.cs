@@ -469,7 +469,7 @@ public class BossProjectile : MonoBehaviour, IHostileShot
         Pulse();
 
         // Friendly fire: a rock, an enemy, a mine or an elite in its way
-        // takes the hit (unpaid; FriendlyFire) and the shot is spent.
+        // takes the hit (half dust, no score; FriendlyFire) and the shot is spent.
         if (HitsHazard(p)) { EndReason = 4; Recycle(); return; }
 
         // off screen: past the view's edge (it grows on tall screens), never
@@ -989,7 +989,7 @@ public class BossBeam : MonoBehaviour
     }
 
     // Friendly fire: everything the live beam crosses -- rocks, enemies,
-    // mines -- is destroyed (unpaid), an elite loses a heart: each target
+    // mines -- is destroyed (half dust, no score), an elite loses a heart: each target
     // once per pulse (one ignition), the frame's kill cap permitting
     // (FriendlyFire.HostileBeam).
     readonly FriendlyFire.BeamHits burned = new FriendlyFire.BeamHits();

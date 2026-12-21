@@ -9,8 +9,9 @@ using UnityEngine;
 //   * a rail mine that bursts blasts everything within MineBlastRadius a beat later (so mines chain);
 //   * the free movers (chasers, the weaving rocks and aliens) break on whatever hazard they run into, and it
 //     breaks with them.
-// None of it pays the pilot (EliteShip.FriendlyKill: blast and sound, no score, dust or atlas log); an elite that dies
-// to it still pays its fixed reward (EliteRewards). The boss is never hurt by its own attacks, and takes only a
+// None of it pays the pilot score or credit (EliteShip.FriendlyKill: blast and sound, no score or atlas log) -- but it
+// DOES drop star dust at HALF the pilot's kill (ScoreRules.FriendlyFireDustShare); an elite that dies to it still pays its
+// fixed reward (EliteRewards) with half the dust. The boss is never hurt by its own attacks, and takes only a
 // sliver (BossFriendlyFireWeight, at most once a BossFriendlyFireGap) from an ordinary enemy's shot or beam;
 // nothing here runs during a player death (DeathCrashDomino owns the board then).
 //
@@ -22,8 +23,8 @@ using UnityEngine;
 //   * spawn-in protection: a target is only fair game once it has been inside the playfield (BossRails.DrawnInnerEdge,
 //     which follows RailInset) for HostileFireSpawnInProtectionSeconds (TrackPlayfield, gameplay time);
 //   * at most HostileFireMaxKillsPerFrame kills a frame (a shot that would kill past the cap is not spent);
-//   * pays the pilot nothing (DamageSource.HostileFire: no score, dust, atlas log, kill chain or DEATH COMBO); an elite
-//     it brings down still pays its fixed reward (EliteRewards);
+//   * pays the pilot no score, atlas log, kill chain or DEATH COMBO (DamageSource.HostileFire), only half the star dust; an
+//     elite it brings down still pays its fixed reward (EliteRewards) with half the dust;
 //   * off in the tutorial and during a player death.
 public enum DamageSource { Player, HostileFire }
 
@@ -82,7 +83,7 @@ public static class FriendlyFire
         clock - lastBossHit >= BossFriendlyFireGap && BossEncounter.Instance != null;
 
     // A hostile hit on `go`: an elite loses a heart, anything else is
-    // destroyed with its blast, unpaid.
+    // destroyed with its blast, for half the star dust and no score.
     public static void Hit(GameObject go, Vector3 at)
     {
         if (go == null || Immune(go)) return;
@@ -167,7 +168,7 @@ public static class FriendlyFire
     }
 
     // A hostile weapon hits `t` (HostileFireCanHit said yes): an elite loses
-    // a heart, anything else is destroyed with its blast, unpaid. False when
+    // a heart, anything else is destroyed with its blast (half the star dust, no score). False when
     // the frame's kill cap held it back (the shot is not spent).
     public static bool HostileHit(ClearTarget t, Vector3 at, string by)
     {
@@ -199,7 +200,7 @@ public static class FriendlyFire
     }
 
     // The kill itself, as hostile fire: counted, the FRIENDLY FIRE word, its
-    // blast and death cue, no pilot credit (HostileFireAwardsPlayerCredit).
+    // blast and death cue, half the star dust, no other pilot credit (HostileFireAwardsPlayerCredit).
     static void HostileKill(GameObject go)
     {
         HostileKills++;

@@ -64,7 +64,7 @@ public static class DustEconomyTest
               col.Contains("awardDust(smallStarValue)") && col.Contains("awardDust(largeStarValue)") &&
               col.Contains("awardDust(blueAtomValue)") && col.Contains("awardKillDust(player.enemyDustValue)") &&
               !col.Contains("awardDust(player.enemyDustValue)"));
-        Check("elites pay through AwardRewardDust", File.ReadAllText("Assets/Scripts/Gameplay/Elites/EliteFx.cs").Contains("score.AwardRewardDust(def.Dust)"));
+        Check("elites pay through AwardRewardDust", File.ReadAllText("Assets/Scripts/Gameplay/Elites/EliteFx.cs").Contains("score.AwardRewardDust(def.Dust, share)"));
         Check("base reward constants unchanged", ScoreRules.EliteDownDust == BaseElite && Mathf.Approximately(ScoreRules.DustPerDistance, BaseFlightPerDistance) &&
               ScoreRules.ScoreDustPerSqrtPoint == BaseBonusPerSqrt && ScoreRules.ScoreDustCap == BaseBonusCap);
         Check("starter remains affordable and later hulls follow the 15k anchor", shopingShips.Prices[2] == 300f && shopingShips.Prices[15] == 15000f);

@@ -69,5 +69,5 @@ public class EliteDrone : MonoBehaviour, IMovementFootprint
     public bool SelfSteering => true;
 
     // Its Tender went down: the drone goes too (a blast, nothing paid -- not a shot, a body).
-    public static void Scuttle(GameObject go) { EliteShip.FriendlyKill(go); }
+    public static void Scuttle(GameObject go) { EliteShip.FriendlyKill(go, false); }
 }

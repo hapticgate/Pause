@@ -35,6 +35,12 @@ public static class ScoreRules
     // is rounded per award; only the score bonus is tidied to 0.01 after scaling. Shop prices and saved balances are untouched.
     public static float DustRewardScale = 0.60f;
 
+    // FRIENDLY FIRE pays star dust, but only this share of what the same kill pays the pilot (a hostile weapon, a crash or a
+    // mine blast killed it, not the pilot / a drone / a power). Score, kill chain, achievements, atlas log and the death combo
+    // stay unpaid for it; an elite's fixed score stays whole. Halves are rounded UP to the next quarter of a dust (the
+    // smallest piece there is), so a kill that would drop one 0.25 still drops one 0.25.
+    public const float FriendlyFireDustShare = 0.5f;
+
     public static float RewardDust(float baseAmount)
     {
         return baseAmount > 0f ? baseAmount * DustRewardScale : 0f;
@@ -80,7 +86,7 @@ public static class ScoreRules
     // An elite ship (EliteShip) brought down by any means: weapons, the ultimate, a shielded ram, a blink on its last heart (a
     // blink only ever costs an elite ONE heart: "PAUSE BLOCKED"), or baiting it into a rock, mine, rail or another elite.
     // EliteDown points times the running kill chain's multiplier (EliteMultiplier: x2 / x3 / x4; no speed multiplier), an
-    // "ELITE DOWN" popup, plus EliteDownDust star dust (never multiplied). Friendly-fire kills of other hazards pay nothing.
+    // "ELITE DOWN" popup, plus EliteDownDust star dust (never multiplied). Friendly-fire kills of other hazards pay only FriendlyFireDustShare of the dust (no score).
     public static int EliteDown = 100;
     public static float EliteDownDust = 15f;
 

@@ -283,9 +283,10 @@ public class score : MonoBehaviour {
     // elite going down): paid at ScoreRules.DustRewardScale of its base value.
     // Returns what was actually paid. Star and blue-atom pickups use
     // AwardStarDust directly and stay at full value.
-    public static float AwardRewardDust(float baseAmount)
+    // `share`: FRIENDLY FIRE pays only ScoreRules.FriendlyFireDustShare of the reward (1 = the pilot's kill, in full).
+    public static float AwardRewardDust(float baseAmount, float share = 1f)
     {
-        float paid = ScoreRules.RewardDust(baseAmount);
+        float paid = ScoreRules.RewardDust(baseAmount * share);
         AwardStarDust(paid);
         return paid;
     }

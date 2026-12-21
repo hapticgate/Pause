@@ -426,7 +426,7 @@ public static class HostileFireTest
         for (int i = 0; i < 2; i++) rocks.Add(Hazard(EnemyRole.Rock, new Vector2(-1f + i * 2f, 0f)));
         for (int i = 0; i < 2; i++) FireElite(null, EliteShots.Kind.Bolt, new Vector2(-1f + i * 2f, 1f), Vector2.down * 4f);
         StepShots(.6f);
-        Check("hostile-fire kills (" + FriendlyFire.HostileKills + ") pay no score, dust or kill (score " + RunScore.Total + ", dust awards " +
+        Check("hostile-fire kills (" + FriendlyFire.HostileKills + ") pay no score, wallet dust or kill (their half-dust drop is FriendlyFireDustTest; score " + RunScore.Total + ", dust awards " +
               (score.dustPickups - dust) + ")",
               rocks.All(Gone) && FriendlyFire.HostileKills == 2 && RunScore.Total == total && score.dustPickups == dust && ShipAttackHits.Kills == awards);
         Check("... and never set off a DEATH COMBO even at a forced 100% trigger (" + DeathCombo.Triggers + " triggers, " + DeathCombo.TriggerRolls + " rolls)",
