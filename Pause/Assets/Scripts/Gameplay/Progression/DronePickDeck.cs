@@ -102,13 +102,15 @@ public static class DronePickDeck
     }
 
     // THE SQUAD IS MAXED OUT: nothing left to raise -- every armed drone and module is at DroneTypes.MaxLevel, no open slot a new
-    // type could take, no room for a recruit. (A ready fusion is not a level and does not count.) A level-up then deals three
-    // star dust cards (MaxedReward) instead of upgrades.
+    // type could take, no room for a recruit, and no evolution or fusion waiting to be made (ReadyCard: with one waiting the level-up
+    // still deals cards, and it is one of them). A level-up then deals three star dust cards (MaxedReward) instead of upgrades.
     public static bool SquadMaxed
     {
         get
         {
             DroneBuild.Sync();
+            PickCard waiting;
+            if (ReadyCard(out waiting)) return false;
             for (int s = 0; s < DroneSquad.Slots; s++)
                 if (DroneBuild.IsTyped(s) && !DroneTypes.IsFusion(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxOf(DroneBuild.TypeOf(s))) return false;
             if (DroneBuild.CanRecruit) return false;
@@ -154,6 +156,15 @@ public static class DronePickDeck
                 var fresh = One(cards[swap].rarity, roll, used, ref recruitUsed, true);
                 if (fresh.kind == PickKind.NewType) cards[swap] = fresh;
             }
+        }
+        // NOTHING ELSE TO OFFER (every card came out as star dust) while an evolution or a fusion is ready: it is the first card. Without
+        // this a squad with everything else at the top could only ever roll it on an Epic / Legendary card, and never once it was the
+        // last thing left (SquadMaxed dealt dust for good).
+        {
+            bool allDust = cards.Length > 0;
+            for (int i = 0; i < cards.Length; i++) allDust &= cards[i].kind == PickKind.Dust;
+            PickCard waiting;
+            if (allDust && ReadyCard(out waiting)) cards[0] = waiting;
         }
         // A BOX also holds a READY FUSION (two E3 evolutions) so it is never left waiting for a Legendary roll
         if (boxed)
@@ -343,6 +354,32 @@ public static class DronePickDeck
         var gift = One(PickRarity.Common, roll, used, ref recruitUsed, false, true);   // (a gift is any item the squad can use: its rarity is not rolled)
         // nothing left to raise: the box pays the full weighted 5..25 card (MaxedReward), not the Common one
         return gift.kind == PickKind.Dust ? MaxedReward.RollCard(roll) : gift;
+    }
+
+    // A FUSION that can be made now (two E3 evolutions of a kept pair, a slot left for it), as its card. False: none.
+    public static bool ReadyFusion(out PickCard card)
+    {
+        DroneBuild.Sync();
+        foreach (var f in DroneTypes.Fusions)
+        {
+            if (!DroneBuild.CanFuseLegendary(f)) continue;
+            card = new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Fusion, type = f.type, slot = -1, otherSlot = -1, partA = f.a, partB = f.b, from = 0, to = 1 };
+            return true;
+        }
+        card = default(PickCard);
+        return false;
+    }
+
+    // What is waiting to be made: a ready fusion first, else the first ready evolution. False: nothing.
+    public static bool ReadyCard(out PickCard card)
+    {
+        if (ReadyFusion(out card)) return true;
+        ulong ready = ReadyEvolutions();
+        if (ready == 0UL) return false;
+        int bit = 0;
+        while ((ready & (1UL << bit)) == 0UL) bit++;
+        card = EvolutionCard(bit);
+        return true;
     }
 
     // The fusions that are ready to merge now (a bit per DroneTypes.ActiveCombos entry).

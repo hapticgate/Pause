@@ -90,11 +90,37 @@ public static class Season2Migration
     public const string S1BackupAccountKey = "season_s1BackupAccount";
     // 1 from the moment the reset's journal is on disk until the reset has finished (RunAtBoot).
     public const string PendingKey = "season_migrationPending";
+    // Device-local, NEVER written from a cloud save: the season THIS device itself booted into (StampDevice: after its own reset, or
+    // as a fresh install). SeasonKey alone cannot say that: every build since Season 2 raises it from the account's cloud save
+    // (ProgressSnapshot.Apply), so an older build on a second phone that read the account's Season 3 save was stamped Season 3
+    // without ever being reset, and this build then skipped its reset for good (its old purchases, scores and codex stayed).
+    public const string DeviceSeasonKey = "season_deviceSeason";
+    // Device-local: 1 from the moment RunAtBoot finds such a cloud-made stamp until the reset it owes has finished. Written before
+    // anything else, so a launch that dies part-way (before or after the journal) still owes the reset on the next one, and a key
+    // another system writes later in that launch (the shared board's stamp below) cannot pass for proof.
+    public const string CloudStampedKey = "season_cloudStamped";
 
     public static readonly string[] AllKeys =
     {
         SeasonKey, LastVersionKey, RefundedKey, RefundedSeasonKey, PopupPendingKey, PopupAmountKey, S1BackupKey, S1BackupAccountKey, PendingKey,
+        DeviceSeasonKey, CloudStampedKey,
     };
+
+    // This device went through the current season's boot itself (reset or fresh install).
+    // SEASON 3 ONLY, FOR THE 1.5 DEVELOPMENT BUILDS (they have no DeviceSeasonKey): such a build is known by the shared board's
+    // device-local season stamp (SharedLeaderboardService.MigrateBoardSeason, at Install, after RunAtBoot), which no released
+    // build before 2.0.0 writes and no cloud save carries. It is a tester's allowance, not proof of a reset (the 1.5 builds of
+    // 2026-12-14..20 wrote it while still on Season 2 rules): it errs toward NOT resetting a test phone twice. Remove it with the
+    // next season (a season that keeps BoardSeason would make it true on every device).
+    public static bool DeviceBootedThisSeason
+    {
+        get
+        {
+            if (PlayerPrefs.GetInt(CloudStampedKey, 0) != 0) return false;   // (its reset is owed: nothing written since counts)
+            if (PlayerPrefs.GetInt(DeviceSeasonKey, 0) >= SeasonConfig.CurrentSeason) return true;
+            return SeasonConfig.CurrentSeason == 3 && PlayerPrefs.GetInt(SharedLeaderboardService.BoardSeasonKey, 0) >= SeasonConfig.BoardSeason;
+        }
+    }
 
     // ---------------------------------------------------------------- what the save spent
 
@@ -391,6 +417,17 @@ public static class Season2Migration
         bool resumed = PlayerPrefs.GetInt(PendingKey, 0) != 0;
         // the explicit season stamp decides; the version code only stands in when there is none (Season 1 devices)
         bool already = season > 0 ? season >= SeasonConfig.CurrentSeason : last >= SeasonConfig.Season3VersionCode;
+        // ... and only when this device made that stamp itself: one that arrived with the account's cloud save (an older build on this
+        // phone read a Season 3 save) is not a reset (DeviceSeasonKey)
+        bool owed = PlayerPrefs.GetInt(CloudStampedKey, 0) != 0;
+        bool stampedByCloud = owed || (already && !DeviceBootedThisSeason);
+        if (stampedByCloud && !owed)
+        {
+            Debug.Log(Tag + "season " + season + " stamp came with the cloud save, this device was never reset: resetting it now");
+            PlayerPrefs.SetInt(CloudStampedKey, 1);   // (on disk before anything can throw: the reset stays owed across a failed launch)
+            PrefsSaver.SaveNow();
+        }
+        already &= !stampedByCloud;
         if (!resumed && already)
         {
             StampDevice();
@@ -412,6 +449,7 @@ public static class Season2Migration
             if (!HasData(local))
             {
                 PlayerPrefs.DeleteKey(PendingKey);
+                PlayerPrefs.DeleteKey(CloudStampedKey);   // (nothing to reset: nothing is owed)
                 StampDevice();
                 PrefsSaver.SaveNow();
                 Debug.Log(Tag + "fresh install: stamped season " + SeasonConfig.CurrentSeason + ", nothing to migrate.");
@@ -427,7 +465,11 @@ public static class Season2Migration
         else Debug.Log(Tag + "resuming a reset that was interrupted: replaying it from its journal");
 
         var after = Clone(before);
-        long refund = Migrate(after);
+        // The refund is the account's, once. A cloud-stamped phone (above) is only reset to stock, never refunded: its stamp can only
+        // have come from the account's save after another phone's reset, which settled the refund (or had nothing to refund), and
+        // that account save is merged in at the next sync. (The decision rides CloudStampedKey, so a resumed reset makes the same one.)
+        long refund = 0;
+        if (stampedByCloud) ResetToStock(after); else refund = Migrate(after);
         after.Apply();
         WipeLocalScores();
         WipeLocalCodex();
@@ -438,6 +480,7 @@ public static class Season2Migration
         StampDevice();
         FlagPopup(refund, false);
         PlayerPrefs.DeleteKey(PendingKey);
+        PlayerPrefs.DeleteKey(CloudStampedKey);
         // The reset is not a player change: a device that was already dated keeps its old stamp, so the first cloud merge
         // does not see a "newer" balance (the freshly reset one) and overwrite what another phone earned since.
         CloudSync.KeepLocalStamp();
@@ -452,6 +495,7 @@ public static class Season2Migration
     static void StampDevice()
     {
         if (PlayerPrefs.GetInt(SeasonKey, 0) < SeasonConfig.CurrentSeason) PlayerPrefs.SetInt(SeasonKey, SeasonConfig.CurrentSeason);
+        if (PlayerPrefs.GetInt(DeviceSeasonKey, 0) < SeasonConfig.CurrentSeason) PlayerPrefs.SetInt(DeviceSeasonKey, SeasonConfig.CurrentSeason);
         int running = SeasonConfig.RunningVersionCode;
         if (PlayerPrefs.GetInt(LastVersionKey, 0) < running) PlayerPrefs.SetInt(LastVersionKey, running);
         PrefsSaver.MarkDirty();

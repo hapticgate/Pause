@@ -41,6 +41,9 @@ public static class HurtBy
         if (elite != null && elite.Def != null) return elite.Def.codexId;
         var boss = go.GetComponentInParent<BossActor>();
         if (boss != null && boss.Boss != null) return boss.Boss.id;
+        // the Hollow Warden (its body is its own object): the fight's boss
+        BossTarget twin;
+        if (go.TryGetComponent(out twin) && twin.IsTwin && BossEncounter.Instance != null && BossEncounter.Instance.Boss != null) return BossEncounter.Instance.Boss.id;
         return Codex.IdFor(go);
     }
 }

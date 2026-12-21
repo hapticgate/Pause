@@ -83,6 +83,12 @@ public static class WorldFlagsTest
             Check("no Spire music is listed", !HasTrack(CodexMusic.BossId("Spire")));
             PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 7);
             Check("a saved furthest world past Desert is clamped to it while Spire is off (no start choice, no sling target)", PlayerStartWorld.Highest == Desert);
+            bool devWas = DeveloperUnlocks.Enabled;
+            if (devWas) DeveloperUnlocks.SetEnabled(false);
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 7);
+            Check("... and a run that starts at the furthest world starts on Desert, never on Spire (a development build's save in a release build)",
+                  DeveloperUnlocks.StartWorld(true) == Desert && DeveloperUnlocks.StartWorld(false) == 0);
+            if (devWas) DeveloperUnlocks.SetEnabled(true);
             WorldManager.SpireEnabled = true;
             CodexCatalogue.ResetForTests(); CodexMusic.ResetForTests();
             Codex.Reload();

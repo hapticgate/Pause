@@ -20,6 +20,14 @@ using UnityEngine;
 //   Dune-Eater           mine fields, closing pincer
 public sealed class PatternSlot
 {
+    // Its own slot, pattern and streams (the arrays inside a stream are shared: they are never written after the table is built).
+    public PatternSlot Copy()
+    {
+        var c = (PatternSlot)MemberwiseClone();
+        if (pattern != null) c.pattern = pattern.Copy();
+        return c;
+    }
+
     public string name;
     public BossPattern pattern;        // a bullet-hell pattern, or
     public string legacy;              // the name of an existing attack (Beam / Jet / Strike / Lash / Roll / Wave) of the boss's own attack table

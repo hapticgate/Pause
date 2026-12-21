@@ -161,7 +161,11 @@ public static class DeveloperUnlocks
     public static int StartWorld(bool startAtHighestUnlocked)
     {
         if (Enabled && HasSelectedWorld) return SelectedWorld;
-        return startAtHighestUnlocked ? PlayerPrefs.GetInt(WorldManager.PrefsHighestWorld, 0) : 0;
+        // (a PLAYER's run never starts past the last LIVE world: a save from a development build, where Spire is on, or a cloud save
+        //  merged from one, must not start a release build's run on a world its chain does not have. Developer mode unlocks every
+        //  world on purpose, the ones behind a switch included: its own furthest world stands.)
+        int last = Enabled ? WorldManager.Worlds.Length - 1 : WorldManager.LastLiveWorld;
+        return startAtHighestUnlocked ? Mathf.Clamp(PlayerPrefs.GetInt(WorldManager.PrefsHighestWorld, 0), 0, last) : 0;
     }
 
     static string BackupKey(string key) { return "developerBackup_" + key; }

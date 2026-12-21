@@ -143,6 +143,8 @@ public static class BossTwinTest
         var front = e.Actor.GetComponentInChildren<BossTarget>(true);
         var rear = twin.Hitbox.GetComponent<BossTarget>();
         Check("the twin's body is a BossTarget flagged IsTwin; the front's is not", rear != null && rear.IsTwin && (front == null || !front.IsTwin));
+        Check("the twin's body is a boss body to the death crash (it stays; it is no rail-crashing hazard) and to the HURT BY log (the fight's boss)",
+              DeathCrash.Classify(twin.Hitbox) == DeathCrash.KillerKind.BossBody && HurtBy.OwnerOf(twin.Hitbox) == e.Boss.id);
         float before = e.HpLeft;
         t += 1;
         rear.Strike(0, 1f, twin.transform.position);

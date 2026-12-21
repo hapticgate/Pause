@@ -59,6 +59,7 @@ public static class Season2MigrationTest
             Season3CrashMidReset();
             Season3CloudMerges();
             Season3Refund();
+            Season3CloudStampedDevice();
         }
         finally
         {
@@ -95,6 +96,7 @@ public static class Season2MigrationTest
             KillCamArchive.PrefsKey, IapDustLedger.PurchasesKey, IapDustLedger.ResetSeasonKey,
         };
         keys.AddRange(Season2Migration.AllKeys);
+        keys.Add(SharedLeaderboardService.BoardSeasonKey);   // (a device-local proof of a Season 3 boot: Season2Migration.DeviceBootedThisSeason)
         keys.AddRange(NewBestReset.Keys());
         keys.AddRange(Boosters.AllKeys);
         for (int i = 0; i <= shopingShips.RosterTotal; i++)
@@ -450,6 +452,7 @@ public static class Season2MigrationTest
         {
             SeedOldSave();
             PlayerPrefs.SetInt(Season2Migration.LastVersionKey, code);
+            PlayerPrefs.SetInt(Season2Migration.DeviceSeasonKey, SeasonConfig.CurrentSeason);   // (this device ran that build itself)
             var r = Season2Migration.RunAtBoot();
             Check("version " + code + " (threshold or above): untouched", r == Season2Migration.BootResult.AlreadyCurrent
                   && DustShips.All(Owns) && OwnedSkinCount() == Skins.Length && Dust() == 1000f && RunScore.SavedBest == 5000
@@ -457,6 +460,7 @@ public static class Season2MigrationTest
         }
         SeedOldSave();
         PlayerPrefs.SetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);
+        PlayerPrefs.SetInt(Season2Migration.DeviceSeasonKey, SeasonConfig.CurrentSeason);
         Check("a save already stamped with the current season: untouched", Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent
               && DustShips.All(Owns) && Dust() == 1000f && !Season2Migration.PopupPending);
     }
@@ -873,6 +877,87 @@ public static class Season2MigrationTest
         return money + (spent - money) * 65 / 100;
     }
 
+    // A SECOND PHONE ON AN OLDER BUILD READ THE ACCOUNT'S SEASON 3 CLOUD SAVE: every build since Season 2 raises the device's season
+    // stamp from the cloud save, so the phone says "season 3" without ever having been reset. This build must still reset it (once,
+    // with no second refund: the account was paid on the other phone), and must leave a real Season 3 device alone.
+    static void Season3CloudStampedDevice()
+    {
+        SeedSeason2Save();
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, 3);                                   // ProgressSnapshot.Apply (1.4.x): markers only move forward
+        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode);
+        PlayerPrefs.SetInt(LeaderboardService.SeasonKey, SeasonConfig.LeaderboardGeneration);
+        PlayerPrefs.SetInt(IapDustLedger.ResetSeasonKey, 3);                                 // the other phone's reset (1.4.x keeps this field)
+        PlayerPrefs.SetInt(LeaderboardService.NormalBestKey, 4321);                          // a Season 2 best, still on the device
+        float dustBefore = Dust();
+        bool notBooted = !Season2Migration.DeviceBootedThisSeason;
+        var r = Season2Migration.RunAtBoot();
+        Check("S3 cloud stamp: a phone stamped Season 3 by the cloud save alone is still reset (ships, colours, records back to stock)",
+              notBooted && r == Season2Migration.BootResult.Migrated && !DustShips.Any(Owns) && OwnedSkinCount() == 0 && RunScore.SavedBest == 0
+              && LeaderboardService.LocalBest(false) == 0 && Owns(Paragon) && AdFree.IsActive);
+        Check("S3 cloud stamp: no second refund (the account was refunded on its other phone): the balance is unchanged (" + Dust() + ")",
+              Mathf.Approximately(Dust(), dustBefore));
+        Check("S3 cloud stamp: the device is now marked as booted into Season 3 and the next launch changes nothing",
+              PlayerPrefs.GetInt(Season2Migration.DeviceSeasonKey, 0) == 3 && Season2Migration.DeviceBootedThisSeason
+              && Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent && Mathf.Approximately(Dust(), dustBefore));
+        Season2Migration.PopupShown();
+
+        // the same phone, with no settlement field on its save (a build older than the IAP ledger rewrote it): still no refund -- the
+        // stamp itself can only have come from the account's save after another phone's reset
+        SeedSeason2Save(false);
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, 3);
+        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode);
+        Check("S3 cloud stamp: no refund either when the save carries no settlement field (" + Dust() + ")",
+              Season2Migration.RunAtBoot() == Season2Migration.BootResult.Migrated && !DustShips.Any(Owns) && Mathf.Approximately(Dust(), 1000f));
+        Season2Migration.PopupShown();
+
+        // THE RESET DIES AFTER ITS JOURNAL, and the rest of that launch writes the shared board's stamp (Install runs on): the next
+        // launch still resets, still without a refund
+        SeedSeason2Save();
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, 3);
+        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode);
+        PlayerPrefs.SetInt(IapDustLedger.ResetSeasonKey, 3);
+        float crashDust = Dust();
+        Season2Migration.TestCrashAfterJournal = () => { throw new InvalidOperationException("simulated crash after the journal"); };
+        bool threw = false;
+        try { Season2Migration.RunAtBoot(); } catch (InvalidOperationException) { threw = true; }
+        Season2Migration.TestCrashAfterJournal = null;
+        PlayerPrefs.SetInt(SharedLeaderboardService.BoardSeasonKey, SeasonConfig.BoardSeason);   // (SharedLeaderboardService.Install, later in the failed launch)
+        bool stillOwed = PlayerPrefs.GetInt(Season2Migration.CloudStampedKey, 0) == 1 && !Season2Migration.DeviceBootedThisSeason;
+        var resumedCloud = Season2Migration.RunAtBoot();
+        Check("S3 cloud stamp: a reset that died after its journal is finished on the next launch, no refund, though the shared board's stamp was written in between [threw " + threw + ", owed " + stillOwed + "]",
+              threw && stillOwed && resumedCloud == Season2Migration.BootResult.Migrated && !DustShips.Any(Owns) && Mathf.Approximately(Dust(), crashDust)
+              && PlayerPrefs.GetInt(Season2Migration.CloudStampedKey, 0) == 0 && PlayerPrefs.GetInt(Season2Migration.PendingKey, 0) == 0
+              && Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent);
+        Season2Migration.PopupShown();
+        PlayerPrefs.DeleteKey(SharedLeaderboardService.BoardSeasonKey);
+
+        // ... and one that died BEFORE its journal (only the owed mark is on disk)
+        SeedSeason2Save();
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, 3);
+        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode);
+        PlayerPrefs.SetInt(Season2Migration.CloudStampedKey, 1);
+        PlayerPrefs.SetInt(SharedLeaderboardService.BoardSeasonKey, SeasonConfig.BoardSeason);
+        Check("S3 cloud stamp: a launch that died before the journal still owes the reset (the shared board's later stamp is no proof)",
+              Season2Migration.RunAtBoot() == Season2Migration.BootResult.Migrated && !DustShips.Any(Owns) && Mathf.Approximately(Dust(), 1000f));
+        Season2Migration.PopupShown();
+        PlayerPrefs.DeleteKey(SharedLeaderboardService.BoardSeasonKey);
+
+        // a 1.5 development build (before DeviceSeasonKey) that already reset: known by the shared board's device-local season stamp
+        SeedSeason2Save();
+        PlayerPrefs.SetInt(Season2Migration.SeasonKey, 3);
+        PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode);
+        PlayerPrefs.SetInt(SharedLeaderboardService.BoardSeasonKey, SeasonConfig.BoardSeason);
+        Check("S3 cloud stamp: a device a Season 3 build already ran on (the shared board's own stamp) is untouched",
+              Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent && DustShips.All(Owns) && Dust() == 1000f && !Season2Migration.PopupPending
+              && PlayerPrefs.GetInt(Season2Migration.DeviceSeasonKey, 0) == 3);
+        PlayerPrefs.DeleteKey(SharedLeaderboardService.BoardSeasonKey);
+
+        // a fresh install stamps the device itself
+        ClearAll();
+        Check("S3 cloud stamp: a fresh install is marked as booted into the season by its own first launch",
+              Season2Migration.RunAtBoot() == Season2Migration.BootResult.FreshInstall && PlayerPrefs.GetInt(Season2Migration.DeviceSeasonKey, 0) == 3);
+    }
+
     static void Season3Reset()
     {
         // ---- a Season 2 save with real-money packs ----
@@ -939,6 +1024,7 @@ public static class Season2MigrationTest
         SeedSeason2Save();
         PlayerPrefs.SetInt(Season2Migration.SeasonKey, 3);
         PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode);
+        PlayerPrefs.SetInt(Season2Migration.DeviceSeasonKey, 3);
         Check("S3: a save already stamped Season 3 is untouched", Season2Migration.RunAtBoot() == Season2Migration.BootResult.AlreadyCurrent
               && DustShips.All(Owns) && Dust() == 1000f && !Season2Migration.PopupPending);
 

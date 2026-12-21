@@ -76,7 +76,7 @@ public static class BossSignatureTest
             var boss = BossCatalog.ForWorld(w);
             var sig = boss.signatures;
             bool ok = sig != null && sig.Length == BossSignatureTables.PerBoss;
-            bool phased = ok, news = ok, resolved = ok, major = ok, quick = ok;
+            bool phased = ok, news = ok, resolved = ok, major = ok, quick = ok, bound = ok;
             string set = "";
             if (ok)
                 for (int i = 0; i < sig.Length; i++)
@@ -92,11 +92,16 @@ public static class BossSignatureTest
                         news &= IsNew(st.kind);
                         kinds.Add(st.kind);
                         resolved &= st.parts != null && st.parts.Length > 0;
+                        // the stream is bound to THIS boss's parts: what its emitter names mean on this boss, each a real muzzle
+                        var own = BossEmitters.Resolve(boss, st.emitters);
+                        bound &= st.parts != null && st.parts.Length == own.Length;
+                        for (int k = 0; bound && k < own.Length; k++) bound &= st.parts[k] == own[k] && own[k] >= 0;
                     }
                 }
             Check(Names[w] + ": " + BossSignatureTables.PerBoss + " signature patterns (" + (ok ? string.Join(", ", System.Array.ConvertAll(sig, a => a.name)) : "none") + "), phases 1 1 2 2 3, 2 3 for the two geometric waves and 1 2 for the two fast ones, all signature / trig / rhythm stream kinds, muzzles resolved, telegraphs on, tells .3-1 s, a pose each",
                   ok && phased && news && resolved && major && quick);
             Check(Names[w] + ": its set of patterns is its own (no other boss fires the same streams from the same parts)", ok && sets.Add(set));
+            Check(Names[w] + ": every signature stream fires from the muzzles its names mean on this boss (no table shared with a boss built after it)", bound);
 
             // the originals: untouched, in the same order, the same phases
             var table = boss.attacks;
