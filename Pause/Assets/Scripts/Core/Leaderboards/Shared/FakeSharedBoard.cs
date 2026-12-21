@@ -18,9 +18,14 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
     public bool AuthDeleteSucceeds = true;
     public bool DeleteFails;
     public bool DeferLoads;
+    // Touch calls are held (like a Firestore write that waits for the network) until CompleteLoads.
+    public bool DeferTouch;
     // The seconds the fake server's clock shows; the rules' write interval is measured against it.
     public double Now = 1000000;
 
+    public int TouchCalls;
+    // Every accepted login bump: (table, uid) in order.
+    public readonly List<SharedTable> Touches = new List<SharedTable>();
     public int SignInCalls, UploadCalls, LoadCalls, DeleteCalls, AfterCalls;
     // The limit of every cursor query the client sent (the rules refuse anything over SharedBoardLimits.MaxListLimit).
     public readonly List<int> AfterLimits = new List<int>();
@@ -89,9 +94,31 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
                                       : SharedBoardLimits.AllowUpdate(server, merged, table, since, provider);
         if (!allowed) { done(SharedResult.Denied, null); return; }
         merged.updatedAtMs = (long)(Now * 1000.0);
+        merged.lastSeenMs = 0;   // a full write replaces the document and sends no lastSeen: the row shows updatedAt (= now) until the next bump
         Docs[(int)table][Uid] = merged;
         Uploads.Add(merged.Clone());
         done(SharedResult.Ok, merged.Clone());
+    }
+
+    // The login bump: only lastSeen changes (the rules' lastSeenBump); a missing row is refused (nothing to update).
+    public void Touch(SharedTable table, Action<SharedResult> done)
+    {
+        TouchCalls++;
+        if (DeferTouch) { deferred.Add(() => TouchNow(table, done)); return; }
+        TouchNow(table, done);
+    }
+
+    void TouchNow(SharedTable table, Action<SharedResult> done)
+    {
+        if (!IsSignedIn) { done(SharedResult.SignedOut); return; }
+        if (Fail.HasValue) { done(Fail.Value); return; }
+        SharedDoc server = Get(table, Uid);
+        if (server == null) { done(SharedResult.Denied); return; }   // the rules: an update of a missing document is refused
+        double last = (server.lastSeenMs > 0 ? server.lastSeenMs : server.updatedAtMs) / 1000.0;   // the rules: lastSeen, else updatedAt
+        if (!SharedBoardLimits.AllowTouch(server, Now - last)) { done(SharedResult.Denied); return; }
+        server.lastSeenMs = (long)(Now * 1000.0);
+        Touches.Add(table);
+        done(SharedResult.Ok);
     }
 
     public void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done)
@@ -118,7 +145,7 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
             foreach (var p in rows)
             {
                 if (page.entries.Count >= count) break;
-                if (Compare(p, after, column) <= 0) continue;   // only rows strictly after the cursor
+                if (Compare(p, after, column, season) <= 0) continue;   // only rows strictly after the cursor
                 page.entries.Add(SharedBoardRows.ToEntry(rank++, p.Key, p.Value, column, p.Key == Uid));
             }
             done(page);
@@ -127,9 +154,11 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
     }
 
     // The row against a cursor in the sort order: negative = before it.
-    static int Compare(KeyValuePair<string, SharedDoc> row, SharedCursor c, SharedColumn column)
+    static int Compare(KeyValuePair<string, SharedDoc> row, SharedCursor c, SharedColumn column, int season)
     {
-        int d = c.primary.CompareTo(row.Value.Metric(column));
+        int d = SharedBoardLimits.RankGroup(row.Value.EffectiveSeason, season).CompareTo(SharedBoardLimits.RankGroup(c.season, season));   // a later group is after
+        if (d != 0) return d;
+        d = c.primary.CompareTo(row.Value.Metric(column));
         if (d == 0 && column != SharedColumn.Score) d = c.score.CompareTo(row.Value.score);
         return d != 0 ? d : string.CompareOrdinal(c.uid, row.Key);
     }
@@ -142,7 +171,8 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         foreach (var p in source) if (SharedBoardLimits.InView(p.Value, season)) rows.Add(p);
         rows.Sort((a, b) =>
         {
-            int c = b.Value.Metric(column).CompareTo(a.Value.Metric(column));
+            int c = SharedBoardLimits.RankGroup(a.Value.EffectiveSeason, season).CompareTo(SharedBoardLimits.RankGroup(b.Value.EffectiveSeason, season));
+            if (c == 0) c = b.Value.Metric(column).CompareTo(a.Value.Metric(column));
             if (c == 0) c = b.Value.score.CompareTo(a.Value.score);
             return c != 0 ? c : string.CompareOrdinal(b.Key, a.Key);
         });

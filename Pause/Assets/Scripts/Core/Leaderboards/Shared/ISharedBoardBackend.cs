@@ -41,6 +41,11 @@ public interface ISharedBoardBackend
     // something improved. `doc` is the document as it stands afterwards (null when the call failed).
     void Upload(SharedTable table, string name, SharedDoc overlay, Action<SharedResult, SharedDoc> done);
 
+    // Bumps ONLY `lastSeen` (the player's last login) on the player's own document, as the server time. A player with no
+    // document on the table has nothing to bump: the rules refuse the update (Denied; the service counts that as done). Never
+    // changes a score, season, rank or `updatedAt`.
+    void Touch(SharedTable table, Action<SharedResult> done);
+
     // The top `count` rows by one column, plus the signed-in player's own row (page.player) when known.
     // A row outside the page has rank 0 (no count query). `season`: SeasonConfig.BoardSeason = the live board (every player's latest
     // row: this season's, or their older one until they play it), SeasonConfig.ArchiveSeason = the frozen Season 2 archive.
@@ -80,6 +85,7 @@ public sealed class NullSharedBoard : ISharedBoardBackend
     public void SignIn(Action<bool> done) { if (done != null) done(false); }
     public void SignOut() { }
     public void Upload(SharedTable table, string name, SharedDoc overlay, Action<SharedResult, SharedDoc> done) { if (done != null) done(SharedResult.Error, null); }
+    public void Touch(SharedTable table, Action<SharedResult> done) { if (done != null) done(SharedResult.Error); }
     public void LoadTop(SharedTable table, SharedColumn column, int season, int count, Action<LeaderboardPage> done)
     {
         if (done != null) done(LeaderboardPage.Failed(LeaderboardStatus.Unavailable));
@@ -121,6 +127,7 @@ public static class SharedBoardRows
             platform = doc.platform,
             season = doc.EffectiveSeason,
             updatedAtMs = doc.updatedAtMs,
+            lastSeenMs = doc.lastSeenMs,
             hasRounds = doc.hasRounds,
             rounds = doc.hasRounds ? doc.rounds : 0,
         };

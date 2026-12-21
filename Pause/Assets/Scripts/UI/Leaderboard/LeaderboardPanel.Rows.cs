@@ -147,7 +147,7 @@ public partial class LeaderboardPanel
         hasMark = PlatformMark.For(e.platform) != null;
         hasRow = e.rank > 0 || e.value != 0;
         hasBadge = hasRow && PastSeason(e);
-        hasAge = hasRow && LeaderboardAge.Label(e.updatedAtMs) != null;
+        hasAge = hasRow && LeaderboardAge.Label(e.ActivityMs) != null;
     }
 
     // The age chip fits the run line of a name column this wide (panel units).
@@ -201,7 +201,7 @@ public partial class LeaderboardPanel
         bool hasShip, hasMark, hasRow, hasBadge, hasAge;
         Shape(ref e, out hasShip, out hasMark, out hasRow, out hasBadge, out hasAge);
         if (hasShip != v.hasShip || hasMark != v.hasMark || hasRow != v.hasRow || hasBadge != v.hasBadge || hasAge != v.hasAge) return false;
-        if (hasAge && v.age != null) FillAge(v.agePlate, v.age, LeaderboardAge.Label(e.updatedAtMs), mine);
+        if (hasAge && v.age != null) FillAge(v.agePlate, v.age, LeaderboardAge.Label(e.ActivityMs), mine);
         if (hasBadge && v.badge != null) v.badge.text = SeasonConfig.SeasonTag(e.season);
         v.plate.SetFill(mine ? TagPalette.InfoDeep : AkiraPalette.Card);
         FitRank(v.rank, e.rank);
@@ -480,12 +480,12 @@ public partial class LeaderboardPanel
         }
         RunCount(p, pauses, RunLinePausesWidth, numColor, mine);
 
-        string age = LeaderboardAge.Label(e.updatedAtMs);
+        string age = LeaderboardAge.Label(e.ActivityMs);
         if (age != null && AgeFits(nameWidth)) AgeChip(rt, age, mine);
     }
 
-    // The age chip: a small chamfered plate in the row's own muted tones, the label in muted type ("3D"), lit cyan for
-    // a best set in the last 24 hours ("TODAY"). Vertically centred on the run line, after the pauses slot.
+    // The age chip (the player's last login, VIEW ALL's "SEEN 3D": no room for the word here): a small chamfered plate in the row's own muted tones, the label in muted type ("3D"), lit cyan for
+    // a player seen in the last 24 hours ("TODAY"). Vertically centred on the run line, after the pauses slot.
     void AgeChip(RectTransform row, string label, bool mine)
     {
         var rt = Child(row, "Age");

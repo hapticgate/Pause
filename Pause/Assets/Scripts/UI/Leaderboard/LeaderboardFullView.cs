@@ -8,7 +8,7 @@ using UnityEngine.UI;
 //
 // Every row breaks its numbers out under their own labels (LeaderboardFullRow), a dash for what the row does not know:
 //
-//   #12  [ship in its skin] (S1)  [robot / apple] NAME                         3D AGO
+//   #12  [ship in its skin] (S1)  [robot / apple] NAME                         SEEN 3D
 //   SCORE        DUST         WORLDS        ROUNDS
 //   12,345       1,234        12            87
 //   HEARTS       PAUSES       POWER-UPS (the Power-Ups table)
@@ -698,7 +698,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
         Set(v.nameText, r.name, AkiraPalette.Bone);
         LeaderboardPanel.FitName(v.nameText, r.name, nameWidth - 4f, Scale);
 
-        Set(v.updated, r.updated, r.updated == LeaderboardAge.Today && !mine ? AkiraPalette.Cyan : quiet);
+        Set(v.updated, r.updated, r.updated == LeaderboardFullRow.SeenToday && !mine ? AkiraPalette.Cyan : quiet);
 
         for (int i = 0; i < v.values.Count; i++)
         {

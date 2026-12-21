@@ -37,7 +37,7 @@ public static class SharedLeaderboardTest
         SharedLeaderboardService.SharingKey, SharedLeaderboardService.PendingKey, SharedLeaderboardService.SubmittedKey,
         SharedLeaderboardService.BoundUidKey, SharedLeaderboardService.RoundsKey,
         SharedLeaderboardService.SeasonBestKey, SharedLeaderboardService.BoardSeasonKey,
-        LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
+        SharedLeaderboardService.LastSeenKey, LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
         LeaderboardService.BoundPlayerKey, LeaderboardService.SeasonKey, RunScore.BestScoreKey, AccountLink.DisconnectedKey,
     };
 
@@ -59,6 +59,8 @@ public static class SharedLeaderboardTest
             SyncAndDelete();
             Hook();
             Seasons();
+            RankGroups();
+            LastSeen();
             Rounds();
             AdapterGuards();
         }
@@ -824,9 +826,10 @@ public static class SharedLeaderboardTest
         var archived = fake.GetArchived(SharedTable.Main, fake.Uid);
         Check("first S3 score: the Season 2 archive row is untouched", archived != null && archived.score == 50000 && archived.season == arch && archived.rounds == 40);
         Loaded(svc, SharedTable.Main, SharedColumn.Score, true, out s3);
-        Check("first S3 score: the S3 board lists the player's new Season 3 row (#2, below the Season 2 row of another player), no badge on it",
-              s3.page.Ok && s3.page.entries.Count == 2 && s3.page.entries[1].isLocalPlayer && s3.page.entries[1].rank == 2 && s3.page.entries[1].runScore == 1200
-              && s3.page.hasPlayer && !LeaderboardPanel.PastSeason(s3.page.entries[1]) && LeaderboardPanel.PastSeason(s3.page.entries[0]));
+        Check("first S3 score: the S3 board lists the player's new Season 3 row at #1, ABOVE the higher Season 2 row of another player, no badge on it",
+              s3.page.Ok && s3.page.entries.Count == 2 && s3.page.entries[0].isLocalPlayer && s3.page.entries[0].rank == 1 && s3.page.entries[0].runScore == 1200
+              && s3.page.hasPlayer && s3.page.player.rank == 1 && !LeaderboardPanel.PastSeason(s3.page.entries[0])
+              && LeaderboardPanel.PastSeason(s3.page.entries[1]) && s3.page.entries[1].rank == 2 && s3.page.entries[1].runScore == 70000);
         svc.LoadBoard(SharedTable.Main, SharedColumn.Score, arch, true, l => s2 = l);
         Check("first S3 score: the S2 board still shows the player's Season 2 best", s2.page.Ok && s2.page.hasPlayer && s2.page.player.runScore == 50000);
 
@@ -848,13 +851,13 @@ public static class SharedLeaderboardTest
         bool ranked = true;
         int s2Rows = 0;
         for (int i = 0; i < live.page.entries.Count; i++) { if (LeaderboardPanel.PastSeason(live.page.entries[i])) s2Rows++; ranked &= live.page.entries[i].rank == i + 1; }
-        Check("reads: the S3 board lists every player, Season 2 and Season 3 rows ranked together by score, the Season 2 rows badged",
-              live.page.entries.Count == 10 && ranked && live.page.entries[0].playerId == "r00" && s2Rows == 3
-              && LeaderboardPanel.PastSeason(live.page.entries[0]) && !LeaderboardPanel.PastSeason(live.page.entries[1]));
+        Check("reads: the S3 board lists the Season 3 rows first (by score), every Season 2 row after them, ranks continuous",
+              live.page.entries.Count == 10 && ranked && live.page.entries[0].playerId == "r01" && s2Rows == 0
+              && !LeaderboardPanel.PastSeason(live.page.entries[0]) && !LeaderboardPanel.PastSeason(live.page.entries[1]));
         SharedLeaderboardService.Loaded more = null;
         svc.LoadMore(SharedTable.Main, SharedColumn.Score, SharedCursor.From(live.page.entries[live.page.entries.Count - 1]), 11, l => more = l);
         Check("reads: the next S3 page continues the same ranking", more != null && more.page.Ok && more.page.entries.Count == 25
-              && more.page.entries[0].rank == 11 && more.page.entries[0].playerId == "r10" && fake.LoadSeasons[fake.LoadSeasons.Count - 1] == cur);
+              && more.page.entries[0].rank == 11 && more.page.entries[0].playerId == "r14" && fake.LoadSeasons[fake.LoadSeasons.Count - 1] == cur);
         SharedLeaderboardService.Loaded old = null;
         svc.LoadBoard(SharedTable.Main, SharedColumn.Score, arch, false, l => old = l);
         int badged = 0;
@@ -872,7 +875,7 @@ public static class SharedLeaderboardTest
         Loaded(svc, SharedTable.Main, SharedColumn.Score, false, out live);
         svc.LoadBoard(SharedTable.Main, SharedColumn.Score, arch, false, l => old = l);
         Check("reads: both pages are served from their caches", fake.LoadCalls == loads && live.fromCache && old.fromCache
-              && live.page.entries[0].playerId == "r00" && old.page.entries[0].playerId == "a00");
+              && live.page.entries[0].playerId == "r01" && old.page.entries[0].playerId == "a00");
 
         // DELETE MY DATA removes the archive row as well.
         svc = Service();
@@ -898,6 +901,196 @@ public static class SharedLeaderboardTest
     // ---- 6 the hook ----
 
     // ---- 8 lifetime rounds ----
+
+    // The live board lists every Season 3 row above every older row (S2 / S1), each group by the tab's own order, ranks continuous.
+    static void RankGroups()
+    {
+        int cur = SeasonConfig.BoardSeason, arch = SeasonConfig.ArchiveSeason;
+        Check("groups: the rank group is 0 for a live-season row and 1 for any older one; the archive is one group",
+              SharedBoardLimits.RankGroup(cur, cur) == 0 && SharedBoardLimits.RankGroup(arch, cur) == 1 && SharedBoardLimits.RankGroup(1, cur) == 1
+              && SharedBoardLimits.RankGroup(arch, arch) == 0 && SharedBoardLimits.RankGroup(1, arch) == 0);
+        var s = Service();
+        // 60 players: every third is Season 2, every seventh Season 1 (no season field); the older rows have the HIGHEST bests.
+        for (int i = 0; i < 60; i++)
+        {
+            int season = i % 7 == 0 ? 0 : i % 3 == 0 ? arch : cur;
+            long boost = season == cur ? 0 : 50000;
+            fake.Seed(SharedTable.Main, "g" + i.ToString("D2"), Row(10000 - i * 10 + boost, 100 + i * 3 + boost, i % 5, season));
+        }
+        foreach (var column in new[] { SharedColumn.Score, SharedColumn.Dust, SharedColumn.Worlds })
+        {
+            Loaded(s, SharedTable.Main, column, true, out var first);
+            var all = new List<LeaderboardEntry>(first.page.entries);
+            while (all.Count < 60)
+            {
+                SharedLeaderboardService.Loaded more = null;
+                s.LoadMore(SharedTable.Main, column, SharedCursor.From(all[all.Count - 1]), all.Count + 1, l => more = l);
+                if (more == null || !more.page.Ok || more.page.entries.Count == 0) break;
+                all.AddRange(more.page.entries);
+            }
+            bool groups = true, ranks = true, order = true, seenOld = false;
+            var ids = new HashSet<string>();
+            for (int i = 0; i < all.Count; i++)
+            {
+                bool old = all[i].season != cur;
+                if (old) seenOld = true; else if (seenOld) groups = false;   // a live row after an older one
+                if (all[i].rank != i + 1) ranks = false;
+                ids.Add(all[i].playerId);
+                if (i > 0 && old == (all[i - 1].season != cur) && all[i].value > all[i - 1].value) order = false;
+            }
+            Check("groups " + column + ": every Season 3 row ranks above every older row, over page boundaries", all.Count == 60 && ids.Count == 60 && groups && seenOld);
+            Check("groups " + column + ": ranks run 1..60 without a gap and each group keeps the tab's order", ranks && order);
+            Check("groups " + column + ": the Season 1 and Season 2 rows are all there, ranked below the live ones",
+                  all[all.Count - 1].season != cur && all[0].season == cur);
+        }
+        // The player's own row is ranked in the same order (on the first page).
+        fake.Seed(SharedTable.Main, fake.Uid, Row(500, 5, 1, cur));
+        unix += 301;   // the cached first pages have expired
+        Loaded(s, SharedTable.Main, SharedColumn.Score, true, out var mineFirst);
+        Check("groups: YOUR ROW is a live row: below the other live rows' scores it still ranks above every older row",
+              mineFirst.page.hasPlayer && !LeaderboardPanel.PastSeason(mineFirst.page.player));
+        var s2Page = new SharedBoardPager(s);
+        s2Page.Start(SharedTable.Main, SharedColumn.Score, cur, true);
+        while (s2Page.RequestMore()) { }
+        int mineAt = s2Page.PlayerIndex, firstOld = -1;
+        for (int i = 0; i < s2Page.Count; i++) if (s2Page.Rows[i].season != cur) { firstOld = i; break; }
+        Check("groups: the pager ranks the player's live row above the first older row, and PlayerRank follows the rows",
+              mineAt >= 0 && firstOld > mineAt && s2Page.PlayerRank == mineAt + 1);
+        // The archive view is one frozen group in plain score order.
+        fake.SeedArchive(SharedTable.Main, "x1", Row(100, 1, 1, arch));
+        fake.SeedArchive(SharedTable.Main, "x2", Row(900, 1, 1, 0));
+        fake.SeedArchive(SharedTable.Main, "x3", Row(500, 1, 1, arch));
+        SharedLeaderboardService.Loaded arc = null;
+        s.LoadBoard(SharedTable.Main, SharedColumn.Score, arch, true, l => arc = l);
+        Check("groups: the S2 archive stays one list in score order", arc.page.Ok && arc.page.entries.Count == 3 && arc.page.entries[0].playerId == "x2"
+              && arc.page.entries[1].playerId == "x3" && arc.page.entries[2].playerId == "x1");
+    }
+
+    // Last seen: the player's last login is bumped on launch / sign-in / resume, throttled, only while sharing is on, and
+    // never changes a score, season, rank or updatedAt.
+    static void LastSeen()
+    {
+        int cur = SeasonConfig.BoardSeason;
+        // The rules' mirror.
+        var row = Row(1000, 10, 1, cur);
+        Check("last seen: rules mirror: a bump needs more than the hour gap, and a row", SharedBoardLimits.AllowTouch(row, 3601) && !SharedBoardLimits.AllowTouch(row, 3600)
+              && !SharedBoardLimits.AllowTouch(row, 5) && !SharedBoardLimits.AllowTouch(null, 99999)
+              && SharedBoardLimits.MinLastSeenGapSeconds < SharedLeaderboardService.LastSeenIntervalSeconds);
+        // The label: last login wins, an older build's row falls back to its last update.
+        long nowMs = 1800000000000L;
+        LeaderboardAge.OverrideClockForTests(() => nowMs);
+        var d = Row(1000, 10, 1, cur);
+        d.updatedAtMs = nowMs - 10 * LeaderboardAge.DayMs;
+        Check("last seen: a row without lastSeen shows its update time", SharedBoardRows.ToEntry(1, "u", d, SharedColumn.Score, false).ActivityMs == d.updatedAtMs);
+        d.lastSeenMs = nowMs - 2 * LeaderboardAge.DayMs;
+        var entry = SharedBoardRows.ToEntry(1, "u", d, SharedColumn.Score, false);
+        Check("last seen: with lastSeen the row shows the login time (LAST SEEN, not last updated)", entry.ActivityMs == d.lastSeenMs && entry.updatedAtMs == d.updatedAtMs
+              && LeaderboardFullRow.Updated(entry.ActivityMs) == "SEEN 2D" && LeaderboardFullRow.Updated(0) == LeaderboardFullRow.Dash);
+        LeaderboardAge.OverrideClockForTests(null);
+        var back = JsonUtility.FromJson<LeaderboardEntry>(JsonUtility.ToJson(entry));
+        Check("last seen: the login time survives the page cache's JSON", back.lastSeenMs == entry.lastSeenMs && back.ActivityMs == entry.ActivityMs);
+
+        // The service: signed in, a row on both tables.
+        var s = Service();
+        fake.Seed(SharedTable.Main, fake.Uid, Row(2000, 20, 2, cur));
+        fake.Seed(SharedTable.Power, fake.Uid, WithPower(Row(900, 9, 1, cur)));
+        fake.Get(SharedTable.Main, fake.Uid).updatedAtMs = 1000000L * 1000 - 5 * 3600000L;
+        fake.Get(SharedTable.Power, fake.Uid).updatedAtMs = 1000000L * 1000 - 5 * 3600000L;
+        var mainBefore = fake.Get(SharedTable.Main, fake.Uid);
+        long scoreBefore = mainBefore.score, updatedBefore = mainBefore.updatedAtMs;
+        int seasonBefore = mainBefore.season, roundsBefore = mainBefore.rounds;
+        Advance(s, 1f);
+        Check("last seen: the first tick after sign-in bumps both of the player's rows, once", fake.TouchCalls == 2 && fake.Touches.Count == 2 && s.TouchCount == 1
+              && fake.Get(SharedTable.Main, fake.Uid).lastSeenMs > 0 && fake.Get(SharedTable.Power, fake.Uid).lastSeenMs > 0);
+        var after = fake.Get(SharedTable.Main, fake.Uid);
+        Check("last seen: a bump changes ONLY lastSeen: score, season, rounds and updatedAt stay", after.score == scoreBefore && after.updatedAtMs == updatedBefore
+              && after.season == seasonBefore && after.rounds == roundsBefore && fake.UploadCalls == 0);
+        Advance(s, 600f);
+        Advance(s, 600f);
+        Check("last seen: throttled: ticks inside the interval write nothing", fake.TouchCalls == 2);
+        unix += SharedLeaderboardService.LastSeenIntervalSeconds; fake.Now += SharedLeaderboardService.LastSeenIntervalSeconds;
+        Advance(s, 1f);
+        Check("last seen: after the interval (a relaunch, a resume) the next tick bumps again", fake.TouchCalls == 4 && s.TouchCount == 2);
+        // A relaunch inside the interval: a new service on the same prefs writes nothing.
+        var again = new SharedLeaderboardService(fake, () => now) { PlatformSignedIn = () => true, Disconnected = () => false, PlayerName = () => "KANEDA", UnixNow = () => unix };
+        Advance(again, 1f);
+        Check("last seen: a relaunch inside the interval writes nothing (the time is kept on the device)", fake.TouchCalls == 4 && again.TouchCount == 0);
+
+        // Sharing off: nothing is written, even after the interval.
+        SharedLeaderboardService.SharingOn = false;
+        unix += SharedLeaderboardService.LastSeenIntervalSeconds * 2; fake.Now += SharedLeaderboardService.LastSeenIntervalSeconds * 2;
+        Advance(s, 1f);
+        Check("last seen: sharing off writes nothing at all", fake.TouchCalls == 4 && !s.TouchLastSeen());
+        SharedLeaderboardService.SharingOn = true;
+        Advance(s, 1f);
+        Check("last seen: turned back on, the next tick bumps", fake.TouchCalls == 6);
+
+        // No row, signed out, offline.
+        s = Service();
+        PlayerPrefs.DeleteKey(SharedLeaderboardService.LastSeenKey);
+        Advance(s, 1f);
+        Check("last seen: a player with no row has nothing to bump: no row is created, nothing written", fake.TouchCalls == 2 && fake.Touches.Count == 0
+              && fake.Get(SharedTable.Main, fake.Uid) == null && fake.UploadCalls == 0);
+        s = Service(signedIn: false);
+        fake.SignInSucceeds = false;
+        Advance(s, 1f);
+        Check("last seen: signed out of Firebase writes nothing", fake.TouchCalls == 0);
+        s = Service();
+        fake.Seed(SharedTable.Main, fake.Uid, Row(2000, 20, 2, cur));
+        fake.Fail = SharedResult.Offline;
+        Advance(s, 1f);
+        int offlineCalls = fake.TouchCalls;
+        Advance(s, 10f);
+        Check("last seen: offline: tried once, not hammered (retries after a pause)", offlineCalls == 2 && fake.TouchCalls == 2);
+        fake.Fail = null;
+        Advance(s, SharedLeaderboardService.LastSeenRetrySeconds + 1f);
+        Check("last seen: and bumped when the network is back", fake.TouchCalls == 4 && fake.Get(SharedTable.Main, fake.Uid).lastSeenMs > 0);
+
+        // The server clock refuses a bump inside the hour (the rules): a full write counts as a login too.
+        s = Service();
+        fake.Seed(SharedTable.Main, fake.Uid, Row(2000, 20, 2, cur));
+        fake.Get(SharedTable.Main, fake.Uid).updatedAtMs = (long)(fake.Now * 1000.0) - 60000L;   // written a minute ago
+        SharedResult denied = SharedResult.Ok;
+        fake.Touch(SharedTable.Main, r => denied = r);
+        Check("last seen: the rules refuse a second bump inside the hour", denied == SharedResult.Denied);
+        fake.Get(SharedTable.Main, fake.Uid).lastSeenMs = (long)(fake.Now * 1000.0) - 120000L;
+        s.OfferRun(Stats(5000, 2f, 3), finished: true);
+        Advance(s, 20f);
+        var written = fake.Get(SharedTable.Main, fake.Uid);
+        Check("last seen: a score write sends no lastSeen (it replaces the row; the label shows the write time until the next bump), so an app that ships before the rules still uploads scores",
+              written.score == 5000 && written.lastSeenMs == 0 && written.updatedAtMs > 0
+              && SharedBoardRows.ToEntry(1, "u", written, SharedColumn.Score, true).ActivityMs == written.updatedAtMs);
+
+        // A bump that never answers (offline: the write waits for the network) is given up on and retried; a late answer is ignored.
+        s = Service();
+        fake.Seed(SharedTable.Main, fake.Uid, Row(2000, 20, 2, cur));
+        fake.DeferTouch = true;
+        Advance(s, 1f);
+        Advance(s, 10f);
+        Check("last seen: a bump still out is not sent twice", fake.TouchCalls == 2 && s.TouchCount == 1);
+        Advance(s, SharedLeaderboardService.SendTimeoutSeconds + 1f);
+        fake.DeferTouch = false;
+        Advance(s, SharedLeaderboardService.LastSeenRetrySeconds + 1f);
+        Check("last seen: it gives up on a call that never answers and bumps again after the retry pause", s.TouchCount == 2 && fake.Touches.Count == 1);
+        fake.CompleteLoads();   // the first calls answer late
+        Check("last seen: a late answer changes nothing", s.TouchCount == 2 && !s.TouchLastSeen());
+
+        // Another account on the same device inside the interval is bumped at once (the stored time is per uid).
+        fake.Uid = "uid-second";
+        fake.Seed(SharedTable.Main, fake.Uid, Row(300, 3, 1, cur));
+        int callsBefore = fake.TouchCalls;
+        Advance(s, 1f);
+        Check("last seen: a different account is not held back by the last one's throttle", fake.TouchCalls == callsBefore + 2);
+        fake.Uid = "uid-local";
+
+        // DELETE MY DATA forgets the throttle and turns sharing off.
+        bool deleted = false;
+        s.DeleteMyScores(r => deleted = r.docsDeleted);
+        Check("last seen: DELETE MY DATA clears the device's last-bump time", deleted && !PlayerPrefs.HasKey(SharedLeaderboardService.LastSeenKey));
+        SharedLeaderboardService.SharingOn = true;
+    }
+
+    static SharedDoc WithPower(SharedDoc d) { var r = d.run; r.powerUps = 1; d.run = r; return d; }
 
     static SharedDoc WithRounds(SharedDoc d, int rounds) { d.rounds = rounds; d.hasRounds = true; return d; }
 

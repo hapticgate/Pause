@@ -211,7 +211,10 @@ public static class LeaderboardSettingsTest
         var m = LeaderboardFullRow.From(SharedBoardRows.ToEntry(12, "u", full, SharedColumn.Score, false), SharedTable.Power);
         Check("row model: every number under its label",
               m.rank == "#12" && m.name == "KANEDA" && m.platform == "ios" && m.score == "12,345" && m.dust == "1,234" && m.worlds == "12"
-              && m.rounds == "1,087" && m.hearts == "4 / 2" && m.pauses == "3" && m.ship == 7 && m.skin == 1 && m.updated == "3D AGO" && m.season == null);
+              && m.rounds == "1,087" && m.hearts == "4 / 2" && m.pauses == "3" && m.ship == 7 && m.skin == 1 && m.updated == "SEEN 3D" && m.season == null);
+        full.lastSeenMs = nowMs - 2 * 3600000L;
+        var seen = LeaderboardFullRow.From(SharedBoardRows.ToEntry(12, "u", full, SharedColumn.Score, false), SharedTable.Power);
+        Check("row model: the player's last login wins over the last update (3 days ago, seen 2 hours ago: SEEN TODAY)", seen.updated == LeaderboardFullRow.SeenToday);
         Check("row model: the Power-Ups table spells out the boosters", m.powerText == LeaderboardRunTag.PowerUpLabel(LeaderboardRunTag.PowerDust | LeaderboardRunTag.PowerClear)
               && m.powerText.Contains("CLEAR"));
         var bare = new SharedDoc { name = "", platform = SharedBoardLimits.Android, worlds = 2, season = 0 };
@@ -225,7 +228,7 @@ public static class LeaderboardSettingsTest
         var zero = new SharedDoc { name = "Z", platform = SharedBoardLimits.Android, score = 5, rounds = 0, hasRounds = true, updatedAtMs = nowMs };
         var z = LeaderboardFullRow.From(SharedBoardRows.ToEntry(1, "z", zero, SharedColumn.Score, false), SharedTable.Main);
         Check("row model: a counted 0 rounds shows 0, today shows TODAY, the main table shows no boosters",
-              z.rounds == "0" && z.updated == LeaderboardAge.Today && z.powerText == LeaderboardFullRow.Dash);
+              z.rounds == "0" && z.updated == LeaderboardFullRow.SeenToday && z.powerText == LeaderboardFullRow.Dash);
         LeaderboardAge.OverrideClockForTests(null);
 
         // The view.
@@ -494,15 +497,15 @@ public static class LeaderboardSettingsTest
         Check("seasons: the panel shows the S3 board by default, labelled SEASON 3 under the tabs",
               panel.SharedMode && panel.Tabs.Count == 2 && desc == "SEASON 3" && sharedFake.LoadSeasons.Count > 0
               && sharedFake.LoadSeasons[sharedFake.LoadSeasons.Count - 1] == cur);
-        Check("seasons: the S3 board shows every player ranked together (top 10), the Season 2 rows (PILOT0, 3, 6) badged S2",
-              rows == 10 && badges == 3 && RowName(panel, 0).Contains("PILOT0") && RowName(panel, 1).Contains("PILOT1")
-              && panel.PanelRoot.Find("List/Rows/Row0/Season/Label").GetComponent<Text>().text == "S2"
-              && panel.PanelRoot.Find("List/Rows/Row1/Season") == null
+        Check("seasons: the S3 board ranks every Season 3 row above the Season 2 rows (top 10 = nine Season 3 rows, then PILOT0, the best S2 row, badged S2)",
+              rows == 10 && badges == 1 && RowName(panel, 0).Contains("PILOT1") && RowName(panel, 9).Contains("PILOT0")
+              && panel.PanelRoot.Find("List/Rows/Row9/Season/Label").GetComponent<Text>().text == "S2"
+              && panel.PanelRoot.Find("List/Rows/Row0/Season") == null
               && panel.PanelRoot.Find("List/Rows/Row0/Rank").GetComponent<Text>().text == "#1");
         panel.SelectBoard(LeaderboardBoards.BoostedRuns);
         badges = Badges(panel, out rows, out allS1);
         desc = panel.PanelRoot.Find("Description").GetComponent<Text>().text;
-        Check("seasons: the Power-Ups tab is the Season 3 board too, its line names the season", rows == 10 && badges == 3 && desc.StartsWith("SEASON 3"));
+        Check("seasons: the Power-Ups tab is the Season 3 board too, its line names the season", rows == 10 && badges == 1 && desc.StartsWith("SEASON 3"));
         Check("seasons: the shared description line: season, then the age or the board's note",
               LeaderboardPanel.SharedDescription(LeaderboardBoards.Get(LeaderboardBoards.TopScore), null) == "SEASON 3"
               && LeaderboardPanel.SharedDescription(LeaderboardBoards.Get(LeaderboardBoards.TopScore), "UPDATED 5 MIN AGO") == "SEASON 3 \u00B7 UPDATED 5 MIN AGO");
@@ -514,12 +517,12 @@ public static class LeaderboardSettingsTest
               view.Season == cur && view.SeasonButtons.Count == 2
               && view.SeasonButtons[0].GetComponentInChildren<Text>().text == "S3" && view.SeasonButtons[1].GetComponentInChildren<Text>().text == "S2"
               && view.SeasonButtons[0].GetComponent<CelShape>().fill == TagPalette.InfoDeep && view.SeasonButtons[1].GetComponent<CelShape>().fill == AkiraPalette.Card);
-        Check("seasons: VIEW ALL S3: every player ranked together, the status line says SEASON 3, the player's Season 3 row pinned at #5",
+        Check("seasons: VIEW ALL S3: Season 3 rows first, the status line says SEASON 3, the player's Season 3 row pinned at #3",
               view.CurrentState == LeaderboardFullView.State.Populated && view.RowCount == 10 && view.StatusText == "SEASON 3"
-              && view.Pager.Season == cur && view.PlayerRankText == "#5");
-        Check("seasons: VIEW ALL S3: a player who has not played Season 3 carries the S2 badge, one who has none",
-              LeaderboardFullRow.From(view.Pager.Rows[0], SharedTable.Main, cur).season == "S2"
-              && LeaderboardFullRow.From(view.Pager.Rows[1], SharedTable.Main, cur).season == null);
+              && view.Pager.Season == cur && view.PlayerRankText == "#3");
+        Check("seasons: VIEW ALL S3: a player who has not played Season 3 carries the S2 badge (below every Season 3 row), one who has none",
+              LeaderboardFullRow.From(view.Pager.Rows[9], SharedTable.Main, cur).season == "S2"
+              && LeaderboardFullRow.From(view.Pager.Rows[0], SharedTable.Main, cur).season == null);
         bool touchOk = true;
         foreach (var b in view.SeasonButtons)
         {

@@ -8,6 +8,9 @@ public static class SharedBoardLimits
     public const int MaxNameLength = 24;
     public const int MinWriteIntervalSeconds = 15;
     public const int MaxListLimit = 25;
+    // A login bump (`lastSeen`) must come at least this long after the row's last one (or its `updatedAt`). The game bumps
+    // far less often (SharedLeaderboardService.LastSeenIntervalSeconds), so the rules never refuse an honest client.
+    public const int MinLastSeenGapSeconds = 3600;
     public const long MaxScore = 9999999999L;
     public const long MaxDust = 999999999L;
     public const int MaxWorlds = 9999;
@@ -52,6 +55,19 @@ public static class SharedBoardLimits
     public static bool InView(SharedDoc d, int season)
     {
         return d != null;
+    }
+
+    // The live view lists the live season's rows first, then every older row (Season 2, Season 1): group 0, group 1. Inside a
+    // group the order is the tab's own (number, score, document id). The archive is one group. Ranks run on across both.
+    public static int RankGroup(int docSeason, int viewSeason)
+    {
+        return SeasonConfig.IsArchive(viewSeason) || docSeason == SeasonConfig.BoardSeason ? 0 : 1;
+    }
+
+    // A login bump: only `lastSeen` changes and it moves forward by more than the gap (the rules' lastSeenBump).
+    public static bool AllowTouch(SharedDoc old, double secondsSinceLastSeen)
+    {
+        return old != null && secondsSinceLastSeen > MinLastSeenGapSeconds;
     }
 
     // The top-level number each tab orders by.

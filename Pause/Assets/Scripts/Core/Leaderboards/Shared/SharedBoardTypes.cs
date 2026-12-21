@@ -19,10 +19,13 @@ public struct SharedCursor
     public string uid;
     public long primary;   // the tab's own number (score, dust in hundredths or worlds)
     public long score;     // the row's score, 0 when unknown (the tie-break of the dust and worlds tabs)
+    // The row's season: the live view lists this season's rows first, then every older row (SharedBoardLimits.RankGroup),
+    // so the cursor says which group it is in.
+    public int season;
 
     public static SharedCursor From(LeaderboardEntry e)
     {
-        return new SharedCursor { uid = e.playerId, primary = e.value, score = e.hasScore ? e.runScore : 0 };
+        return new SharedCursor { uid = e.playerId, primary = e.value, score = e.hasScore ? e.runScore : 0, season = e.season };
     }
 }
 
@@ -112,6 +115,9 @@ public sealed class SharedDoc
     public string name = "";
     public string platform = "";   // SharedBoardLimits.Android / Ios: shown as a small mark on the row
     public long updatedAtMs;
+    // The player's last login (`lastSeen` on the server, epoch ms), 0 = the document has none (an older build, or never
+    // touched). Written by a full write (the write time) and by SharedLeaderboardService.TouchLastSeen; never by the merge.
+    public long lastSeenMs;
     public long score;             // best score, 0 = none/unknown
     public long dust;              // best star dust in hundredths, 0 = none
     public int worlds;             // most worlds cleared, 0 = none
