@@ -18,6 +18,8 @@ public static class PerfHotPathsTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         HazardsOnly();
+        DroneAreaChecks();
+        ShotCellsAreReadOnce();
         PrefsOnlyWhenFrozen();
         BoltsShareATexture();
         Debug.Log("[PERF] failures: " + fails);
@@ -75,6 +77,95 @@ public static class PerfHotPathsTest
             foreach (var g in made) if (g != null) Object.DestroyImmediate(g);
         }
         Check("destroyed bodies leave both lists", !ListHasNull(ClearTarget.Hazards) && !ListHasNull(ClearTarget.Live));
+    }
+
+    // The drones' area effects (burn spread, napalm pools, gravity tugs, nova stuns) ask "is this an ordinary enemy?" for every body
+    // in reach, every frame, and the homing shots / missiles / mines ask for the nearest enemy every frame: neither may allocate, and
+    // a pickup is never an answer however close it is.
+    static void DroneAreaChecks()
+    {
+        var made = new System.Collections.Generic.List<GameObject>();
+        try
+        {
+            var enemy = Body("Enimey", made);
+            enemy.transform.position = new Vector3(0f, 2f, 0f);
+            enemy.SetRadius(.3f);
+            var bossBody = Body("Enimey", made);
+            bossBody.gameObject.name = "BossBody";
+            bossBody.transform.position = new Vector3(50f, 50f, 0f);
+            for (int i = 0; i < 40; i++) Body("pickUp", made).transform.position = new Vector3(.05f * i, .2f, 0f);   // star dust, nearer than the enemy
+            Check("an ordinary enemy is ordinary, a body named Boss... is not, a pickup is not",
+                  DustDrops.IsOrdinaryEnemy(enemy.gameObject) && !DustDrops.IsOrdinaryEnemy(bossBody.gameObject) && !DustDrops.IsOrdinaryEnemy(made[2])
+                  && bossBody.IsBossNamed && !enemy.IsBossNamed);
+            Check("the nearest enemy is the enemy, never one of the 40 nearer pickups", DroneForms.NearestEnemy(Vector3.zero, 9f) == enemy);
+            long control;
+            if (TestHarness.AllocMeterWorks(out control))
+            {
+                // (asked about a boss body: the answer is its name, and reading GameObject.name builds a new string every time. The plain
+                //  enemy of this fixture has no EnemyIdentity, so its own answer falls back to a prefab-name read a real enemy never takes.)
+                int no = 0;
+                long ordinary = TestHarness.AllocatedBytes(() =>
+                {
+                    for (int i = 0; i < 200; i++)
+                    {
+                        if (!DustDrops.IsOrdinaryEnemy(bossBody.gameObject)) no++;
+                        if (!DustDrops.IsHazard(bossBody.gameObject)) no++;
+                        if (!DroneForms.Ordinary(bossBody.gameObject, false)) no++;
+                    }
+                });
+                Check("asking 'ordinary enemy?' / 'hazard?' about a boss body allocates nothing (" + ordinary + " B for 600 asks; it read GameObject.name, a new string each time)", ordinary == 0 && no >= 600 && no % 600 == 0);
+                ClearTarget found = null;
+                long nearest = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 100; i++) found = DroneForms.NearestEnemy(Vector3.zero, 9f); });
+                Check("finding the nearest enemy allocates nothing (" + nearest + " B for 100 asks)", nearest == 0 && found == enemy);
+            }
+        }
+        finally
+        {
+            foreach (var g in made) if (g != null) Object.DestroyImmediate(g);
+        }
+    }
+
+    // A painted shot's cell can only be read back from the GPU. It is read once (in the world's calm start: ShotSkins.QueueWarm) and
+    // every outline built from it afterwards, at whatever drawn size, reads nothing.
+    static void ShotCellsAreReadOnce()
+    {
+        const int Storm = 5;
+        bool was = ShotSkins.Enabled(Storm);
+        try
+        {
+            ShotSkins.Enable(Storm);
+            var skin = ShotSkins.For(Storm, EliteShots.Kind.Bolt);
+            bool painted = skin != null && !skin.procedural && skin.a != null && skin.b != null;
+            Check("Storm's arc bolt is a painted two-frame skin (the cells the soak saw read back in fights)", painted && skin.TwoFrames);
+            if (!painted) return;
+            ShotOutline.ForgetPixels();
+            int before = PerfProbe.PixelReads;
+            bool warmed = ShotSkins.WarmPixels(Storm, EliteShots.Kind.Bolt);
+            int afterWarm = PerfProbe.PixelReads;
+            var o1 = ShotOutline.For(skin.a, .3137f, false);
+            var o2 = ShotOutline.For(skin.a, .4711f, true);
+            var o3 = ShotOutline.For(skin.b, .5309f, false);
+            var o4 = ShotOutline.For(skin.b, .2903f, true);
+            Check("the warm reads each cell at most once (" + (afterWarm - before) + " reads, readable sheet: " + skin.a.texture.isReadable + ", kept " + ShotOutline.KeptCount + ")",
+                  warmed && afterWarm - before <= 2 && (skin.a.texture.isReadable || ShotOutline.KeptCount == 2));
+            Check("four outlines of four other drawn sizes are then built without another pixel read (" + (PerfProbe.PixelReads - afterWarm) + ")",
+                  o1 != null && o2 != null && o3 != null && o4 != null && PerfProbe.PixelReads == afterWarm);
+            Check("warming again reads nothing", ShotSkins.WarmPixels(Storm, EliteShots.Kind.Bolt) && PerfProbe.PixelReads == afterWarm);
+            // the landed pool's two cells (no kind's skin holds them): warmed too, then outlined without a read
+            Sprite poolB;
+            var poolA = ShotSkins.PoolSprite(Storm, out poolB);
+            bool poolWarm = ShotSkins.WarmPoolPixels(Storm);
+            int afterPool = PerfProbe.PixelReads;
+            var p1 = ShotOutline.For(poolA, .6143f, false);
+            var p2 = poolB != null ? ShotOutline.For(poolB, .6143f, true) : p1;
+            Check("Storm's landed pool is warmed with the world (" + (afterPool - afterWarm) + " reads) and its outlines then read nothing",
+                  poolA != null && poolWarm && p1 != null && p2 != null && PerfProbe.PixelReads == afterPool);
+        }
+        finally
+        {
+            ShotSkins.Enable(Storm, was);
+            ShotOutline.ForgetPixels();
+        }
     }
 
     static void BoltsShareATexture()

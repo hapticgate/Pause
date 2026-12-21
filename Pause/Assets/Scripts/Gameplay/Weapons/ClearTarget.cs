@@ -51,7 +51,7 @@ public class ClearTarget : MonoBehaviour, IPoolReset
     // hostile fire's spawn-in protection (FriendlyFire.TrackPlayfield).
     [System.NonSerialized] public float PlayfieldSeconds;
     EnemyBrain brain;
-    bool classified, shotHitbox, sceneryBody;
+    bool classified, shotHitbox, sceneryBody, bossNamed;
 
     void Classify()
     {
@@ -59,6 +59,7 @@ public class ClearTarget : MonoBehaviour, IPoolReset
         TryGetComponent(out brain);
         shotHitbox = TryGetComponent(out EliteShotHitbox _);
         sceneryBody = TryGetComponent(out ISceneryTarget _);
+        bossNamed = name.StartsWith("Boss", System.StringComparison.Ordinal);
     }
 
     // A pooled body starts over: nothing sensed, no mother, not scenery. (Its measured radius and
@@ -114,6 +115,10 @@ public class ClearTarget : MonoBehaviour, IPoolReset
     // Scenery by flag or by what it is (an ISceneryTarget body): never something a sentry picks as its mark.
     public bool IsScenery { get { if (!classified) Classify(); return Scenery || sceneryBody; } }
     public bool IsShotHitbox { get { if (!classified) Classify(); return shotHitbox; } }
+    // One of the boss's own bodies ("BossBody", "BossShotHit", "BossBeamHit": named so when they are built, never renamed). Kept here
+    // because GameObject.name allocates a string on every read, and DustDrops.IsOrdinaryEnemy is asked per body per frame by the
+    // drones' area effects (DroneForms.Ordinary).
+    public bool IsBossNamed { get { if (!classified) Classify(); return bossNamed; } }
 
     // Rough hit radius in world units, from the collider (or renderer) the
     // first time it's asked, so per-frame hit tests never call GetComponent.

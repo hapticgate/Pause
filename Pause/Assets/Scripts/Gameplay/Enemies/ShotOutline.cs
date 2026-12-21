@@ -110,8 +110,54 @@ public static class ShotOutline
             for (int i = 0; i < px.Length && i < part.Length; i++) px[i] = part[i];
             return px;
         }
-        return ShieldContour.ReadPixels(art, out w, out h);
+        return ReadKept(art, out w, out h);
     }
+
+    // A DRAWING THAT CAN ONLY BE READ BACK FROM THE GPU IS READ ONCE. A painted shot's sheet is not readable, so its cell comes back
+    // through a blit of the whole sheet and a GPU readback (ShieldContour.ReadPixels): a stall on a phone. An outline is built per
+    // drawn size, so the same two cells were read back again for every new shot size that fired in a level (the soak counted 6 readbacks
+    // in a Storm or Desert level, all in fights). The cell's pixels are kept by the sheet and the cell's place in it (not by the sprite:
+    // a sliced sprite is made again after a scene change), and ShotSkins.QueueWarm reads a world's cells in its calm start.
+    struct Kept { public Texture tex; public int x, y, w, h; public Color32[] px; }
+    static readonly Dictionary<long, Kept> kept = new Dictionary<long, Kept>();
+    const int KeptMax = 160;   // (seven worlds' shot cells are about a hundred; past this everything is let go and read again)
+    public static int KeptCount => kept.Count;
+
+    static long KeptKey(Texture tex, Rect r)
+    {
+        unchecked
+        {
+            long cell = (long)Mathf.RoundToInt(r.x) * 73856093L ^ (long)Mathf.RoundToInt(r.y) * 19349663L ^ (long)Mathf.RoundToInt(r.width) * 83492791L ^ (long)Mathf.RoundToInt(r.height) * 2971215073L;
+            return ((long)tex.GetInstanceID() << 32) ^ (cell & 0xffffffffL);
+        }
+    }
+
+    static Color32[] ReadKept(Sprite art, out int w, out int h)
+    {
+        var tex = art.texture;
+        Rect r = art.textureRect;
+        w = Mathf.RoundToInt(r.width); h = Mathf.RoundToInt(r.height);
+        if (tex == null) return ShieldContour.ReadPixels(art, out w, out h);
+        long key = KeptKey(tex, r);
+        Kept k;
+        if (kept.TryGetValue(key, out k) && k.tex == tex && k.px != null && k.x == Mathf.RoundToInt(r.x) && k.y == Mathf.RoundToInt(r.y) && k.w == w && k.h == h) return k.px;
+        var px = ShieldContour.ReadPixels(art, out w, out h);
+        if (px == null) return null;
+        if (kept.Count >= KeptMax) kept.Clear();
+        kept[key] = new Kept { tex = tex, x = Mathf.RoundToInt(r.x), y = Mathf.RoundToInt(r.y), w = w, h = h, px = px };
+        return px;
+    }
+
+    // Reads `art`'s pixels now if only the GPU can give them (a calm moment's job: ShotSkins.QueueWarm). True when they are at hand.
+    public static bool WarmPixels(Sprite art)
+    {
+        if (art == null || art.texture == null) return false;
+        if (art.texture.isReadable) return true;
+        int w, h;
+        return ReadKept(art, out w, out h) != null;
+    }
+
+    public static void ForgetPixels() { kept.Clear(); }
 
     static int[] distScratch = new int[0];
 

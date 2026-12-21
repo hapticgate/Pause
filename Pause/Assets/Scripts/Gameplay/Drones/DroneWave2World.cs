@@ -82,7 +82,7 @@ public static class DroneMissiles
             if (m.target != null) m.dir = Homing.Steer(m.dir, m.at, m.target.transform.position, DroneWave2Tuning.MissileTurn * (m.mini ? 1.4f : 1f), dt);
             m.at += m.dir * (m.speed * Mathf.Lerp(.55f, 1f, Mathf.Clamp01((DroneWave2Tuning.MissileLife - m.life) * 3f)) * dt);
             // contact with any enemy (not only its target) sets it off
-            var live = ClearTarget.Live;
+            var live = ClearTarget.Hazards;
             ClearTarget hit = null;
             for (int k = 0; k < live.Count && hit == null; k++)
             {
@@ -104,7 +104,7 @@ public static class DroneMissiles
         Blasts++;
         Vector2 at = m.at;
         Color c = m.mini ? new Color(1f, .75f, .4f) : new Color(1f, .5f, .3f);
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int k = live.Count - 1; k >= 0; k--)
         {
             if (k >= live.Count) continue;
@@ -212,7 +212,7 @@ public static class DroneMines
             // armed after a beat (so it never bursts under the ship that laid it)
             if (m.age > .25f)
             {
-                var live = ClearTarget.Live;
+                var live = ClearTarget.Hazards;
                 float trig = DroneWave2Tuning.MineTrigger[l];
                 for (int k = 0; k < live.Count; k++)
                 {
@@ -237,7 +237,7 @@ public static class DroneMines
         int l = Mathf.Clamp(m.level, 1, DroneTypes.MasteryLevel);
         float blast = DroneWave2Tuning.MineBlast[l];
         Color c = m.napalm ? (Color)DroneWave2Art.Flame : (Color)DroneWave2Art.MineRed;
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int k = live.Count - 1; k >= 0; k--)
         {
             if (k >= live.Count) continue;
@@ -371,7 +371,7 @@ public static class DroneAfflictions
         int l = Mathf.Clamp(level, 1, DroneTypes.MasteryLevel);
         float reach = DroneWave2Tuning.GravityReach[l], pull = DroneWave2Tuning.GravityPull[l];
         bool medium = DroneWave2Tuning.GravityMedium(l);
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int k = 0; k < live.Count; k++)
         {
             var t = live[k];
@@ -484,14 +484,15 @@ public static class DroneAfflictions
             if (!pools[i].on) continue;
             pools[i].left -= dt;
             if (pools[i].left <= 0f) { pools[i].on = false; continue; }
-            var live = ClearTarget.Live;
+            var live = ClearTarget.Hazards;
             for (int k = 0; k < live.Count; k++)
             {
                 var t = live[k];
-                if (t == null || !t.isActiveAndEnabled || !FloatieAim.Valid(t)) continue;
+                if (t == null) continue;
                 Vector2 d = (Vector2)t.transform.position - pools[i].at;
                 float r = pools[i].r + t.Radius;
                 if (d.sqrMagnitude > (r + .35f) * (r + .35f)) continue;
+                if (!t.isActiveAndEnabled || !FloatieAim.Valid(t)) continue;
                 if (d.sqrMagnitude <= r * r * .5f) { if (!IsBurning(t)) Ignite(t, pools[i].level); }
                 else if (DroneForms.Ordinary(t.gameObject, false) && d.sqrMagnitude > 1e-4f)
                     t.transform.position += (Vector3)(d.normalized * DroneWave2Tuning.PoolRepel * dt);   // enemies steer round the fire
@@ -503,13 +504,15 @@ public static class DroneAfflictions
 
     static void Spread(Vector3 from, int level, ClearTarget skip, float reach)
     {
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int k = 0; k < live.Count; k++)
         {
             var t = live[k];
-            if (t == null || t == skip || !t.isActiveAndEnabled || !FloatieAim.Valid(t)) continue;
+            if (t == null || t == skip) continue;
+            // (distance first: this runs for every burning enemy every frame, and most of the board fails on distance alone)
             float r = reach + t.Radius;
-            if (((Vector2)(t.transform.position - from)).sqrMagnitude > r * r || IsBurning(t)) continue;
+            if (((Vector2)(t.transform.position - from)).sqrMagnitude > r * r) continue;
+            if (!t.isActiveAndEnabled || !FloatieAim.Valid(t) || IsBurning(t)) continue;
             Ignite(t, level);
         }
     }
@@ -517,13 +520,14 @@ public static class DroneAfflictions
     // Small enemies within `r` of `at` drawn `step` toward it.
     static void Draw(Vector2 at, float r, float step)
     {
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int k = 0; k < live.Count; k++)
         {
             var t = live[k];
-            if (t == null || !t.isActiveAndEnabled || !FloatieAim.Valid(t)) continue;
+            if (t == null) continue;
             Vector2 p = t.transform.position;
-            if ((p - at).sqrMagnitude > r * r || !DroneForms.Ordinary(t.gameObject, true)) continue;
+            if ((p - at).sqrMagnitude > r * r) continue;
+            if (!t.isActiveAndEnabled || !FloatieAim.Valid(t) || !DroneForms.Ordinary(t.gameObject, true)) continue;
             t.transform.position = Vector2.MoveTowards(p, at, step);
         }
     }

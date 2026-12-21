@@ -319,12 +319,14 @@ public class DroneForms : MonoBehaviour
         return dead;
     }
 
+    // (ClearTarget.Hazards, like every loop in this file that only wants enemies: the full registry also holds every star dust piece
+    //  on the board, 100-300 after a boss burst, and each homing shot, missile, mine and chain link asks this every frame)
     public static ClearTarget NearestEnemy(Vector3 from, float range, ClearTarget skipA = null, ClearTarget skipB = null)
     {
         ClearTarget best = null;
         float bestSq = range * range;
         Rect view = ShipTargets.View(0f);
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int i = 0; i < live.Count; i++)
         {
             var t = live[i];
@@ -405,7 +407,7 @@ public class DroneForms : MonoBehaviour
         if (shots > 0) { BladeShots += shots; FloatieFx.Spark(FloatieFx.Kind.Hit, at, Vector3.up, DroneWave2Art.SawCyan); }
         var touch = bladeTouch[s][k];
         touch.Begin();
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int i = live.Count - 1; i >= 0; i--)
         {
             if (i >= live.Count) continue;
@@ -620,7 +622,7 @@ public class DroneForms : MonoBehaviour
     // The ring stuns the small enemies it reaches (L4: medium too); a GLACIER ring freezes them solid.
     void Stun(Vector3 at, float r, int l, bool glacier)
     {
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int i = live.Count - 1; i >= 0; i--)
         {
             if (i >= live.Count) continue;
@@ -649,7 +651,7 @@ public class DroneForms : MonoBehaviour
         {
             var tr = coil[s];
             tr.Begin();
-            var live = ClearTarget.Live;
+            var live = ClearTarget.Hazards;
             for (int i = live.Count - 1; i >= 0; i--)
             {
                 if (i >= live.Count) continue;
@@ -701,7 +703,7 @@ public class DroneForms : MonoBehaviour
         {
             ClearTarget next = null;
             float bestSq = DroneWave2Tuning.CoilChainReach * DroneWave2Tuning.CoilChainReach;
-            var live = ClearTarget.Live;
+            var live = ClearTarget.Hazards;
             for (int i = 0; i < live.Count; i++)
             {
                 var t = live[i];
@@ -736,7 +738,7 @@ public class DroneForms : MonoBehaviour
         if (running)
         {
             bool inLane = false;
-            var live = ClearTarget.Live;
+            var live = ClearTarget.Hazards;
             for (int i = 0; i < live.Count && !inLane; i++)
             {
                 var t = live[i];
@@ -786,7 +788,7 @@ public class DroneForms : MonoBehaviour
         // what the beam reaches: everything in the lane (piercing), or the first thing up it
         int n = 0;
         ClearTarget first = null;
-        var live = ClearTarget.Live;
+        var live = ClearTarget.Hazards;
         for (int i = 0; i < live.Count; i++)
         {
             var t = live[i];

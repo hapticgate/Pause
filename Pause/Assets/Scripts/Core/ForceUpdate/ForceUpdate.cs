@@ -278,6 +278,9 @@ public sealed class ForceUpdateRunner : MonoBehaviour
 // Which of the card and the chip is up, given the decision and where the player is.
 public static class ForceUpdatePresenter
 {
+    static int syncedScene = int.MinValue;
+    static bool syncedHome;
+
     public static void Sync(ForceUpdate f)
     {
         if (f.Need == UpdateNeed.Required)
@@ -287,7 +290,10 @@ public static class ForceUpdatePresenter
             return;
         }
         if (ForceUpdateCard.Current != null) ForceUpdateCard.Current.Close();
-        bool home = SceneManager.GetActiveScene().name == BackNavigator.HomeScene;
+        // (Scene.name builds a new string on every read, and this runs every frame of the whole session: asked again only when the scene changes)
+        var scene = SceneManager.GetActiveScene();
+        if (scene.handle != syncedScene) { syncedScene = scene.handle; syncedHome = scene.name == BackNavigator.HomeScene; }
+        bool home = syncedHome;
         bool chip = f.ChipWanted && home && !HomeIntro.HoldsMessages && (Season2Popup.Current == null) && ColdOpen.Instance == null;
         if (chip && ForceUpdateChip.Current == null) ForceUpdateChip.Show(f);
         else if (!f.ChipWanted && ForceUpdateChip.Current != null) ForceUpdateChip.CloseCurrent();

@@ -485,9 +485,11 @@ public static class RosterAttacks
                 for (int k = 0; k < live.Count && hit == null; k++)
                 {
                     var t = live[k];
-                    if (t == null || !t.isActiveAndEnabled || !FloatieAim.Valid(t)) continue;
+                    if (t == null) continue;
+                    // (distance first: up to 64 shots ask every hazard every frame, and the tag / scenery checks are native calls)
                     float reach = .22f + t.Radius;
-                    if (((Vector2)t.transform.position - sh.at).sqrMagnitude <= reach * reach) hit = t;
+                    if (((Vector2)t.transform.position - sh.at).sqrMagnitude > reach * reach) continue;
+                    if (t.isActiveAndEnabled && FloatieAim.Valid(t)) hit = t;
                 }
                 if (hit != null) { Land(i); continue; }
             }

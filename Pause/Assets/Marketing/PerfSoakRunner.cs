@@ -45,6 +45,9 @@ public class PerfSoakRunner : MonoBehaviour
     {
         yield return null;
         pilot = gameObject.AddComponent<MarketingAutopilot>();
+        // (the pilot takes the PAUSED! cards: since runs start on two start picks, a pilot that does not sits on the first one for the
+        //  whole run and the soak measures a frozen popup)
+        pilot.HandlePicks = true;
         gcRec = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
         // every pixel read (a GPU sync when it goes through the GPU), with who and when: none may land in a fight
         PerfProbe.OnPixelRead = (site, what, pixels, gpu) =>
@@ -114,7 +117,9 @@ public class PerfSoakRunner : MonoBehaviour
             double ms = wall.Elapsed.TotalMilliseconds;
             wall.Restart();
             long gc = gcRec.Valid ? gcRec.LastValue : 0;
-            if (frames >= 0)
+            // (the averages are of FLIGHT frames: a frame under a pick is nearly free and would water them down; the worst-frame
+            //  numbers below still see every frame, a pick's own opening hitch included)
+            if (frames >= 0 && !(DronePicks.HoldsWorld || DronePicks.WaitingForPress))
             {
                 cpuMs += ms; if (ms > cpuMax) cpuMax = ms;
                 gcBytes += gc; gcFrames++; if (gc > gcMax) gcMax = gc;
@@ -130,7 +135,23 @@ public class PerfSoakRunner : MonoBehaviour
             }
             if (readsAtCalm < 0 && t > CalmSeconds) { readsAtCalm = PerfProbe.PixelReads; gpuAtCalm = PerfProbe.GpuReadbacks; }
             frames++;
-            t += Time.deltaTime > 0f ? Time.deltaTime : 1f / 60f;
+            // SOAK SECONDS ARE FLIGHT SECONDS. A PAUSED! pick, a chest or a vault holds the world on REAL time (their reveals run on the
+            // unscaled clock) while this loop steps 60 simulated frames a second as fast as the machine goes: two start picks used to
+            // eat ~280 of a run's 300 "seconds". The clock stops while a pick holds the world; one that holds it for HeldLimitSeconds
+            // of real time is a soft-lock and ends the run with a STUCK line.
+            bool held = DronePicks.HoldsWorld || DronePicks.WaitingForPress;
+            if (!held) { heldSince = -1f; t += Time.deltaTime > 0f ? Time.deltaTime : 1f / 60f; }
+            else
+            {
+                if (heldSince < 0f) heldSince = Time.realtimeSinceStartup;
+                heldFrames++;
+                if (Time.realtimeSinceStartup - heldSince > HeldLimitSeconds)
+                {
+                    Debug.LogError("[PERFSOAK] STUCK " + tag + " t=" + t.ToString("F1") + ": a pick has held the world for " + HeldLimitSeconds + " s of real time (open " + DronePicks.IsOpen +
+                                   ", source " + DronePicks.Source + ", waiting for the press " + DronePicks.WaitingForPress + ", start picks left " + DronePicks.StartPending + ")");
+                    break;
+                }
+            }
             runT = t;
             if (!benched && t > 5f) { benched = true; Bench(); }
             RenderCameras();
@@ -165,8 +186,9 @@ public class PerfSoakRunner : MonoBehaviour
     }
 
     // The run's first seconds are its calm start (the warm-up's window): what is read or built there is not "in a fight".
-    public const float CalmSeconds = 12f, BossStartSeconds = 6f;
-    float runT;
+    public const float CalmSeconds = 12f, BossStartSeconds = 6f, HeldLimitSeconds = 45f;
+    float runT, heldSince = -1f;
+    int heldFrames;
 
     Dictionary<string, int>[] lastRunStart;
     bool benched;
