@@ -59,22 +59,23 @@ public static class DroneRoster
 
     static string Stem(DroneType t, string prefix) { return prefix + "-" + t.ToString().ToLowerInvariant(); }
 
-    // TODAY'S ROSTER, written out as data: forms and shots are weapons (L1 and Mastery clips), perks are modules, drone
-    // fusions are evolutions (two ids and one clip), atom fusions are their own category (one clip each).
+    // THE v3 ROSTER, written out as data: a drone has an L1 and an L7 (max level) clip, a module (shot or perk) one clip, an evolution
+    // an E1 and an E3 clip, a fusion one clip, an atom fusion is its own category (one clip each).
     public static List<DroneEntry> Build()
     {
         var list = new List<DroneEntry>();
         foreach (var t in DroneTypes.Pool)
         {
-            var cls = DroneTypes.ClassOf(t);
-            string prefix = cls == DroneClass.Form ? "form" : cls == DroneClass.Shot ? "shot" : "perk";
-            string stem = Stem(t, prefix);
-            string how = (cls == DroneClass.Form ? "A FORM" : cls == DroneClass.Shot ? "A SHOT" : "A PERK") + " DRONE. FIND IT ON A LEVEL-UP CARD IN A RUN.";
+            bool module = DroneTypes.IsModule(t);
+            string stem = Stem(t, module ? "module" : "form");
+            string how = module ? "A MODULE. FIND IT ON A LEVEL-UP CARD IN A RUN." : "A DRONE. FIND IT ON A LEVEL-UP CARD IN A RUN.";
             list.Add(new DroneEntry
             {
-                id = DroneTypes.Key(t), name = DroneTypes.Name(t), icon = DroneTypes.IconPath(t), category = cls == DroneClass.Perk ? DroneCategory.Module : DroneCategory.Weapon,
+                id = DroneTypes.Key(t), name = DroneTypes.Name(t), icon = DroneTypes.IconPath(t), category = module ? DroneCategory.Module : DroneCategory.Weapon,
                 effect = DroneTypes.Line(t, 1), howTo = how, wave2 = false, hidden = Removed(t), legacyType = t, startsFound = t == DroneType.Gunner,
-                steps = new[] { new DroneStep("L1", 1, stem + "-l1", DroneTypes.Line(t, 1)), new DroneStep("MASTERY", DroneTypes.MasteryLevel, stem + "-mastery", DroneTypes.Line(t, DroneTypes.MasteryLevel)) },
+                // a drone: its L1 clip and its max-level (L7) clip; a module: one clip (the host drone's shot wearing it)
+                steps = module ? new[] { new DroneStep("MODULE", 1, stem, DroneTypes.Line(t, 1)) }
+                    : new[] { new DroneStep("L1", 1, stem + "-l1", DroneTypes.Line(t, 1)), new DroneStep("L" + DroneTypes.MaxLevel, DroneTypes.MaxLevel, stem + "-l" + DroneTypes.MaxLevel, DroneTypes.Line(t, DroneTypes.MaxLevel)) },
             });
         }
         foreach (var c in DroneTypes.Evolutions)

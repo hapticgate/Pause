@@ -16,7 +16,7 @@ using Debug = UnityEngine.Debug;
 //               "full"   (ultimate, every colour owned and the top colourway on the hull: ShipWeaponUpgrades.MaxLevel)
 //               "power"  (the secret power, its trigger set up in the scene)
 // Targets are real enemies with their movers and brains switched off, parked or driven here, so the clip is repeatable.
-public class ShipPreviewRunner : MonoBehaviour
+public partial class ShipPreviewRunner : MonoBehaviour
 {
     public const int W = 720, H = 1008;           // 5:7, the 400x560 review aspect
     public const int CaptureRate = 60, Every = 2; // 30 fps clips
@@ -151,6 +151,20 @@ public class ShipPreviewRunner : MonoBehaviour
         Season2Migration.PopupShown();
         bool skip = Environment.GetEnvironmentVariable("SHIPPREVIEW_SKIP_EXISTING") == "1";
         var requested = new List<string>();
+        string rosterCats = Environment.GetEnvironmentVariable("SHIPPREVIEW_ROSTER");
+        if (!string.IsNullOrWhiteSpace(rosterCats))
+        {
+            var rit = RosterJobs(rosterCats, skip, requested, addFailure);
+            while (true)
+            {
+                object cur;
+                try { if (!rit.MoveNext()) break; cur = rit.Current; }
+                catch (Exception e) { Debug.LogError("[SHIPPREVIEW] roster job failed: " + e); addFailure(1); AbortFfmpeg(); break; }
+                yield return cur;
+            }
+            File.WriteAllText(Path.Combine(outDir, "requested.txt"), string.Join("\n", requested) + "\n");
+            yield break;
+        }
 
         foreach (int id in ids)
             foreach (string kind in kindList)
@@ -199,6 +213,10 @@ public class ShipPreviewRunner : MonoBehaviour
             PlayerPrefs.DeleteKey(ShipSkins.DeveloperEquippedKey(sid));
         }
         PlayerPrefs.SetString(ShipId.OwnedKey(id), "True");
+        // the Gold Warden's crown chains the ultimates of the ships OWNED: own a handful so the chain shows several
+        if (ShipLoadoutTable.For(id).attack == ShipAttack.CrownOfWardens)
+            foreach (string guest in new[] { "NeonComet", "VoltViper", "SolarFang", "IonLancer", "Ninja" })
+                foreach (int gid in ShipId.All) if (ShipId.KeyOf(gid) == guest) PlayerPrefs.SetString(ShipId.OwnedKey(gid), "True");
         PlayerPrefs.SetInt(ShipId.SelectedKey, id);
         if (full)
         {
@@ -229,6 +247,10 @@ public class ShipPreviewRunner : MonoBehaviour
         var flow = GameObject.Find("~AdaptiveFlowOverlay"); if (flow != null) flow.SetActive(false);
         foreach (var p in FindObjectsByType<DroneCorePickup>(FindObjectsSortMode.None)) Destroy(p.gameObject);
         collisionDetection.lifeCounter = 0;
+        // no squad in a ship clip (the signature drone and the start picks would open PAUSED! and freeze the run): the ult and the power only
+        ShotAtoms.BeginRun(1);
+        starterLit.GetSetMethod(true).Invoke(null, new object[] { true });
+        Time.timeScale = 1f;
         upkeep = true;
         for (int i = 0; i < 60; i++) yield return null;   // the hull settles on its finger
         ship = FindFirstObjectByType<movePlayer>();
@@ -313,7 +335,7 @@ public class ShipPreviewRunner : MonoBehaviour
     {
         var cam = Camera.main;
         if (cam == null) return new Vector2(Screen.width * .5f, Screen.height * .2f);
-        var sp = cam.WorldToScreenPoint(new Vector3(0f, homeY - ShipReach.FingerOffset, 0f));
+        var sp = cam.WorldToScreenPoint(new Vector3(fingerX, homeY - ShipReach.FingerOffset, 0f));
         return new Vector2(sp.x, sp.y);
     }
 
@@ -392,7 +414,7 @@ public class ShipPreviewRunner : MonoBehaviour
         for (int i = dummies.Count - 1; i >= 0; i--)
         {
             var d = dummies[i];
-            if (d.go == null || !d.go.activeInHierarchy) { dummies.RemoveAt(i); continue; }
+            if (d.go == null || !d.go.activeInHierarchy) { dummyKills++; dummies.RemoveAt(i); continue; }
             if (d.vel != Vector2.zero) d.go.transform.position += (Vector3)(d.vel * dt);
             // drifting targets leave before they reach the hull (no hit flash in a clip); incoming hazards are meant to arrive
             if (d.go.transform.position.y < (d.early ? homeY + .9f : homeY - 2.5f)) { Destroy(d.go); dummies.RemoveAt(i); }

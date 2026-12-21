@@ -8,7 +8,7 @@ Looping, muted clips that show a player what they are buying or unlocking:
   and atom fusion as a clip, shown only once the pilot has found it. Locked entries show the ink silhouette and how to unlock them
   (an evolution always shows its recipe, e.g. ORBIT BLADE + RICOCHET).
 
-This PR is the scaffolding (player, registry, both screens, unlock logic, tests) plus the 48 ship clips (v2: 16 ships x ult stock / full / power, 360x504, seamless loops, 9.3 MB total). No drone clip is shipped yet; those screens fall back to what they showed before (the codex's still art) until the files are dropped in.
+v1 (scaffolding) shipped the 48 ship clips; **v2.0.0 ships the whole set: 243 clips** -- 16 ships x ult stock / full / power (Gold Warden's two are the Crown of Wardens chain, recorded with five ships owned), 18 drones x L1 / L7, 19 modules, 20 evolutions x E1 / E3 and 100 fusions (the legendary attack, set directly on a slot). All recorded headless by `scripts/ship-preview-capture.sh` (`SHIPPREVIEW_METHOD=CaptureRoster`, `ShipPreviewRunner.Roster.cs`) and encoded by `scripts/preview-clips-encode.py` (loop, review GIF, in-game MP4, per-clip attack check against a no-drone baseline). Roster clips are 288x404 (shown in the 360x504 frame), ~50-60 KB; the whole folder is ~20 MB (cap 30 MB, enforced by GameMediaTest).
 
 ## Adding clips (a drop-in)
 
@@ -27,8 +27,8 @@ Names are the clip ids, lower case (a file's own case is kept; ids match case-in
 | ship ultimate, stock | `ult-<key>-stock` (key = `ShipId` key lower-cased: neoncomet, voltviper, solarfang, crimsonhalo, ionlancer, jadephantom, goldwarden, lightning, ligher, paranoid, ninja, saboteur, ufo, dove, turtle, paragon) |
 | ship ultimate, fully upgraded | `ult-<key>-full` |
 | ship secret power | `power-<key>` |
-| drone weapon (form / shot) | `form-orbitblade-l1`, `form-orbitblade-mastery`, `shot-burn-l1`, `shot-bigshot-mastery` |
-| drone module (perk) | `perk-echo-l1`, `perk-echo-mastery` |
+| drone (v3, 18) | `form-orbitblade-l1`, `form-orbitblade-l7` (L7 is the max level) |
+| module (19, shots and perks) | `module-echo` (one clip: a host drone's shot wearing it) |
 | drone evolution (fusion) | `fusion-buzzsawhalo` |
 | atom fusion | `atomfusion-bloom` |
 

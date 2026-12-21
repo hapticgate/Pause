@@ -66,15 +66,35 @@ public static class PreviewVideoTest
         foreach (int ship in ShipId.All)
             foreach (string id in new[] { PreviewClips.ShipUltimate(ship, false), PreviewClips.ShipUltimate(ship, true), PreviewClips.ShipPower(ship) })
             {
-                // The Gold Warden's two ultimate clips showed the retired sentries (deleted 2026-12-20); CROWN OF WARDENS clips are
-                // recorded with ShipPreviewRunner (CrownSeconds) and land later. The dock falls back to its flipbook meanwhile.
-                if (ship == 7 && id.StartsWith("ult-")) continue;
+                // (the Gold Warden's crown-chain clips are recorded with its guest ships owned, ShipPreviewRunner.CrownSeconds)
                 string file;
                 bool ok = built.TryGetValue(id, out file) && System.IO.File.Exists(System.IO.Path.Combine(Application.dataPath, "StreamingAssets/" + PreviewClips.Folder + "/" + file));
                 shipped &= ok;
                 if (!ok) Debug.Log("[PVID] missing ship clip " + id);
             }
         Check("every ship's three clips are in the shipped index asset and on disk (" + built.Count + " indexed)", shipped);
+        // the v3 roster: every drone (L1, L7), module, evolution (E1, E3) and fusion has its clip shipped (atom fusions have none yet)
+        int rosterClips = 0, rosterMissing = 0;
+        DroneRoster.Use(null);
+        foreach (var entry in DroneRoster.All)
+        {
+            if (entry.IsAtom) continue;
+            foreach (var step in entry.steps)
+            {
+                rosterClips++;
+                string file;
+                if (!(built.TryGetValue(step.clip.ToLowerInvariant(), out file) && System.IO.File.Exists(System.IO.Path.Combine(Application.dataPath, "StreamingAssets/" + PreviewClips.Folder + "/" + file))))
+                { rosterMissing++; Debug.Log("[PVID] missing roster clip " + step.clip); }
+            }
+        }
+        Check("every roster step has its clip shipped (" + rosterClips + " clips: 18 drones x2, 19 modules, 20 evolutions x2, 100 fusions)", rosterMissing == 0 && rosterClips == 18 * 2 + 19 + 20 * 2 + 100);
+        // every shipped clip id is a ship's or a roster step's (no orphan files riding in the app)
+        var known = new HashSet<string>();
+        foreach (int ship in ShipId.All) { known.Add(PreviewClips.ShipUltimate(ship, false)); known.Add(PreviewClips.ShipUltimate(ship, true)); known.Add(PreviewClips.ShipPower(ship)); }
+        foreach (var entry in DroneRoster.All) foreach (var step in entry.steps) known.Add(step.clip.ToLowerInvariant());
+        int orphans = 0;
+        foreach (string id in built.Keys) if (!known.Contains(id)) { orphans++; Debug.Log("[PVID] orphan clip " + id); }
+        Check("no shipped clip is outside the ship and roster ids (" + orphans + " orphans)", orphans == 0);
         PreviewClips.Reload();
         PreviewClips.SetIndex("# comment\nult-neoncomet-stock=ult-NeonComet-stock.mp4\n\nform-orbitblade-l1.mp4\n  power-dove = power-Dove.mp4  \n=bad\n");
         Check("the index parses id=file, bare file names and comments", PreviewClips.Count == 3);
@@ -145,6 +165,21 @@ public static class PreviewVideoTest
         Check("another ship restarts on ULT, alternating, and with no clip shows the flipbook still",
               popup.PreviewTab == DockPopup.TabUltimate && popup.PreviewAutoAlternates && popup.PreviewClipView.ShowsFallback && popup.PreviewSprite != null);
         Check("the card's ultimate and power texts are kept for every tab", popup.AttackNameText == PowerPreview.Name(5, false) && popup.PowerNameText == PowerPreview.Name(5, true));
+        PreviewClips.Reload();
+        bool everyShip = true;
+        foreach (int ship in ShipId.All)
+        {
+            popup.Show(ship, anchor, .3f, false, false, 3200f, 0f);
+            for (int tab = 0; tab < DockPopup.TabCount; tab++)
+            {
+                popup.TapPreviewTab(tab);
+                string want = tab == DockPopup.TabPower ? PreviewClips.ShipPower(ship) : PreviewClips.ShipUltimate(ship, tab == DockPopup.TabMaxed);
+                everyShip &= popup.PreviewClipId == want && PreviewClips.Has(want);
+            }
+        }
+        Check("every ship's ULT, ULT MAX and POWER tab asks for a clip that is shipped (" + ShipId.Count + " ships)", everyShip);
+        PreviewClips.SetIndex("");
+        popup.Show(5, anchor, .3f, false, false, 3200f, 0f);
         Check("the preview frame has the clip's portrait shape",
               Mathf.Abs(DockPopup.PreviewFrameW / DockPopup.PreviewFrameH - PreviewClips.Aspect) < .03f);
         popup.Hide();
@@ -167,15 +202,14 @@ public static class PreviewVideoTest
         Check("Medic, Shield Warden and Aegis are gone from the roster", DroneRoster.Find("medic") == null && DroneRoster.Find("shield_warden") == null && DroneRoster.Find("aegis") == null && !Listed(w2, "medic"));
         Check("every drone is listed (nothing is behind the old wave-2 flag)", Listed(w1, "orbit_blade") && Listed(w2, "orbit_blade") && Listed(w1, "gunner") && Listed(w1, "deadeye") && w2.Count == w1.Count);
         var blade = DroneRoster.Find("orbit_blade");
-        Check("a weapon has an L1 and a Mastery clip with the drone review names",
-              blade.category == DroneCategory.Weapon && blade.steps.Length == 2 && blade.steps[0].clip == "form-orbitblade-l1" && blade.steps[1].clip == "form-orbitblade-mastery");
-        Check("a Mastery tab shows the Mastery's numbers, not the first step's",
-              DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 1).Contains("30%") && DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 1) != DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 0) &&
-              DroneClipCatalog.Line(DroneRoster.Find("big_shot"), 1).Contains("130%"));
+        Check("a drone has an L1 and an L7 (max level) clip with the review names",
+              blade.category == DroneCategory.Weapon && blade.steps.Length == 2 && blade.steps[0].clip == "form-orbitblade-l1" && blade.steps[1].clip == "form-orbitblade-l7" && blade.steps[1].level == DroneTypes.MaxLevel);
+        Check("the L7 tab shows the max level's numbers, not the first step's",
+              DroneClipCatalog.Line(DroneRoster.Find("gunner"), 1).Contains("100%") && DroneClipCatalog.Line(DroneRoster.Find("gunner"), 1) != DroneClipCatalog.Line(DroneRoster.Find("gunner"), 0));
         Check("an evolution's hint states its recipe rule (L7 and the module)", DroneRoster.Find("deadeye").howTo.Contains("L7") && DroneRoster.Find("deadeye").howTo.Contains("MODULE"));
-        Check("shots and perks are named shot-<type> / perk-<type>",
-              DroneRoster.Find("burn").steps[0].clip == "form-burn-l1" && DroneRoster.Find("echo").steps[0].clip == "perk-echo-l1" &&
-              DroneRoster.Find("echo").category == DroneCategory.Module && DroneRoster.Find("big_shot").steps[1].clip == "shot-bigshot-mastery");
+        Check("every module (shot or perk) is one module-<type> clip in the Module category",
+              DroneRoster.Find("burn").steps[0].clip == "form-burn-l1" && DroneRoster.Find("echo").steps[0].clip == "module-echo" && DroneRoster.Find("echo").steps.Length == 1 &&
+              DroneRoster.Find("echo").category == DroneCategory.Module && DroneRoster.Find("big_shot").category == DroneCategory.Module && DroneRoster.Find("big_shot").steps[0].clip == "module-bigshot");
         var halo = DroneRoster.Find("buzzsaw_halo");
         Check("an evolution has its E1 and E3 clips and shows its recipe", halo.category == DroneCategory.Evolution && halo.steps.Length == 2 && halo.steps[0].clip == "fusion-buzzsawhalo" &&
               DroneRoster.RecipeText(halo) == "SAW MOON + RICOCHET");
@@ -222,23 +256,23 @@ public static class PreviewVideoTest
         DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.Pierce, from = 0, to = 1 });
         Check("a first pick of a listed drone does", DroneDiscoveryStore.HasUnseen);
         DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.NewType, type = DroneType.OrbitBlade, from = 0, to = 1 });
-        Check("taking its card finds it: the L1 clip unlocks, the Mastery stays locked",
+        Check("taking its card finds it: the L1 clip unlocks, the L7 clip stays locked",
               DroneClipCatalog.IsFound(blade) && DroneClipCatalog.ClipIfUnlocked(blade, 0) == "form-orbitblade-l1" && DroneClipCatalog.ClipIfUnlocked(blade, 1) == null &&
-              DroneClipCatalog.LockedLine(blade, 1).Contains("MASTERY") && DroneDiscoveryStore.HasUnseen);
+              DroneClipCatalog.LockedLine(blade, 1).Contains("L" + DroneTypes.MaxLevel) && DroneDiscoveryStore.HasUnseen);
         DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.Mastery, type = DroneType.OrbitBlade, from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel });
-        Check("its Mastery card unlocks the Mastery clip", DroneClipCatalog.ClipIfUnlocked(blade, 1) == "form-orbitblade-mastery" && DroneClipCatalog.BestStep(blade) == 1);
+        Check("reaching the max level unlocks the L7 clip", DroneClipCatalog.ClipIfUnlocked(blade, 1) == "form-orbitblade-l7" && DroneClipCatalog.BestStep(blade) == 1);
         DroneDiscoveryStore.OnCardTaken(new PickCard { kind = PickKind.Combo, type = DroneType.BuzzsawHalo, partA = DroneType.OrbitBlade, partB = DroneType.Ricochet, to = 1 });
         Check("a fusion card finds the evolution", DroneClipCatalog.ClipIfUnlocked(halo, 0) == "fusion-buzzsawhalo");
         DroneDiscoveryStore.MarkSeen();
         Check("the NEW dot clears when the page is seen", !DroneDiscoveryStore.HasUnseen);
         PlayerPrefs.SetInt(LevelUpAchievements.MasteryFlagKey(DroneType.Burn), 1);
-        Check("an older save's Mastery flag counts", DroneClipCatalog.ClipIfUnlocked(DroneRoster.Find("burn"), 1) == "form-burn-mastery");
+        Check("an older save's Mastery flag counts", DroneClipCatalog.ClipIfUnlocked(DroneRoster.Find("burn"), 1) == "form-burn-l7");
         var bloom = DroneRoster.Find("atom_bloom");
         FusionDiscoveryStore.Reload();
         Check("an undiscovered atom fusion is locked and shows its hint", !DroneClipCatalog.IsFound(bloom) && DroneClipCatalog.LockedLine(bloom, 0) == bloom.howTo);
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
         bool dev = DeveloperUnlocks.Enabled;
-        Check("developer mode finds every entry at every step (when available)", !dev || (DroneClipCatalog.IsFound(bloom) && DroneClipCatalog.ClipIfUnlocked(DroneRoster.Find("echo"), 1) == "perk-echo-mastery"));
+        Check("developer mode finds every entry at every step (when available)", !dev || (DroneClipCatalog.IsFound(bloom) && DroneClipCatalog.ClipIfUnlocked(DroneRoster.Find("echo"), 0) == "module-echo" && DroneClipCatalog.ClipIfUnlocked(DroneRoster.Find("gunner"), 1) == "form-gunner-l7"));
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         PlayerPrefs.DeleteKey(LevelUpAchievements.MasteryFlagKey(DroneType.Burn));
     }
@@ -338,19 +372,19 @@ public static class PreviewVideoTest
             Check("its row reads ??? too", view.RowTitle(locked).text == CodexDronesView.LockedName);
             if (e.recipe.Length > 0) Check("a locked evolution still shows its recipe", view.CardTag.text.Contains(DroneRoster.RecipeText(e)) && view.RowTag(locked).text.Contains(DroneRoster.RecipeText(e)));
         }
-        // an unlocked one: its clip id goes to the view, and the step tabs pick L1 / MASTERY
-        DroneDiscoveryStore.Note("pierce", DroneTypes.MasteryLevel);
+        // an unlocked one: its clip id goes to the view, and the step tabs pick L1 / L7
+        DroneDiscoveryStore.Note("orbit_blade", DroneTypes.MasteryLevel);
         view.Paint();
         int blade = -1;
-        for (int i = 0; i < view.RowCount; i++) if (view.RowEntry(i).id == "pierce") blade = i;
-        PreviewClips.SetIndex("shot-pierce-l1=a.mp4\nshot-pierce-mastery=b.mp4");
+        for (int i = 0; i < view.RowCount; i++) if (view.RowEntry(i).id == "orbit_blade") blade = i;
+        PreviewClips.SetIndex("form-orbitblade-l1=a.mp4\nform-orbitblade-l7=b.mp4");
         if (blade >= 0)
         {
             view.Select(blade);
-            Check("the pierce row exists (a wave-1 shot)", blade >= 0);
-        Check("an unlocked entry opens on its best step and asks for that clip", view.Step == 1 && view.Video.ClipId == "shot-pierce-mastery" && view.TabCount == 2 && !CodexUi.IsSilhouette(view.Still));
+            Check("the saw moon row exists", blade >= 0);
+        Check("an unlocked entry opens on its best step and asks for that clip", view.Step == 1 && view.Video.ClipId == "form-orbitblade-l7" && view.TabCount == 2 && !CodexUi.IsSilhouette(view.Still));
             view.SelectStep(0);
-            Check("the L1 tab asks for the L1 clip", view.Video.ClipId == "shot-pierce-l1" && view.TabLabel(0).text == "L1");
+            Check("the L1 tab asks for the L1 clip", view.Video.ClipId == "form-orbitblade-l1" && view.TabLabel(0).text == "L1");
         }
         view.Hide();
         Check("hiding the page releases the clip (its view is disabled)", !view.Video.isActiveAndEnabled);
