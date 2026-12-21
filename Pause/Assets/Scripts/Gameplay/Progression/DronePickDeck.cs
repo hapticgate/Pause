@@ -210,7 +210,7 @@ public static class DronePickDeck
     // ONE CARD. Every item has a FIXED rarity (RosterV3Data) and every card is exactly +1 level (or a new item at L1, or an evolution's
     // next E-level): the rolled rarity picks which items can be offered. A ready FUSION is promised on a Legendary roll, a ready
     // EVOLUTION on an Epic or better one. With nothing of that rarity the nearest rarity below (then above) is used.
-    static PickCard One(PickRarity rarity, System.Func<float> roll, List<DroneType> used, ref bool recruitUsed, bool newOnly)
+    static PickCard One(PickRarity rarity, System.Func<float> roll, List<DroneType> used, ref bool recruitUsed, bool newOnly, bool anyRarity = false)
     {
         if (!newOnly && rarity == PickRarity.Legendary)
             foreach (var f in DroneTypes.Fusions)
@@ -252,7 +252,7 @@ public static class DronePickDeck
 
         if (options.Count == 0)
             return MaxedReward.RollCardOfRarity(rarity, roll);
-        var pick = Choose(rarity, roll);
+        var pick = anyRarity ? options[Mathf.Min(options.Count - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * options.Count))] : Choose(rarity, roll);
         if (pick.kind == PickKind.Recruit) recruitUsed = true; else used.Add(pick.type);
         return pick;
     }
@@ -340,7 +340,7 @@ public static class DronePickDeck
         DroneBuild.Sync();
         var used = new List<DroneType>();
         bool recruitUsed = true;
-        var gift = One(PickRarity.Common, roll, used, ref recruitUsed, false);
+        var gift = One(PickRarity.Common, roll, used, ref recruitUsed, false, true);   // (a gift is any item the squad can use: its rarity is not rolled)
         // nothing left to raise: the box pays the full weighted 5..25 card (MaxedReward), not the Common one
         return gift.kind == PickKind.Dust ? MaxedReward.RollCard(roll) : gift;
     }

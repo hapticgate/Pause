@@ -193,7 +193,7 @@ public static class FeatureFlagsTest
             RunLevel.ForceOffForTests = pinned;
             return level;
         }
-        if (f == FeatureFlags.DroneWave2) return f.Live;   // (roster v3: nothing waits behind it any more)
+        if (f == FeatureFlags.DroneWave2) return FeatureFlags.On(f);   // (roster v3: nothing waits behind it any more)
         if (f == FeatureFlags.DroneWave2 && false)
         {
             // (wave 2 rides on the dust level-ups: read with the sandbox's old-rules pin lifted, the dust flag at its default)

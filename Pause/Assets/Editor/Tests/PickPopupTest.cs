@@ -516,7 +516,7 @@ public static class PickPopupTest
         for (int seed = 1; seed <= 60 && !found; seed++)
         {
             Open(45); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(seed);
-            bool set = DroneBuild.SetType(0, combo.a, DroneTypes.ComboPartLevel) && DroneBuild.SetType(1, combo.b, DroneTypes.ComboPartLevel - 1);
+            bool set = DroneBuild.SetType(0, combo.a, DroneTypes.ComboPartLevel);   // (the module is not held yet: a gift that brings it makes the evolution possible)
             if (!set) { how = "setup failed"; break; }
             BoxGifts.Queue(PickSource.BossVault, BoxTier.Legendary);
             DronePicks.OpenNext();
