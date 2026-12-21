@@ -84,7 +84,7 @@ public static class RosterV3Test
         foreach (var c in DroneTypes.Fusions) { bool one = DroneTypes.Icon(c.type) != null; if (!one && bad == null) bad = c.type.ToString(); art &= one; }
         Check("every item has its art (drone sprite, module chip, evolution and fusion sprite)" + (bad != null ? ": " + bad : ""), art);
         bool lv = true;
-        foreach (var t in DroneTypes.Pool) for (int l = 1; l <= DroneTypes.MaxLevel; l++) lv &= DroneTypes.Line(t, l).Length > 0 && DroneTypes.Line(t, l).Length <= 46;   // (one line of the card on the widest body)
+        foreach (var t in DroneTypes.Pool) for (int l = 1; l <= DroneTypes.MaxLevel; l++) lv &= DroneTypes.Line(t, l).Length > 0 && DroneTypes.Line(t, l).Length <= (DroneTypes.Row(t).spec.kind != AtKind.None || System.Array.IndexOf(new[] { DroneType.Plating, DroneType.Afterburner, DroneType.PhaseCoil, DroneType.PauseCell, DroneType.Tractor, DroneType.Amplifier, DroneType.BigShot }, t) >= 0 ? 38 : 46);   // (one line of the card on the narrowest body: the roster's own lines are authored to 38)
         Check("every drone and module has a card line at L1-L7", lv);
         bool specs = true;
         foreach (var c in DroneTypes.Fusions) specs &= RosterAttacks.Has(c.type) && DroneTypes.Row(c.type).story.Length > 0 && DroneTypes.Row(c.type).effect.Length > 0;

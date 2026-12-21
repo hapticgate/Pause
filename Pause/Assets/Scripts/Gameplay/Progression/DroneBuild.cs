@@ -257,7 +257,7 @@ public static class DroneTypes
             case DroneType.Ricochet: return "SHOTS BOUNCE " + ShotAtomTuning.Bounces[l] + (l == 1 ? " TIME" : " TIMES");
             case DroneType.Arc: return "HITS ARC TO " + ShotAtomTuning.ArcJumps[l] + " MORE, REACH " + ShotAtomTuning.ArcRange[l].ToString("0.##");
             case DroneType.Rapid: return "WHOLE SQUAD FIRES +" + Pct(ShotAtomTuning.RapidBonus[l]) + "% FASTER";
-            case DroneType.BigShot: return "ITS SHOTS ARE +" + Pct(BigShotDamage[l] - 1f) + "% BIGGER, WITH A WIDER BLAST";
+            case DroneType.BigShot: return "SHOTS ARE +" + Pct(BigShotDamage[l] - 1f) + "% BIGGER, HIT WIDER";
             case DroneType.Crit: return Pct(CritChance[l]) + "% OF ITS HITS DO TRIPLE DAMAGE";
             case DroneType.Overclock: return "HOLD: SQUAD FIRE RAMPS TO x" + OverclockMax[l].ToString("0.##");
             case DroneType.Siphon: return "DRONE KILLS DROP +" + Pct(SiphonBonus[l]) + "% STAR DUST";

@@ -16,10 +16,10 @@ public static class RosterTexts
             case DroneType.Pinball: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " BALL BOUNCES" : " BALLS BOUNCE") + " OFF THE SCREEN EDGES";
             case DroneType.ArcWelder: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " PLASMA SWIPE" : " PLASMA SWIPES") + " A BEAT, REACH " + RosterAttacks.Radius(t, l).ToString("0.0");
             case DroneType.Plating: return "+" + Pct(Plating(l)) + "% CHANCE TO SHRUG OFF A HIT";
-            case DroneType.Afterburner: return "THE SHIP'S STARTING SPEED IS +" + Pct(Afterburner(l)) + "% HIGHER";
-            case DroneType.PhaseCoil: return "+" + PhaseSeconds(l).ToString("0.0") + " S INVULNERABLE AFTER A HIT OR A PAUSE";
+            case DroneType.Afterburner: return "THE NEXT WORLD STARTS +" + Pct(Afterburner(l)) + "% FASTER";
+            case DroneType.PhaseCoil: return "+" + PhaseSeconds(l).ToString("0.0") + " S SAFE AFTER A HIT OR A PAUSE";
             case DroneType.PauseCell: return "PAUSE ATTACK HITS ELITES, BOSSES +" + Pct(PauseCell(l)) + "%";
-            case DroneType.Tractor: return "PICKUPS ARE PULLED IN FROM +" + TractorReach(l).ToString("0.0") + " FARTHER";
+            case DroneType.Tractor: return "PICKUPS DRAWN IN FROM +" + TractorReach(l).ToString("0.0") + " FARTHER";
             case DroneType.Amplifier: return "ALL DRONES HIT +" + Pct(Amplifier(l)) + "% HARDER";
         }
         var row = DroneTypes.Row(t);
