@@ -115,7 +115,7 @@ public class WorldManager : MonoBehaviour
         // land (SpireStandIn lists them). Pace: the +.0002 / +.15 pattern over Desert.
         new WorldTheme {
             displayName = "Spire", resourceFolder = "Spire",
-            musicResource = "", progressiveMusic = false,   // plays the scene's own track until Spire's song lands
+            musicResource = "WorldMusic/Spire_Main", progressiveMusic = false,   // Ascent Protocol
             portalColor = new Color(0.36f, 0.56f, 1f),   // the tower's cobalt (~220 deg)
             speedRampPerSecond = 0.00445f, enemyRampScale = 1.95f,
         },
@@ -128,7 +128,20 @@ public class WorldManager : MonoBehaviour
     //  picker (F8) and the tests can still START a run on Spire (it then treats itself as the last world). A property
     //  so tests can flip it (and must restore it). SpireLive is the chain the rest of the code reads.
     // ======================================================================
-    public static bool SpireEnabled { get; set; } = false;
+    //  DEVELOPMENT BUILDS (user 2026-12-20: the tonight's demo has everything, Spire included): with no explicit setting it is ON in a
+    //  development player (Debug.isDebugBuild outside the editor) and OFF in release builds and in the editor / test runs, until the
+    //  live flip is approved. Setting it (tests, the developer tools) always wins.
+    static bool? spireSetting;
+    public static bool SpireEnabled
+    {
+        get { return spireSetting ?? SpireDefault(Application.isEditor, Debug.isDebugBuild); }
+        set { spireSetting = value; }
+    }
+    public static bool SpireDefault(bool isEditor, bool isDebugBuild) { return !isEditor && isDebugBuild; }
+    // Spire as the shared world count of the boards and the loop maths: only when the switch was set ON explicitly (the deliberate live
+    // flip, or a test). A development build's default (above) never moves it, so a demo build and a release build read a stored
+    // worlds count the same way (7 a pass until the flip).
+    public static bool SpireFlipped { get { return DesertLive && spireSetting == true; } }
     public static bool DesertLive { get { return true; } }
     public static bool SpireLive { get { return DesertLive && SpireEnabled; } }
 

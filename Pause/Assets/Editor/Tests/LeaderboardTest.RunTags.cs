@@ -280,6 +280,19 @@ public static partial class LeaderboardTest
         Check("worlds format: no '>' glyph anywhere", !LeaderboardBoards.FormatWorlds(8).Contains(">"));
         Check("worlds per loop is the live world count (a new world needs a deliberate decision)",
               LeaderboardBoards.WorldsPerLoop == WorldManager.LiveWorldCount);
+        // Spire counts as world 8 from Season 3: eight worlds a pass once it is live, nothing moves while it is off
+        bool spireWas = WorldManager.SpireEnabled;
+        try
+        {
+            WorldManager.SpireEnabled = false;
+            Check("Spire off: seven worlds a pass, 8 -> LOOP 2", LeaderboardBoards.WorldsPerLoop == 7 && LeaderboardBoards.LoopOfWorlds(8) == 2);
+            WorldManager.SpireEnabled = true;
+            Check("Spire live: eight worlds a pass (and the live world count says so)", LeaderboardBoards.WorldsPerLoop == 8 && WorldManager.LiveWorldCount == 8);
+            Check("Spire live: 8 -> LOOP 1 (loop 1 complete), 9 -> LOOP 2, 16 -> LOOP 2, 17 -> LOOP 3",
+                  LeaderboardBoards.FormatWorlds(8) == "LOOP 1 \u00B7 WORLDS 8" && LeaderboardBoards.FormatWorlds(9) == "LOOP 2 \u00B7 WORLDS 9"
+                  && LeaderboardBoards.FormatWorlds(16) == "LOOP 2 \u00B7 WORLDS 16" && LeaderboardBoards.FormatWorlds(17) == "LOOP 3 \u00B7 WORLDS 17");
+        }
+        finally { WorldManager.SpireEnabled = spireWas; }
     }
 
     // The skin (colour) the ship wore rides in the tag as k<skin>; old tags have none.

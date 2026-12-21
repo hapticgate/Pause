@@ -40,7 +40,7 @@ from scipy.signal import butter, sosfilt
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MUSIC = os.path.join(ROOT, "Pause/Assets/Audio/Resources/WorldMusic")
 OUT = os.path.join(ROOT, "Pause/Assets/Resources/BossBeatMaps.json")
-BOSSES = ["Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert"]
+BOSSES = ["Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert", "Spire"]
 SR = 22050
 HOP = 256
 

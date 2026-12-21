@@ -621,6 +621,44 @@ public static class EnemyBehaviours
             .Sway(.22f, 1.5f).Pulse(.3f, 1.3f).Shot(Bolt, 1, 0f, 2f, .16f).Armed(.35f).Timing(.6f, 3.6f, 1, .15f)
             .Descend(1.1f).Volleys(2);
 
+        // The tower's defence and wildlife (.claude/spire/brief.md): the Desert cast's brains under Spire's own names, the Lift Hound
+        // climbing in a corkscrew (ChaserStyle.Spiral) and the Antenna Kite's full ring of pulses with one gap.
+        B("spire_rock_a", "girder chunk: slow wide tumble, long lazy drift, a faint bob")
+            .Drift(.7f, .34f).Bob(.06f, 3.2f).Spin(8f, 24f)
+            .Sizes(.8f, .96f, 1.4f);
+        B("spire_rock_b", "cable spool: barely turns, one fast slanted slice across the lane")
+            .Glide(1.3f, 1.1f).Spin(5f, 9f)
+            .Sizes(.76f, 1.02f, 1.24f);
+        B("spire_rock_c", "smog-ice block: sinks down the board, spinning")
+            .Sink(1.4f, .55f).Spin(22f, 42f)
+            .Sizes(.8f, .96f, 1.4f);
+        B("spire_rock_d", "gondola wreck: wide slow sway and bob, upright")
+            .Sway(.75f, 4.8f).Bob(.16f, 3.6f).Tilt(EnemyRoster.FloatSwayDegrees, EnemyRoster.FloatSwayPeriod)
+            .Sizes(.9f, 1f, 1.2f);   // (the wreck's art is drawn small in its cell and is shown 1.3x: a narrower range keeps it from being magnified past 1 texel a pixel)
+        B("spire_mine", "beacon mine: creeps down its rail, the lens core lights cobalt, two beams across the lane at random angles, riding up beside the ship to fire them")
+            .Creep(1.5f, .72f).Laser().Muzzle(.52f).Timing(1.05f, RailMineLaser.ShotGapSeconds, RailMineLaser.ShotsPerRide, .15f);
+        B("spire_big", "Counterweight: holds its column, the lamps climb, a fan of three weight-blasts")
+            .Bob(.05f, 3.8f).Shot(Shard, 3, 26f, 1.9f, .27f).Muzzle(.46f).Timing(1.1f, 3.7f, 2, .15f)
+            .Pilot(PilotEntry.Drop, 1.5f, 9f, PilotExit.Climb).Slow().Volleys(3);
+        B("spire_fighter_1", "Maintenance Drone: diagonal drift, then a straight dash that never steers")
+            .Drift(.6f, .8f).Lunge(0f, 1.9f, .24f).Timing(.5f, 2.2f, 1, .15f)
+            .Pilot(PilotEntry.Swoop, 2.5f, 2.6f, PilotExit.Run).Volleys(0);
+        B("spire_fighter_2", "Rivet Gunship: hovers, the cannon glows, then one aimed rivet")
+            .Drift(.5f, .5f).Brake(1.5f, .65f).Shot(Bolt, 1, 0f, 3.95f, .16f, 30f).Timing(.95f, 2.3f, 2, .15f)
+            .Pilot(PilotEntry.Drop, 2.3f, 7.5f, PilotExit.Peel).Volleys(3);
+        B("spire_fighter_3", "Gondola Gunboat: lines up over the pilot, three quick volleys straight down")
+            .Track(.65f, 1f).Shot(Shard, 1, 0f, 3.5f, .19f).Timing(.55f, 1.6f, 3, .15f)
+            .Pilot(PilotEntry.Drop, 2.3f, 5.8f, PilotExit.Peel).Volleys(4);
+        B("spire_fighter_4", "Antenna Kite: hovers, tracks slowly, the dishes spin up, a full ring of pulses with a gap in it")
+            .Track(.55f, .32f).Brake(1.7f, .65f).Blast(BlastSpec.Wide(7)).Muzzle(0f).Timing(1.25f, 4f, 2, .15f)
+            .Pilot(PilotEntry.Drop, 1.6f, 9.5f, PilotExit.Climb).Volleys(3);
+        B("spire_chaser", "Lift Hound: closes in on a corkscrew, circling the line to the ship, then lunges")
+            .Chaser(ChaserStyle.Spiral, 4.6f, 2.4f, 1f, 1.1f, .78f)
+            .Linger(6f);
+        B("spire_alien", "Spire Rook: pulses as it sinks, quick sway; some spit a spark")
+            .Sway(.24f, 1.6f).Pulse(.32f, 1.4f).Shot(Bolt, 1, 0f, 2.1f, .17f).Armed(.4f).Timing(.65f, 3.7f, 1, .15f)
+            .Descend(1.15f).Volleys(2);
+
         var built = building;
         building = null;
         return built;

@@ -627,6 +627,7 @@ public static class CodexCatalogue
         foreach (var def in EnemyRoster.All)
         {
             var d = def;
+            if (d.world > WorldManager.LastLiveWorld) continue;   // (a world the loop cannot reach is not listed)
             var matches = new List<string> { Codex.Normalise(d.key) };
             if (d.legacyNames != null)
                 foreach (string legacy in d.legacyNames) matches.Add(Codex.Normalise(legacy));

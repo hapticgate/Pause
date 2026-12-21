@@ -68,6 +68,15 @@ public static class DockPlanetTest
     // ---- 1 ----
     static void Art()
     {
+        bool spireWas = WorldManager.SpireEnabled;
+        try
+        {
+            WorldManager.SpireEnabled = false;
+            bool off = DockPlanet.Worlds == 7;
+            WorldManager.SpireEnabled = true;
+            Check("the dock shows seven planets, and Spire's as the eighth once it is live", off && DockPlanet.Worlds == 8);
+        }
+        finally { WorldManager.SpireEnabled = spireWas; }
         bool all = true;
         for (int w = 1; w < Stems.Length; w++)
         {

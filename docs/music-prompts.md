@@ -62,6 +62,16 @@ For Suno / Udio style generators. No artist names. Each background track starts 
 **Boss:**
 > Instrumental cyberpunk boss battle in a desert. A heavy 148 BPM, with a massive kick, a rumbling distorted bass, a snaking synth lead in a minor key and pounding drums. A huge dubstep drop with a roaring bass, and a build with a rising snare roll. Menacing, as if a giant sandworm is erupting. Loopable.
 
+## Spire (the tower planet: a climb from the foundry roots through the cloud city to the crown)
+
+Shipped: the user's own "Ascent Protocol" (about 243 s) is `WorldMusic/Spire_Main.mp3`; the text below is the style it was made from.
+
+**Background:**
+> instrumental, no vocals, cyberpunk synthwave, ascending, 96-144 BPM, deep cable-hum drone, industrial clanks, rising arpeggio, airy pads, soaring synth lead, brass synth swells, gated reverb drums, metallic growl bass, dubstep finale, loopable, video game soundtrack
+
+**Boss:**
+> instrumental, no vocals, cyberpunk boss battle, 150 BPM, pounding kick, distorted growling bass, brass synth stabs, cathedral synth choir, electric glitch hits, thunder percussion, dubstep breakdown, minor key, regal, menacing, loopable
+
 ## Shared boss track (if you want only one for every boss)
 
 > Instrumental cyberpunk boss battle. Intense 150 BPM, with a pounding four-on-the-floor kick, a growling distorted bass, a screaming synth lead, industrial percussion and brass-like synth stabs. A dark minor-key riff, a heavy dubstep drop with a wobble bass, and a rising build back into the riff. Epic, relentless and loopable.

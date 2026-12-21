@@ -140,7 +140,7 @@ public static class WorldPainter
     // (texture, bounds and edge alike; both are the Codex neon rails of one footprint). Spire (World 8) the same until
     // Resources/Worlds/Spire/rail_spire_wide_v1.png lands (SpireStandIn.OwnRail).
     // Dropped with the real art.
-    public static string RailArtWorld(string world) { return world == "Desert" || world == "Spire" ? "Storm" : world; }
+    public static string RailArtWorld(string world) { return world == "Desert" ? "Storm" : world; }
 
     public static string RailTextureName(string world)
     {
@@ -151,6 +151,7 @@ public static class WorldPainter
             case "Ember": return "rail_ember_wide_v1";
             case "Tide": return "rail_tide_wide_v1";
             case "Storm": return "rail_storm_wide_v1";
+            case "Spire": return "rail_spire_wide_v1";   // (Storm's footprint recoloured for the tower: same bounds, same edge)
             case "Space": return "rail_space_wide_v1";
             default: return null;
         }
@@ -216,7 +217,7 @@ public static class WorldPainter
     // reach well into the lane (to about 2.26 on Frost and Verdant, 1.87 on
     // Space and Ember) while the drawn rail starts near 2.82 in every world.
     // False if the wall is not showing one of the reinforced rails.
-    static readonly string[] RailWorlds = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm" };
+    static readonly string[] RailWorlds = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Spire" };
 
     public static bool VisibleRailEdges(GameObject wall, out float inner, out float outer)
     {

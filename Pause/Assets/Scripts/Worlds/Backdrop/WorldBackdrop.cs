@@ -98,6 +98,9 @@ public class WorldBackdrop : MonoBehaviour
             float hw, hh;
             ViewExtents(out hw, out hh);
             staged = BackdropSet.Staged(world, transform, hw, hh, variant);
+            // (unseen until it takes over: its tiles sit at the same order as the set on screen, and which of the two draws on top
+            // was down to creation order -- the next band showed through the warning on some climbs)
+            staged.Root.gameObject.SetActive(false);
             return false;
         }
         return staged.StageStep();
@@ -117,6 +120,7 @@ public class WorldBackdrop : MonoBehaviour
             next = staged;
             staged = null;
             while (!next.StageStep(true)) { }
+            next.Root.gameObject.SetActive(true);
             next.Layout(hw, hh);
             TakenStaged++;
         }

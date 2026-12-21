@@ -208,7 +208,7 @@ public static partial class CodexTest
                 PointerTap(panel, pos); clock += 1f; PointerTap(panel, pos); clock += 1f; PointerTap(panel, pos);
                 if (anim.Dying) Check("pointer tap: " + e.id + " slow taps must not play it", false);
             }
-            Check("pointer tap: every strip-bearing enemy plays its death from real taps (" + withStrip + " tested of " + tested + "; all " + EnemyRoster.All.Length + " roster enemies incl. Tide's 12)", withStrip == EnemyRoster.All.Length);
+            Check("pointer tap: every strip-bearing enemy plays its death from real taps (" + withStrip + " tested of " + tested + "; all " + EnemyRoster.All.Length + " roster enemies incl. Tide's 12)", withStrip == System.Linq.Enumerable.Count(EnemyRoster.All, dd => dd.world <= WorldManager.LastLiveWorld));
         }
         finally
         {

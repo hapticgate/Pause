@@ -825,4 +825,4 @@ DRAW = {
 
 # The floating rocks (drawn upright with a bob; they sway in game instead of
 # tumbling). Mirrored by EnemyDef.floating in EnemyRoster.cs.
-FLOATING = ("space_rock_crater", "frost_rock_chunk", "ember_rock_islet", "desert_rock_slab")
+FLOATING = ("space_rock_crater", "frost_rock_chunk", "ember_rock_islet", "desert_rock_slab", "spire_rock_d")

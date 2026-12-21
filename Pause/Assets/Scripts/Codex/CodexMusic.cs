@@ -38,7 +38,7 @@ public static class CodexMusic
     static readonly string[] WorldSongs =
     {
         "Neon Solitude", "Frozen Pulse", "Jungle Night Pulse", "Anvil Arpeggio",
-        "Deep Sonar Ping", "Static Storm", "Dune Circuit", "Spire",
+        "Deep Sonar Ping", "Static Storm", "Dune Circuit", "Ascent Protocol",
     };
 
     static List<CodexTrack> all;

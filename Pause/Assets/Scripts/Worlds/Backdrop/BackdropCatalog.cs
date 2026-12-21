@@ -477,15 +477,15 @@ public static class BackdropCatalog
         // spec over Desert's tiles (SpireStandIn.BackdropFolder: v1 / v2 / v3 stand in for the three bands), so every layer, rate and
         // zoom below is Desert's; only the world's name, its folder and its variant count are Spire's.
         new Spec { world = "Spire", folder = SpireStandIn.BackdropFolder, keyAtlas = "sites",
-                   variantSets = ClimbTuning.Bands, groundZoom = DesertTuning.TileZoom, pieceZoom = DesertTuning.GroundZoom,
+                   variantSets = ClimbTuning.Variants, groundZoom = DesertTuning.TileZoom, pieceZoom = DesertTuning.GroundZoom,
                    brightness = () => DesertTuning.Brightness, saturation = () => 1f,
-                   variantBrightness = DesertTuning.VariantBrightness, variantNight = DesertTuning.Night,
+                   variantBrightness = SpireStandIn.VariantBrightness, variantNight = SpireStandIn.Night,   // (index = variant; the bands are painted as lit)
                    cloudDensity = () => DesertTuning.CloudDensity, ceilingHold = () => DesertTuning.CeilingHold,
                    ceilingClearSeconds = () => DesertTuning.CeilingClearSeconds, layers = new[] {
             Layer.Tile("sky", 0.006f * DesertTuning.GroundZoom, W).Graded(.6f),
             Layer.Tile("far", 0.014f * DesertTuning.GroundZoom, W).WithTexture("sky").Graded(.8f),
             Layer.Tile("mid", DesertTuning.GroundRate, W).Graded(1f),
-            Layer.Strip("flow", DesertTuning.FlowRate, DesertTuning.FlowDrift, 0.01f, new Color(1f, 1f, 1f, 0.85f)).Graded(1f),
+            // (no flow strip: the painted ground carries its own steam and cloud, the loops are pinned pieces)
             Layer.Pieces("ground", DesertTuning.GroundRate, Role.Landmark).PinnedTo("mid", DesertTuning.GroundRate).Graded(1f),
             Layer.Pieces("mist", 0.060f, Role.Atmosphere).Graded(.6f),
             Layer.Pieces("wisps", 0.090f, Role.Cloud).Graded(.6f),

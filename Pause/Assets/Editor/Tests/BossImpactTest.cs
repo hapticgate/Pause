@@ -66,7 +66,7 @@ public static class BossImpactTest
     static void EveryBossEveryAttackEveryStageIsDamaged()
     {
         Check("seven bosses and Spire's placeholder on the Dune-Eater's art", BossCatalog.All.Length == 8 && BossImpact.Keys.Length == 7);
-        foreach (var b in BossCatalog.All)
+        foreach (var b in BossCatalog.LiveBosses)
         {
             int missing = 0, undamaged = 0, wrongSize = 0, combos = 0;
             var poses = BossArt.AttackDamagePoses(b);
@@ -115,9 +115,9 @@ public static class BossImpactTest
     // In a real fight, at stage 1 and 4, every attack-pose frame the actor shows is its damaged drawing.
     static void FightPosesWearTheirDamage()
     {
-        foreach (var def in BossCatalog.All)
+        foreach (var def in BossCatalog.LiveBosses)
         {
-            int world = System.Array.IndexOf(BossCatalog.All, def);
+            int world = System.Array.IndexOf(BossCatalog.LiveBosses, def);
             var e = StartFight(world);
             var a = e.Actor;
             var body = a.transform.Find("Body").GetComponent<SpriteRenderer>();

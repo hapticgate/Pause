@@ -35,7 +35,7 @@ public static class RailMineArtTest
         world == RailMineArt.DesertWorld ? DesertAtlasAsset : world == RailMineArt.StormWorld && StormOwn ? StormAtlasAsset : world >= RailMineArt.OriginalWorlds ? TideAtlasAsset : AtlasAsset;
     // Desert's redraw is a sand-and-brass shell round a DARK lens (the user's ask): its sun-gold glint is too small to count as a row
     // neon, so its colour is exempt (its readability is ReadabilitySweep's)
-    static bool OwnColour(int w) => w == RailMineArt.DesertWorld;
+    static bool OwnColour(int w) => w == RailMineArt.DesertWorld || w == RailMineArt.SpireWorld;   // (Spire's atlas is cobalt-white: its own colour)
     // The Paragon-standard redraws of Tide and Storm sleep in the drawing's own colours (brass, gunmetal); their cue shows once they wake
     static bool DormantOwnColour(int w, int column) => column == RailMineArt.Dormant && (w == 4 || w == RailMineArt.StormWorld);
     // SHA-1 of Pause/Assets/Art/Resources/Vfx/rail_bomb_themes_atlas.png: the Paragon-standard redraw of all four rows
@@ -182,7 +182,7 @@ public static class RailMineArtTest
     // The neon each row is lit with, from its saturated bright pixels' hue: the world's cue (Space 318, Frost 195 over blue ice,
     // Verdant 135, Ember 32, Tide 188, Storm 258).
     public enum Neon { Cyan, Blue, Lime, Orange, Mint, Violet, None }
-    static readonly Neon[] RowNeon = { Neon.Violet, Neon.Blue, Neon.Lime, Neon.Orange, Neon.Cyan, Neon.Violet, Neon.None };   // (Desert's own atlas is exempt: OwnColour)
+    static readonly Neon[] RowNeon = { Neon.Violet, Neon.Blue, Neon.Lime, Neon.Orange, Neon.Cyan, Neon.Violet, Neon.None, Neon.None };   // (Desert's own atlas is exempt: OwnColour)
 
     // The lit pixels a frame needs to show its neon. Tide's DORMANT frame is a dim sleeping eye by design (234 lit
     // mint pixels against the original rows' 500+; waking / charging / burst have 1400-11600): its floor is 200.
@@ -217,7 +217,7 @@ public static class RailMineArtTest
     static void EachWorldUsesItsOwnRow()
     {
         if (!File.Exists(AtlasAsset)) return;
-        Check("one atlas row per world", RailMineArt.Worlds == WorldManager.LiveWorldCount);   // (Spire flies Desert's mines)
+        Check("one atlas row per world", RailMineArt.Worlds == WorldManager.Worlds.Length);
         for (int w = 0; w < RailMineArt.Worlds; w++)
             for (int c = 0; c < RailMineArt.Columns; c++)
             {
@@ -473,7 +473,7 @@ public static class RailMineArtTest
 
     static void CodexShowsTheDormantMine()
     {
-        for (int w = 0; w < RailMineArt.Worlds; w++)
+        for (int w = 0; w < Mathf.Min(RailMineArt.Worlds, WorldManager.LiveWorldCount); w++)
         {
             var def = EnemyRoster.One(w, EnemyRole.Mine);
             var entry = Codex.Find(def.codexId);

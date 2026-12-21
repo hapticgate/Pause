@@ -61,7 +61,7 @@ public partial class DesertDirector
 
     void BuildAlive()
     {
-        alive = DesertAliveTuning.Load(BackdropCatalog.TileFolder("Desert", set.Variant));
+        alive = DesertAliveTuning.Load(BackdropCatalog.TileFolder(set.Spec.world, set.Variant));
         int ns = Mathf.Min(alive.spots.Length, DesertAliveTuning.SpotPool);
         spotFrames = new Sprite[ns][]; spotFps = new float[ns]; spotPieces = new BackdropPiece[ns];
         for (int i = 0; i < ns; i++) { spotFrames[i] = LoopFrames(alive.spots[i].loop); spotFps[i] = DesertAmbientCatalog.FpsOf(alive.spots[i].loop); }

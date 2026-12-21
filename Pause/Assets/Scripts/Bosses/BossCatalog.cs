@@ -444,18 +444,35 @@ public static class BossCatalog
                 attacks = DesertAttacks(),
             },
             // ----------------------------------------------------------- Spire
-            // PLACEHOLDER until Spire's own boss (add-world phase 13, art: Resources/Bosses/CrownWarden*.png): the CROWN WARDEN flies the
-            // Dune-Eater's art, emitters and attacks (artKey "Desert": BossEmitters.World reads it, so the Spire row of the emitter table
-            // stays empty). Its own three firing parts (the antenna crown's sweeping lightning beam, the lift cage's counterweight drops, the
-            // beacon eye's aimed cobalt bolts; phase 3 the crown spins and the sky goes dark) come with the art. BossEncounterTest's "one boss per
-            // world" holds meanwhile.
+            // The CROWN WARDEN: the tower's crown machine (.claude/spire/brief.md), a 20-cell base atlas like the Tempest Engine's, with the
+            // 75-frame rig (Spire_anim0 / _anim1: BossAnim). Three firing parts: the ANTENNA CROWN (a sweeping lightning beam, tell 0), the
+            // LIFT CAGE (drops counterweights down the lanes, tell 1) and the BEACON EYE (aimed cobalt bolts, tell 2). Its themed attacks,
+            // phase-3 spin and the enrage sheet (CrownWarden_enrage.png, kept in .claude/spire/art) are later work.
             new BossDef
             {
-                id = CodexPrefix + "spire", name = "CROWN WARDEN", title = "THE TOWER'S TOP MACHINE", artKey = "Desert", damageKey = "Desert", deathKey = "Desert", expandedCombat = true,
+                id = CodexPrefix + "spire", name = "CROWN WARDEN", title = "THE TOWER'S TOP MACHINE", artKey = "Spire", damageKey = "Spire", deathKey = "Spire",
                 lore = "The machine that crowns the planet-sized tower: an antenna crown, a lift cage and one cobalt eye that has watched every climber. " +
                        "Its crown sweeps the sky with lightning, its cage drops counterweights down the lanes and its eye never misses.",
-                swayX = 1.1f, swayY = .16f, freqX = .27f, freqY = .54f, flash = SpireFlash, heartColor = SpireFlash,
-                attacks = DesertAttacks(),
+                swayX = 1.1f, swayY = .16f, freqX = .27f, freqY = .54f, flash = SpireFlash, heartColor = ShipLivesIndicator.HeartTint,
+                attacks = new[]
+                {
+                    // The antenna crown flares, then one lightning beam grows from its centre mast and sweeps down the sky.
+                    new BossAttack { name = "crown sweep", kind = BossAttackKind.Beam, tell = 0, tellSeconds = 1f,
+                                     emitters = new[] { "Crown" },
+                                     aim = BossBeamAim.Down, aimDeg = 0f, sweepDeg = 34f, beamWidth = .3f, hold = .9f,
+                                     cooldown = 1.4f },
+                    // The lift cage lowers and drops counterweights that rain down on four of five columns.
+                    new BossAttack { name = "counterweights", kind = BossAttackKind.Lob, tell = 1, tellSeconds = .9f,
+                                     emitters = new[] { "Cage" },
+                                     volleys = 2, volleyGap = .55f, count = 4, style = BossShotStyle.Shard,
+                                     lobUp = 2f, gravity = 6f, fallSpeed = 3.5f,
+                                     rail = BossRailMode.Absorb, cooldown = 1.4f },
+                    // The beacon eye flares, then aims three quick cobalt bolts at the ship.
+                    new BossAttack { name = "beacon bolts", kind = BossAttackKind.Aimed, tell = 2, tellSeconds = .8f,
+                                     emitters = new[] { "Eye" }, fireFrame = true,
+                                     volleys = 3, volleyGap = .32f, count = 1, speed = 4.4f, style = BossShotStyle.Bolt,
+                                     rail = BossRailMode.Bounce, bounces = 1, cooldown = 1.2f },
+                },
             },
         };
 

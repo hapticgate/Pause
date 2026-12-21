@@ -19,7 +19,8 @@ public class DockPlanet : MonoBehaviour
 {
     public const int Order = -100;               // above the backdrop (BackdropCatalog.BaseOrder -500 up), below the lane (0)
     public const float Dim = .72f;
-    public const int Worlds = 7;                 // Space, Frost, Verdant, Ember, Tide, Storm, Desert (WorldManager order)
+    // Space, Frost, Verdant, Ember, Tide, Storm, Desert (WorldManager order), and Spire once it is live
+    public static int Worlds { get { return WorldManager.SpireLive ? 8 : 7; } }
 
     // ---- tunables ----
     // The disc's diameter as a share of the pane's width, and the centre's offset right of the pane's middle (the same share).

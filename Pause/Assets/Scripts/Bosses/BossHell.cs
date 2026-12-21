@@ -32,7 +32,8 @@ public static class BossHell
             }
             else
             {
-                var src = Find(boss, sl.legacy);
+                // (the Crown Warden borrows the Dune-Eater's rotation until its own: the lens beam is its crown sweep)
+                var src = Find(boss, sl.legacy) ?? (boss.artKey == "Spire" ? Find(boss, sl.legacy == "lens beam" ? "crown sweep" : "counterweights") ?? boss.DefaultAttacks[0] : null);   // (the Crown Warden's own three attacks stand in for any borrowed legacy name)
                 if (src == null) throw new System.InvalidOperationException("boss " + boss.artKey + ": no legacy attack named " + sl.legacy);
                 var a = src.Copy();
                 a.minPhase = sl.minPhase;

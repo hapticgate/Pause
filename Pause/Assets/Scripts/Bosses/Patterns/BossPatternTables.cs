@@ -41,14 +41,19 @@ public sealed class PatternSlot
 
 public static partial class BossPatternTables
 {
-    public const int Bosses = 7;
+    // Bosses in the loop: seven, and the Crown Warden's rotation (Spire) once Spire is live. The table is built with all
+    // eight; the lookups below clamp to the live count, so nothing changes while the switch is off.
+    public static int Bosses { get { return WorldManager.SpireLive ? 8 : 7; } }
+    const int BuiltBosses = 8;
     static PatternSlot[][] all;
 
     // Rotation of the boss of world `world` (index-aligned with WorldManager.Worlds).
     public static PatternSlot[] For(int world)
     {
         if (all == null) Build();
-        return all[Mathf.Clamp(world, 0, Bosses - 1)];
+        // (every world has its OWN table object, Spire's included even while its switch is off: BossHell resolves the slots in place against
+        // the boss's attacks, so a table shared with the Dune-Eater bound Desert's rotation to the Crown Warden's attacks)
+        return all[Mathf.Clamp(world, 0, BuiltBosses - 1)];
     }
 
     static string[] E(params string[] names) => names;
@@ -65,7 +70,7 @@ public static partial class BossPatternTables
 
     static void Build()
     {
-        all = new PatternSlot[Bosses][];
+        all = new PatternSlot[BuiltBosses][];
         all[0] = Space();
         all[1] = Frost();
         all[2] = Verdant();
@@ -73,5 +78,6 @@ public static partial class BossPatternTables
         all[4] = Tide();
         all[5] = Storm();
         all[6] = Desert();
+        all[7] = Spire();
     }
 }

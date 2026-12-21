@@ -38,6 +38,8 @@ public static class SpireLoopSoakTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         bool was = WorldManager.SpireEnabled;
+        Check("the dev default: Spire is on in a development player, off in release builds and in the editor / tests",
+              WorldManager.SpireDefault(false, true) && !WorldManager.SpireDefault(false, false) && !WorldManager.SpireDefault(true, true) && !WorldManager.SpireDefault(true, false));
         try
         {
             WorldManager.SpireEnabled = false;
@@ -208,7 +210,7 @@ public static class SpireLoopSoakTest
             speedOk &= Mathf.Approximately(SpeedRamp.Natural, WorldManager.ArrivalSpeed(RunLoop.Index));
             rosterOk &= EnemyRoster.CurrentWorld == now && WorldManager.Current == WorldManager.Worlds[now];
             // the cast the spawner draws from IS that world's own (Tide: tide_*, never an Ember stand-in), in every role
-            int castWorld = now == EnemyRoster.SpireWorld ? EnemyRoster.SpireStandIn : now;   // (Spire flies Desert's cast until its own)
+            int castWorld = now;   // (Spire's own cast: spire_*)
             foreach (EnemyRole role in System.Enum.GetValues(typeof(EnemyRole)))
             {
                 var cast = EnemyRoster.For(EnemyRoster.CurrentWorld, role);
