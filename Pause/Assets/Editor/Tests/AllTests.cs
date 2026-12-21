@@ -509,6 +509,7 @@ public static class AllTests
         ("StormCloudCutTest", StormCloudCutTest.Execute),
         ("TideCloudCutTest", TideCloudCutTest.Execute),
         ("BackdropResolutionTest", BackdropResolutionTest.Execute),
+        ("TextureCapGuardTest", TextureCapGuardTest.Execute),
         ("EnemyResolutionTest", EnemyResolutionTest.Execute),
         ("FrameStillsTest", FrameStillsTest.Execute),
         ("CalmIdleTest", CalmIdleTest.Execute),
