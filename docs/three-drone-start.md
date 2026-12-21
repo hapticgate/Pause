@@ -1,44 +1,36 @@
-# Runs start armed: 3 drones from PAUSED! cards (1.5.0)
+# Runs start with the ship's own drone; 3 berths, L1 -> L7 (1.5.0, amended 2026-12-21)
 
 User, 2026-12-20: "unlock all 3 drones right at the start for the player, limit break brings one more to 4, full limit break
-brings drones to 5 ... arming the drones with pause cards". Drones and modules now level L1 -> L7. Code: `StartPicks`,
-`DroneSquad`, `DronePicks` (source `RunStart`), `DroneTypes` (the level ladder). Test: `ThreeDroneStartTest`.
+brings drones to 5 ... arming the drones with pause cards". Drones and modules now level L1 -> L7. Code: `DroneSquad`, `DroneStarters`, `DroneTypes` (the level ladder). Test: `ThreeDroneStartTest`.
 
 ## The start of every run, step by step
 
 1. The run begins (the ship, the world, the calm first seconds). `ShotAtoms.BeginRun` -> `DroneSquad.BeginRun`: the squad has
-   `DroneSquad.StartingFor(ship)` slots: **3** for every ship (the colours no longer unlock drones), 4 after a limit break's
-   first drone step, 5 after the full ladder. (The flagged practice run keeps one drone: it teaches the basics first.)
+   `DroneSquad.StartingFor(ship)` berths: **3** for every ship (the colours no longer unlock berths), 4 after a limit break's
+   first drone step, 5 after the full ladder. (The flagged practice run keeps one berth: it teaches the basics first.)
 2. The moment the run is flying, `DroneSquad.LightStarter` lights slot 1: the ship's own signature drone (`DroneStarters`) at L1.
-3. In the same frame it queues one start pick per remaining berth (`StartPicks.CountFor`: 2 / 3 / 4) as `PickSource.RunStart`.
-4. The picks open one after another as soon as the run is in ordinary flight (`DronePicks.CanOpen`), before the first enemy
-   (the 8 s calm start is longer than the pick). The world freezes exactly as on a pause but for free (`HoldsWorld` /
-   `FreePress`): **no pause is spent**, and nothing in the first seconds is lost. PAUSED! is stamped over it and the three
-   cards deal as reels.
-5. The three cards are **three different drones for the open berth, each NEW at L1** (`StartPicks.Deal`): never a drone
-   the squad already flies (so pick 2 never repeats pick 1 or the signature drone), never a banished one, never the Medic or
-   Shield Warden, only types the feature flags allow (`drone_wave2` types only with the flag on; with it off the pool is the
-   wave-1 one: a pick that cannot find three FORM drones tops up with shot / perk drones so it always shows three). FORM
-   drones (they fire on their own) come before shot / perk modules. A start pick cannot be rerolled (a reroll costs a pause)
-   or skipped without choosing.
-6. Tapping a card writes it into its berth (`DronePickDeck.Apply`), the drone flashes and flies in, HOLD TO FLY, the next pick
-   opens, and after the last one the run flies with a full armed squad. The first-ever run is treated the same way (the
-   first-flight easing does not hold the start picks; the later level-up picks still wait for it).
-7. From then on **level-up picks level what you have**: with no open berth every card is a level-up for a drone you fly, a
+   **That is the only drone armed at the start of a run (amended 2026-12-21).** No pick popup opens, nothing is queued, and
+   developer builds do the same (developer unlocks never arm drones).
+3. The other berths stay empty. From the first level-up on, picks offer a new drone for an open berth, a module, an
+   evolution or a fusion (`DronePickDeck`); a new drone is dealt only while a berth is open.
+4. From then on **level-up picks level what you have**: with no open berth every card is a level-up for a drone you fly, a
    module, an evolution or a Recruit (a new drone only while a slot is open: Recruit / evolution freed slots, boss recruits).
+
+(The first version of this feature queued one PAUSED! "start pick" per extra berth, `StartPicks` / `PickSource.RunStart`. The user
+dropped it on 2026-12-21: the ship deploys with its default drone and everything else is earned by levelling up.)
 
 ## Limit break
 
-| | start | run cap (`RunCapFor`) | start picks |
+| | berths | armed at the start | run cap (`RunCapFor`) |
 |---|---|---|---|
-| unbroken | 3 (signature + 2 picked) | 6 (3 boss recruits) | 2 |
-| first drone step bought | 4 | 8 | 3 |
-| full drone ladder (two steps) | 5 | 10 | 4 |
+| unbroken | 3 | 1 (the signature drone) | 6 (3 boss recruits) |
+| first drone step bought | 4 | 1 | 8 |
+| full drone ladder (two steps) | 5 | 1 | 10 |
 
 `DroneSquad.BaseStartingSlots` (3) + `ShipLimitBreak.Drones(ship)` (0..2). `ShipLimitBreak.StartingDroneCap` stays 5. The run cap rule is
 unchanged (the squad may grow as many drones again as it started with, never past `Capacity` 10): bosses still grant their
 recruits up to it, so a limit-broken run has room for more than it started with. The prices did not change (the ladders in
-docs/limit-break.md), but a drone step now buys one more armed drone at the very start of every run.
+docs/limit-break.md), but a drone step now buys one more berth (armed by level-up offers).
 
 ## Rebalance: three drones from second 1
 
@@ -119,12 +111,12 @@ power steps above, with the stretch table for the levels between.
 
 Five drones on screen from the first second use the pools that were already sized for `DroneSquad.Capacity` (10): drone
 bullets (`ShotAtomTuning.MaxBullets`), orbit slots, marks and the HUD strip (`ShotAtomHud.MaxLines`) are all per-slot arrays;
-the start picks reuse the pick popup's views. `ThreeDroneStartTest` steps a 5-drone squad and asserts no allocation per frame,
+(the start picks are gone; level-ups use the pick popup's views.) `ThreeDroneStartTest` steps a 5-drone squad and asserts no allocation per frame,
 and checks the popup layout at tall, wide, foldable-cover and short aspect ratios.
 
 ## The dust level-ups kill-switch
 
-With `dust_levelup` off there are no start picks, so the legacy economy runs as before except that every ship now has 3 dormant slots at the start (the coins and recruits light them); the old 1 / 2 / 3 colour track is gone for everyone. This is a deliberate change of the kill-switch path, not a bug.
+With `dust_levelup` off there is no pick at all, so the legacy economy runs as before except that every ship now has 3 dormant slots at the start (the coins and recruits light them); the old 1 / 2 / 3 colour track is gone for everyone. This is a deliberate change of the kill-switch path, not a bug.
 
 ## Save compatibility
 

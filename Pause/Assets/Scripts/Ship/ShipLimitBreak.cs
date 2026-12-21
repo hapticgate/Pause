@@ -6,9 +6,9 @@ using UnityEngine;
 //   HEARTS   bought one at a time up to HeartCap (10) on a standard ship, PremiumHeartCap (20) on Paragon, the premium cheat
 //            ship (its own pre-break cap is ShipLives.PremiumCap, 12, the same 10 -> 12 relationship as before, doubled).
 //            A bought heart adds to what the ship already flies with (ShipLives.Max before the break), never past that cap.
-//   DRONES   every run starts with 3 drones (DroneSquad.BaseStartingSlots: the ship's signature drone + two picked from the PAUSED! cards
-//            at the run's start, StartPicks). The FIRST drone step starts the run with 4 and the full ladder (two buys) with 5
-//            (StartingDroneCap); the extra drones are picked from PAUSED! cards at the run's start too.
+//   DRONES   every run has 3 drone berths (DroneSquad.BaseStartingSlots) but starts with ONE armed drone, the ship's own signature drone;
+//            the other berths are armed by level-up offers. The FIRST drone step opens a 4th berth and the full ladder (two buys) a 5th
+//            (StartingDroneCap); they too are armed only by level-up offers.
 //            In a run the squad may then recruit as many drones as it started with (DroneSquad.RunCap: 5 started + 5 recruited,
 //            10 at most; an unbroken ship keeps the six-drone cap: 3 + 3 boss recruits).
 //   OVERCHARGE  a limit-broken ship's drones get MORE in-run upgrades: every OverchargeEvery-th modifier coin caught gives a

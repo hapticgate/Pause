@@ -22,8 +22,7 @@ using UnityEngine;
 // fusion). While there is room, at least one of the three cards is a new type. Everything at the max level and no room: the cards
 // pay star dust, and a Legendary offers a Mastery.
 public enum PickRarity { Common = 0, Rare = 1, Epic = 2, Legendary = 3 }
-// RunStart: the run's opening picks that arm its starting drones (StartPicks); it has no odds (every card is a Common NEW drone)
-public enum PickSource { LevelUp = 0, EliteChest = 1, BossVault = 2, RunStart = 3 }
+public enum PickSource { LevelUp = 0, EliteChest = 1, BossVault = 2 }
 // Combo = an EVOLUTION (a drone at L7 + its module); Fusion = two E3 evolutions open a slot for a Legendary; Mastery is retired (never dealt)
 public enum PickKind { NewType, LevelUp, Recruit, Combo, Mastery, Dust, Fusion }
 
