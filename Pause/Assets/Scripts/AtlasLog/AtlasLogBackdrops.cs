@@ -55,6 +55,21 @@ public static class AtlasLogBackdrops
         new[] { "Anchor Ward", "Tether Ring", "Listening Deck", "Ballast Basin", "Conductor Gallery" },   // Spire (five ground sets: two grounds, the Tether Ring, two highs; ClimbBands)
     };
 
+    // How many backdrops a world has: its catalog variant sets (Spire 5), Space's skies, else 0 (a single backdrop).
+    public static int VariantCount(string world)
+    {
+        int n = BackdropCatalog.VariantCount(world);
+        return n > 0 ? n : world == "Space" ? SpaceSkySelection.VariantCount : 0;
+    }
+
+    // The name of a world's variant (index-aligned with WorldManager.Worlds); "<World> <v>" when none is written (a test fails on that).
+    public static string TitleOf(int worldIndex, int variant)
+    {
+        string[] titles = worldIndex >= 0 && worldIndex < Titles.Length ? Titles[worldIndex] : null;
+        if (titles != null && variant >= 1 && variant - 1 < titles.Length) return titles[variant - 1];
+        return (worldIndex >= 0 && worldIndex < WorldManager.Worlds.Length ? WorldManager.Worlds[worldIndex].displayName : "World " + worldIndex) + " " + variant;
+    }
+
     static List<AtlasLogBackdrop> all;
     static readonly Dictionary<string, bool> installed = new Dictionary<string, bool>();
 
@@ -78,7 +93,7 @@ public static class AtlasLogBackdrops
             BackdropCatalog.Spec spec = null;
             foreach (var s in BackdropCatalog.All) if (s.world == name) spec = s;
             if (spec == null) continue;
-            int n = spec.variantSets > 0 ? spec.variantSets : name == "Space" ? SpaceSkySelection.VariantCount : 0;
+            int n = VariantCount(name);
             if (n == 0)
             {
                 list.Add(new AtlasLogBackdrop(IdFor(name, 0), name, i, 0, name));
@@ -86,9 +101,7 @@ public static class AtlasLogBackdrops
             }
             for (int v = 1; v <= n; v++)
             {
-                string[] titles = i < Titles.Length ? Titles[i] : null;
-                string title = titles != null && v - 1 < titles.Length ? titles[v - 1] : name + " " + v;
-                list.Add(new AtlasLogBackdrop(IdFor(name, v), name, i, v, title));
+                list.Add(new AtlasLogBackdrop(IdFor(name, v), name, i, v, TitleOf(i, v)));
             }
         }
         return list;
