@@ -7,12 +7,42 @@ using UnityEngine;
 // each world's palette and the lane readability.
 public static partial class WorldBackdropTest
 {
+    // Spire's five ground sets (sky 896 x 1792, mid 896 x 4096) keep every pixel on phones: a 1024 cap once shrank the mid tile 4x and the
+    // sky 2x on Android / iOS (the editor's 2048 cap hid it). One set is resident at a time; it stays inside the Desert budget.
+    const long SpireGroundSetBudgetBytes = 6L * 1024 * 1024;   // one set is ~2.25 MB at ASTC 6x6 (4x4 would be ~5.3 MB)
+    static void CheckSpireGrounds()
+    {
+        const string dir = "Assets/Art/Backgrounds/Resources/Worlds/Spire/Backdrop3/";
+        for (int v = 1; v <= 5; v++)
+        {
+            long setBytes = 0;
+            foreach (string name in new[] { "sky", "mid" })
+            {
+                string asset = dir + "v" + v + "/" + name + ".png";
+                var imp = (TextureImporter)AssetImporter.GetAtPath(asset);
+                if (imp == null) { Check(asset + " imports", false); continue; }
+                imp.GetSourceTextureWidthAndHeight(out int w, out int h);
+                foreach (string platform in new[] { "Android", "iPhone" })
+                {
+                    var ps = imp.GetPlatformTextureSettings(platform);
+                    Check("Spire v" + v + " " + name + " on " + platform + ": cap " + ps.maxTextureSize + " keeps " + w + " x " + h, ps.maxTextureSize >= System.Math.Max(w, h));
+                }
+                var fmt = imp.GetPlatformTextureSettings("Android").format;
+                Check("Spire v" + v + " " + name + " is ASTC 4x4 or 6x6 on Android (" + fmt + ")", fmt == TextureImporterFormat.ASTC_4x4 || fmt == TextureImporterFormat.ASTC_6x6);
+                Check("Spire v" + v + " " + name + " draws " + w + " px over 6 units", System.Math.Abs(imp.spritePixelsPerUnit - w / 6f) < .01f);
+                int block = fmt == TextureImporterFormat.ASTC_4x4 ? 4 : 6;
+                setBytes += ((w + block - 1) / block) * ((h + block - 1) / block) * 16L;
+            }
+            Check("Spire v" + v + " ground set " + (setBytes / 1024) + " KB (ASTC) <= " + (SpireGroundSetBudgetBytes / 1024) + " KB", setBytes <= SpireGroundSetBudgetBytes);
+        }
+    }
+
     // Pixels: seamless tiles, contrast guard, texture budget.
     static void CheckArt()
     {
         foreach (var spec in BackdropCatalog.All)
         {
-            if (spec.world == "Spire") continue;   // (Desert's art under another name until its own lands: Desert's checks cover it)
+            if (spec.world == "Spire") { CheckSpireGrounds(); continue; }   // (the rest of Desert's checks cover its spec; its grounds are checked here)
             string dir = ArtDir(spec.world);
             long bytes = 0, astc = 0;
             long skyBytes = 0, skyAstc = 0;
