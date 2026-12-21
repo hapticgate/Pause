@@ -15,8 +15,12 @@ using UnityEngine;
 //     largest side of the source image. A texture may only sit below that if it is on the Capped allow-list below, with a
 //     reason AND the exact cap it is allowed to have, so an allow-listed texture that gets smaller still fails, and an entry
 //     that no longer clamps anything (or whose file vanished) fails too, so the list cannot rot.
-//     Scope is backdrop / world art (not the elite or enemy strips, which have their own suites). The same loop also requires
-//     the importer not to resize non-power-of-two sources (NPOT scale None), the other silent resize an import can do.
+//     The same loop also requires the importer not to resize non-power-of-two sources (NPOT scale None), the other silent resize
+//     an import can do.
+//  1b. ALL SHIPPED ART. The size rule above also covers every other texture the player build can load: anything under a Resources
+//     folder (enemies, elites, attacks, boss shots and impacts, ship art, weapons, pickups, VFX ...) and every texture the enabled
+//     build scenes depend on. Art/Enemies/Elite is NOT shipped (Codex's delivery folder: nothing loads or references it, EliteArtSync
+//     copies the final strips to Resources/Elites at 4096), so its 2048-capped source strips are deliberately out of scope.
 //  2. SAME FAMILY. Every world's ground tiles (Backdrop3/v*/mid, sky, far, flow) use one compression family per platform
 //     (ASTC, uncompressed, ...), so no world's ground quietly differs from its peers.
 //
@@ -33,6 +37,31 @@ public static class TextureCapGuardTest
     }
 
     public static void Run() { TestHarness.Exit(Execute()); }
+
+    // Space's 4608 x 384 elite strips (4 hulls, 4 lights) stay at the 4096 phone cap: many Android GPUs top out at 4096, so no phone texture may be
+    // bigger than that (WideAllowed). MEASURED: in flight a cell is ~236-244 px on a 1080x2520 phone (cellWorldSize 1.62-1.68 u x 145 px/u) against a
+    // clamped cell of 341 texels = 1.4 texels per pixel, harmless; only the brief "ToCamera" exit (drawn 3.1x, ~740 px) shows a mild blur (0.46 vs 0.52 texels per pixel).
+    static TextureCapGuardTest()
+    {
+        foreach (string key in new[] { "eventide_bastion", "orbit_reaver", "rift_lancer", "singularity_hauler" })
+            foreach (string suffix in new[] { "", "_lights" })
+                Capped["Assets/Art/Resources/Elites/Space/space_elite_" + key + suffix + ".png"] =
+                    (4096, "4608 px strip at the 4096 GPU-safe cap: in-flight harmless (1.4 texels per px), mild blur only on the 3.1x ToCamera exit");
+    }
+
+    // No phone texture may end up wider than 4096 px (many Android GPUs cap there). These shipped Planetfall strips are already wider (5120 / 6144 px,
+    // 1024 px tall, ASTC) and predate this rule; they are listed by pattern so that no NEW wide texture slips in.
+    static readonly System.Text.RegularExpressions.Regex WideAllowed =
+        new System.Text.RegularExpressions.Regex(@"/Planetfall/[a-z]+_(entry_fx|breakthrough)\.png$");
+    static bool wideSeen;
+    const int MaxPhoneSide = 4096;
+    static void CheckWide(string path, int big, int eff, string platform)
+    {
+        int side = Mathf.Min(big, eff);
+        bool allowed = WideAllowed.IsMatch(path);
+        if (allowed && side > MaxPhoneSide) wideSeen = true;
+        Check(path + " [" + platform + "]: phone texture side " + side + " <= " + MaxPhoneSide + (allowed ? " (or an existing wide Planetfall strip)" : ""), side <= MaxPhoneSide || allowed);
+    }
 
     // Folders whose textures are all audited (every world's backdrop, planetfall and weather art; the per-world rails; boss sheets; the climb).
     static readonly string[] Roots =
@@ -62,11 +91,18 @@ public static class TextureCapGuardTest
         // platform since before the backdrop pass. Reported to the owner as a known downscale (vertical only, ~2.7x): not a regression, left as is.
         { "Assets/Art/Backgrounds/starFieldMainGame.png",
           (2048, "legacy starfield (soft dots) under the scene and menu materials; long-standing 2048 cap, vertical 2.7x; reported, not changed") },
+        // The Desert rail-mine beam atlas (1254 x 1254, six 209 px cells) is imported at 1024 on every platform (RuntimeAtlasImporter). MEASURED on a
+        // 1080 x 2520 phone (7.44 u across, 145 px per unit): at 1024 a unit is 170.7 texels against 145 screen px, so 1.17 texels per pixel (the full
+        // 1254 is 1.44): no visible loss, while the old 256 cap magnified the beam body (0.4 u = 58 px wide) ~4x. Real cost: ASTC 4x4 on the phone,
+        // 1.05 MB at 1024 (1.58 MB at 1254); MineFlameArtTest's Resources/Attacks budget (RGBA32 count) was raised for it.
+        { "Assets/Art/Resources/Attacks/Desert/desert_attack_minebeam.png",
+          (1024, "1.17 texels per screen pixel on a 1080x2520 phone: harmless; was 256 (4x blur)") },
     };
 
     public static int Execute()
     {
         fails = 0;
+        wideSeen = false;
         var paths = new SortedSet<string>();
         foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", Roots.Where(Directory.Exists).ToArray()))
             paths.Add(AssetDatabase.GUIDToAssetPath(guid));
@@ -86,6 +122,7 @@ public static class TextureCapGuardTest
             {
                 int eff = Effective(imp, platform);
                 bool clamped = eff < big;
+                CheckWide(path, big, eff, platform);
                 if (Capped.TryGetValue(path, out var allow))
                 {
                     seen.Add(path);
@@ -98,14 +135,89 @@ public static class TextureCapGuardTest
             bool pot = Mathf.IsPowerOfTwo(w) && Mathf.IsPowerOfTwo(h);
             Check(path + ": non-power-of-two " + w + "x" + h + " source is not resized on import (npotScale " + imp.npotScale + ")", pot || imp.npotScale == TextureImporterNPOTScale.None || Capped.ContainsKey(path));   // (the allow-listed starfield is ToNearest as well: same legacy downscale)
         }
+        Check("audited a full set of world textures (" + audited + ", " + backdrop3 + " in Backdrop3)", audited >= 250 && backdrop3 >= 150);
+        ShippedArt(paths, seen);
         foreach (var kv in Capped)
             if (!seen.Contains(kv.Key))
-                Check("allow-list entry " + kv.Key + " names a texture that exists under the audited roots", false);
-
-        Check("audited a full set of world textures (" + audited + ", " + backdrop3 + " in Backdrop3)", audited >= 250 && backdrop3 >= 150);
+                Check("allow-list entry " + kv.Key + " names a shipped texture that exists", false);
         GroundFamilies();
         Debug.Log("[TEXCAP] failures: " + fails);
         return fails;
+    }
+
+    // Everything the player build can load beyond the world-art roots: any texture under a Resources folder (Resources.Load can reach it) and
+    // every texture the enabled build scenes depend on. Same rule as above: the phone's effective max size keeps the source size, unless allow-listed.
+    static void ShippedArt(SortedSet<string> already, HashSet<string> seen)
+    {
+        var shipped = new SortedSet<string>();
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets" }))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(guid);
+            if (p.Contains("/Resources/") && Shippable(p)) shipped.Add(p);
+        }
+        var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+        Check("the build has scenes to follow (" + scenes.Length + ")", scenes.Length >= 5);
+        foreach (string d in AssetDatabase.GetDependencies(scenes, true))
+            if (Shippable(d) && AssetImporter.GetAtPath(d) is TextureImporter) shipped.Add(d);
+
+        var groups = new SortedDictionary<string, int>();
+        int extra = 0;
+        foreach (string path in shipped.Union(already))
+        {
+            string g = Group(path);
+            groups[g] = groups.TryGetValue(g, out int n) ? n + 1 : 1;
+            if (already.Contains(path)) continue;
+            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (imp == null) continue;
+            imp.GetSourceTextureWidthAndHeight(out int w, out int h);
+            if (w <= 0 || h <= 0) { Check(path + ": source image size could not be read", false); continue; }
+            extra++;
+            int big = Mathf.Max(w, h);
+            foreach (var platform in Platforms)
+            {
+                int eff = Effective(imp, platform);
+                bool clamped = eff < big;
+                CheckWide(path, big, eff, platform);
+                if (Capped.TryGetValue(path, out var allow))
+                {
+                    seen.Add(path);
+                    Check(path + " [" + platform + "]: allow-listed (" + allow.why + "): cap " + eff + " is exactly the allowed " + allow.cap + " and still below the " + w + "x" + h + " source",
+                          clamped && eff == allow.cap);
+                }
+                else
+                    Check(path + " [" + platform + "]: max texture size " + eff + " keeps the " + w + "x" + h + " source (no silent downscale)", !clamped);
+            }
+        }
+        Check("the wide-Planetfall allowance still matches something", wideSeen);
+        string detail = string.Join(", ", groups.Select(kv => kv.Key + " " + kv.Value));
+        Debug.Log("[TEXCAP] shipped art by group: " + detail);
+        foreach (var need in new (string group, int min)[] { ("Resources/Elites", 150), ("Resources/Enemies", 150), ("Resources/Attacks", 40), ("Resources/ShipArt", 30),
+                                                              ("Resources/Bosses", 80), ("Resources/BossImpact", 200), ("Resources/BossAttackFx", 1), ("Resources/Weapons", 50) })
+            Check("audited the shipped " + need.group + " art (" + (groups.TryGetValue(need.group, out int c) ? c : 0) + " textures, at least " + need.min + ")", groups.TryGetValue(need.group, out int cc) && cc >= need.min);
+        Check("audited " + extra + " more shipped textures beyond the world-art roots", extra >= 800);
+    }
+
+    // A texture that can end up in the player: not editor-only, a plugin, a hidden ~ folder or test art.
+    static bool Shippable(string p)
+    {
+        if (!p.StartsWith("Assets/", System.StringComparison.Ordinal)) return false;
+        if (p.Contains("~/") || p.Contains("/Editor/") || p.Contains("/Tests/") || p.Contains("/Plugins/") || p.Contains("/Staging/")) return false;
+        string ext = Path.GetExtension(p).ToLowerInvariant();
+        return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".tga" || ext == ".psd";
+    }
+
+    // "Resources/Elites" for Assets/Art/Resources/Elites/..., "Backgrounds" for Assets/Art/Backgrounds/..., else the first two folders under Assets.
+    static string Group(string p)
+    {
+        int i = p.IndexOf("/Resources/", System.StringComparison.Ordinal);
+        if (i >= 0 && !p.Contains("/Backgrounds/"))
+        {
+            string rest = p.Substring(i + "/Resources/".Length);
+            int slash = rest.IndexOf('/');
+            return "Resources/" + (slash > 0 ? rest.Substring(0, slash) : "(root)");
+        }
+        var parts = p.Split('/');
+        return parts.Length > 3 ? parts[1] + "/" + parts[2] : p;
     }
 
     // What the phone really gets: the platform override when it is on, otherwise the default platform's setting.

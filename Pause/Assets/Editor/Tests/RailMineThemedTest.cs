@@ -150,7 +150,7 @@ public static class RailMineThemedTest
         var a = MineLaserArt.For(w);
         var f = MineFlameArt.ForWorld(w);
         var tex = AttackArt.Atlas(w, file);
-        Check(t + "the atlas " + AttackArt.PathOf(w, file) + " exists, 768 x 768", tex != null && tex.width == (w == 6 ? 256 : 768) && tex.height == tex.width);
+        Check(t + "the atlas " + AttackArt.PathOf(w, file) + " exists, 768 x 768 (Desert 1024 x 1024: its 1254 px atlas at the 1024 cap)", tex != null && tex.width == (w == 6 ? 1024 : 768) && tex.height == tex.width);
         Check(t + "the mine's art IS that atlas (flame slot, no laser kit), every cell painted and Alive",
               f != null && f.painted && f.Alive && f.Complete && a.flame == f && a.kit == null && f.beam[0].texture == tex && f.pilot[0].texture == tex &&
               f.sight.texture == tex && f.flash[3].texture == tex && f.spark[2].texture == tex && f.haze[1].texture == tex);
@@ -180,7 +180,7 @@ public static class RailMineThemedTest
         Check(t + "the world's cue colour (hue " + MineCue.Hue[MineCue.Slot(w)] + ") is in the beam (" + (CueShare(f.beam[0], w) * 100f).ToString("F0") + "%) and the burst (" + (CueShare(f.flash[2], w) * 100f).ToString("F0") + "%)",
               CueShare(f.beam[0], w) >= MinCueShare && CueShare(f.flash[2], w) >= MinCueShare);
         long bytes = tex != null ? tex.width * tex.height * 4L : 0;
-        Check(t + "one shared native-resolution sheet (" + bytes / 1024 + " KB), no other texture of its own", bytes == (w == 6 ? 256L * 256 : 768L * 768) * 4);
+        Check(t + "one shared native-resolution sheet (" + bytes / 1024 + " KB), no other texture of its own", bytes == (w == 6 ? 1024L * 1024 : 768L * 768) * 4);
     }
 
     // ---- a firing mine in the real backdrop ----
