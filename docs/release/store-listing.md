@@ -1,106 +1,126 @@
 # Google Play store listing draft
 
-> **Status note (2026-12-07).** The public Google Play listing now shows Pause as free, with "Contains ads" and "In-app purchases" (read from the listing page on 2026-12-07), and the App Store listing is free too. The "paid app (USD 1.99)" line and the wording rules below describe the 1.0 paid listing; the current Play Console listing text is not readable by command.
+> **2.0.0 rewrite (audit 2026-12-21).** The 1.0 text of this file (paid app, four worlds, "no ads, no in-app purchases", a pink warning) was a year out of date. This is the 2.0.0 text. It is NOT submitted: the owner pastes it into the consoles. Status of the live listings: Pause is free on both stores, with ads and in-app purchases (Play Console shows "Contains ads" and "In-app purchases"). The store title is "Pause: Arcade Space Shooter".
 
-Package `me.hapticgate.pause`, paid app (USD 1.99). Default language: English (US). Every figure below is within the Play limit and checked for accuracy against the shipping build (four worlds: Space, Frost, Verdant, Ember; Tide, Storm and Desert are not mentioned).
+Package `me.hapticgate.pause`, free with ads and in-app purchases. Default language: English (US). Every figure below is within the Play limit and was checked against the 2.0.0 build: seven live worlds (Space, Frost, Verdant, Ember, Tide, Storm, Desert; **Spire is off in release builds and is not mentioned**), 18 drones, 19 modules, 20 evolutions and 100 fusions (`RosterV3Test`), 69 store achievements, native boards Top Score and Power-Ups plus the shared board.
 
 ## App title (max 30)
 
-`Pause: Rail Survival` (20 chars)
-
-Alternates: `Pause` (5), `Pause - Rail Runner Survival` (28).
+`Pause: Arcade Space Shooter` (27 chars)
 
 ## Short description (max 80)
 
-`Ride rails, dodge telegraphed attacks, survive four endless worlds.` (67 chars)
+`Ride rails, dodge telegraphed attacks, build a drone squad. Seven worlds.` (73 chars)
 
 ## Full description (max 4000)
 
 ```
-Pause is a survival game about reading danger and staying alive.
+Pause is a survival game about reading danger and staying alive, with a squad of drones at your side.
 
-You fly a ship along glowing rails through space and beyond. Enemies do not chase you with endless gunfire: every attack is telegraphed. A pink warning shows where trouble is about to land, and your job is to read it, slide to safety and keep going. When it gets tight, you can lean on your shield and its shockwave to push danger away.
+You fly a ship along glowing rails through space and far beyond. Enemies do not chase you with endless gunfire: every attack is telegraphed. A warning shows where trouble is about to land, and your job is to read it, slide to safety and keep going. When it gets tight, you can lean on your shield and its shockwave to push danger away.
 
-FOUR WORLDS, ONE ENDLESS JOURNEY
-Cross Space, Frost, Verdant and Ember. Each world has its own look, music, enemies, rails and boss. Land on a planet, fight your way through, lift off and fly on. When you finish Ember the journey loops back to Space and keeps going, faster every loop. How many loops can you survive?
+SEVEN WORLDS, ONE ENDLESS JOURNEY
+Cross Space, Frost, Verdant, Ember, Tide, Storm and Desert. Each world has its own look, music, enemies, rails and boss. Land on a planet, fight your way through, lift off and fly on. When you finish the last world the journey loops back to Space and keeps going, faster every loop. How many loops can you survive?
+
+BUILD A SQUAD OF DRONES
+Every run starts armed: pick your first drones from the PAUSED! cards. Level up mid-run to pick new drones or upgrade the ones you fly. 18 drones and 19 modules mix into 20 evolutions, and two maxed evolutions fuse into one of 100 legendary fusions. Every ship brings its own signature drone.
 
 BOSSES AND ELITES
-Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Learn them, beat them and add them to your Atlas Log.
+Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Beat a boss and its vault pours out all its loot at once.
 
 ATTACKS YOU CAN READ
-Every enemy, mine and boss attacks in the material of its world: ice, fire, vines and neon. Every threat is announced before it strikes, so deaths feel earned and wins feel clean.
+Every enemy, mine and boss attacks in the material of its world: ice, fire, vines, water, lightning and sand. Every threat is announced before it strikes, so deaths feel earned and wins feel clean.
 
 SHIPS, SKINS AND STAR DUST
 Collect star dust during your runs and spend it in the shop on new ships and hull skins. Each ship flies and fights a little differently.
 
 THE ATLAS LOG
-Everything you meet is recorded in the Atlas Log: enemies, elites, bosses and worlds, with their art and notes. Fill it as you discover them.
+Everything you meet is recorded in the ATLAS LOG: enemies, elites, bosses, worlds, drones and the recipes you have found, with their art and notes. Fill it as you discover them.
 
-ACHIEVEMENTS AND LEADERBOARDS
-Sign in with Google Play Games to unlock achievements, compete on the Top Score, Star Dust and Worlds leaderboards, and keep your progress safe with cloud save across devices. Signing in is optional; the whole game works offline.
+SEASON 3, ACHIEVEMENTS AND LEADERBOARDS
+Season 3 brings fresh leaderboards. Sign in with Google Play Games to unlock achievements, compete on the Top Score and Power-Ups boards, and keep your progress safe with cloud save across devices. Signing in is optional; the whole game works offline.
 
 NEON PIXEL ART
 Pixel art with glowing neon lighting, animated backdrops, planets and cities, and an original soundtrack.
 
-NO ADS. NO IN-APP PURCHASES. ONE PRICE.
-Pay once and play everything. Nothing is locked behind a timer or a second payment, and the game never collects analytics or shows ads.
+FREE TO PLAY
+Pause is free and shows ads. An optional purchase removes them, and optional star dust packs and the premium Paragon ship are available. Nothing is locked behind a timer.
 
 Made by Sina Serati.
 ```
 
-(2039 characters)
+(2527 characters)
 
-Do not add: Tide, Storm, Desert, "shooter", "multiplayer", "free", any ad/IAP wording that is not true.
-
-Checks before pasting: the shop and ship counts are not stated (so a later ship count change cannot make the text wrong); "original soundtrack" is true (Audio engineer credited in README); the art is partly AI-assisted, so the text says "pixel art" and never "hand-made" or "hand-drawn"; keep it that way.
+Do not add: Spire, "multiplayer", "no ads", "no in-app purchases", "pay once", a price, a ship count (a later ship change would make it wrong), any pink wording (pink is only Space's cue colour), "hand-made" or "hand-drawn" (the art is partly AI-assisted: say "pixel art"). "Original soundtrack" is true (audio engineer credited in the README). Say ATLAS LOG, never "Codex".
 
 ## Paste-ready
 
-Title (20 of 30):
+Title (27 of 30):
 
 ```
-Pause: Rail Survival
+Pause: Arcade Space Shooter
 ```
 
-Short description (67 of 80):
+Short description (73 of 80):
 
 ```
-Ride rails, dodge telegraphed attacks, survive four endless worlds.
+Ride rails, dodge telegraphed attacks, build a drone squad. Seven worlds.
 ```
 
-Full description (2039 of 4000):
+Full description (2527 of 4000):
 
 ```
-Pause is a survival game about reading danger and staying alive.
+Pause is a survival game about reading danger and staying alive, with a squad of drones at your side.
 
-You fly a ship along glowing rails through space and beyond. Enemies do not chase you with endless gunfire: every attack is telegraphed. A pink warning shows where trouble is about to land, and your job is to read it, slide to safety and keep going. When it gets tight, you can lean on your shield and its shockwave to push danger away.
+You fly a ship along glowing rails through space and far beyond. Enemies do not chase you with endless gunfire: every attack is telegraphed. A warning shows where trouble is about to land, and your job is to read it, slide to safety and keep going. When it gets tight, you can lean on your shield and its shockwave to push danger away.
 
-FOUR WORLDS, ONE ENDLESS JOURNEY
-Cross Space, Frost, Verdant and Ember. Each world has its own look, music, enemies, rails and boss. Land on a planet, fight your way through, lift off and fly on. When you finish Ember the journey loops back to Space and keeps going, faster every loop. How many loops can you survive?
+SEVEN WORLDS, ONE ENDLESS JOURNEY
+Cross Space, Frost, Verdant, Ember, Tide, Storm and Desert. Each world has its own look, music, enemies, rails and boss. Land on a planet, fight your way through, lift off and fly on. When you finish the last world the journey loops back to Space and keeps going, faster every loop. How many loops can you survive?
+
+BUILD A SQUAD OF DRONES
+Every run starts armed: pick your first drones from the PAUSED! cards. Level up mid-run to pick new drones or upgrade the ones you fly. 18 drones and 19 modules mix into 20 evolutions, and two maxed evolutions fuse into one of 100 legendary fusions. Every ship brings its own signature drone.
 
 BOSSES AND ELITES
-Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Learn them, beat them and add them to your Atlas Log.
+Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Beat a boss and its vault pours out all its loot at once.
 
 ATTACKS YOU CAN READ
-Every enemy, mine and boss attacks in the material of its world: ice, fire, vines and neon. Every threat is announced before it strikes, so deaths feel earned and wins feel clean.
+Every enemy, mine and boss attacks in the material of its world: ice, fire, vines, water, lightning and sand. Every threat is announced before it strikes, so deaths feel earned and wins feel clean.
 
 SHIPS, SKINS AND STAR DUST
 Collect star dust during your runs and spend it in the shop on new ships and hull skins. Each ship flies and fights a little differently.
 
 THE ATLAS LOG
-Everything you meet is recorded in the Atlas Log: enemies, elites, bosses and worlds, with their art and notes. Fill it as you discover them.
+Everything you meet is recorded in the ATLAS LOG: enemies, elites, bosses, worlds, drones and the recipes you have found, with their art and notes. Fill it as you discover them.
 
-ACHIEVEMENTS AND LEADERBOARDS
-Sign in with Google Play Games to unlock achievements, compete on the Top Score, Star Dust and Worlds leaderboards, and keep your progress safe with cloud save across devices. Signing in is optional; the whole game works offline.
+SEASON 3, ACHIEVEMENTS AND LEADERBOARDS
+Season 3 brings fresh leaderboards. Sign in with Google Play Games to unlock achievements, compete on the Top Score and Power-Ups boards, and keep your progress safe with cloud save across devices. Signing in is optional; the whole game works offline.
 
 NEON PIXEL ART
 Pixel art with glowing neon lighting, animated backdrops, planets and cities, and an original soundtrack.
 
-NO ADS. NO IN-APP PURCHASES. ONE PRICE.
-Pay once and play everything. Nothing is locked behind a timer or a second payment, and the game never collects analytics or shows ads.
+FREE TO PLAY
+Pause is free and shows ads. An optional purchase removes them, and optional star dust packs and the premium Paragon ship are available. Nothing is locked behind a timer.
 
 Made by Sina Serati.
 ```
+
+## App Store listing (iOS, same facts)
+
+Name (max 30): `Pause: Arcade Space Shooter`. Subtitle (max 30): `Seven worlds. Build a squad.` (28). Promotional text (max 170):
+
+```
+Season 3 is here: a new roster of 18 drones and 19 modules, 20 evolutions and 100 legendary fusions, and fresh leaderboards. Build your squad. Read the warning. Survive.
+```
+
+Keywords (max 100, comma-separated, no spaces): `arcade,space,shooter,drone,survival,pixel,bullet,boss,roguelike,rails`
+
+Description: the Google Play full description above works as is, with "Google Play Games" replaced by "Game Center" in the leaderboards paragraph:
+
+```
+Sign in with Game Center to unlock achievements, compete on the Top Score and Power-Ups boards, and keep your progress safe with cloud save across devices.
+```
+
+Apple needs the age rating, privacy answers and review notes from `app-store-connect-setup.md` and `app-privacy-ios.md` (the app shows ads: the nutrition label must say so).
 
 ## Graphics assets
 
@@ -115,14 +135,15 @@ Made by Sina Serati.
 
 | # | Scene | Moment | Caption idea |
 |---|---|---|---|
-| 1 | Space, gameS1 | Mid-run on the rails, pink telegraph visible, HUD showing speed | "Read the warning. Dodge." |
-| 2 | Space to Frost | Planetfall into the Frost planet, ship above the ice | "Four worlds, one endless journey" |
+| 1 | Space, gameS1 | Mid-run on the rails, a telegraph visible, drones firing, HUD showing speed | "Read the warning. Dodge." |
+| 2 | Space to Frost | Planetfall into the Frost planet, ship above the ice | "Seven worlds, one endless journey" |
 | 3 | Frost or Verdant | Elite ship attack with its signature pattern incoming | "Elites with their own moves" |
-| 4 | Any world | Boss fight (Hoarfrost Leviathan or Bloom Queen) with boss hearts bar | "Boss at the end of every world" |
+| 4 | Any world | Boss fight (Hoarfrost Leviathan or Bloom Queen) with its health bar | "Boss at the end of every world" |
 | 5 | Ember | Ember backdrop with lava rails, shield shockwave firing | "Shield shockwave pushes danger back" |
+| 5b | Any world | The PAUSED! start picks, or a boss vault line, with drone cards | "Build your drone squad" |
 | 6 | Shop | Ship dock with several ships and skins | "Collect ships and skins" |
-| 7 | Atlas Log | Atlas Log page with an elite or boss entry discovered | "Fill the Atlas Log" |
-| 8 | Leaderboard / achievements | Leaderboard panel with Top Score, or the achievements tab | "Climb the leaderboards, unlock 60 achievements" |
+| 7 | ATLAS LOG | ATLAS LOG page with an elite, boss or drone entry discovered | "Fill the ATLAS LOG" |
+| 8 | Leaderboard / achievements | Leaderboard panel with Top Score, or the achievements tab | "Climb the leaderboards, unlock 69 achievements" |
 
 Ordering note: shot 1 is what appears first on the store page; make it the clearest gameplay frame.
 
@@ -137,18 +158,18 @@ Setup:
 
 | # | How to stage it | Frame |
 |---|---|---|
-| 1 | Options > start world Space, start a run, wait for the first pink telegraph | Ship on the rail, pink warning visible, HUD readable |
+| 1 | Options > start world Space, start a run, wait for the first telegraph | Ship on the rail, the warning visible, HUD readable |
 | 2 | Space: let planetfall start (or run until the Frost planet fills the lower half) | Planet approach with ship above it |
 | 3 | Options > start world Frost or Verdant, play to the first elite | Elite mid-attack with its signature pattern |
-| 4 | Start world Frost or Verdant, reach the boss | Boss on screen with the boss hearts bar |
+| 4 | Start world Frost or Verdant, reach the boss | Boss on screen with its health bar |
 | 5 | Start world Ember, trigger the shield shockwave near enemies | Lava backdrop, shockwave ring visible |
 | 6 | Main menu > Shop (ship dock) | Several ships and skins, owned and locked markers |
-| 7 | Main menu > Atlas Log | A page with an elite or boss entry discovered |
+| 7 | Main menu > ATLAS LOG | A page with an elite, boss or drone entry discovered |
 | 8 | Release build, signed in: Leaderboards panel (Top Score) or the Achievements list | Real name and scores; hide any personal info |
 
 Shoot 2 to 3 candidates of each, pick the cleanest. Shot 1 appears first on the store page.
 
-Optional tablet shots (7" 1600x2560, 10" 2000x3200) and the 1024x500 feature graphic and 512x512 icon (see Graphics assets) are separate jobs. Editor preview tools (`BossThemedPreview`, `ElitePreview`, `CodexPreview`, `DockPreview`, `EmberBackdropPreview`) and the ScreenFit tool (`docs/tools/screen_fit_sheets.py`) can render the Atlas Log, shop and leaderboard screens headless if a device capture is awkward.
+Optional tablet shots (7" 1600x2560, 10" 2000x3200) and the 1024x500 feature graphic and 512x512 icon (see Graphics assets) are separate jobs. Editor preview tools (`BossThemedPreview`, `ElitePreview`, `CodexPreview`, `DockPreview`, `EmberBackdropPreview`) and the ScreenFit tool (`docs/tools/screen_fit_sheets.py`) can render the ATLAS LOG, shop and leaderboard screens headless if a device capture is awkward.
 
 Store policy: screenshots must show real gameplay or UI, no device frames implying other products, no misleading text.
 
@@ -156,7 +177,7 @@ Store policy: screenshots must show real gameplay or UI, no device frames implyi
 
 - Category: Games > Arcade (entered). Tags: arcade, survival, pixel art, space.
 - Contact email: dev@hapticgategames.com. Privacy policy URL: https://hapticgategames.com/privacy/ (the hosted text needs the replacement paragraph from `privacy-policy.md`).
-- Price: USD 1.99, set per country in Pricing. Contains ads: No. In-app purchases: No.
+- Price: Free. Contains ads: Yes. In-app purchases: Yes (Remove Ads, Paragon, star dust packs).
 
 ## What's New (release notes)
 

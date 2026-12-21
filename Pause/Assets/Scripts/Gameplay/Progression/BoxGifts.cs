@@ -16,7 +16,8 @@ using UnityEngine;
 //                                    ELITE        +2          6
 //                                    LEGENDARY    +3          2
 //
-//   (a legendary boss vault is 3 + 3 = 6 cards, a plain chest 1.) Nothing here costs a pause. The level-up pick (3 cards, choose
+//   (a vault never holds more than VaultLine.Max = 5 items, so ELITE (3 + 2) and LEGENDARY (3 + 3, capped) both hold 5: the tier then
+//   differs by its rarity odds and its bigger celebration; a plain chest 1.) Nothing here costs a pause. The level-up pick (3 cards, choose
 //   one) is unchanged. DroneChestPickup.BoxesGift = false brings the old chest picks back (tests).
 public enum BoxTier { Normal, Rare, Elite, Legendary }
 
@@ -27,7 +28,11 @@ public static class BoxGifts
     public static readonly float[] TierOdds = { 70f, 22f, 6f, 2f };
 
     public static int BaseCount(PickSource source) { return source == PickSource.BossVault ? VaultBase : ChestBase; }
-    public static int Count(PickSource source, BoxTier tier) { return BaseCount(source) + TierBonus[(int)tier]; }
+    public static int Count(PickSource source, BoxTier tier)
+    {
+        int n = BaseCount(source) + TierBonus[(int)tier];
+        return source == PickSource.BossVault ? Mathf.Min(n, VaultLine.Max) : n;   // a vault never holds more than VaultLine.Max items
+    }
 
     // A box's tier from a roll 0..1, on TierOdds.
     public static BoxTier RollTier(float roll01)

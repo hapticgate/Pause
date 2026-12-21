@@ -20,7 +20,7 @@ using UnityEngine.UI;
 // no pixel is read, every colour is the palette's.
 public static class VaultLine
 {
-    public const int Max = 9;   // a legendary vault's 6 items + up to 3 evolutions they made
+    public const int Max = 5;   // NEVER more than 5 items in one vault (user, 2026-12-21): the extras (a ready fusion, evolutions) share these 5 slots
     public const float Start = .3f, MaxGap = .3f, SpreadSeconds = 1.5f, PopSeconds = .38f, TailSeconds = .5f, HoldSeconds = 1.1f;
     public const float ShineSeconds = .35f, CountDelay = .1f, CountStep = .11f;
 

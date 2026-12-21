@@ -212,23 +212,23 @@ public static class SeasonConfig
 
     static string N(long v) { return v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture); }
 
-    // "PURCHASED STARDUST  2,500 x 100%  +2,500"
+    // "PURCHASED STAR DUST  2,500 x 100%  +2,500"
     public static string PurchasedLine(SeasonRefund.Breakdown b)
     {
-        return "PURCHASED STARDUST  " + N(b.purchasedSpent) + " x " + SeasonRefund.PurchasedPercent + "%  +" + N(b.purchasedRefund);
+        return "PURCHASED STAR DUST  " + N(b.purchasedSpent) + " x " + SeasonRefund.PurchasedPercent + "%  +" + N(b.purchasedRefund);
     }
 
-    // "EARNED STARDUST SPENT  10,000 x 65%  +6,500"
+    // "EARNED STAR DUST SPENT  10,000 x 65%  +6,500"
     public static string EarnedLine(SeasonRefund.Breakdown b)
     {
-        return "EARNED STARDUST SPENT  " + N(b.earnedSpent) + " x " + b.earnedPercent + "%  +" + N(b.earnedRefund);
+        return "EARNED STAR DUST SPENT  " + N(b.earnedSpent) + " x " + b.earnedPercent + "%  +" + N(b.earnedRefund);
     }
 
-    // "TOTAL  +8,500 STARDUST"
-    public static string TotalLine(SeasonRefund.Breakdown b) { return "TOTAL  +" + N(b.Total) + " STARDUST"; }
+    // "TOTAL  +8,500 STAR DUST"
+    public static string TotalLine(SeasonRefund.Breakdown b) { return "TOTAL  +" + N(b.Total) + " STAR DUST"; }
 
     public static string RefundLine(long amount)
     {
-        return "+" + amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " STARDUST REFUNDED";
+        return "+" + amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " STAR DUST REFUNDED";
     }
 }

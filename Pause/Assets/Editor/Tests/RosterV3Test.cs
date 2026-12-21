@@ -90,6 +90,29 @@ public static class RosterV3Test
         foreach (var c in DroneTypes.Fusions) specs &= RosterAttacks.Has(c.type) && DroneTypes.Row(c.type).story.Length > 0 && DroneTypes.Row(c.type).effect.Length > 0;
         foreach (var c in DroneTypes.Evolutions) specs &= DroneTypes.IsEvolution(c.type) && DroneTypes.Row(c.type).rarity == Rarity3.Epic;
         Check("every fusion has its attack spec, story and effect line; every evolution is Epic", specs);
+        // THE EFFECT LINE IS THE SPEC, IN WORDS (2.0.0 audit: a hundred fusions run on twelve primitives, and the old texts promised
+        // banked damage, lodging blades and standing rings that no code does). Each line says the statuses its spec carries and none it does
+        // not, and names the primitive's own verb; Tools/roster-v3/gen_roster_v3.py writes it from the same spec.
+        string lie = null; int audited = 0;
+        foreach (var c in DroneTypes.Fusions)
+        {
+            var row = DroneTypes.Row(c.type); var sp = row.spec; string t = row.effect.ToLowerInvariant(); audited++;
+            bool arcs = sp.kind != AtKind.Zone && sp.kind != AtKind.Chain && !(sp.kind == AtKind.Support && (sp.fx & AtFx.Mark) != 0);
+            if (((sp.fx & AtFx.Freeze) != 0) != t.Contains("freezes the enemy")) lie = lie ?? row.name + ": freeze";
+            if (((sp.fx & AtFx.Burn) != 0) != t.Contains("alight")) lie = lie ?? row.name + ": burn";
+            if (((sp.fx & AtFx.Pull) != 0) != t.Contains("tugs the enemy")) lie = lie ?? row.name + ": pull";
+            if (((sp.fx & AtFx.Mark) != 0) != t.Contains("marks the enemy") && !(sp.kind == AtKind.Support && (sp.fx & AtFx.Mark) != 0)) lie = lie ?? row.name + ": mark";
+            if (((sp.fx & AtFx.Dust) != 0) != t.Contains("star dust")) lie = lie ?? row.name + ": dust";
+            if ((arcs && (sp.fx & AtFx.Shock) != 0) != t.Contains("shock to up to 2")) lie = lie ?? row.name + ": shock arcs";
+            string verb = sp.kind == AtKind.Trap ? "mine" : sp.kind == AtKind.Zone ? "field" : sp.kind == AtKind.Chain ? "lightning" : sp.kind == AtKind.Beam ? "beam" : sp.kind == AtKind.Blade ? "blade|saw|swipes" :
+                          sp.kind == AtKind.Ball ? "ball" : sp.kind == AtKind.Summon ? "pods" : sp.kind == AtKind.Turret ? "gun" : sp.kind == AtKind.Support ? "hits" : "shots|shells|missiles";
+            bool hasVerb = false; foreach (string w in verb.Split('|')) hasVerb |= t.Contains(w);
+            if (!hasVerb) lie = lie ?? row.name + ": its primitive (" + sp.kind + ")";
+            foreach (string promise in new[] { "banked", "lodge", "standing ring", "board", "reflect", "jumps to the next toughest", "frozen enemies hit by fire", "150%" })
+                if (t.Contains(promise)) lie = lie ?? row.name + ": promises '" + promise + "'";
+            if (row.effect.Length > 330) lie = lie ?? row.name + ": too long for the log (" + row.effect.Length + ")";
+        }
+        Check("every fusion's effect line tells what its spec does, no status it lacks, no mechanic the code has not (" + audited + " checked)" + (lie != null ? " -- " + lie : ""), lie == null && audited == 100);
     }
 
     // ---- 2. rarity: fixed per item, every card +1 level ----
@@ -120,7 +143,7 @@ public static class RosterV3Test
         }
         Check("every card is exactly +1 level (a new item starts at L1), whatever its rarity (" + cards + " cards)", plusOne);
         Check("a card's rarity is its item's fixed rarity", rarityIsItems);
-        Check("boxes give more picks (2 / 4 / 6) and lean rarer than a level-up", DronePickDeck.VaultPicks[0] == 2 && DronePickDeck.VaultPicks[2] == 6 &&
+        Check("boxes give more picks (2 / 4 / 5, never more than VaultLine.Max) and lean rarer than a level-up", DronePickDeck.VaultPicks[0] == 2 && DronePickDeck.VaultPicks[2] == 5 && VaultLine.Max == 5 &&
               DronePickDeck.Odds[(int)PickSource.EliteChest][(int)PickRarity.Common] == 0f && DronePickDeck.Odds[(int)PickSource.BossVault][(int)PickRarity.Legendary] > DronePickDeck.Odds[(int)PickSource.LevelUp][(int)PickRarity.Legendary]);
     }
 

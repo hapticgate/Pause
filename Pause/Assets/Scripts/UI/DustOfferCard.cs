@@ -3,7 +3,7 @@ using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The "SHORT ON STARDUST" card (DustOffer, DustOfferRules) over the Space Dock: what the next upgrade costs, what the
+// The "SHORT ON STAR DUST" card (DustOffer, DustOfferRules) over the Space Dock: what the next upgrade costs, what the
 // player has and how short they are, ONE recommended star dust pack with the store's own price, the +25% bonus as its
 // own number, what is left after the upgrade, and BUY / NOT NOW at the same size. Back = NOT NOW.
 //
@@ -24,7 +24,7 @@ public class DustOfferCard : MonoBehaviour
     const float ButtonW = 270f, ButtonH = 96f, PopIn = .2f;
     public const int SortingOrder = 690;
 
-    public const string Heading = "SHORT ON STARDUST";
+    public const string Heading = "SHORT ON STAR DUST";
     public const string DeclineLabel = "NOT NOW";
     public const string FinePrint = "REAL-MONEY PURCHASE  /  BONUS IN GAME, THIS OFFER ONLY";
 
@@ -35,7 +35,7 @@ public class DustOfferCard : MonoBehaviour
     {
         return "COSTS " + N(o.price) + "  /  YOU HAVE " + N(o.balance) + "  /  " + N(o.shortfall) + " SHORT";
     }
-    public static string PackLine(DustOffer.Offer o) { return o.pack != null ? N(o.pack.dust) + " STARDUST" : ""; }
+    public static string PackLine(DustOffer.Offer o) { return o.pack != null ? N(o.pack.dust) + " STAR DUST" : ""; }
     public static string BonusLine(DustOffer.Offer o)
     {
         return "+" + N(o.bonus) + " BONUS (+" + DustOfferRules.BonusPercent + "%)";

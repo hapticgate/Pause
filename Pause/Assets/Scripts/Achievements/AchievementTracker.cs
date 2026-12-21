@@ -35,6 +35,7 @@ public static class AchievementTracker
     {
         Enable();
         AchievementMigration.RunIfNeeded();
+        RefreshCodex();   // (every launch: a save that already meets a changed Atlas Log target unlocks it now)
     }
 
     // Idempotent; tests call it to wire the subscriptions without Play mode.
@@ -350,7 +351,12 @@ public static class AchievementTracker
     public static void RefreshCodex()
     {
         if (!Achievements.Menu) return;
-        AchievementStore.SetCounterAtLeast(AchievementCatalog.CCodex, Codex.DiscoveredCount);
+        int found = Codex.DiscoveredCount;
+        AchievementStore.SetCounterAtLeast(AchievementCatalog.CCodex, found);
+        // (Completionist is judged on the LIVE count, not only on the stored high-water mark: a save that already found every obtainable entry
+        // unlocks it on the next check even though its counter did not move, and a counter that once counted retired entries cannot unlock it early)
+        var complete = AchievementCatalog.Find("codex_complete");
+        if (complete != null && !AchievementStore.IsUnlocked(complete) && found >= complete.Target) AchievementStore.Unlock(complete);
         if (!AchievementStore.IsUnlocked(AchievementCatalog.Find("codex_field_guide")) && AnyWorldCatalogued())
             AchievementStore.Unlock(AchievementCatalog.Find("codex_field_guide"));
     }

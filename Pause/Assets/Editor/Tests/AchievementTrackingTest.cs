@@ -366,6 +366,68 @@ public static class AchievementTrackingTest
               Codex.DiscoveredCount == Codex.Total && U("codex_complete"));
         PlayerPrefs.SetString(Codex.PrefsKey, "");
         Codex.Reload();
+        CompletionistRetired();
+    }
+
+    // COMPLETIONIST UNDER THE 2.0.0 RULES (dust level-ups on): the ten pickups that can no longer drop (6 shot atoms, 3 drone cores, the boss
+    // drone recruit) are not part of the target, the totals or the tab counts; the target is exactly the set of entries obtainable in play,
+    // and a save that already found all of those unlocks Completionist on the next check, even though its stored counter never moved.
+    static void CompletionistRetired()
+    {
+        bool forced = RunLevel.ForceForTests, forcedOff = RunLevel.ForceOffForTests;
+        try
+        {
+            RunLevel.ForceOffForTests = true; RunLevel.ForceForTests = false;   // (the OLD rules: the flag off, every entry counts)
+            int oldRules = Codex.Entries.Length;
+            RunLevel.ForceOffForTests = false; RunLevel.ForceForTests = true;   // (the 2.0.0 rules)
+            Fresh();
+            var all = CodexCatalogue.All;
+            var live = Codex.Entries;
+            var left = all.Where(e => !live.Contains(e)).Select(e => e.id).ToList();
+            var expected = new List<string>();
+            foreach (var a in new[] { ShotAtom.Twin, ShotAtom.Pierce, ShotAtom.Split, ShotAtom.Ricochet, ShotAtom.Arc, ShotAtom.Rapid }) expected.Add(CodexCatalogue.ShotAtomId(a));
+            foreach (var m in new[] { DroneMode.Straight, DroneMode.Alternating, DroneMode.Aimed }) expected.Add(CodexCatalogue.DroneCoreId(m));
+            expected.Add(CodexCatalogue.BossDroneId);
+            Check("the requirement leaves out exactly the 10 retired pickups (" + left.Count + " left out, " + live.Length + " of " + all.Length + " in; the old rules asked " + oldRules + ")",
+                  left.Count == 10 && expected.All(left.Contains) && live.Length == all.Length - 10 && Codex.ReachableCount == live.Length && oldRules == all.Length);
+            // the sources of those ten really are closed while the economy is on: no coin from an elite, a boss or an ordinary kill
+            Check("no shot atom, drone core or boss drone recruit can drop (their sources are shut), so the left-out ten are unobtainable",
+                  !ShotAtomDrops.OnEliteKilled(Vector3.zero, 0f) && !ShotAtomDrops.OnBossDestroyed(Vector3.zero, 0f, 0f, 0f) && !ShotAtomDrops.RollEnemyDrop(Vector3.zero, 0f));
+            // the requirement set equals the set obtainable in play: every live entry is found by playing (a discovery, an owned ship, the log)
+            // and the totals the player reads agree with it
+            Fresh();
+            PlayerPrefs.SetString(Codex.PrefsKey, "");
+            Codex.Reload();
+            foreach (var e in live) if (e.category != CodexCategory.Log && e.category != CodexCategory.Ships) Codex.Discover(e.id);
+            PlayerPrefs.SetString("boughtship1", "True");
+            for (int i = 2; i <= 15; i++) PlayerPrefs.SetString("boughtship" + i, "True");
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 3);
+            foreach (int ship in ShipId.All) PlayerPrefs.SetString(ShipId.OwnedKey(ship), "True");
+            Codex.Reload();
+            int tabsTotal = 0, tabsFound = 0;
+            foreach (CodexCategory c in System.Enum.GetValues(typeof(CodexCategory))) { int t; tabsFound += Codex.DiscoveredIn(c, out t); tabsTotal += t; }
+            Check("finding every obtainable entry fills every total (" + Codex.DiscoveredCount + " of " + Codex.Total + ", tabs " + tabsFound + " of " + tabsTotal + ", target " + Codex.ReachableCount + ")",
+                  Codex.DiscoveredCount == Codex.Total && Codex.Total == tabsTotal && tabsFound == tabsTotal && Codex.ReachableCount == Codex.Total && AchievementCatalog.Find("codex_complete").Target == Codex.ReachableCount);
+            // a stored counter that already equals the new target never moves again: the next check still unlocks it
+            Fresh();
+            PlayerPrefs.SetInt(AchievementStore.CounterKey(AchievementCatalog.CCodex), Codex.ReachableCount);
+            Check("(setup) the counter sits at the target and Completionist is still locked", !U("codex_complete"));
+            AchievementTracker.RefreshCodex();
+            Check("a save that already found every obtainable entry unlocks Completionist on the next check", U("codex_complete"));
+            // one obtainable entry short: still locked
+            Fresh();
+            var missing = live.First(e => e.category == CodexCategory.Enemies);
+            PlayerPrefs.SetString(Codex.PrefsKey, string.Join(",", live.Where(e => e != missing).Select(e => e.id)));
+            Codex.Reload();
+            AchievementTracker.RefreshCodex();
+            Check("one reachable entry short, it stays locked", !U("codex_complete") && Codex.DiscoveredCount == Codex.Total - 1);
+        }
+        finally
+        {
+            RunLevel.ForceForTests = forced; RunLevel.ForceOffForTests = forcedOff;
+            PlayerPrefs.SetString(Codex.PrefsKey, "");
+            Codex.Reload();
+        }
     }
 
     static GameObject Shot(List<GameObject> objs, Vector3 at)

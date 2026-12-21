@@ -60,7 +60,7 @@ public static class DronePickDeck
     public const float EliteChestChance = .12f;
     public const PickRarity ChestGuarantee = PickRarity.Epic;
     // THE BOSS VAULT: how many picks it holds (70 / 25 / 5 %), one after another.
-    public static readonly int[] VaultPicks = { 2, 4, 6 };   // boxes give MORE picks (roster v3) and lean rare
+    public static readonly int[] VaultPicks = { 2, 4, VaultLine.Max };   // boxes give MORE picks (roster v3) and lean rare
     public static readonly float[] VaultOdds = { 70f, 25f, 5f };
 
     public static PickRarity RollRarity(PickSource source, float roll01)
