@@ -52,7 +52,7 @@ public static class VaultLine
     {
         int p = cards.Length + (int)tier;
         foreach (var c in cards)
-            p += c.kind == PickKind.Combo ? 3 : c.rarity == PickRarity.Legendary ? 2 : c.rarity == PickRarity.Epic ? 1 : 0;
+            p += c.kind == PickKind.Combo || c.kind == PickKind.Fusion ? 3 : c.rarity == PickRarity.Legendary ? 2 : c.rarity == PickRarity.Epic ? 1 : 0;
         return p;
     }
     public static int FxLevel(PickCard[] cards, BoxTier tier)
@@ -263,8 +263,8 @@ public sealed class DroneVaultLineView : MonoBehaviour
                 icons[i].enabled = icons[i].sprite != null;
                 names[i].text = DronePickDeck.Title(c);
                 levels[i].color = rc;
-                evolved[i] = c.kind == PickKind.Combo;
-                evolvedLines[i] = evolved[i] ? "EVOLVED: " + DroneTypes.Name(c.type).ToUpperInvariant() + "!" : null;
+                evolved[i] = c.kind == PickKind.Combo || c.kind == PickKind.Fusion;
+                evolvedLines[i] = evolved[i] ? (c.kind == PickKind.Fusion ? "FUSED: " : "EVOLVED: ") + DroneTypes.Name(c.type).ToUpperInvariant() + "!" : null;
                 levelStrings[i] = LevelWords(c);
                 levels[i].text = levelStrings[i][0];
             }
@@ -290,6 +290,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
             }
             case PickKind.NewType: return new[] { "NEW", DronePickDeck.LevelLine(c) };
             case PickKind.Combo: return new[] { "EVOLVED!" };
+            case PickKind.Fusion: return new[] { "FUSED!" };
             case PickKind.Dust:
             {
                 int total = Mathf.RoundToInt(c.dust);

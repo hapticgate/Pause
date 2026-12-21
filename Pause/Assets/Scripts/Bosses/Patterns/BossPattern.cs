@@ -88,6 +88,8 @@ public struct PShot
 
 public sealed class PatternStream
 {
+    public PatternStream Copy() { return (PatternStream)MemberwiseClone(); }
+
     public StreamKind kind;
     public string[] emitters;
     public int[] parts;                 // resolved by BossCatalog
@@ -152,6 +154,17 @@ public sealed class BossPattern
 {
     public string name;
     public PatternStream[] streams;
+
+    public BossPattern Copy()
+    {
+        var c = (BossPattern)MemberwiseClone();
+        if (streams != null)
+        {
+            c.streams = new PatternStream[streams.Length];
+            for (int i = 0; i < streams.Length; i++) c.streams[i] = streams[i].Copy();
+        }
+        return c;
+    }
 
     public float Duration
     {

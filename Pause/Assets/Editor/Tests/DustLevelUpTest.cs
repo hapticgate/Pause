@@ -52,6 +52,7 @@ public static class DustLevelUpTest
             PickScreenSettles();
             LiveCatch();
             Onboarding();
+            StartPicksAndAFrozenHint();
             LevelAchievements();
             Economy();
             Board();
@@ -1221,6 +1222,62 @@ public static class DustLevelUpTest
     }
 
     // ---- 7a. level-ups never interrupt the first flight's teaching -----------------------------------------------------------
+
+    // BETWEEN TWO START PICKS THE WORLD IS FROZEN: a first-time hint that is up or queued there can never run out (its reading time
+    // and its delay only run while the game does). The second start pick must not wait for it: nothing else can end the freeze (a
+    // press between two start picks does not resume the flight).
+    static void StartPicksAndAFrozenHint()
+    {
+        ShotFeelTest.FreshScene();
+        float clock = 100f, resolve = 100f;
+        foreach (string k in FirstTimeHints.AllKeys()) PlayerPrefs.DeleteKey(k);
+        try
+        {
+            foreach (bool queuedOnly in new[] { false, true })
+            {
+                On(3);
+                score.RunHasStarted = true;
+                score.paysRealDust = false;
+                FirstFlightRamp.Reset();
+                DroneSquad.LightStarterNow(ShipId.FromKey("NeonComet"));
+                DronePicks.BeginRun();
+                DronePicks.Roll = Seeded(61);
+                DronePicks.ResolveClock = () => resolve;
+                TouchInput.PressedOverride = () => false;
+                var runner = Hints(() => clock);
+                bool frozen = false;
+                runner.Paused = () => frozen;
+                runner.SeenForTests(HintId.MineLaser, false); runner.SeenForTests(HintId.BossWarning, false);
+                int queued = DronePicks.QueueStart(2);
+                bool first = DronePicks.TryOpen() && DronePicks.Source == PickSource.RunStart;
+                DronePicks.Choose(0);
+                frozen = DronePicks.WaitingForPress;   // (moveBackGround holds the clock while this is true)
+                resolve += 60f;                        // (the first card has long finished flying into its drone)
+                // a hint arrives now: a chip on screen, or one still waiting out its delay
+                if (queuedOnly) runner.Fire(HintId.BossWarning, null, null, FirstTimeHintsRunner.BossDelay); else runner.Fire(HintId.MineLaser);
+                for (int i = 0; i < 100; i++) { clock += .1f; runner.Tick(clock, false, Vector2.zero); }
+                bool stuckHint = queuedOnly ? runner.Queued == 1 && !runner.Showing : runner.Showing;
+                DronePicks.TickFinger(false); DronePicks.TickFinger(true); DronePicks.TickFinger(false);   // a press here never resumes
+                bool stillHeld = DronePicks.WaitingForPress && DronePicks.StartPending == 1;
+                bool second = DronePicks.TryOpen() && DronePicks.IsOpen && DronePicks.Source == PickSource.RunStart;
+                Check("between two start picks (the world frozen) a first-time hint " + (queuedOnly ? "waiting out its delay" : "on screen") +
+                      " never runs out -- and the second start pick opens anyway [queued " + queued + ", first " + first + ", frozen " + frozen + ", hint held " + stuckHint + ", world held " + stillHeld + "]",
+                      queued == 2 && first && frozen && stuckHint && stillHeld && second);
+                if (DronePicks.IsOpen) DronePicks.Choose(0);
+                DronePicks.TickFinger(false); DronePicks.TickFinger(true);
+                Check("... and after the last start pick the press flies on", !DronePicks.AwaitingResume && DronePicks.StartPending == 0);
+                DronePicks.TickFinger(false);
+                if (FirstTimeHints.Runner != null) Object.DestroyImmediate(FirstTimeHints.Runner.gameObject);
+            }
+        }
+        finally
+        {
+            DronePicks.ResolveClock = null;
+            TouchInput.PressedOverride = null;
+            score.RunHasStarted = false;
+            if (FirstTimeHints.Runner != null) Object.DestroyImmediate(FirstTimeHints.Runner.gameObject);
+        }
+    }
 
     static FirstTimeHintsRunner Hints(System.Func<float> now)
     {

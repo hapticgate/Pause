@@ -18,7 +18,8 @@ using UnityEngine;
 // Nothing here is ever sold: rerolls cost a pause and the run's own dust, chests and vaults come from kills.
 public static class DronePicks
 {
-    struct Pending { public PickSource source; public int index, of; public PickCard[] gift; public bool lazy, offer, vault; public BoxTier tier; }
+    // (asked: this box card already put its evolution offer up; it is the card's own upgrade that opens now)
+    struct Pending { public PickSource source; public int index, of; public PickCard[] gift; public bool lazy, offer, vault, asked; public BoxTier tier; }
     static readonly List<Pending> queue = new List<Pending>();
 
     public static bool IsOpen { get; private set; }
@@ -39,6 +40,8 @@ public static class DronePicks
     public static PickCard[] VaultCards { get; private set; }
     public static DronePickDeck.Result[] VaultResults { get; private set; }
     public static int VaultEvolutions { get; private set; }   // fusions the vault's items made and merged on their own
+    public static int VaultFusions { get; private set; }      // fusions (two E3 evolutions) the vault made
+    static ulong skippedOffers;                               // evolutions the pilot skipped from the box that is open (a bit per ActiveCombos entry)
     public static int VaultDust { get; private set; }         // items that could not be used and paid star dust instead
     public static int OffersTaken { get; private set; }
     public static int OffersSkipped { get; private set; }
@@ -107,7 +110,7 @@ public static class DronePicks
     public static void BeginRun()
     {
         queue.Clear();
-        IsVault = false; VaultCards = null; VaultResults = null; VaultEvolutions = VaultDust = 0; VaultTier = BoxTier.Normal; resolveGap = ResolveGap;
+        IsVault = false; VaultCards = null; VaultResults = null; VaultEvolutions = VaultFusions = VaultDust = 0; skippedOffers = 0UL; VaultTier = BoxTier.Normal; resolveGap = ResolveGap;
         IsGift = false; IsOffer = false; IsDustPick = false; DustPicksOpened = 0; Gifts = 0; OffersTaken = OffersSkipped = 0; StampCarried = false; revealCards = DronePickDeck.Cards;
         IsOpen = false; Cards = null; Rarities = null; VaultIndex = VaultOf = 0;
         lastClosedAt = -1f;
@@ -195,7 +198,10 @@ public static class DronePicks
     {
         return RunLevel.Active && !buttonClicks.playerDied && score.RunHasStarted && !WorldEntry.Active && !WorldTransition.InProgress &&
                !BossEncounter.ScriptedEntrance && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress && !OrbitSling.FreePress &&
-               !FirstTimeHints.HoldsWorld && DroneChestOpening.Playing == 0 && !(start ? HeldByHints : HeldForOnboarding);
+               !FirstTimeHints.HoldsWorld && DroneChestOpening.Playing == 0 && !(start ? HeldByHints && !WaitingForPress : HeldForOnboarding);
+        // (BETWEEN two start picks the world is frozen (WaitingForPress) and a press does not resume it until the last one is taken: a hint
+        //  chip's reading time and a queued hint's delay only run while the game does, so waiting for one there would wait for ever --
+        //  no next pick, no resume. Only the FIRST start pick, with the world still running, waits for a hint.)
     }
     static bool HeldByHints
     {
@@ -268,7 +274,29 @@ public static class DronePicks
         IsDustPick = false;
         IsVault = p.vault;
         if (p.vault) { RollVault(p.of, p.tier); Rarities = null; Cards = VaultCards; Gifts++; }
-        else if (p.lazy) { Rarities = null; Cards = new[] { DronePickDeck.GiftUpgrade(R) }; Gifts++; }
+        else if (p.lazy)
+        {
+            // A BOX HOLDS WHAT IS WAITING TO BE MADE (docs/roster-v3.md): a ready fusion is the gift itself; a ready evolution is offered
+            // AHEAD of the card (TAKE / SKIP, once a box: a skipped one is not asked again by the same box's other cards), and the
+            // card's own upgrade follows whatever the answer: a box never hands over fewer upgrades than it holds. Before, a gift was
+            // only ever a level or a new item, so an evolution that became ready on a level-up card waited for an Epic level-up roll,
+            // and a fusion for a Legendary one.
+            if (p.index <= 1 && !p.asked) skippedOffers = 0UL;
+            PickCard waiting;
+            ulong ready = DronePickDeck.ReadyEvolutions() & ~skippedOffers;
+            Rarities = null;
+            if (DronePickDeck.ReadyFusion(out waiting)) { Cards = new[] { waiting }; Gifts++; }
+            else if (ready != 0UL && !p.asked)
+            {
+                int bit = 0;
+                while ((ready & (1UL << bit)) == 0UL) bit++;
+                Cards = new[] { DronePickDeck.EvolutionCard(bit) };
+                IsGift = false; IsOffer = true;
+                var owed = p; owed.asked = true;
+                queue.Insert(0, owed);
+            }
+            else { Cards = new[] { DronePickDeck.GiftUpgrade(R) }; Gifts++; }
+        }
         else if (p.offer) { Rarities = null; Cards = p.gift; }
         else if (IsGift) { Rarities = null; Cards = p.gift; Gifts++; }
         else if (p.source == PickSource.LevelUp && DronePickDeck.SquadMaxed)
@@ -289,6 +317,9 @@ public static class DronePicks
         {
             Rarities = DronePickDeck.RollRarities(p.source, R);
             Cards = DronePickDeck.Fill(Rarities, R, p.source == PickSource.EliteChest || p.source == PickSource.BossVault);
+            // (an evolution or a fusion wears its own rarity, whatever its place rolled)
+            for (int i = 0; i < Cards.Length && i < Rarities.Length; i++)
+                if (Cards[i].kind == PickKind.Combo || Cards[i].kind == PickKind.Fusion) Rarities[i] = Cards[i].rarity;
         }
         revealCards = Cards.Length;
         IsOpen = true; Opened++; OpenedAt = StampedAt = Time.unscaledTime;
@@ -346,7 +377,15 @@ public static class DronePicks
         for (int i = 0; i < n; i++)
         {
             GiftResults[i] = DronePickDeck.Apply(items[i]);
-            if (GiftResults[i].ok) { Taken++; LevelUpAchievements.OnCardTaken(items[i], Source); }
+            if (GiftResults[i].ok)
+            {
+                Taken++; LevelUpAchievements.OnCardTaken(items[i], Source);
+                if (Achievements.Real)   // (the ATLAS LOG finds what a chest hands over too; a developer-mode run never writes it, as in Choose)
+                {
+                    DroneDiscoveryStore.OnCardTaken(items[i]);
+                    if (GiftResults[i].overcharged) DroneDiscoveryStore.Note(DroneBuild.TypeOf(GiftResults[i].bonusSlot), GiftResults[i].bonusLevel);
+                }
+            }
         }
         Close();
         QueueNewEvolutions(before, src);
@@ -361,22 +400,28 @@ public static class DronePicks
     static readonly DronePickDeck.Result[] vaultResBuf = new DronePickDeck.Result[VaultMax];
     static void RollVault(int count, BoxTier tier)
     {
-        VaultTier = tier; VaultEvolutions = 0; VaultDust = 0;
+        VaultTier = tier; VaultEvolutions = 0; VaultFusions = 0; VaultDust = 0;
         int n = 0;
-        ulong before = DronePickDeck.ReadyEvolutions();
         for (int k = 0; k < count && n < VaultMax - 3; k++)
         {
             var card = DronePickDeck.GiftUpgrade(R);
-            if (AddVaultItem(card, ref n) && card.kind == PickKind.Dust) VaultDust++;
+            if (AddVaultItem(card, ref n) && vaultBuf[n - 1].kind == PickKind.Dust) VaultDust++;   // (what was added: an item nothing could use became dust)
         }
-        for (int pass = 0; pass < 3 && n < VaultMax; pass++)
+        // THE VAULT MAKES EVERYTHING THAT IS READY, up to three more items: a ready fusion first (two E3 evolutions), then every ready
+        // evolution -- the ones its own items made possible AND the ones that were already waiting (a drone that reached L7 on a
+        // level-up card with its module flying). Before, only the fresh ones merged, so a waiting evolution was never made by a vault.
+        int extra = 0;
+        PickCard fusion;
+        if (n < VaultMax && DronePickDeck.ReadyFusion(out fusion) && AddVaultItem(fusion, ref n)) { VaultFusions++; extra++; }
+        ulong tried = 0UL;
+        while (extra < 3 && n < VaultMax)
         {
-            ulong fresh = DronePickDeck.ReadyEvolutions() & ~before;
-            if (fresh == 0UL) break;
+            ulong ready = DronePickDeck.ReadyEvolutions() & ~tried;
+            if (ready == 0UL) break;
             int bit = 0;
-            while ((fresh & (1UL << bit)) == 0UL) bit++;
-            before |= 1UL << bit;
-            if (AddVaultItem(DronePickDeck.EvolutionCard(bit), ref n)) VaultEvolutions++;
+            while ((ready & (1UL << bit)) == 0UL) bit++;
+            tried |= 1UL << bit;
+            if (AddVaultItem(DronePickDeck.EvolutionCard(bit), ref n) && vaultBuf[n - 1].kind == PickKind.Combo) { VaultEvolutions++; extra++; }
         }
         VaultCards = new PickCard[n]; VaultResults = new DronePickDeck.Result[n];
         System.Array.Copy(vaultBuf, VaultCards, n); System.Array.Copy(vaultResBuf, VaultResults, n);
@@ -388,7 +433,6 @@ public static class DronePicks
         if (!r.ok && card.kind != PickKind.Dust)
         {
             // (never fewer items than the box promised: what cannot be applied pays star dust instead)
-            card = new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, type = DroneType.None, slot = -1, dust = 0f };
             card = MaxedReward.RollCard(R);
             r = DronePickDeck.Apply(card);
         }
@@ -435,16 +479,22 @@ public static class DronePicks
         if (!result.ok) return result;
         LastTaken = card; LastResult = result; Taken++; OffersTaken++;
         LevelUpAchievements.OnCardTaken(card, Source);
+        if (Achievements.Real) DroneDiscoveryStore.OnCardTaken(card);
         Close();
         Celebrate(card, result);
         return result;
     }
 
-    // SKIP: nothing changes, the parts stay as they are (a later box or vault can offer the fusion again).
+    // SKIP: nothing changes, the parts stay as they are (the next box offers the evolution again, and a boss vault simply makes it).
     public static bool SkipOffer()
     {
         if (!IsOpen || !IsOffer) return false;
         OffersSkipped++;
+        if (Cards != null && Cards.Length > 0)
+        {
+            var combos = DroneTypes.ActiveCombos;
+            for (int i = 0; i < combos.Length && i < 64; i++) if (combos[i].type == Cards[0].type) skippedOffers |= 1UL << i;
+        }
         Close();
         return true;
     }

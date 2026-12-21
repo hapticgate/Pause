@@ -529,6 +529,123 @@ public static class PickPopupTest
         Check("an item that makes " + DroneTypes.Name(combo.type) + " possible merges the two drones on its own, listed in the line, no offer queued (" + how + ")", found);
         DronePicks.CollectVault();
 
+        // AN EVOLUTION THAT WAS ALREADY WAITING (its drone reached L7 on a level-up card, the module flying): a vault makes it too,
+        // not only the ones its own items made possible
+        Open(48); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(49);
+        bool waitingSet = DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel) && DroneBuild.SetType(1, combo.b, 1);
+        bool waitingBefore = DronePickDeck.ReadyEvolutions() != 0UL && !DroneBuild.Owns(combo.type);
+        BoxGifts.Queue(PickSource.BossVault, BoxTier.Normal);
+        DronePicks.OpenNext();
+        bool waitingListed = false;
+        foreach (var c in DronePicks.Cards) waitingListed |= c.kind == PickKind.Combo && c.type == combo.type;
+        Check("an evolution that was ready BEFORE the vault (" + DroneTypes.Name(combo.type) + ") is made by it and listed in the line, no offer queued",
+              waitingSet && waitingBefore && DroneBuild.Owns(combo.type) && waitingListed && DronePicks.VaultEvolutions >= 1 && DronePicks.PendingCount == 0 && !DronePicks.IsOffer);
+        DronePicks.CollectVault();
+
+        // ... and an elite chest OFFERS it (TAKE / SKIP); skipped, the next chest asks again
+        Open(50); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(51);
+        DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel); DroneBuild.SetType(1, combo.b, 1);
+        BoxGifts.Queue(PickSource.EliteChest, BoxTier.Normal);
+        DronePicks.OpenNext();
+        bool chestOffers = DronePicks.IsOffer && !DronePicks.IsGift && DronePicks.Cards.Length == 1 && DronePicks.Cards[0].kind == PickKind.Combo && DronePicks.Cards[0].type == combo.type;
+        bool chestSkipped = DronePicks.SkipOffer() && !DroneBuild.Owns(combo.type);
+        // the chest still hands over its own upgrade after the SKIP (the offer came ahead of the card, not instead of it)
+        int giftsBefore = DronePicks.Gifts;
+        bool ownCard = DronePicks.PendingCount == 1 && DronePicks.OpenNext() && DronePicks.IsGift && !DronePicks.IsOffer && DronePicks.Cards[0].kind != PickKind.Combo;
+        ownCard &= DronePicks.CollectGift() == 1 && DronePicks.Gifts == giftsBefore + 1 && DronePicks.PendingCount == 0;
+        BoxGifts.Queue(PickSource.EliteChest, BoxTier.Normal);
+        DronePicks.OpenNext();
+        bool chestAgain = DronePicks.IsOffer && DronePicks.Cards[0].type == combo.type;
+        bool chestTaken = DronePicks.AcceptOffer().ok && DroneBuild.Owns(combo.type);
+        bool takenThenCard = DronePicks.PendingCount == 1 && DronePicks.OpenNext() && DronePicks.IsGift;
+        DronePicks.CollectGift();
+        Check("an elite chest offers a waiting evolution (TAKE / SKIP) AHEAD of its card: skipped or taken, the chest's own upgrade still follows; the next chest offers a skipped one again [own card " + ownCard + ", again " + chestAgain + ", after TAKE " + takenThenCard + "]",
+              chestOffers && chestSkipped && ownCard && chestAgain && chestTaken && takenThenCard && score.pauseCounter == 3);
+        // a box with several cards asks ONCE: after a skip its other cards are ordinary gifts
+        Open(52); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(53);
+        DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel); DroneBuild.SetType(1, combo.b, 1);
+        DronePicks.QueueBox(PickSource.EliteChest, 3);
+        DronePicks.OpenNext();
+        bool askedOnce = DronePicks.IsOffer && DronePicks.SkipOffer();
+        int boxHanded = 0;
+        for (int guard = 0; guard < 6 && DronePicks.OpenNext(); guard++)
+        {
+            askedOnce &= DronePicks.IsGift && !DronePicks.IsOffer && DronePicks.Cards[0].kind != PickKind.Combo;
+            boxHanded += DronePicks.CollectGift();
+        }
+        Check("a box of three asks for the evolution once, and still hands over all three upgrades after the SKIP (" + boxHanded + ")", askedOnce && boxHanded == 3 && DronePicks.PendingCount == 0);
+
+        // A FUSION that is ready (two E3 evolutions of a kept pair): the vault makes it, a chest gifts it
+        var keptPair = DroneTypes.Fusions[0];
+        DroneTypes.Combo evoA = default(DroneTypes.Combo), evoB = default(DroneTypes.Combo);
+        foreach (var c in DroneTypes.Evolutions) { if (c.type == keptPair.a) evoA = c; if (c.type == keptPair.b) evoB = c; }
+        foreach (bool vault in new[] { true, false })
+        {
+            Open(54); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(55);
+            while (DroneSquad.Slots < 4 && DroneBuild.CanRecruit) DroneBuild.Recruit();
+            DroneBuild.SetType(0, evoA.a, DroneTypes.MaxLevel); DroneBuild.SetType(1, evoA.b, 1); DroneBuild.SetType(2, evoB.a, DroneTypes.MaxLevel); DroneBuild.SetType(3, evoB.b, 1);
+            int sx, sy;
+            bool evolvedBoth = DroneBuild.Fuse(evoA, out sx, out sy) && DroneBuild.Fuse(evoB, out sx, out sy);
+            DroneBuild.SetLevel(DroneBuild.SlotOf(evoA.type), DroneTypes.EvoMaxLevel); DroneBuild.SetLevel(DroneBuild.SlotOf(evoB.type), DroneTypes.EvoMaxLevel);
+            bool fusionReady = DroneBuild.CanFuseLegendary(keptPair);
+            int slotsBefore = DroneSquad.Slots;
+            BoxGifts.Queue(vault ? PickSource.BossVault : PickSource.EliteChest, BoxTier.Normal);
+            DronePicks.OpenNext();
+            bool fusionListed = false;
+            foreach (var c in DronePicks.Cards) fusionListed |= c.kind == PickKind.Fusion && c.type == keptPair.type;
+            if (vault)
+            {
+                Check("a boss vault makes a ready fusion (" + DroneTypes.Name(keptPair.type) + "): a new slot, both evolutions stay, FUSED! in the line [set " + evolvedBoth + ", ready " + fusionReady + "]",
+                      evolvedBoth && fusionReady && fusionListed && DronePicks.VaultFusions == 1 && DroneBuild.Owns(keptPair.type) && DroneSquad.Slots == slotsBefore + 1 &&
+                      DroneBuild.Owns(evoA.type) && DroneBuild.Owns(evoB.type));
+                DronePicks.CollectVault();
+            }
+            else
+            {
+                bool gift = DronePicks.IsGift && !DronePicks.IsOffer && fusionListed;
+                DronePicks.CollectGift();
+                Check("an elite chest gifts a ready fusion: taken with the card, a new slot [set " + evolvedBoth + ", ready " + fusionReady + "]",
+                      evolvedBoth && fusionReady && gift && DroneBuild.Owns(keptPair.type) && DroneSquad.Slots == slotsBefore + 1);
+            }
+        }
+
+        // EVERYTHING ELSE AT THE TOP, AN EVOLUTION WAITING: the level-up is not the star dust hand, the evolution is on it
+        Open(56); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(57);
+        DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel);
+        {
+            int openSlot = DroneBuild.OpenSlot();
+            if (openSlot < 0) { DroneBuild.Recruit(); openSlot = DroneBuild.OpenSlot(); }
+            DroneBuild.SetType(openSlot, combo.b, DroneTypes.MaxLevel);
+        }
+        var others = new[] { DroneType.Split, DroneType.Arc, DroneType.BigShot, DroneType.Siphon, DroneType.LuckyStar, DroneType.Pierce, DroneType.Twin, DroneType.Rapid, DroneType.Crit, DroneType.Echo };
+        for (int guard = 0; guard < 24 && !(DroneBuild.Full && !DroneBuild.CanRecruit); guard++)
+        {
+            int open = DroneBuild.OpenSlot();
+            if (open < 0) { DroneBuild.Recruit(); continue; }
+            bool placed = false;
+            foreach (var t in others)
+            {
+                if (DroneBuild.Owns(t)) continue;
+                bool pairs = false;   // (never a second waiting evolution: only the one under test)
+                foreach (var c in DroneTypes.Evolutions) pairs |= c.b == t && DroneBuild.Owns(c.a) && c.type != combo.type;
+                if (pairs) continue;
+                if (DroneBuild.SetType(open, t, DroneTypes.MaxLevel)) { placed = true; break; }
+            }
+            if (!placed) break;
+        }
+        bool onlyEvolutionLeft = DroneBuild.Full && !DroneBuild.CanRecruit && DronePickDeck.ReadyEvolutions() != 0UL;
+        bool notMaxed = !DronePickDeck.SquadMaxed;
+        DronePicks.Queue(PickSource.LevelUp);
+        DronePicks.OpenNext();
+        bool evolutionDealt = false;
+        if (DronePicks.Cards != null) foreach (var c in DronePicks.Cards) evolutionDealt |= c.kind == PickKind.Combo && c.type == combo.type;
+        Check("every level at the top and one evolution waiting: the squad is not 'maxed', the level-up deals the evolution (not three dust cards) [setup " + onlyEvolutionLeft + "]",
+              onlyEvolutionLeft && notMaxed && !DronePicks.IsDustPick && evolutionDealt);
+        int evoCard = 0;
+        for (int i = 0; DronePicks.Cards != null && i < DronePicks.Cards.Length; i++) if (DronePicks.Cards[i].kind == PickKind.Combo) evoCard = i;
+        bool tookEvolution = DronePicks.Choose(evoCard).ok && DroneBuild.Owns(combo.type);
+        Check("... and taking it evolves the drone", tookEvolution);
+
         // nothing to raise (every drone maxed, no room): the items are star dust, shown in the line, never refused
         Open(46); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(47);
         var fill = new[] { DroneType.Split, DroneType.Arc, DroneType.Rapid, DroneType.BigShot, DroneType.Siphon, DroneType.LuckyStar, DroneType.Pierce, DroneType.Twin, DroneType.Hunter, DroneType.Gunner };

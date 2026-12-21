@@ -24,6 +24,11 @@ using UnityEngine;
 public static class BossSignatureTables
 {
     public const int Bosses = 7;
+    // The table is BUILT with one more: the Crown Warden (Spire) borrows the Dune-Eater's signatures, but as its OWN objects.
+    // BossHell.SignaturesFor resolves a table's streams in place (PatternStream.parts) against the boss that asks, so a table shared
+    // by two bosses is bound to whichever was resolved last: Desert's maw patterns left from its sail lens (and the lens ones from the
+    // maw) once Spire, built after it, had resolved the same streams through its aliases.
+    const int BuiltBosses = Bosses + 1;
     public const int PerBoss = 9;
     public const int Geometric = 2;   // the two before the fast ones are the boss's geometric waves
     public const int Fast = 2;   // the last `Fast` of each boss are its rhythm patterns
@@ -37,7 +42,7 @@ public static class BossSignatureTables
     public static PatternSlot[] For(int world)
     {
         if (all == null) Build();
-        return all[Mathf.Clamp(world, 0, Bosses - 1)];
+        return all[Mathf.Clamp(world, 0, BuiltBosses - 1)];
     }
 
     static string[] E(params string[] names) => names;
@@ -58,7 +63,7 @@ public static class BossSignatureTables
     static void Build()
     {
         const BossShotStyle B = BossShotStyle.Bolt, H = BossShotStyle.Shard;
-        all = new PatternSlot[Bosses][];
+        all = new PatternSlot[BuiltBosses][];
         // ---- Space: the Void Archon
         all[0] = new[]
         {
@@ -280,5 +285,14 @@ public static class BossSignatureTables
             S("haboob scissors", 2, 0, -1,
                 With(R(StreamKind.Sweep, E("Maw"), 5f), st => { st.mirror = true; st.count = 1; st.spread = 130; st.rotStep = 8; st.swell = 2; st.crash = 10; st.art = 2; st.style = B; })),
         };
+        // ---- Spire: the Crown Warden wears the Dune-Eater's set until its own is written, on its own copies (see BuiltBosses)
+        all[Bosses] = Copy(all[Bosses - 1]);
+    }
+
+    static PatternSlot[] Copy(PatternSlot[] from)
+    {
+        var to = new PatternSlot[from.Length];
+        for (int i = 0; i < from.Length; i++) to[i] = from[i].Copy();
+        return to;
     }
 }

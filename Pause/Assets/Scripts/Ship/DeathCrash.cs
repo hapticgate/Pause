@@ -181,6 +181,8 @@ public partial class DeathCrash : MonoBehaviour
         if (hit.GetComponentInParent<BossProjectile>() != null || hit.GetComponentInParent<BossBeam>() != null)
             return KillerKind.Projectile;
         if (hit.GetComponentInParent<BossActor>() != null) return KillerKind.BossBody;
+        BossTarget twin;
+        if (hit.TryGetComponent(out twin) && twin.IsTwin) return KillerKind.BossBody;   // the Hollow Warden: a boss body too, it stays
         if (hit.CompareTag("Enimey") || hit.CompareTag("Astr")) return KillerKind.Physical;
         return KillerKind.None;
     }

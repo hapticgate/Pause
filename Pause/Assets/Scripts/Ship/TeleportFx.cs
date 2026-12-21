@@ -149,7 +149,10 @@ public class TeleportFx : MonoBehaviour
             if (go.GetComponent<IShipAttackTarget>() != null)   // the boss body
             {
                 // the pause rules (enemy_hp_bars): the blink costs the boss PauseAttackTuning.BossShare of its max HP, once per jump
-                if (!bossHit && PauseAttackTuning.Active && go.GetComponentInParent<BossActor>() != null)
+                // (the Hollow Warden's body is not under the actor: it is a BossTarget flagged IsTwin on the same health pool)
+                BossTarget twin;
+                bool body = go.GetComponentInParent<BossActor>() != null || (go.TryGetComponent(out twin) && twin.IsTwin);
+                if (!bossHit && PauseAttackTuning.Active && body)
                 {
                     var encounter = BossEncounter.Instance;
                     if (encounter != null && encounter.PauseHit(at)) bossHit = true;
