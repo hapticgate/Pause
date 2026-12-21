@@ -6,7 +6,7 @@ using System.Collections.Generic;
 // tests read it). Ids are stable snake_case keys: they name the saved state,
 // the badge art (Resources/Achievements/<id>) and the store rows.
 //
-// All 74 are live.
+// All 74 base ones are live. 22 of the 24 dust level-up ones are live; Mastered and Grand Master are retired (IsRetired).
 //
 // Counters (lifetime, shared between achievements):
 //   kills rocks mines elites stars deaths blinks spent   Add()ed per event
@@ -40,11 +40,12 @@ public static class AchievementCatalog
         get
         {
             int n = 0;
-            for (int i = 0; i < All.Length; i++) n += All[i].Reward;
+            for (int i = 0; i < All.Length; i++) if (!IsRetired(All[i])) n += All[i].Reward;   // a retired badge cannot be claimed unless earned
             return n;
         }
     }
-    public const int Count = 98;        // 74 + the 24 dust level-up ones (LevelUpAchievements), hidden while their flag is off
+    public const int Count = 98;        // 74 + the 24 dust level-up ones (LevelUpAchievements; 2 of them retired), hidden while their flag is off
+    public static int RetiredCount { get { return LevelUpAchievements.Retired.Length; } }   // Mastered and Grand Master: in the catalogue (ids reserved) but not live, see IsRetired
     public const int BaseCount = 74;    // live whatever the dust level-ups flag says
     public const int TotalPoints = 1000;
 
@@ -177,8 +178,9 @@ public static class AchievementCatalog
         D("lvl_fusion_all", "Fusion Reactor", "Make every evolution: a drone at L7 with its module.", 25, G, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken", LevelUpAchievements.CFusions, dyn: () => DroneTypes.ActiveCombos.Length),
         D(LevelUpAchievements.DroneL5, "Top of the Class", "Level a drone to L" + DroneTypes.MaxLevel + ".", 10, S, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
         D(LevelUpAchievements.SquadL5, "Dream Team", "Fly a full squad with every drone at L" + DroneTypes.MaxLevel + ".", 35, P, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
-        D(LevelUpAchievements.MasteryFirst, "Mastered", "Give a drone its Mastery.", 20, G, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
-        D("lvl_mastery_all", "Grand Master", "Earn the Mastery of every drone type.", 40, P, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken", LevelUpAchievements.CMasteries, dyn: () => DroneTypes.DealPool.Length),
+        // RETIRED (LevelUpAchievements.Retired): Mastery cards are never dealt. Kept only so a player who earned one still has it.
+        D(LevelUpAchievements.MasteryFirst, "Mastered", "Give a drone its Mastery.", 20, G, Coll, "retired: Mastery cards are never dealt"),
+        D(LevelUpAchievements.MasteryAll, "Grand Master", "Earn the Mastery of every drone type.", 40, P, Coll, "retired: Mastery cards are never dealt"),
         D(LevelUpAchievements.RecruitFull, "Full House", "Recruit until the squad is at its cap.", 20, G, Coll, "DronePicks.Choose -> LevelUpAchievements.OnCardTaken"),
         D("lvl_reroll_10", "Second Opinion", "Reroll 10 picks.", 5, B, Coll, "DronePicks.Reroll -> LevelUpAchievements.OnReroll", LevelUpAchievements.CRerolls, 10),
         D("lvl_banish_10", "Not In My Squad", "Banish 10 upgrades.", 5, B, Coll, "DronePicks.Banish -> LevelUpAchievements.OnBanish", LevelUpAchievements.CBanishes, 10),
@@ -242,10 +244,21 @@ public static class AchievementCatalog
     static readonly AchievementDef[] NoDefs = new AchievementDef[0];
 
     // Live now (every achievement in the catalogue).
-    // (The dust level-up achievements are live only while their flag is: hidden, uncounted and unearnable otherwise.)
+    // (The dust level-up achievements are live only while their flag is: hidden, uncounted and unearnable otherwise.
+    // A retired one is never live: not counted, not unlockable, not reported.)
     public static bool IsActive(AchievementDef def)
     {
-        return def != null && (RunLevel.On || !LevelUpAchievements.Owns(def.id));
+        return def != null && !IsRetired(def) && (RunLevel.On || !LevelUpAchievements.Owns(def.id));
+    }
+
+    // Retired (Mastered, Grand Master): can no longer be earned. Hidden unless the player already has it.
+    public static bool IsRetired(AchievementDef def) { return def != null && LevelUpAchievements.IsRetired(def.id); }
+
+    // Shown in the Atlas Log list and collectable: every live achievement, plus a retired one the player already earned
+    // (with the dust level-ups flag on, like the rest of that family). Never part of any count or total.
+    public static bool IsListed(AchievementDef def)
+    {
+        return IsActive(def) || (IsRetired(def) && RunLevel.On && AchievementStore.IsUnlocked(def));
     }
 
     // The achievements the player can see and earn right now.

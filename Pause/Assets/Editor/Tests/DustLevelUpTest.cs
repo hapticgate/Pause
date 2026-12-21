@@ -1518,7 +1518,7 @@ public static class DustLevelUpTest
         On(3);
         listed = 0;
         foreach (var sec in AtlasLogAchievementsView.BuildSections()) foreach (var d in sec.defs) if (LevelUpAchievements.Owns(d.id)) listed++;
-        Check("flag on: all 24 are active and listed in the Atlas Log tab (" + AchievementCatalog.ActiveCount + " live)", listed == 24 && AchievementCatalog.ActiveCount == AchievementCatalog.Count);
+        Check("flag on: the 22 live ones are active and listed in the Atlas Log tab, the 2 retired Mastery ones are not (" + AchievementCatalog.ActiveCount + " live)", listed == 22 && AchievementCatalog.ActiveCount == AchievementCatalog.Count - AchievementCatalog.RetiredCount);
 
         // the run level
         RunLevel.AddXp(RunLevel.TotalFor(5));
@@ -1618,15 +1618,13 @@ public static class DustLevelUpTest
         take(new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, slot = -1, dust = 6f }, PickSource.LevelUp);
         Check("Overflow on the first star dust card of a maxed squad, Dust Dividend on the 10th", overflow && Has("lvl_maxed_dust_10"));
         take(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Twin, slot = DroneBuild.SlotOf(DroneType.Twin), from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel }, PickSource.BossVault);
-        bool mastered = Has(LevelUpAchievements.MasteryFirst) && !Has("lvl_mastery_all") && AchievementStore.Counter(LevelUpAchievements.CMasteries) == 1;
         foreach (var t in DroneTypes.Pool) PlayerPrefs.SetInt(LevelUpAchievements.MasteryFlagKey(t), t == DroneType.Pierce ? 0 : 1);   // (every other type, over earlier runs)
         take(new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Pierce, slot = DroneBuild.SlotOf(DroneType.Pierce), from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel }, PickSource.BossVault);
-        Check("Mastered on the first Mastery; Grand Master once every one of the " + DroneTypes.Pool.Length + " types has had its Mastery, over any number of runs",
-              mastered && Has("lvl_mastery_all") && AchievementStore.Counter(LevelUpAchievements.CMasteries) == DroneTypes.Pool.Length);
+        Check("Mastered and Grand Master are RETIRED: a Mastery card (even every type's) unlocks neither", !Has(LevelUpAchievements.MasteryFirst) && !Has(LevelUpAchievements.MasteryAll));
 
         int unlocked = 0;
         foreach (string id in ids) if (Has(id)) unlocked++;
-        Check("every unlock condition fired: " + unlocked + " of 24 (all but the 5,000 and 50,000 piece counts)", unlocked == 22 && !Has("dust_pieces_5000") && !Has("dust_pieces_50000"));
+        Check("every unlock condition fired: " + unlocked + " of 24 (all but the 5,000 and 50,000 piece counts and the 2 retired Mastery ones)", unlocked == 20 && !Has("dust_pieces_5000") && !Has("dust_pieces_50000"));
         AchievementStore.SetCounter(LevelUpAchievements.CPieces, 50000);
         Check("... and those two at their counts", Has("dust_pieces_5000") && Has("dust_pieces_50000"));
 

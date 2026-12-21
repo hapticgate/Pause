@@ -367,6 +367,47 @@ public static class AchievementTrackingTest
         PlayerPrefs.SetString(AtlasLog.PrefsKey, "");
         AtlasLog.Reload();
         CompletionistRetired();
+        MasteryRetired();
+    }
+
+    // MASTERED AND GRAND MASTER ARE RETIRED (Mastery cards are never dealt): not live, not unlockable, not counted, never reported;
+    // hidden from the list unless the player already earned one, who keeps it, can collect its dust, and still has it counted nowhere.
+    static void MasteryRetired()
+    {
+        bool forced = RunLevel.ForceForTests, forcedOff = RunLevel.ForceOffForTests;
+        try
+        {
+            RunLevel.ForceOffForTests = false; RunLevel.ForceForTests = true;
+            Fresh();
+            var first = AchievementCatalog.Find(LevelUpAchievements.MasteryFirst);
+            var grand = AchievementCatalog.Find(LevelUpAchievements.MasteryAll);
+            Check("both are still in the catalogue (ids reserved) and flagged retired", first != null && grand != null && AchievementCatalog.IsRetired(first) && AchievementCatalog.IsRetired(grand) &&
+                  LevelUpAchievements.Owns(first.id) && LevelUpAchievements.Owns(grand.id) && AchievementCatalog.All.Length == AchievementCatalog.Count);
+            Check("... neither is active, and neither can be unlocked", !AchievementCatalog.IsActive(first) && !AchievementCatalog.IsActive(grand) && !AchievementStore.Unlock(first) && !AchievementStore.Unlock(grand) && !U(first.id) && !U(grand.id));
+            Check("... the total is the catalogue minus them (" + AchievementCatalog.ActiveCount + ")", AchievementCatalog.ActiveCount == AchievementCatalog.Count - 2);
+            bool listed = false;
+            foreach (var sec in AtlasLogAchievementsView.BuildSections()) foreach (var d in sec.defs) listed |= d == first || d == grand;
+            Check("... not earned: hidden from the achievements list", !listed && !AchievementCatalog.IsListed(first) && !AchievementCatalog.IsListed(grand));
+            var store = new PlayGamesAchievementStore();
+            Check("... never reported", !AchievementCatalog.InStores(first) && !AchievementCatalog.InStores(grand) && !store.CanReport(first) && !store.CanReport(grand));
+
+            // a player who earned both before the retirement keeps them
+            PlayerPrefs.SetInt(first.unlockedKey, 1);
+            PlayerPrefs.SetInt(grand.unlockedKey, 1);
+            listed = false;
+            int listedBoth = 0;
+            foreach (var sec in AtlasLogAchievementsView.BuildSections()) foreach (var d in sec.defs) if (d == first || d == grand) listedBoth++;
+            Check("an earned one is kept and listed", U(first.id) && U(grand.id) && listedBoth == 2 && AchievementCatalog.IsListed(first) && AchievementCatalog.IsListed(grand));
+            Check("... still collectable once, but never in the counts or the total",
+                  AchievementStore.IsClaimable(first) && AchievementStore.IsClaimable(grand) && AchievementStore.UnlockedCount == 0 && AchievementCatalog.ActiveCount == AchievementCatalog.Count - 2);
+            int paid = AchievementStore.ClaimAll();
+            Check("... claiming pays its dust (" + paid + ") and counts nothing", paid == first.Reward + grand.Reward && AchievementStore.IsClaimed(first) && AchievementStore.ClaimedCount == 0 && !AchievementStore.IsClaimable(grand));
+        }
+        finally
+        {
+            RunLevel.ForceForTests = forced; RunLevel.ForceOffForTests = forcedOff;
+            Fresh();
+        }
     }
 
     // COMPLETIONIST UNDER THE 2.0.0 RULES (dust level-ups on): the ten pickups that can no longer drop (6 shot atoms, 3 drone cores, the boss
