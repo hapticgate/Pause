@@ -153,6 +153,7 @@ public static class RosterAttacks
             if (t == null || !t.isActiveAndEnabled || !t.gameObject.CompareTag("pickUp")) continue;
             Vector3 p = t.transform.position;
             if (((Vector2)p - ship).sqrMagnitude > reach * reach) continue;
+            if (MagnetPull.IsDustTarget(t)) continue;   // (star dust: the ship's own pull, widened by this module -- DustReach)
             t.transform.position = Vector3.MoveTowards(p, ship, 6f * dt);
         }
     }

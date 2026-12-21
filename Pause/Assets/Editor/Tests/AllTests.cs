@@ -192,6 +192,7 @@ public static class AllTests
         ("AtlasLogToastStripTest", AtlasLogToastStripTest.Execute),
         ("CooldownAtomTest", CooldownAtomTest.Execute),
         ("MagnetAtomTest", MagnetAtomTest.Execute),
+        ("DustReachTest", DustReachTest.Execute),
         ("PickupArtTest", PickupArtTest.Execute),
         ("MagnetComboTest", MagnetComboTest.Execute),
         ("AtomFusionTest", AtomFusionTest.Execute),

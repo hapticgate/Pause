@@ -251,7 +251,9 @@ public class ShipHitbox : MonoBehaviour
     {
         if (Time.deltaTime <= 0f || Time.timeScale <= 0f || buttonClicks.playerDied) return;
         CatchPickups();
+        if (pull == null && owner != null && owner.enabled) pull = MagnetPull.Ensure(gameObject);   // (the ship's own dust pull, DustReach)
     }
+    MagnetPull pull;
 
     // Collects every pickup within PickupRadius of the hull centre. Returns
     // how many it handed to collisionDetection.

@@ -40,7 +40,7 @@ Railgun) keep their older `DroneForms` behaviour and only gain E-levels in the c
 ## Modules
 
 Plating (a hit is shrugged off with a chance), Afterburner (the next world starts faster), Phase Coil (longer i-frames), Pause Cell (the pause attack hits
-elites and bosses harder: the pause attack has no recharge in the code), Tractor (pickups drawn in), Amplifier (+10% damage a level to every drone;
+elites and bosses harder: the pause attack has no recharge in the code), Tractor (dust and pickups drawn in; widens the ship's own dust pull, DustReach), Amplifier (+10% damage a level to every drone;
 Big Shot is size and blast only now). `RosterModules` reads them.
 
 ## Hints

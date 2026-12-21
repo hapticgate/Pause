@@ -37,6 +37,14 @@ public class MagnetPull : MonoBehaviour
 
     public static bool IsDust(GameObject go) { return PickupArt.IsStarDust(go) || DustBitPickup.Is(go); }   // (the fractional pieces are dust too)
 
+    // Is this registry entry star dust? Asked once per pickup (ClearTarget.DustCache) -- a body that is not tagged "pickUp" is
+    // answered by the tag alone, so no enemy ever reads its name.
+    public static bool IsDustTarget(ClearTarget t)
+    {
+        if (t.DustCache < 0) t.DustCache = (sbyte)(t.gameObject.CompareTag(ClearTarget.PickupTag) && IsDust(t.gameObject) ? 1 : 0);
+        return t.DustCache == 1;
+    }
+
     // What the magnet sees in `t` (MagnetCombo.Classify over its tags and parts).
     public static MagnetCombo.Kind KindOf(ClearTarget t)
     {
@@ -168,8 +176,46 @@ public class MagnetPull : MonoBehaviour
     void Update()
     {
         if (buttonClicks.playerDied) { End(); return; }
-        if (!Running) return;
+        if (!Running) { AmbientStep(Time.deltaTime); return; }
         Step(Time.deltaTime);
+    }
+
+    // THE SHIP'S OWN DUST PULL (DustReach): with no pull running, every star dust piece within DustReach.Radius of the hull
+    // flies in, faster the closer it gets, and is caught the ordinary way (ShipHitbox / collisionDetection). Dust only; the
+    // mover is left on (the speed beats any drift), so there is nothing to lock or release. A running pull already hauls
+    // every piece, so this stands down for it. One walk of the registry, no allocation.
+    public int AmbientLast { get; private set; }
+    public void AmbientStep(float dt)
+    {
+        AmbientLast = 0;
+        if (dt <= 0f || Running || buttonClicks.playerDied) return;
+        float radius = DustReach.Radius, r2 = radius * radius;
+        Vector3 at = transform.position;
+        var live = ClearTarget.Live;
+        for (int i = 0; i < live.Count; i++)
+        {
+            var t = live[i];
+            if (t == null || t.DustCache == 0) continue;
+            if (t.DustCache < 0 && !t.gameObject.CompareTag(ClearTarget.PickupTag)) { t.DustCache = 0; continue; }   // (an enemy or a shot is answered once, by its tag)
+            Vector3 p = t.transform.position;
+            float dx = at.x - p.x, dy = at.y - p.y, d2 = dx * dx + dy * dy;
+            if (d2 > r2 || !t.isActiveAndEnabled || !IsDustTarget(t)) continue;
+            t.transform.position = Vector3.MoveTowards(p, at, DustReach.PullSpeed(Mathf.Sqrt(d2), radius) * dt);
+            AmbientLast++;
+        }
+    }
+
+    // The pull component on `ship`, added idle (not running) if it has none: the ambient pull lives on it.
+    public static MagnetPull Ensure(GameObject ship)
+    {
+        if (ship == null) return null;
+        var pull = ship.GetComponent<MagnetPull>();
+        if (pull == null)
+        {
+            pull = ship.AddComponent<MagnetPull>();
+            pull.Elapsed = pull.Duration;   // (idle: Begin / Vacuum start it)
+        }
+        return pull;
     }
 
     // One step of the pull (public so a headless test can drive it).
@@ -227,8 +273,7 @@ public class MagnetPull : MonoBehaviour
             {
                 // the dust vacuum: what a pickup is and whether its mover is already off are asked once per pickup, not
                 // every frame (no name read, no component lookups while it flies in)
-                if (t.DustCache < 0) t.DustCache = (sbyte)(IsDust(go) ? 1 : 0);
-                if (t.DustCache == 0) continue;
+                if (!IsDustTarget(t)) continue;
                 if (!t.PullLocked) t.PullLocked = LockGoody(go);
                 go.transform.position = Vector3.MoveTowards(p, at, speed * dt);
                 DustLast++;

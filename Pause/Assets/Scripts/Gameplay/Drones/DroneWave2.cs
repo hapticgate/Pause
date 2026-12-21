@@ -160,7 +160,7 @@ public static class DroneWave2Tuning
     // ---- the turn detector (Mine Layer; the Orbit Blade's Mastery) ----
     public const float TurnDegrees = 70f, TurnMinSpeed = 2.2f, TurnSpacing = .35f;
 
-    // ---- MAGNET (a weak gun): pulls dust and pickups in from far; L4 bends near shots away; Mastery catches and throws them. ----
+    // ---- MAGNET (a weak gun): widens the ship's own dust pull (DustReach: the reach below is added to its base radius, capped) and pulls the other pickups in from far; L4 bends near shots away; Mastery catches and throws them. ----
     public static readonly float[] MagnetReach = DroneTypes.Spread(new[] { 0f, 1.4f, 2.1f, 2.1f, 2.1f, 99f, 99f });
     public const float MagnetPullSpeed = 7f, MagnetShotDamage = .5f;
     public static bool MagnetChests(int level) { return level >= DroneTypes.FromOld(3); }
@@ -212,7 +212,7 @@ public static class DroneWave2Tuning
         new[] { "ENEMY IN ITS LANE: LOCKS ON, FIRES A BEAM", "LOCKS ON FASTER", "A WIDER BEAM", "THE BEAM PIERCES ITS WHOLE LANE", "2X LOCK-ON; THE BEAM CLEARS SHOTS", "3X LOCK-ON, THE WIDEST BEAM" },
         new[] { "ENEMIES CROSSING ITS RING ARE ZAPPED", "A WIDER RING; ZAPS CHAIN TO 1", "ZAPS CHAIN TO 2 MORE", "STRONGER ZAPS, CHAIN TO 3", "THE WIDEST RING, CHAINS TO 4", "THE WIDEST RING, CHAINS TO 5" },
         new[] { "A MINE AT EVERY SHARP TURN YOU MAKE", "MINES WITH A BIGGER BLAST", "MINES DRIFT TOWARD THE NEAREST ENEMY", "2 MINES AT EVERY SHARP TURN", "NEAR MISSES TRIGGER; BLASTS CLEAR SHOTS", "3 MINES A TURN; BLASTS CLEAR SHOTS" },
-        new[] { "PULLS IN DUST FROM 2X AS FAR; WEAK SHOT", "AN EVEN WIDER PULL; WEAK SHOT", "ALSO PULLS IN CHESTS AND VAULTS", "ENEMY SHOTS NEAR YOU BEND AWAY", "EVERY PICKUP ON SCREEN FLIES TO YOU", "CATCHES CLOSE SHOTS, THROWS THEM ON A PAUSE" },
+        new[] { "DUST PULL RANGE +" + MagnetReach[DroneTypes.FromOld(1)].ToString("0.0") + "; WEAK SHOT", "DUST PULL RANGE +" + MagnetReach[DroneTypes.FromOld(2)].ToString("0.0") + "; WEAK SHOT", "ALSO PULLS IN CHESTS AND VAULTS", "ENEMY SHOTS NEAR YOU BEND AWAY", "HALF-SCREEN DUST PULL; EVERY PICKUP FLIES IN", "CATCHES CLOSE SHOTS, THROWS THEM ON A PAUSE" },
         new[] { "EVERY 25 DRONE KILLS: 1/4 HEART", "EVERY 20 DRONE KILLS: 1/4 HEART", "EVERY 16 DRONE KILLS: 1/4 HEART", "EVERY 12 DRONE KILLS: 1/4 HEART", "EVERY 12 KILLS; FULL HEALTH: A SHIMMER", "EVERY 8 KILLS; FULL HEALTH: A SHIMMER" },
         new[] { "HITS SLOW ENEMIES, UP TO 25%", "HITS SLOW ENEMIES, UP TO 30%", "HITS SLOW ENEMIES, UP TO 40%", "HITS SLOW ENEMIES, UP TO 45%", "UP TO 50%; SMALL ONES FREEZE SOLID", "UP TO 60%; SMALL ONES FREEZE SOLID" },
         new[] { "HITS SET ENEMIES ALIGHT FOR 2 S", "HOTTER FIRE", "THE FIRE SPREADS TO WHAT IT TOUCHES", "HOTTER STILL; THE FIRE SPREADS", "A BURNING KILL SETS ITS NEIGHBOURS ALIGHT", "THE HOTTEST FIRE; KILLS SPREAD IT" },
