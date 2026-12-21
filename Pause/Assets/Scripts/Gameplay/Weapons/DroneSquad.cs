@@ -6,10 +6,11 @@ public enum DroneMode { Dormant = 0, Straight = 1, Alternating = 2, Aimed = 3 }
 
 public static class DroneSquad
 {
-    // EVERY RUN STARTS ARMED WITH 3 DRONES (user, 2026-12-20: "unlock all 3 drones right at the start"). BaseStartingSlots is every
-    // ship's start: slot 1 is its signature drone (DroneStarters), the other two are picked from PAUSED! cards before the first
-    // enemy (StartPicks). The colours no longer unlock drones. MaxStartingSlots mirrors it (an unbroken ship's start); MaxSlots is
-    // the squad cap of an UNBROKEN ship (6: the 3 start drones + 3 boss recruits).
+    // EVERY RUN HAS 3 DRONE BERTHS BUT STARTS WITH ONE ARMED DRONE (user, 2026-12-21: "the ship is deployed with its default drone already
+    // armed ... only after levelling up do they get offers for arming"). BaseStartingSlots is every ship's berth count: slot 1 is lit
+    // with its signature drone (DroneStarters, LightStarter), the other berths stay empty until a level-up offer arms them; no popup
+    // opens at the start of a run. The colours no longer unlock berths. MaxStartingSlots mirrors it (an unbroken ship's start); MaxSlots is
+    // the squad cap of an UNBROKEN ship (6: the 3 berths + 3 boss recruits).
     // LIMIT BREAK (ShipLimitBreak): the first step starts the run with 4, the full break with 5 (LimitStartingSlots), and a run may
     // recruit as many drones as it started with (RunCap: 5 + 5 = Capacity, 10). Every per-slot array is sized Capacity.
     public const int BaseStartingSlots = 3;
@@ -177,8 +178,6 @@ public static class DroneSquad
         if (!LightStarterNow(ShipId.Equipped())) return;
         var battery = FloatieBattery.Current;
         if (battery != null) { battery.Refresh(); battery.NotifyUpgrade(0); }
-        // RUNS START ARMED (StartPicks): one PAUSED! pick per berth after the signature drone, before the first enemy
-        DronePicks.QueueStart(StartPicks.CountFor(Slots));
     }
 
     // Lights drone 1 as `ship`'s signature drone (tests and tools call it directly). False when it was lit already.

@@ -140,7 +140,7 @@ Apple needs the age rating, privacy answers and review notes from `app-store-con
 | 3 | Frost or Verdant | Elite ship attack with its signature pattern incoming | "Elites with their own moves" |
 | 4 | Any world | Boss fight (Hoarfrost Leviathan or Bloom Queen) with its health bar | "Boss at the end of every world" |
 | 5 | Ember | Ember backdrop with lava rails, shield shockwave firing | "Shield shockwave pushes danger back" |
-| 5b | Any world | The PAUSED! start picks, or a boss vault line, with drone cards | "Build your drone squad" |
+| 5b | Any world | A level-up PAUSED! pick, or a boss vault line, with drone cards | "Build your drone squad" |
 | 6 | Shop | Ship dock with several ships and skins | "Collect ships and skins" |
 | 7 | ATLAS LOG | ATLAS LOG page with an elite, boss or drone entry discovered | "Fill the ATLAS LOG" |
 | 8 | Leaderboard / achievements | Leaderboard panel with Top Score, or the achievements tab | "Climb the leaderboards, unlock 69 achievements" |

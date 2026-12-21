@@ -45,8 +45,8 @@ public class PerfSoakRunner : MonoBehaviour
     {
         yield return null;
         pilot = gameObject.AddComponent<MarketingAutopilot>();
-        // (the pilot takes the PAUSED! cards: since runs start on two start picks, a pilot that does not sits on the first one for the
-        //  whole run and the soak measures a frozen popup)
+        // (the pilot takes the PAUSED! cards: a pilot that does not take a level-up pick sits on it for the
+        //  rest of the run and the soak measures a frozen popup)
         pilot.HandlePicks = true;
         gcRec = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
         // every pixel read (a GPU sync when it goes through the GPU), with who and when: none may land in a fight
@@ -136,8 +136,8 @@ public class PerfSoakRunner : MonoBehaviour
             if (readsAtCalm < 0 && t > CalmSeconds) { readsAtCalm = PerfProbe.PixelReads; gpuAtCalm = PerfProbe.GpuReadbacks; }
             frames++;
             // SOAK SECONDS ARE FLIGHT SECONDS. A PAUSED! pick, a chest or a vault holds the world on REAL time (their reveals run on the
-            // unscaled clock) while this loop steps 60 simulated frames a second as fast as the machine goes: two start picks used to
-            // eat ~280 of a run's 300 "seconds". The clock stops while a pick holds the world; one that holds it for HeldLimitSeconds
+            // unscaled clock) while this loop steps 60 simulated frames a second as fast as the machine goes: a pick that waits for a
+            // press can eat most of a run's 300 "seconds". The clock stops while a pick holds the world; one that holds it for HeldLimitSeconds
             // of real time is a soft-lock and ends the run with a STUCK line.
             bool held = DronePicks.HoldsWorld || DronePicks.WaitingForPress;
             if (!held) { heldSince = -1f; t += Time.deltaTime > 0f ? Time.deltaTime : 1f / 60f; }
@@ -148,7 +148,7 @@ public class PerfSoakRunner : MonoBehaviour
                 if (Time.realtimeSinceStartup - heldSince > HeldLimitSeconds)
                 {
                     Debug.LogError("[PERFSOAK] STUCK " + tag + " t=" + t.ToString("F1") + ": a pick has held the world for " + HeldLimitSeconds + " s of real time (open " + DronePicks.IsOpen +
-                                   ", source " + DronePicks.Source + ", waiting for the press " + DronePicks.WaitingForPress + ", start picks left " + DronePicks.StartPending + ")");
+                                   ", source " + DronePicks.Source + ", waiting for the press " + DronePicks.WaitingForPress + ")");
                     break;
                 }
             }

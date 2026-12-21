@@ -1,17 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// RUNS START ARMED WITH 3 DRONES PICKED FROM PAUSED! CARDS, THE LIMIT BREAK'S 4 / 5, THE L7 LADDER AND THE OPENING REBALANCE
-// (docs/three-drone-start.md; user, 2026-12-20).
+// A RUN STARTS WITH ONE ARMED DRONE (THE SHIP'S OWN); 3 BERTHS (LIMIT BREAK 4 / 5), THE L7 LADDER AND THE ENEMY PRESSURE CURVE
+// (docs/three-drone-start.md; user, 2026-12-20, amended 2026-12-21: no start picks, level-ups arm the other berths).
 //
-//   1  every ship starts with 3 drones at every colour level; a limit break's first drone step 4, the full ladder 5; the practice run 1
-//   2  the start picks: one per berth after the signature drone; three different NEW L1 drones; no duplicates across the picks;
-//      no pause spent, no reroll, no banish; the squad ends armed with 3 / 4 / 5 distinct drones
-//   3  the feature flags: wave-2 types only with drone_wave2 on, never the Medic or the Shield Warden, always three cards
-//   4  after the start picks level-up cards level what you fly (no new drone with no open berth); the run cap rule
+//   1  every ship has 3 berths at every colour level; a limit break's first drone step 4, the full ladder 5; the practice run 1
+//   2  a run starts with exactly ONE drone armed: the ship's own signature drone at L1; no start popup; dev builds the same
+//   4  with every berth filled level-up cards level what you fly (no new drone with no open berth); the run cap rule
 //   5  L1 -> L7: one max-level constant, the stretched ladders never step back, L4 / L7 are the old L3 / L5, evolutions need L7
 //   6  the generated per-level art loads for every level with the nearest-level fallback
-//   7  the opening rebalance: three drones from second 1 meet tougher, busier enemies; a maxed ship is unchanged
+//   7  the enemy pressure curve follows the ARMED drones (PlayerPower.LevelsFor): three armed meet tougher, busier enemies; a maxed ship is unchanged
 public static class ThreeDroneStartTest
 {
     static int fails;
@@ -29,8 +27,7 @@ public static class ThreeDroneStartTest
         try
         {
             Starting();
-            StartPicksFlow();
-            Flags();
+            RunStartsWithOneDrone();
             AfterStart();
             Levels();
             Rebalance();
@@ -75,18 +72,18 @@ public static class ThreeDroneStartTest
                 if (!ok && why.Length == 0) why = " (first: ship " + ship + " level " + level + ")";
                 all &= ok;
             }
-        Check("every ship starts with 3 drones at every colour level (the colours no longer unlock drones)" + why, all);
+        Check("every ship has 3 berths at every colour level (the colours no longer unlock berths; only ONE is armed, see below)" + why, all);
         int ship0 = ShipId.FromKey("Lightning");
         Own(ship0, ShipWeaponUpgrades.MaxLevel, 1);
         bool one = DroneSquad.StartingFor(ship0) == 4 && ShipLimitBreak.Drones(ship0) == 1;
         ShotAtoms.BeginRun();
-        one &= DroneSquad.Slots == 4 && DroneSquad.RunCap == 8 && StartPicks.CountFor(DroneSquad.Slots) == 3;
+        one &= DroneSquad.Slots == 4 && DroneSquad.RunCap == 8;
         Own(ship0, ShipWeaponUpgrades.MaxLevel, 2);
         bool full = DroneSquad.StartingFor(ship0) == 5;
         ShotAtoms.BeginRun();
-        full &= DroneSquad.Slots == 5 && DroneSquad.RunCap == 10 && StartPicks.CountFor(DroneSquad.Slots) == 4;
-        Check("a limit break's first drone step starts runs with 4 (run cap 8, 3 start picks), the full ladder with 5 (cap 10, 4 picks)", one && full);
-        Check("the unbroken run: cap 6 (3 started + 3 boss recruits), 2 start picks", DroneSquad.RunCapFor(3) == 6 && StartPicks.CountFor(3) == 2 && StartPicks.CountFor(1) == 0);
+        full &= DroneSquad.Slots == 5 && DroneSquad.RunCap == 10;
+        Check("a limit break's first drone step starts runs with 4 (run cap 8), the full ladder with 5 (cap 10)", one && full);
+        Check("the unbroken run: cap 6 (3 berths + 3 boss recruits)", DroneSquad.RunCapFor(3) == 6);
         Own(ship0, 0, 2);   // (a limit break only counts at the final upgrade: a dormant save never raises the start)
         Check("a saved limit break never counts before the final upgrade (the save keys are unchanged)",
               DroneSquad.StartingFor(ship0) == 3 && ShipLimitBreak.DronesKeyPrefix == "limitDrones" && ShipLimitBreak.StartingDroneCap == 5);
@@ -97,124 +94,63 @@ public static class ThreeDroneStartTest
     }
 
     // ---- 2 ----
-    static List<DroneType> TakeStartPicks(int ship, int slots, int pick, out int pausesSpent, ref string why)
+    // A RUN OPENS WITH EXACTLY ONE DRONE ARMED: the ship's own signature drone at L1, nothing picked, nothing offered
+    // (user, 2026-12-21: "we shouldn't be arming any drones; the ship is deployed with its default drone already armed").
+    static void RunStartsWithOneDrone()
     {
-        PlayerPrefs.SetInt("spawnShip", ship);
-        ShotAtoms.BeginRun(slots);
-        DroneSquad.LightStarterNow(ship);
-        int queued = DronePicks.QueueStart(StartPicks.CountFor(DroneSquad.Slots));
-        score.pauseCounter = 5;
-        var types = new List<DroneType> { DroneBuild.TypeOf(0) };
-        pausesSpent = 0;
-        DronePicks.Roll = Seeded(100 + ship * 7 + slots);
-        for (int k = 0; k < queued; k++)
-        {
-            if (!DronePicks.OpenNext()) { why = "pick " + k + " did not open"; break; }
-            bool shape = DronePicks.IsOpen && DronePicks.Source == PickSource.RunStart && DronePicks.Cards.Length == 3 && DronePicks.HoldsWorld && DronePicks.FreePress;
-            var seen = new HashSet<DroneType>();
-            foreach (var c in DronePicks.Cards)
-            {
-                shape &= c.kind == PickKind.NewType && c.to == 1 && c.rarity == PickRarity.Common && c.slot == k + 1 && !DroneBuild.Owns(c.type) && !types.Contains(c.type) && seen.Add(c.type);
-            }
-            shape &= !DronePicks.CanReroll && !DronePicks.Reroll() && !DronePicks.Banish(0);
-            if (!shape) { why = "pick " + k + " is wrong"; }
-            var chosen = DronePicks.Cards[Mathf.Min(DronePicks.Cards.Length - 1, pick)];
-            var r = DronePicks.Choose(Mathf.Min(DronePicks.Cards.Length - 1, pick));
-            if (!r.ok) { why = "pick " + k + " did not apply"; break; }
-            types.Add(chosen.type);
-            pausesSpent += 5 - score.pauseCounter; score.pauseCounter = 5;
-        }
-        return types;
-    }
-
-    static void StartPicksFlow()
-    {
-        LevelUps(true); DroneWave2.ForceForTests = true;
-        bool shapeOk = true, armedOk = true, distinctOk = true, freeOk = true, queueOk = true;
+        LevelUps(true);
+        DeveloperUnlocks.SetEnabled(false);
+        bool one = true, own = true, quiet = true, room = true, table = true;
+        int ships = 0;
         string why = "";
         foreach (int ship in ShipId.All)
-            foreach (int pick in new[] { 0, 1, 2 })
-            {
-                int spent;
-                string w = "";
-                var types = TakeStartPicks(ship, 3, pick, out spent, ref w);
-                if (w.Length > 0 && why.Length == 0) why = " (ship " + ship + ": " + w + ")";
-                shapeOk &= w.Length == 0;
-                armedOk &= DroneSquad.ActiveCount == 3 && DroneBuild.IsTyped(0) && DroneBuild.IsTyped(1) && DroneBuild.IsTyped(2) && !DroneBuild.HasRoom;
-                distinctOk &= new HashSet<DroneType>(types).Count == 3 && types[0] == DroneStarters.TypeFor(ship);
-                freeOk &= spent == 0;
-                queueOk &= DronePicks.StartQueued == 2 && DronePicks.StartTaken == 2 && DronePicks.StartPending == 0 && DronePicks.PendingCount == 0;
-            }
-        Check("a run opens with 2 PAUSED! start picks of 3 new L1 drones each, on every ship and every card choice" + why, shapeOk);
-        Check("...no pick repeats the signature drone or the first pick (3 distinct drones)", distinctOk);
-        Check("...and the squad ends armed: 3 drones flying, all typed, no berth left open", armedOk);
-        Check("...a start pick spends no pause and cannot be rerolled or banished", freeOk);
-        Check("...both start picks are queued at the start, taken, and nothing is left owing", queueOk);
-        // limit-broken starts
-        string w4 = "", w5 = "";
-        int s4, s5;
-        var t4 = TakeStartPicks(ShipId.FromKey("Turtle"), 4, 0, out s4, ref w4);
-        bool four = w4.Length == 0 && new HashSet<DroneType>(t4).Count == 4 && DroneSquad.ActiveCount == 4 && s4 == 0 && DronePicks.StartTaken == 3;
-        var t5 = TakeStartPicks(ShipId.FromKey("Paragon"), 5, 1, out s5, ref w5);
-        bool five = w5.Length == 0 && new HashSet<DroneType>(t5).Count == 5 && DroneSquad.ActiveCount == 5 && s5 == 0 && DronePicks.StartTaken == 4;
-        Check("a limit-broken run: 3 start picks arm 4 distinct drones, 4 picks arm 5, no pause spent", four && five);
-        // the start picks come first: ahead of a level-up that was already queued, and the first-run easing never holds them
-        ShotAtoms.BeginRun(3);
-        DroneSquad.LightStarterNow(1);
-        DronePicks.Queue(PickSource.LevelUp);
-        DronePicks.QueueStart(2);
-        DronePicks.OpenNext();
-        Check("start picks go ahead of a level-up already waiting", DronePicks.Source == PickSource.RunStart && DronePicks.VaultIndex == 1 && DronePicks.VaultOf == 2 && DronePicks.PendingCount == 2);
-        Check("the heading names the berth (ARM YOUR DRONES 1 / 2) and a start pick is a plain Common plate",
-              DronePickView.HeadFor(PickSource.RunStart, 1, 2, 1).StartsWith("ARM YOUR DRONES") && DronePickView.HeadFor(PickSource.RunStart, 1, 2, 1).EndsWith("1 / 2") && DronePicks.Rarities[0] == PickRarity.Common);
-        // a flag-off run (no dust level-ups) queues nothing
-        LevelUps(false);
-        ShotAtoms.BeginRun(3);
-        Check("with the dust level-ups off nothing queues (the legacy economy fills the berths)", DronePicks.QueueStart(2) == 0 && DronePicks.PendingCount == 0);
-        LevelUps(true);
-    }
-
-    // ---- 3 ----
-    static void Flags()
-    {
-        LevelUps(true);
-        bool wave1 = true, wave2Seen = false, never = true, three = true, noOwned = true;
-        for (int flag = 0; flag < 2; flag++)
         {
-            DroneWave2.ForceForTests = flag == 1; DroneWave2.ForceOffForTests = flag == 0;
-            for (int seed = 0; seed < 150; seed++)
-            {
-                ShotAtoms.BeginRun(3);
-                DroneSquad.LightStarterNow(ShipId.FromKey(seed % 2 == 0 ? "Lightning" : "NeonComet"));
-                var cards = StartPicks.Deal(Seeded(seed));
-                three &= cards.Length == 3;
-                foreach (var c in cards)
-                {
-                    wave2Seen |= DroneTypes.IsWave2(c.type);
-                    never &= !DroneTypes.IsCombo(c.type);
-                    noOwned &= !DroneBuild.Owns(c.type);
-                }
-            }
+            ships++;
+            PlayerPrefs.SetInt("spawnShip", ship);
+            DronePicks.BeginRun();
+            ShotAtoms.BeginRun();
+            DroneSquad.LightStarterNow(ship);
+            var want = DroneStarters.TypeFor(ship);
+            table &= want != DroneType.None && DroneStarters.For(ship).ship == ShipId.KeyOf(ship);
+            bool ok = DroneSquad.ActiveCount == 1 && DroneSquad.IsActive(0);
+            for (int s = 1; s < DroneSquad.Slots; s++) ok &= !DroneSquad.IsActive(s) && !DroneBuild.IsTyped(s);
+            one &= ok;
+            bool mine = DroneBuild.TypeOf(0) == want && DroneBuild.LevelOf(0) == 1;
+            own &= mine;
+            bool silent = !DronePicks.IsOpen && DronePicks.PendingCount == 0 && !DronePicks.HoldsWorld && !DronePicks.WaitingForPress && !DronePicks.TryOpen();
+            quiet &= silent;
+            room &= DroneBuild.HasRoom;
+            if (!(ok && mine && silent) && why.Length == 0) why = " (first: " + ShipId.KeyOf(ship) + ")";
         }
-        Check("flag fallback: with drone_wave2 off the start cards are wave-1 drones only, always three of them (forms first, then shot / perk drones)", wave1 && three);
-        Check("with drone_wave2 on the wave-2 drones appear", wave2Seen);
-        Check("never a Medic, a Shield Warden or a fusion, never a drone the squad already flies", never && noOwned);
-        DroneWave2.ForceForTests = false; DroneWave2.ForceOffForTests = false;
-        // the wave-1 forms come first: a pool with 2 forms free still deals them before modules
-        DroneWave2.ForceOffForTests = true;
+        Check("every ship starts with exactly ONE armed drone, and the rest of its berths are empty" + why, one);
+        Check("...that drone is the ship's own signature drone at level 1 (DroneStarters)", own);
+        Check("...no pick popup is queued, open or holding the world at the start of a run", quiet);
+        Check("...the empty berths wait for level-up offers (the squad has room)", room);
+        Check("every ship has a signature drone in DroneStarters (one row each, " + ships + " ships)", table && ships == DroneStarters.Table.Length);
+        // dev builds do not arm everything either: developer unlocks change what is owned, never the run's start
+        DeveloperUnlocks.SetEnabled(true);
+        ShotAtoms.BeginRun();
+        DroneSquad.LightStarterNow(ShipId.FromKey("NeonComet"));
+        Check("with the developer unlocks on a run still starts with one drone", DroneSquad.ActiveCount == 1 && DronePicks.PendingCount == 0);
+        DeveloperUnlocks.SetEnabled(false);
+        // limit-broken ships hold more berths, still one armed drone
+        int ship0 = ShipId.FromKey("Lightning");
+        Own(ship0, ShipWeaponUpgrades.MaxLevel, 2);
+        PlayerPrefs.SetInt("spawnShip", ship0);
+        ShotAtoms.BeginRun();
+        DroneSquad.LightStarterNow(ship0);
+        Check("a limit-broken ship (5 berths) still arms only its signature drone", DroneSquad.Slots == 5 && DroneSquad.ActiveCount == 1 && DronePicks.PendingCount == 0);
+        Own(ship0, 0, 0);   // (back to the unbroken save: later groups count 3 berths)
         ShotAtoms.BeginRun(3);
-        DroneSquad.LightStarterNow(ShipId.FromKey("Lightning"));   // Hunter
-        var c1 = StartPicks.Deal(() => 0f);
-        Check("forms before modules: with Hunter flying, the cards lead with the two other forms (Gunner, Sweeper)", c1.Length == 3 && DroneTypes.ClassOf(c1[0].type) == DroneClass.Form && DroneTypes.ClassOf(c1[1].type) == DroneClass.Form && DroneTypes.ClassOf(c1[2].type) == DroneClass.Form);
-        DroneWave2.ForceOffForTests = false;
     }
 
     // ---- 4 ----
     static void AfterStart()
     {
         LevelUps(true); DroneWave2.ForceForTests = false; DroneWave2.ForceOffForTests = true;
-        string w = ""; int spent;
-        TakeStartPicks(ShipId.FromKey("NeonComet"), 3, 0, out spent, ref w);
+        ShotAtoms.BeginRun(3);
+        DroneSquad.LightStarterNow(ShipId.FromKey("NeonComet"));
+        DroneBuild.SetType(1, DroneType.Sweeper, 1); DroneBuild.SetType(2, DroneType.Hunter, 1);   // (a full squad: the level-ups filled the berths)
         int newCards = 0, level = 0, recruit = 0;
         var roll = Seeded(7);
         for (int i = 0; i < 500; i++)
@@ -224,7 +160,7 @@ public static class ThreeDroneStartTest
                 if (card.kind == PickKind.LevelUp || card.kind == PickKind.Mastery || card.kind == PickKind.Combo) level++;
                 if (card.kind == PickKind.Recruit) recruit++;
             }
-        Check("after the start picks level-up cards level what you fly (modules, evolutions, Recruit): no new drone with no open berth (" + level + " level cards, " + recruit + " recruits)", newCards == 0 && level > 0);
+        Check("with every berth filled level-up cards level what you fly (modules, evolutions, Recruit): no new drone with no open berth (" + level + " level cards, " + recruit + " recruits)", newCards == 0 && level > 0);
         DroneBuild.Recruit();
         bool offers = false;
         foreach (var card in DronePickDeck.Deal(PickSource.LevelUp, Seeded(8))) offers |= card.kind == PickKind.NewType && card.slot == DroneBuild.OpenSlot();
@@ -313,31 +249,6 @@ public static class ThreeDroneStartTest
     static void Review()
     {
         LevelUps(true); DroneWave2.ForceForTests = true; DroneWave2.ForceOffForTests = false;
-        // the world stays held between start picks: a press never resumes the flight until the last one is taken
-        ShotAtoms.BeginRun(3);
-        DroneSquad.LightStarterNow(ShipId.FromKey("NeonComet"));
-        DronePicks.QueueStart(2);
-        DronePicks.Roll = Seeded(5);
-        TouchInput.PressedOverride = () => false;
-        DronePicks.OpenNext(); DronePicks.Choose(0);
-        DronePicks.TickFinger(false); DronePicks.TickFinger(true);   // a press between the two start picks
-        bool held = DronePicks.AwaitingResume && DronePicks.WaitingForPress && DronePicks.StartPending == 1;
-        DronePicks.TickFinger(false);
-        DronePicks.OpenNext(); DronePicks.Choose(0);
-        DronePicks.TickFinger(false); DronePicks.TickFinger(true);   // the press after the last one flies on
-        Check("the world stays held between the start picks (a press never resumes it) and flies on after the last one", held && !DronePicks.AwaitingResume);
-        TouchInput.PressedOverride = null;
-        // a free start pick never counts toward the limit-break overcharge
-        ShotAtoms.BeginRun(5);
-        ShotAtoms.OverchargeEvery = 2;
-        DroneSquad.LightStarterNow(ShipId.FromKey("Paragon"));
-        DronePicks.QueueStart(4);
-        DronePicks.Roll = Seeded(6);
-        while (DronePicks.OpenNext()) DronePicks.Choose(0);
-        bool allOne = true;
-        for (int s = 0; s < 5; s++) allOne &= DroneBuild.LevelOf(s) == 1;
-        Check("a limit-broken start (overcharge every 2nd pick) arms five drones all at L1: the free picks never overcharge", allOne && DroneBuild.Picks == 0);
-        ShotAtoms.OverchargeEvery = 0;
         // a Legendary jumps straight to the max level, also into an open berth
         ShotAtoms.BeginRun(4);
         DroneSquad.LightStarterNow(ShipId.FromKey("NeonComet"));

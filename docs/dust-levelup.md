@@ -437,8 +437,6 @@ No TAKE / SKIP, no choosing. Elite chests keep their single card.
 One table sets the counts (`BoxGifts`): base chest 1, vault 3; tier bonus NORMAL +0, RARE +1, ELITE +2, LEGENDARY +3; tier odds 70 / 22 /
 6 / 2 percent. `DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).
 
-## The start of the run: three armed drones (1.5.0)
+## The start of the run: one armed drone
 
-Every run starts with 3 drones (4 / 5 after a limit break's drone steps): the ship's signature drone plus one PAUSED! pick
-per other berth, three new L1 drones a card, before the first enemy, for free (`PickSource.RunStart`, `StartPicks`). Level-up
-picks then level what you fly. Full flow, the rebalance numbers and the L1 -> L7 ladder: [three-drone-start.md](three-drone-start.md).
+Every run starts with ONE armed drone: the ship's own signature drone (`DroneStarters`) at L1, and no popup. Extra berths (3 for every ship, 4 / 5 after a limit break's drone steps) stay empty until level-up picks arm them. Full flow, the rebalance numbers and the L1 -> L7 ladder: [three-drone-start.md](three-drone-start.md).

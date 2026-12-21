@@ -111,7 +111,7 @@ public sealed class DronePickView : MonoBehaviour
     readonly Vector2[] rest = new Vector2[DronePickDeck.Cards];
     int shownVersion = -1;
     // what the footer and the layout last showed: words and layout are redone only when these change, not every frame
-    int shownStart = -1, shownBanishes = -1, shownCost = -1, shownPauses = -1, shownDust = -1, shownCanReroll = -1;
+    int shownBanishes = -1, shownCost = -1, shownPauses = -1, shownDust = -1, shownCanReroll = -1;
     Rect laidOutSafe;
     float laidOutScale = -1f;
     bool layoutDirty = true;
@@ -303,7 +303,7 @@ public sealed class DronePickView : MonoBehaviour
         canvas.gameObject.SetActive(false);
     }
 
-    public const string SubLine = "PICK ONE UPGRADE", GiftLine = "A GIFT FOR YOUR SQUAD", StartLine = "PICK A DRONE TO FLY WITH", StartNote = "NO PAUSE SPENT", StartRerollNote = "REROLLS ARE FOR LEVEL-UPS", OfferLine = "EVOLUTION: MERGE THEM NOW?", RerollWord = "REROLL", DustLine = "MAXED OUT: TAKE ONE HOME", DustRerollNote = "NO REROLL WHEN MAXED OUT";
+    public const string SubLine = "PICK ONE UPGRADE", GiftLine = "A GIFT FOR YOUR SQUAD", OfferLine = "EVOLUTION: MERGE THEM NOW?", RerollWord = "REROLL", DustLine = "MAXED OUT: TAKE ONE HOME", DustRerollNote = "NO REROLL WHEN MAXED OUT";
     public const string TakeWord = "TAKE", SkipWord = "SKIP", SkipAllWord = "SKIP ALL";
     public bool GiftMode { get { return giftMode; } }
     public int CardCount { get { return cardCount; } }
@@ -357,7 +357,6 @@ public sealed class DronePickView : MonoBehaviour
     {
         if (source == PickSource.EliteChest) return vaultOf > 1 ? "ELITE CHEST  " + vaultIndex + " / " + vaultOf : "ELITE CHEST";
         if (source == PickSource.BossVault) return vaultOf > 1 ? "BOSS VAULT  " + vaultIndex + " / " + vaultOf : "BOSS VAULT";
-        if (source == PickSource.RunStart) return vaultOf > 1 ? "ARM YOUR DRONES  " + vaultIndex + " / " + vaultOf : "ARM YOUR DRONE";
         return "LEVEL " + level;
     }
 
@@ -389,7 +388,7 @@ public sealed class DronePickView : MonoBehaviour
             layoutDirty = true;
             if (resolving) ClearResolve();   // (a vault's next pick opens while the last card's flight or prompt is up)
             head.text = HeadFor(source, vaultIndex, vaultOf, level);
-            sub.text = offerMode ? OfferLine : giftMode ? GiftLine : source == PickSource.RunStart ? StartLine : DronePicks.IsDustPick ? DustLine : SubLine;
+            sub.text = offerMode ? OfferLine : giftMode ? GiftLine : DronePicks.IsDustPick ? DustLine : SubLine;
             shownCost = -1;   // (the note under REROLL is written again: a maxed-out pick has none)
             for (int i = 0; i < rows.Length && i < cards.Length; i++)
             {
@@ -417,15 +416,12 @@ public sealed class DronePickView : MonoBehaviour
         }
         // the footer's words, only when what they say changed (they used to be formatted every frame the pick was open)
         int banishes = DroneBuild.BanishesLeft, have = Mathf.FloorToInt(Mathf.Max(0f, runDust));
-        // a start pick has no banish and no reroll: its footer says what it costs (nothing)
-        int startNow = source == PickSource.RunStart ? 1 : 0;
-        if (startNow != shownStart) { shownStart = startNow; shownBanishes = shownCost = shownPauses = shownDust = -1; }
-        if (banishes != shownBanishes) { shownBanishes = banishes; banishLine.text = startNow == 1 ? StartNote : BanishNote(banishes); }
+        if (banishes != shownBanishes) { shownBanishes = banishes; banishLine.text = BanishNote(banishes); }
         if (rerollCostNow != shownCost || pauses != shownPauses || have != shownDust)
         {
             if (rerollCostNow != shownCost) { rerollCost.text = rerollCostNow.ToString(); layoutDirty = true; }   // (the button's pieces are sized to it)
             shownCost = rerollCostNow; shownPauses = pauses; shownDust = have;
-            rerollNote.text = startNow == 1 ? StartRerollNote : DronePicks.IsDustPick ? DustRerollNote : RerollNote(pauses, rerollCostNow, runDust);
+            rerollNote.text = DronePicks.IsDustPick ? DustRerollNote : RerollNote(pauses, rerollCostNow, runDust);
         }
         int can = canReroll ? 1 : 0;
         if (can != shownCanReroll)
@@ -463,7 +459,7 @@ public sealed class DronePickView : MonoBehaviour
         giftMode = false; offerMode = false; skipAllShown = false; cardCount = DronePickDeck.Cards; stampOnly = false;
         if (footGroup != null) { ApplyModeGroups(); bodyGroup.alpha = 1f; dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase); dim.raycastTarget = true; }
         shownVersion = -1;
-        shownStart = shownBanishes = shownCost = shownPauses = shownDust = shownCanReroll = shownFortune = -1;
+        shownBanishes = shownCost = shownPauses = shownDust = shownCanReroll = shownFortune = -1;
         layoutDirty = true;
     }
 
