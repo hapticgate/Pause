@@ -723,11 +723,11 @@ public static class DroneWave2Test
         for (int k = 0; k < 3; k++) DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
         int p0 = DroneBuild.HiddenPowerAtoms;
-        DroneBuild.SetType(1, DroneType.Burn, 4);
+        DroneBuild.SetType(1, DroneType.BigShot, 4);
         int p1 = DroneBuild.HiddenPowerAtoms;
         DroneBuild.SetType(2, DroneType.Echo, 2);
         int p2 = DroneBuild.HiddenPowerAtoms;
-        Check("ENEMIES GET TOUGHER: a shot mod or a squad perk counts a power level a level (Burn L4: +" + (p1 - p0) + ", Echo L2: +" + (p2 - p1) + ")", p1 - p0 == 4 && p2 - p1 == 2);
+        Check("ENEMIES GET TOUGHER: a shot mod or a squad perk counts a power level a level (Big Shot L4: +" + (p1 - p0) + ", Echo L2: +" + (p2 - p1) + ")", p1 - p0 == 4 && p2 - p1 == 2);
     }
 
     // ---- 5. no gun, no timer ------------------------------------------------------------------------------------

@@ -73,7 +73,7 @@ public static class DroneRoster
             list.Add(new DroneEntry
             {
                 id = DroneTypes.Key(t), name = DroneTypes.Name(t), icon = DroneTypes.IconPath(t), category = cls == DroneClass.Perk ? DroneCategory.Module : DroneCategory.Weapon,
-                effect = DroneTypes.Line(t, 1), howTo = how, wave2 = DroneTypes.IsWave2(t), hidden = Removed(t), legacyType = t, startsFound = t == DroneType.Gunner,
+                effect = DroneTypes.Line(t, 1), howTo = how, wave2 = false, hidden = Removed(t), legacyType = t, startsFound = t == DroneType.Gunner,
                 steps = new[] { new DroneStep("L1", 1, stem + "-l1", DroneTypes.Line(t, 1)), new DroneStep("MASTERY", DroneTypes.MasteryLevel, stem + "-mastery", DroneTypes.Line(t, DroneTypes.MasteryLevel)) },
             });
         }

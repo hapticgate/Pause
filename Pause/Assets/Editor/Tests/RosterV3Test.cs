@@ -264,6 +264,7 @@ public static class RosterV3Test
     static void Hints()
     {
         Begin(3);
+        DroneBuild.SetType(0, DroneType.Gunner, 1);
         var gat = FindEvo(DroneType.Gunner, DroneType.Rapid);
         var picket = RosterHints.For(new PickCard { kind = PickKind.LevelUp, type = DroneType.Gunner, slot = 0, from = 1, to = 2 });
         bool drone = picket.text.StartsWith("EVOLVES WITH") && !picket.own && !picket.text.Contains(RosterHints.OwnWord);

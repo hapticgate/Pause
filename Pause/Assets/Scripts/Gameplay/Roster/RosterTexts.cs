@@ -23,7 +23,7 @@ public static class RosterTexts
             case DroneType.Amplifier: return "ALL DRONES HIT +" + Pct(Amplifier(l)) + "% HARDER";
         }
         var row = DroneTypes.Row(t);
-        if (row.cls == DroneClass.Evolution) return EvolutionLine(t) + (level > 1 ? " (E" + Mathf.Min(level, DroneTypes.EvoMaxLevel) + ")" : "");
+        if (row.cls == DroneClass.Evolution) return EvolutionLine(t);
         if (row.cls == DroneClass.Fusion) return row.effect;
         return DroneWave2Tuning.Line(t, l);
     }
@@ -41,26 +41,26 @@ public static class RosterTexts
     {
         switch (t)
         {
-            case DroneType.BuzzsawHalo: return "BLADES FLY OUT, BOUNCE BETWEEN ENEMIES AND COME HOME";
-            case DroneType.Spectrum: return "FOUR PRISMS SPLIT THEIR BEAMS INTO A TURNING FAN";
-            case DroneType.PlasmaMantle: return "THE HEAT RING BECOMES A PLASMA SHELL THAT ARCS";
-            case DroneType.StormFront: return "A FULL-WIDTH STORM CHAINS LIGHTNING THROUGH THE WAVE";
-            case DroneType.Hyperball: return "THREE BALLS ACCELERATE AND RING A SHOCK ON EVERY BOUNCE";
-            case DroneType.PlasmaScythe: return "ONE GIANT PLASMA SCYTHE TURNS ROUND THE SHIP";
+            case DroneType.BuzzsawHalo: return "BLADES FLY OUT, BOUNCE, COME HOME";
+            case DroneType.Spectrum: return "4 PRISMS FAN OUT TURNING BEAMS";
+            case DroneType.PlasmaMantle: return "A PLASMA SHELL THAT ARCS";
+            case DroneType.StormFront: return "A STORM FRONT CHAINS LIGHTNING";
+            case DroneType.Hyperball: return "3 BALLS SPEED UP, SHOCK EVERY BOUNCE";
+            case DroneType.PlasmaScythe: return "ONE GIANT PLASMA SCYTHE";
             case DroneType.GatlingWing: return "BOTH WINGS BECOME GATLINGS";
             case DroneType.Deadeye: return "FIRST SHOT AT EACH NEW TARGET CRITS";
-            case DroneType.Railgun: return "A FULL-SCREEN BEAM PIERCES THE LANE";
-            case DroneType.ClusterSwarm: return "EACH MISSILE BURSTS INTO SEEKERS";
-            case DroneType.SolarFlare: return "ONE HUGE FIREBALL, A POOL THAT BURNS FOR SIX SECONDS";
-            case DroneType.AbsoluteZero: return "THE SCREEN FREEZES IN A WAVE OF COLD";
-            case DroneType.EventHorizon: return "A BLACK HOLE THAT PAYS OUT STAR DUST";
-            case DroneType.DemolitionField: return "A DENSE FIELD OF MINES AHEAD OF THE SHIP";
+            case DroneType.Railgun: return "A FULL-SCREEN PIERCING BEAM";
+            case DroneType.ClusterSwarm: return "MISSILES BURST INTO SEEKERS";
+            case DroneType.SolarFlare: return "A HUGE FIREBALL, A 6 S POOL";
+            case DroneType.AbsoluteZero: return "A WAVE OF COLD FREEZES THE SCREEN";
+            case DroneType.EventHorizon: return "A BLACK HOLE THAT PAYS STAR DUST";
+            case DroneType.DemolitionField: return "A DENSE FIELD OF MINES AHEAD";
             case DroneType.FlakCurtain: return "A WALL OF FLAK BEHIND THE SHIP";
             case DroneType.Fortress: return "A BASTION TURRET WHERE YOU PAUSE";
-            case DroneType.SalvageFleet: return "THREE SCAVENGERS FETCH, THROW AND PAY DUST";
-            case DroneType.Vanguard: return "ALL DRONES FIRE HARDER AND MARK THEIR TARGET";
-            case DroneType.Warhead: return "ONE OVERSIZED WARHEAD, A HUGE BLAST";
-            case DroneType.Pulsar: return "RINGS OF LIGHT PULSE TO THE SCREEN EDGE";
+            case DroneType.SalvageFleet: return "3 SCAVENGERS FETCH, THROW, PAY DUST";
+            case DroneType.Vanguard: return "ALL DRONES HIT HARDER, MARK TARGETS";
+            case DroneType.Warhead: return "ONE HUGE WARHEAD, A HUGE BLAST";
+            case DroneType.Pulsar: return "RINGS OF LIGHT TO THE SCREEN EDGE";
         }
         return "";
     }

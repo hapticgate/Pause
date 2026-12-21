@@ -178,7 +178,7 @@ public static class PreviewVideoTest
               DroneRoster.Find("echo").category == DroneCategory.Module && DroneRoster.Find("big_shot").steps[1].clip == "shot-bigshot-mastery");
         var halo = DroneRoster.Find("buzzsaw_halo");
         Check("an evolution has its E1 and E3 clips and shows its recipe", halo.category == DroneCategory.Evolution && halo.steps.Length == 2 && halo.steps[0].clip == "fusion-buzzsawhalo" &&
-              DroneRoster.RecipeText(halo) == "ORBIT BLADE + RICOCHET");
+              DroneRoster.RecipeText(halo) == "SAW MOON + RICOCHET");
         Check("atom fusions are listed with atomfusion-<name> clips",
               DroneRoster.Find("atom_bloom") != null && DroneRoster.Find("atom_bloom").steps[0].clip == "atomfusion-bloom" && DroneRoster.Find("atom_bloom").category == DroneCategory.Atom);
         bool unique = true;

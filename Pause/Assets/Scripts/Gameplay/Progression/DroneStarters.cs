@@ -32,7 +32,7 @@ public static class DroneStarters
         E("NeonComet", "picket", "PICKET", DroneType.Gunner, DroneType.Gunner, "STRAIGHT SHOTS", "STRAIGHT SHOTS"),
         E("VoltViper", "thunderhead", "THUNDERHEAD", DroneType.TeslaCoil, DroneType.TeslaCoil, "ZAPS THE CROWD", "ZAPS THE CROWD"),
         E("SolarFang", "solarmortar", "SOLAR MORTAR", DroneType.Burn, DroneType.Burn, "FIREBALL LOBS", "FIREBALL LOBS"),
-        E("CrimsonHalo", "corona", "CORONA", DroneType.Corona, DroneType.Corona, "HEAT RING ROUND THE SHIP", "HEAT RING ROUND THE SHIP"),
+        E("CrimsonHalo", "corona", "CORONA", DroneType.Corona, DroneType.Corona, "FLAMING HEAT RING", "FLAMING HEAT RING"),
         E("IonLancer", "lancer", "LANCER", DroneType.Lance, DroneType.Lance, "LOCKS, THEN BEAMS", "LOCKS, THEN BEAMS"),
         E("JadePhantom", "cryocaster", "CRYO CASTER", DroneType.FrostRounds, DroneType.FrostRounds, "ICE SHARDS", "ICE SHARDS"),
         E("GoldWarden", "sentry", "SENTRY", DroneType.Sentry, DroneType.Sentry, "AIMED GUARD FIRE", "AIMED GUARD FIRE"),
@@ -43,7 +43,7 @@ public static class DroneStarters
         E("Saboteur", "minelayer", "MINELAYER", DroneType.MineLayer, DroneType.MineLayer, "MINES ON TURNS", "MINES ON TURNS"),
         E("UFO", "scavenger", "SCAVENGER", DroneType.Magnet, DroneType.Magnet, "PULLS PICKUPS", "PULLS PICKUPS"),
         E("Dove", "tailgunner", "TAILGUNNER", DroneType.Sweeper, DroneType.Sweeper, "WIDE REAR FAN", "WIDE REAR FAN"),
-        E("Turtle", "pinball", "PINBALL", DroneType.Pinball, DroneType.Pinball, "BOUNCES OFF THE EDGES", "BOUNCES OFF THE EDGES"),
+        E("Turtle", "pinball", "PINBALL", DroneType.Pinball, DroneType.Pinball, "BOUNCING BALLS", "BOUNCING BALLS"),
         E("Paragon", "missilepod", "MISSILE POD", DroneType.MissilePod, DroneType.MissilePod, "HOMING MISSILES", "HOMING MISSILES"),
     };
 

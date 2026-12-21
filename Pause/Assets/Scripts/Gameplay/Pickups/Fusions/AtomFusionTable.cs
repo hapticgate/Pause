@@ -151,7 +151,7 @@ public static class AtomFusionTable
             "Stored lightning meets polarity.",
             "While the magnet pulls, star dust charges your powers much faster.",
             FusionWindow.WhileMagnet, 0f, AkiraPalette.VioletHi),
-        Row(FusionId.Singularity, "singularity", "SINGULARITY", new[] { AtomKind.Magnet, AtomKind.Shield, AtomKind.Heal },
+        Row(FusionId.Singularity, "singularity", "COLLAPSE", new[] { AtomKind.Magnet, AtomKind.Shield, AtomKind.Heal },
             "Three atoms at once. Rare.",
             "The vacuum heals: a heart back for the enemies and rocks it crushes (capped).",
             FusionWindow.Fixed, FusionTuning.SingularitySeconds, AkiraPalette.Bone),

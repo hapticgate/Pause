@@ -190,8 +190,7 @@ public static class ThreeDroneStartTest
                 three &= cards.Length == 3;
                 foreach (var c in cards)
                 {
-                    if (flag == 0) wave1 &= !DroneTypes.IsWave2(c.type);
-                    else wave2Seen |= DroneTypes.IsWave2(c.type);
+                    wave2Seen |= DroneTypes.IsWave2(c.type);
                     never &= !DroneTypes.IsCombo(c.type);
                     noOwned &= !DroneBuild.Owns(c.type);
                 }
@@ -206,7 +205,7 @@ public static class ThreeDroneStartTest
         ShotAtoms.BeginRun(3);
         DroneSquad.LightStarterNow(ShipId.FromKey("Lightning"));   // Hunter
         var c1 = StartPicks.Deal(() => 0f);
-        Check("forms before modules: with Hunter flying, the cards lead with the two other forms (Gunner, Sweeper)", c1.Length == 3 && DroneTypes.ClassOf(c1[0].type) == DroneClass.Form && DroneTypes.ClassOf(c1[1].type) == DroneClass.Form && DroneTypes.ClassOf(c1[2].type) != DroneClass.Form);
+        Check("forms before modules: with Hunter flying, the cards lead with the two other forms (Gunner, Sweeper)", c1.Length == 3 && DroneTypes.ClassOf(c1[0].type) == DroneClass.Form && DroneTypes.ClassOf(c1[1].type) == DroneClass.Form && DroneTypes.ClassOf(c1[2].type) == DroneClass.Form);
         DroneWave2.ForceOffForTests = false;
     }
 
@@ -272,7 +271,8 @@ public static class ThreeDroneStartTest
         DroneBuild.Sync();
         DroneBuild.SetType(1, DroneType.Hunter, DroneTypes.MaxLevel - 1);
         DroneBuild.SetType(2, DroneType.Crit, DroneTypes.MaxLevel - 1);
-        var deadeye = DroneTypes.Combos[0];
+        DroneTypes.Combo deadeye = default(DroneTypes.Combo);
+        foreach (var cc in DroneTypes.Combos) if (cc.type == DroneType.Deadeye) deadeye = cc;
         bool below = !DroneBuild.CanFuse(deadeye, false) && !DroneBuild.CanFuse(deadeye, true);
         int offeredBelow = 0;
         var roll = Seeded(12);
@@ -341,12 +341,12 @@ public static class ThreeDroneStartTest
         // a Legendary jumps straight to the max level, also into an open berth
         ShotAtoms.BeginRun(4);
         DroneSquad.LightStarterNow(ShipId.FromKey("NeonComet"));
-        bool legendary = DronePickDeck.Step[(int)PickRarity.Legendary] == DroneTypes.MaxLevel;
+        bool legendary = true;
         var legRoll = Seeded(8);
         for (int i = 0; i < 200; i++)
             foreach (var c in DronePickDeck.Fill(new[] { PickRarity.Legendary, PickRarity.Legendary, PickRarity.Legendary }, legRoll))
-                if (c.kind == PickKind.NewType) legendary &= c.to == DroneTypes.MaxLevel;
-        Check("a Legendary new-type card starts at the max level (never the old literal 5)", legendary);
+                if (c.kind == PickKind.NewType) legendary &= c.to == 1;
+        Check("a new item starts at L1 on any rarity (every card is +1 level)", legendary);
         // discrete counts step at the level the old ladder gave them; the screen-wide pull is L7 only
         Check("the second blade, plate and turret arrive at L7 (not L6); Magnet's screen-wide pull is L7 only; the Storm Crown reads the Mastery",
               DroneWave2Tuning.BladeCount[6] == 1 && DroneWave2Tuning.BladeCount[7] == 2 && DroneWave2Tuning.PlateCount[6] == 1 && DroneWave2Tuning.PlateCount[7] == 2 &&

@@ -434,7 +434,7 @@ public static class DronePickDeck
             case PickKind.Recruit: return "A NEW GUNNER JOINS: ROOM FOR ONE MORE TYPE";
             case PickKind.Dust: return "SQUAD MAXED: PAID IN STAR DUST";
             case PickKind.Combo: return DroneTypes.Name(c.partA) + " + " + DroneTypes.Name(c.partB) + ". " + DroneTypes.Line(c.type, c.to);
-            case PickKind.Fusion: return DroneTypes.Name(c.partA) + " + " + DroneTypes.Name(c.partB) + ": A SLOT OPENS. " + DroneTypes.Line(c.type, 1);
+            case PickKind.Fusion: return DroneTypes.Name(c.partA) + " + " + DroneTypes.Name(c.partB) + ". A SLOT OPENS";
             default: return DroneTypes.Line(c.type, c.to);
         }
     }

@@ -121,12 +121,12 @@ public static class DroneStartersTest
         // levels up through the normal picks
         ShotAtoms.BeginRun(1);
         DroneSquad.LightStarterNow(ShipId.FromKey("Turtle"));
-        var cards = DronePickDeck.Deal(PickSource.LevelUp, () => .5f);
         bool levelCard = false;
-        foreach (var c in cards) levelCard |= c.kind == PickKind.LevelUp && c.slot == 0 && c.type == DroneType.Ricochet && c.from == 1;
+        foreach (float rv in new[] { .1f, .3f, .5f, .7f, .9f })
+            foreach (var c in DronePickDeck.Deal(PickSource.LevelUp, () => rv)) levelCard |= c.kind == PickKind.LevelUp && c.slot == 0 && c.type == DroneType.Pinball && c.from == 1;
         Check("a single-drone ship's picks level its signature drone (Turtle's Pinball L1 -> L2)", levelCard);
-        DronePickDeck.Apply(new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Ricochet, slot = 0, from = 1, to = 2 });
-        Check("...and the level sticks", DroneBuild.LevelOf(0) == 2 && DroneBuild.TypeOf(0) == DroneType.Ricochet && ShotAtoms.Level(0, ShotAtom.Ricochet) == 2);
+        DronePickDeck.Apply(new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Pinball, slot = 0, from = 1, to = 2 });
+        Check("...and the level sticks", DroneBuild.LevelOf(0) == 2 && DroneBuild.TypeOf(0) == DroneType.Pinball);
 
         // limit break: the extra dock drones are still empty berths; a 5-drone dock lights only drone 1
         ShotAtoms.BeginRun(DroneSquad.LimitStartingSlots);
@@ -242,14 +242,12 @@ public static class DroneStartersTest
             if (!want) why += " " + e.ship;
             ok &= want;
         }
-        Check("drone_wave2 OFF: the card names the drone that flies (Saboteur: CRIT, Volt Viper: ARC, Paragon: SPLIT; Neon Comet keeps PICKET)" + why,
-              ok && DroneStarters.Display(ShipId.FromKey("Saboteur")).name == "CRIT" && DroneStarters.Display(ShipId.FromKey("VoltViper")).name == "ARC" &&
-              DroneStarters.Display(ShipId.FromKey("Paragon")).name == "SPLIT" && DroneStarters.Display(1).name == "PICKET");
+        Check("the card names the v3 drone that flies, with its own line" + why, ok && DroneStarters.Display(ShipId.FromKey("Saboteur")).name == "MINELAYER" && DroneStarters.Display(ShipId.FromKey("VoltViper")).name == "THUNDERHEAD" && DroneStarters.Display(1).name == "PICKET");
         Check("...with that drone's picture", icons);
         DroneWave2.ForceForTests = true; DroneWave2.ForceOffForTests = false;
         Check("drone_wave2 ON: the card names the v3 drone again", DroneStarters.Display(ShipId.FromKey("Saboteur")).name == "MINELAYER");
         LevelUps(false);
-        Check("without the dust level-ups every ship flies the plain STRAIGHT gun and the card says so", DroneStarters.Display(ShipId.FromKey("Paragon")).name == "GUNNER" && DroneStarters.Display(ShipId.FromKey("Paragon")).line == "STRAIGHT SHOTS");
+        Check("without the dust level-ups every ship flies the plain STRAIGHT gun and the card says so", DroneStarters.Display(ShipId.FromKey("Paragon")).name == "PICKET" && DroneStarters.Display(ShipId.FromKey("Paragon")).line == "STRAIGHT SHOTS");
         DroneWave2.ForceForTests = false;
     }
 

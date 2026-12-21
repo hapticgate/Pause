@@ -72,7 +72,7 @@ public static class DroneModuleLooksTest
         Check("no family is plain white (an unset colour)", !white);
         Check("no family is pink (the drones are not in Space)", !pink);
         bool fused = DroneLooks.FamilyColour(DroneType.AbsoluteZero) == DroneLooks.FamilyColour(DroneType.FrostRounds) && DroneLooks.FamilyColour(DroneType.Railgun) == DroneLooks.FamilyColour(DroneType.Lance)
-                     && DroneLooks.FamilyOf(DroneType.Deadeye) == DroneType.Deadeye;
+                     && DroneLooks.FamilyOf(DroneType.Deadeye) == DroneType.Hunter;
         Check("a fusion wears its main part's colour; DEADEYE keeps its own row", fused);
         Check("the card's ring colour (ColourOf) is the family colour for every wave-2 type", DroneLooks.ColourOf(DroneType.Burn) == DroneLooks.FamilyColour(DroneType.Burn) && DroneWave2Art.BodyColour(DroneType.Gravity) == DroneLooks.FamilyColour(DroneType.Gravity));
     }

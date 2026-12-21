@@ -412,7 +412,7 @@ public sealed class DronePickView : MonoBehaviour
                 hints[i].color = hint.own ? TagPalette.Reward : TagPalette.Muted;
                 var hintArt = hint.icon != DroneType.None ? DroneTypes.Icon(hint.icon) : null;
                 hintIcons[i].sprite = hintArt; hintIcons[i].enabled = hintArt != null;
-                hintIcons[i].color = hint.own ? Color.white : new Color(1f, 1f, 1f, .55f);
+                hintIcons[i].color = hint.own ? Color.white : AkiraPalette.WithAlpha(Color.white, .55f);
             }
         }
         // the footer's words, only when what they say changed (they used to be formatted every frame the pick was open)
