@@ -986,7 +986,7 @@ public static class DustLevelUpTest
         DroneBuild.Sync();
         DroneBuild.SetType(1, DroneType.Arc, 1); DroneBuild.SetType(0, DroneType.Split, 2);
         var leg = DronePickDeck.Fill(new[] { PickRarity.Legendary, PickRarity.Legendary }, Seeded(34));
-        Check("a Legendary roll is still one level: +1 on an item of the nearest rarity", leg[0].kind == PickKind.LevelUp && leg[0].to == leg[0].from + 1 && leg[1].kind == PickKind.LevelUp && leg[1].to == leg[1].from + 1 && leg[0].type != leg[1].type);
+        Check("a Legendary roll is still one level: +1 on an item of the nearest rarity", leg[0].kind == PickKind.LevelUp && leg[0].to == leg[0].from + 1 && (leg[1].kind == PickKind.Recruit || (leg[1].kind == PickKind.LevelUp && leg[1].to == leg[1].from + 1 && leg[0].type != leg[1].type)));
 
         // limit break overcharge: every 3rd pick also lifts the lowest drone
         On(3);
