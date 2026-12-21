@@ -21,7 +21,7 @@ public static class DroneUpgradePreview
         EditorApplication.Exit(0);
     }
 
-    static void Stage(ScreenFitRig rig)
+    public static void Stage(ScreenFitRig rig)
     {
         ShotAtoms.BeginRun(3);
         ScreenFitScreens.WorldBase(rig, 0, false);
