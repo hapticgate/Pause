@@ -229,6 +229,7 @@ public static class RosterAttacks
         ClearTarget cur = start, prev = null;
         for (int j = 0; j < jumps; j++)
         {
+            if (cur == null) break;   // (the link's start died of the hit that began the chain and is already gone)
             var next = DroneForms.NearestEnemy(cur.transform.position, 2.2f, cur, prev);
             if (next == null) break;
             AddLine(cur.transform.position, next.transform.position, .15f, .05f, DroneWave2Art.CoilBlue);
@@ -629,7 +630,10 @@ public static class RosterAttacks
         if (slots[s].acc < L.every) return;
         slots[s].acc = 0f; RosterSprites.NoteFire(s);
         ClearTarget target;
-        Aim(L.s.aim, ship, out target);
+        Vector2 aimed = Aim(L.s.aim, ship, out target);
+        // (an aim that is a PLACE, not an enemy -- SQUALL LINE sweeps the screen -- strikes the enemy nearest that place: with no
+        //  target of its own the chain never fired at all)
+        if (target == null) target = DroneForms.NearestEnemy(aimed, Reach);
         if (target == null) return;
         AddLine(ship, target.transform.position, .15f, .05f, FxColour(L.s.fx));
         Hit(target, L.dmg, ship, L.s.fx & ~AtFx.Shock, 0f, 0);
@@ -639,13 +643,38 @@ public static class RosterAttacks
     // SUPPORT: the squad buff is read in Step; every beat it also MARKS the toughest enemy (+25% from everything)
     static void StepSupport(int s, Live L, Vector2 ship, float dt)
     {
-        if ((L.s.fx & AtFx.Mark) == 0) return;
+        if ((L.s.fx & AtFx.Mark) == 0) { StepSupportBeat(s, L, ship, dt); return; }
         markClock += dt;
         if (marked != null && marked.isActiveAndEnabled && markClock < L.every * 2f) return;
         markClock = 0f;
         ClearTarget target;
         Aim(AtAim.Toughest, ship, out target);
         if (target != null) { marked = target; Marks++; }
+    }
+
+    // A SUPPORT THAT MARKS NOTHING STILL ACTS ON ITS BEAT. A squad buff alone cannot be seen: EVENT SPEAR, CRYSTAL CITADEL and DRUMBEAT
+    // (three Legendary fusions) flew along doing nothing the pilot could notice. On every beat: a column support throws its slug up the
+    // ship's lane (a thin line with the fusion's statuses), a pause support rings out from the pylon where the finger last lifted.
+    public const float SupportBeatDamage = 2f, SupportBeatReach = 1.6f;
+    static void StepSupportBeat(int s, Live L, Vector2 ship, float dt)
+    {
+        slots[s].acc += dt;
+        if (slots[s].acc < Mathf.Max(.4f, L.every)) return;
+        slots[s].acc = 0f; RosterSprites.NoteFire(s);
+        var beat = L;
+        beat.dmg = SupportBeatDamage * AmpMul;
+        if (L.s.aim == AtAim.Pause)
+        {
+            Vector2 at = pauseSet ? pauseAnchor : ship + Vector2.up * 1.2f;
+            // (one hit each, now: a HITTING ring strikes every frame an enemy stays in its band and clears enemy shots as it grows,
+            //  neither of which a support's beat should do; the ring here is only the picture)
+            Burst(at, SupportBeatReach, beat.dmg, L.s.fx, false);
+            AddRing(at, SupportBeatReach, .45f, FxColour(L.s.fx), false, 0f, AtFx.None, s);
+            Pulses++;
+            return;
+        }
+        beat.radius = .25f;
+        BeamLine(ship, new Vector2(ship.x, ViewRect().yMax), beat);
     }
 
     static void StepSummon(int s, Live L, Vector2 ship, float dt)

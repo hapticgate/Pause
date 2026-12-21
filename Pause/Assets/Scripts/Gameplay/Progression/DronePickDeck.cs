@@ -431,7 +431,7 @@ public static class DronePickDeck
     {
         switch (c.kind)
         {
-            case PickKind.Recruit: return "A NEW GUNNER JOINS: ROOM FOR ONE MORE TYPE";
+            case PickKind.Recruit: return "A NEW " + DroneTypes.Name(DroneType.Gunner) + " JOINS: ROOM FOR ONE MORE TYPE";   // (the roster's name for it: PICKET)
             case PickKind.Dust: return "SQUAD MAXED: PAID IN STAR DUST";
             case PickKind.Combo: return DroneTypes.Line(c.type, c.to);   // (the title and the hint carry the recipe: the line is authored to fit two lines on any card)
             case PickKind.Fusion: return "A NEW SLOT OPENS FOR IT";

@@ -163,6 +163,49 @@ Store policy: screenshots must show real gameplay or UI, no device frames implyi
 The text for each release's "What's New" (Google Play: release notes, max 500 characters per language; App Store:
 "What's New in This Version", max 4000). Newest first. Only what is true in the shipping build.
 
+### 2.0.0 (DRAFT, audit 2026-12-21: not approved, not submitted)
+
+Season 3. Replaces the 1.5.0 notes below (1.5.0 was never released: its work ships as 2.0.0). Seven worlds: Spire is off in
+release builds and is NOT mentioned. Check every line against the build before use.
+
+Google Play (475 of 500 characters):
+
+```
+NEW IN 2.0: SEASON 3
+• A new drone roster: 18 drones, 19 modules, 20 evolutions and 100 legendary fusions to discover.
+• Every run starts armed: pick your squad from PAUSED! cards.
+• Level up mid-run, evolve a maxed drone with its module, fuse two evolutions.
+• Boss vaults pour out all their loot at once.
+• Enemies have health bars, and your pause blink hits harder.
+• Season 3 leaderboards. Your star dust was refunded for the new season.
+• The Codex is now the ATLAS LOG.
+```
+
+App Store:
+
+```
+NEW IN 2.0: SEASON 3
+
+A NEW DRONE ROSTER
+• 18 drones, 19 modules, 20 evolutions and 100 legendary fusions. Every ship brings its own signature drone.
+• Every run starts armed: build your first squad from PAUSED! cards.
+• Level up mid-run. A drone at L7 evolves with its module; two maxed evolutions fuse into a legendary.
+• Every card tells you what it evolves with. Found recipes are kept in the ATLAS LOG (the Codex's new name).
+
+LOOT
+• Boss vaults show everything they hold in one line and hand it all over.
+• Star dust drops in varied sizes. A maxed squad is paid in star dust.
+
+FIGHTS
+• Enemies have health bars, and their health grows over a run.
+• Your pause blink one-shots ordinary enemies and hurts elites and bosses.
+• Gold Warden's crown chains several ultimates from the ships you own.
+
+SEASON 3
+• New leaderboards on every platform. Season 2 is kept as an archive.
+• A fresh start: ships, colours and upgrades reset, and the star dust you spent is refunded (bought star dust in full).
+```
+
 ### 1.5.0 (Android version code 10042)
 
 Dust level-ups ship ON by default in 1.5.0 (`FeatureFlags.DustLevelUp`, [dust-levelup.md](../dust-levelup.md)). The
