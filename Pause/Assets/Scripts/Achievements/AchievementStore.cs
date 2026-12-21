@@ -45,7 +45,7 @@ public static class AchievementStore
     public static bool IsClaimed(AchievementDef def) { return PlayerPrefs.GetInt(def.claimedKey, 0) == 1; }
     public static bool IsClaimable(AchievementDef def)
     {
-        return AchievementCatalog.IsActive(def) && IsUnlocked(def) && !IsClaimed(def);
+        return AchievementCatalog.IsListed(def) && IsUnlocked(def) && !IsClaimed(def);
     }
 
     public static int Counter(string counter) { return PlayerPrefs.GetInt(CounterKey(counter), 0); }

@@ -603,7 +603,7 @@ public sealed class AtlasLogAchievementsView
             var kind = (AchievementSection)s;
             var section = new Section { kind = kind, label = AchievementCatalog.SectionLabel(kind), color = SectionColor(kind) };
             foreach (var d in AchievementCatalog.All)
-                if (d.Section == kind && AchievementCatalog.IsActive(d)) section.defs.Add(d);
+                if (d.Section == kind && AchievementCatalog.IsListed(d)) section.defs.Add(d);
             if (section.defs.Count == 0) continue;
             Count(section);
             list.Add(section);
@@ -613,9 +613,11 @@ public sealed class AtlasLogAchievementsView
 
     static void Count(Section s)
     {
+        // a retired badge the player earned is listed but is not part of the count
         s.unlocked = 0;
-        foreach (var d in s.defs) if (AchievementStore.IsUnlocked(d)) s.unlocked++;
-        s.counter = s.unlocked + "/" + s.defs.Count;
+        int live = 0;
+        foreach (var d in s.defs) { if (AchievementCatalog.IsRetired(d)) continue; live++; if (AchievementStore.IsUnlocked(d)) s.unlocked++; }
+        s.counter = s.unlocked + "/" + live;
     }
 
     public static Color SectionColor(AchievementSection kind)

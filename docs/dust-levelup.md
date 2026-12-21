@@ -378,12 +378,22 @@ HUD font in caps, bone titles with an ink stroke, palette colours only (rarity: 
 
 ## Achievements (in game only)
 
-24 achievements (`LevelUpAchievements`, in `AchievementCatalog.All`). All are in `AchievementCatalog.InGameOnly`: no
+24 ids (`LevelUpAchievements`, in `AchievementCatalog.All`), of which 22 can be earned: **Mastered** and **Grand Master**
+are retired (below). All 24 are in `AchievementCatalog.InGameOnly`: no
 Play Games or Game Center row, no store id, never reported (`AchievementSync` and `AchievementIds` check `InStores`).
 They are hidden, uncounted and unearnable while the flag is off (`AchievementCatalog.IsActive`). Rewards follow the
 usual curve (`RewardFor`: 10-50 star dust by points). As with every achievement, a developer-mode or practice run
 earns none. With the flag on by default (1.5.0) every player can earn them in a real run. The badges are
 placeholders built from the drone-plan icons.
+
+**Retired: Mastered (`lvl_mastery_first`) and Grand Master (`lvl_mastery_all`).** Mastery cards are never dealt (`PickKind.Mastery`), so
+neither can be earned. `AchievementCatalog.IsRetired` / `LevelUpAchievements.Retired`: they are not active (so not counted, not
+unlockable, never reported; the live total is 96 with the flag on, 74 with it off), and hidden from the Atlas Log list
+unless the player already earned one. A player who did keeps the badge, sees it in the list (`IsListed`), can still collect its
+dust once, and it is left out of the UNLOCKED counts, the section counters and the total. Save data is untouched and both ids stay
+reserved (still in `Ids` and the catalogue) so they are never reused. The Mastery counter and hook are gone from
+`LevelUpAchievements`; the per-type Mastery flags stay because the drone log still reads them for older profiles.
+`AchievementTrackingTest.MasteryRetired` pins all of it.
 
 | Id | Title | How | Tier | Reward |
 |---|---|---|---|---|
@@ -404,8 +414,8 @@ placeholders built from the drone-plan icons.
 | `lvl_fusion_all` | Fusion Reactor | Make every evolution (lifetime; the 20 drone + module evolutions, not the 100 fusions) | Gold | 35 |
 | `lvl_drone_l5` | Top of the Class | Level a drone to L5 | Silver | 20 |
 | `lvl_squad_l5` | Dream Team | A full squad (at the run cap), every drone at L5 | Platinum | 45 |
-| `lvl_mastery_first` | Mastered | Give a drone its Mastery | Gold | 30 |
-| `lvl_mastery_all` | Grand Master | The Mastery of every drone type (lifetime) | Platinum | 50 |
+| `lvl_mastery_first` | Mastered | RETIRED (Mastery cards are never dealt); kept for players who earned it | Gold | 30 |
+| `lvl_mastery_all` | Grand Master | RETIRED (same); kept for players who earned it | Platinum | 50 |
 | `lvl_recruit_full` | Full House | Recruit until the squad is at its cap | Gold | 30 |
 | `lvl_reroll_10` | Second Opinion | Reroll 10 picks (lifetime) | Bronze | 10 |
 | `lvl_banish_10` | Not In My Squad | Banish 10 upgrades (lifetime) | Bronze | 10 |
