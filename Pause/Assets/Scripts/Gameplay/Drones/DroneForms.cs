@@ -132,6 +132,7 @@ public class DroneForms : MonoBehaviour
         DroneMissiles.ReleaseAll();
         DroneMines.ReleaseAll();
         DroneAfflictions.ReleaseAll();
+        RosterAttacks.ReleaseAll();
     }
 
     Transform Root
@@ -195,8 +196,7 @@ public class DroneForms : MonoBehaviour
         if (!DroneWave2.Active) return 0;
         int e = DroneBuild.ActiveLevel(DroneType.Echo);
         if (e > 0) return e;
-        int s = DroneBuild.SlotOf(DroneType.ChronoLoop);
-        return s >= 0 && DroneSquad.IsActive(s) ? Mathf.Max(1, DroneBuild.PartBLevel(s)) : 0;
+        return 0;
     }
     // One gun volley went out (not an echo): true when this one echoes.
     public bool NoteVolley()
@@ -235,9 +235,8 @@ public class DroneForms : MonoBehaviour
             {
                 case DroneType.OrbitBlade: StepBlades(s, lv, shipAt, dt, running); break;
                 case DroneType.BuzzsawHalo: StepHalo(s, shipAt, dt, running); break;
-                case DroneType.ShieldWarden: case DroneType.Aegis: StepPlates(s, t == DroneType.Aegis ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(s)) : lv, shipAt, dt, running, t == DroneType.Aegis); break;
-                case DroneType.NovaPulse: case DroneType.GlacierPulse: StepNova(s, t == DroneType.GlacierPulse ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(s)) : lv, dt, running, t == DroneType.GlacierPulse); break;
-                case DroneType.TeslaCoil: case DroneType.StormCrown: StepCoil(s, t == DroneType.StormCrown ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(s)) : lv, dt, running, t == DroneType.StormCrown); break;
+                case DroneType.NovaPulse: StepNova(s, lv, dt, running, false); break;
+                case DroneType.TeslaCoil: case DroneType.StormFront: StepCoil(s, t == DroneType.StormFront ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(s)) : lv, dt, running, t == DroneType.StormFront); break;
                 case DroneType.Lance: case DroneType.Railgun: StepLance(s, t == DroneType.Railgun ? DroneTypes.MasteryLevel : lv, dt, running, t == DroneType.Railgun); break;
                 case DroneType.Sentry: StepSentry(s, lv, dt, running); break;
                 case DroneType.Magnet: StepMagnet(s, lv, shipAt, dt, running); break;
@@ -261,6 +260,7 @@ public class DroneForms : MonoBehaviour
         DroneMines.Draw();
         DroneMissiles.Draw();
         StepHeld(shipAt);
+        RosterAttacks.Step(dt, hold, shipAt, ship, battery);
     }
 
     // Reads each slot's type and level (a change resets that slot's own state).
@@ -297,6 +297,7 @@ public class DroneForms : MonoBehaviour
     {
         for (int s = 0; s < Cap; s++) { HideSlot(s); Hide(badgeSr[s]); Hide(auraSr[s]); }
         for (int i = 0; i < heldSr.Length; i++) Hide(heldSr[i]);
+        RosterAttacks.HideAll();
         DroneMines.Draw(); DroneMissiles.Draw();
     }
 
@@ -537,7 +538,6 @@ public class DroneForms : MonoBehaviour
                 FloatieFx.Spark(FloatieFx.Kind.Bounce, at, d.normalized, DroneWave2Art.PlateGold);
                 if (DroneWave2Tuning.PlateHoming(l)) { DroneMissiles.Launch(at, d.normalized, ship, s, DroneWave2Tuning.MissileDamage, DroneWave2Tuning.PodBlast[1], false, false, true); Reflects++; }
                 else if (DroneWave2Tuning.PlateReflects(l)) { Shoot(at, Toward(at), DroneWave2Art.PlateGold, 1f, s); Reflects++; }
-                if (aegis && AegisBank.Add(DroneWave2Tuning.AegisBlocksPerQuarter)) QuarterBanked(at);
             }
         }
         for (int k = 0; k < 2; k++)
@@ -970,7 +970,7 @@ public class DroneForms : MonoBehaviour
         float lift = body != null ? body.bounds.extents.y : .18f;
         sr.transform.position = at + new Vector3(0f, -lift * .55f, 0f);   // on the drone's chin, clear of its body
         sr.transform.localScale = Vector3.one * 1.9f;
-        float blink = t == DroneType.Medic && Medic.Quarters > 0 ? .75f + .25f * Mathf.Sin(Time.time * 6f) : 1f;
+        float blink = 1f;
         sr.color = new Color(1f, 1f, 1f, blink);
     }
 
@@ -979,7 +979,7 @@ public class DroneForms : MonoBehaviour
     void Aura(int s, DroneType t)
     {
         var sr = auraSr[s];
-        if (OutOfFlow(s) || t == DroneType.NovaPulse || t == DroneType.GlacierPulse || !DroneTypes.IsWave2(t)) { Hide(sr); return; }
+        if (OutOfFlow(s) || t == DroneType.NovaPulse || !DroneTypes.IsWave2(t)) { Hide(sr); return; }
         if (sr == null) auraSr[s] = sr = Sr("aura", DroneWave2Art.Halo, OrbOrder);
         if (!sr.enabled) sr.enabled = true;
         var body = battery != null ? battery.DroneRenderer(s) : null;
@@ -1012,27 +1012,11 @@ public class DroneForms : MonoBehaviour
         }
         // TIME SHARD / CHRONO LOOP: one last burst hangs in the frozen air
         int shard = DroneBuild.ActiveLevel(DroneType.TimeShard);
-        int chrono = DroneBuild.SlotOf(DroneType.ChronoLoop);
-        if (chrono >= 0 && DroneSquad.IsActive(chrono)) shard = Mathf.Max(shard, Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(chrono)));
         if (shard > 0) HangShards(shard);
     }
 
     void OnPauseEnd()
     {
-        // CHRONO LOOP: what hung in frozen time comes back as two
-        int chrono = DroneBuild.SlotOf(DroneType.ChronoLoop);
-        if (chrono >= 0 && DroneSquad.IsActive(chrono))
-            for (int i = 0; i < hungCount; i++)
-            {
-                var b = hung[i];
-                if (b == null || !b.Active || b.LaunchId != hungId[i]) continue;
-                Vector3 side = new Vector3(b.Heading.y, -b.Heading.x, 0f) * .12f;
-                var twin = FloatieBullets.Take(false);
-                if (twin == null) break;
-                var m = b.Applied;
-                twin.Launch(battery, ship, b.transform.position + side, Quaternion.Euler(0f, 0f, -6f) * b.Heading, b.Tint, default(FloatieAim.Pick), m);
-                Hung++;
-            }
         hungCount = 0;
     }
 
@@ -1070,29 +1054,6 @@ public class DroneForms : MonoBehaviour
 
     // ================= MEDIC / AEGIS =================
 
-    // A drone kill (ShipAttackHits, HitKind.Drone).
-    public static void OnDroneKill(Vector3 at)
-    {
-        if (!Live) return;
-        var f = Current;
-        int s = DroneBuild.SlotOf(DroneType.Medic);
-        if (s >= 0 && DroneSquad.IsActive(s))
-        {
-            if (f.Medic.Add(DroneWave2Tuning.MedicKills[Mathf.Clamp(DroneBuild.LevelOf(s), 1, DroneTypes.MasteryLevel)])) f.QuarterBanked(at);
-        }
-    }
-
-    // A quarter heart banked; four make a heart: healed now, or banked at full health (L5: a shimmer shield past that).
-    void QuarterBanked(Vector3 at)
-    {
-        MedicQuarters++;
-        FloatieFx.Spark(FloatieFx.Kind.UpgradeMuzzle, at, Vector3.up, DroneWave2Art.Medic);
-        if (!Medic.TakeHeart() && !AegisBank.TakeHeart()) return;
-        if (hull == null) hull = GetComponent<collisionDetection>();
-        if (collisionDetection.lifeCounter > 0) { if (hull != null) collisionDetection.BankHealed(transform.position); else collisionDetection.lifeCounter--; return; }
-        if (HealBank.OnCatch(false, false) == HealBank.Catch.Bank) return;
-        int ms = DroneBuild.SlotOf(DroneType.Medic);
-        bool shimmer = (ms >= 0 && DroneWave2Tuning.MedicShimmer(DroneBuild.LevelOf(ms))) || DroneBuild.SlotOf(DroneType.Aegis) >= 0;
-        if (shimmer && hull != null) { hull.RaiseShield(DroneWave2Tuning.ShimmerSeconds); Shimmers++; }
-    }
+    // A drone kill (ShipAttackHits, HitKind.Drone): nothing in the roster reacts to it now (the Medic's quarter hearts are gone).
+    public static void OnDroneKill(Vector3 at) { }
 }

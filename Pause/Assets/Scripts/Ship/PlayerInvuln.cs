@@ -51,7 +51,7 @@ public static class PlayerInvuln
     public static void BeginPauseSafe()
     {
         if (!PauseAttackTuning.Active) return;
-        pauseSafe = Mathf.Max(pauseSafe, PauseAttackTuning.SafeSeconds);
+        pauseSafe = Mathf.Max(pauseSafe, PauseAttackTuning.SafeSeconds + RosterModules.PhaseSeconds);
     }
 
     // Runs the pause window down by real (unscaled) time of a running-world frame; clamps at zero.
@@ -61,12 +61,12 @@ public static class PlayerInvuln
     }
 
     // A heart was lost (not the last): start, or refresh, the window.
-    public static void BeginPostHit() { Begin(PostHitInvulnSeconds); }
+    public static void BeginPostHit() { Begin(PostHitInvulnSeconds + RosterModules.PhaseSeconds); }
 
     // Never shortens a window already running.
     public static void Begin(float seconds)
     {
-        remaining = Mathf.Max(remaining, Mathf.Min(seconds, PostHitInvulnSeconds));
+        remaining = Mathf.Max(remaining, Mathf.Min(seconds, PostHitInvulnSeconds + RosterModules.PhaseSeconds));
     }
 
     // Runs the clock down by world (scaled) time; clamps at zero.

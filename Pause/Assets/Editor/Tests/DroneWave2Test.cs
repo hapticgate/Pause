@@ -8,7 +8,7 @@ using UnityEngine;
 //   3  the pure models on a fake clock: turns, the blade ring and its Mastery fling, the plate's turn, the nova's charge,
 //      the lance's lock, the quarter banks, the echo count, entries, frost, burn, homing
 //   4  in a scene (edit mode, the real FloatieBattery stepping DroneForms): each form, mod, perk and fusion does its job
-//   5  no cooldown on the non-gun forms: a blade, a plate, a nova, a coil, a lance and a mine layer never fire a bullet
+//   5  no cooldown on the non-gun forms: a blade, a nova, a coil, a lance and a mine layer never fire a bullet
 //   6  a busy wave-2 squad steps without allocating
 public static class DroneWave2Test
 {
@@ -21,6 +21,8 @@ public static class DroneWave2Test
         if (!ok) fails++;
     }
 
+    static readonly DroneType[] Wave2Types = { DroneType.OrbitBlade, DroneType.Sentry, DroneType.NovaPulse, DroneType.MissilePod, DroneType.Lance, DroneType.TeslaCoil, DroneType.MineLayer, DroneType.Magnet, DroneType.FrostRounds, DroneType.Burn, DroneType.Gravity, DroneType.TimeShard, DroneType.Echo };
+
     public static void Run() { TestHarness.Exit(Execute()); }
 
     public static int Execute()
@@ -30,13 +32,11 @@ public static class DroneWave2Test
         bool orbitWas = DroneOrbit.Enabled;
         try
         {
-            Flag();
             Table();
             Models();
             DroneOrbit.Enabled = false;   // the drones at their rest places: positions the checks can aim at
             Blades();
             Halo();
-            Plates();
             Nova();
             Coil();
             Lance();
@@ -44,7 +44,6 @@ public static class DroneWave2Test
             Pod();
             Sentry();
             Magnet();
-            Medic();
             ShotMods();
             ShardAndEcho();
             Fusions();
@@ -155,104 +154,34 @@ public static class DroneWave2Test
 
     // ---- 1. the flag ------------------------------------------------------------------------------------------
 
-    static void Flag()
-    {
-        ShotFeelTest.FreshScene();
-        FeatureFlags.ClearForTests();
-        bool pinned = RunLevel.ForceOffForTests;
-        RunLevel.ForceOffForTests = false;
-        DroneWave2.ForceForTests = false; DroneWave2.ForceOffForTests = false;
-        Check("drone_wave2 is registered, a PULL flag, OFF by default, in the 1.5.0 group; by default the dust level-ups are on and wave 2 is off",
-              FeatureFlags.DroneWave2 == FeatureFlags.Find("drone_wave2") && !FeatureFlags.DroneWave2.Default && !FeatureFlags.DroneWave2.Pushed &&
-              FeatureFlags.DroneWave2.Group == FeatureFlags.Group150 && RunLevel.On && !DroneWave2.On);
-        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 1);
-        FeatureFlags.Apply();
-        bool set = FeatureFlags.Set(FeatureFlags.DroneWave2, true);
-        bool devOn = DroneWave2.On;
-        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
-        FeatureFlags.Apply();
-        bool playerOff = !DroneWave2.On;
-        FeatureFlags.ClearForTests();
-        Check("the page's ON override turns it on in developer mode only (a player always gets the default, off)", set && devOn && playerOff);
-        RunLevel.ForceOffForTests = pinned;
-
-        // OFF: the deck is exactly the first slice
-        On(3, false);
-        DroneSquad.CollectCore(DroneMode.Straight);
-        int wave2Cards = 0, combos = 0, deals = 0;
-        var roll = Seeded(7);
-        for (int run = 0; run < 120; run++)
-        {
-            On(1 + run % 3, false);
-            DroneSquad.CollectCore(DroneMode.Straight);
-            for (int p = 0; p < 30; p++)
-            {
-                var cards = DronePickDeck.Deal(p % 5 == 4 ? PickSource.BossVault : PickSource.LevelUp, roll);
-                deals++;
-                foreach (var c in cards) { if (DroneTypes.IsWave2(c.type)) wave2Cards++; if (c.kind == PickKind.Combo) combos++; }
-                var pick = cards[Mathf.Min(2, Mathf.FloorToInt(roll() * 3f))];
-                DronePickDeck.Apply(pick);
-            }
-        }
-        Check("flag OFF: " + deals + " deals, no wave-2 card ever (" + wave2Cards + "); the pool is the first 14 types and 2 fusions",
-              wave2Cards == 0 && DroneTypes.DealPool.Length == 14 && DroneTypes.ActiveCombos.Length == 2 && ReferenceEquals(DroneTypes.DealPool, DroneTypes.Pool));
-        bool allFire = true, noneOut = true;
-        DroneBuild.SetType(DroneBuild.OpenSlot() >= 0 ? DroneBuild.OpenSlot() : 0, DroneType.OrbitBlade, 1);   // (forced past the deck)
-        for (int i = 0; i < DroneSquad.Slots; i++) { allFire &= DroneForms.Fires(i); noneOut &= !DroneForms.OutOfFlow(i); }
-        Check("flag OFF: every drone is a gun and stays in the flow, whatever it holds (the game is as master)", allFire && noneOut && !DroneWave2.Active);
-
-        // ON: the full plan
-        int seen = 0, seenCombos = 0;
-        var types = new System.Collections.Generic.HashSet<DroneType>();
-        roll = Seeded(8);
-        for (int run = 0; run < 200; run++)
-        {
-            On(1 + run % 3, true);
-            DroneSquad.CollectCore(DroneMode.Straight);
-            for (int p = 0; p < 40; p++)
-            {
-                var cards = DronePickDeck.Deal(p % 4 == 3 ? PickSource.BossVault : PickSource.LevelUp, roll);
-                foreach (var c in cards) { if (DroneTypes.IsWave2(c.type)) { seen++; types.Add(c.type); } if (c.kind == PickKind.Combo && DroneTypes.IsWave2(c.type)) seenCombos++; }
-                var pick = cards[Mathf.Min(2, Mathf.FloorToInt(roll() * 3f))];
-                DronePickDeck.Apply(pick);
-            }
-        }
-        int newTypes = 0, newCombos = 0;
-        foreach (var t in DroneTypes.Wave2Pool) if (types.Contains(t)) newTypes++;
-        foreach (var c in DroneTypes.Wave2Combos) if (types.Contains(c.type)) newCombos++;
-        Check("flag ON: 29 types and 10 fusions; the deck deals every new type (" + newTypes + "/15) and wave-2 fusions (" + newCombos + "/8 seen, " + seenCombos + " cards)",
-              DroneTypes.DealPool.Length == 29 && DroneTypes.ActiveCombos.Length == 10 && newTypes == 15 && newCombos >= 6 && seen > 0);
-    }
-
     // ---- 2. the table ------------------------------------------------------------------------------------------
 
     static void Table()
     {
         bool ok = true;
         string bad = null;
-        foreach (var t in DroneTypes.Wave2Pool)
+        foreach (var t in Wave2Types)
         {
             bool one = DroneTypes.Name(t).Length > 0 && DroneTypes.Key(t).Length > 0 && DroneTypes.Icon(t) != null && !DroneTypes.IsCombo(t);
             for (int l = 1; l <= DroneTypes.MasteryLevel; l++) one &= DroneTypes.Line(t, l).Length > 0 && DroneTypes.Line(t, l).Length <= 44;
             if (!one && bad == null) bad = t.ToString();
             ok &= one;
         }
-        foreach (var c in DroneTypes.Wave2Combos)
+        foreach (var c in DroneTypes.Evolutions)
         {
-            bool one = DroneTypes.IsCombo(c.type) && DroneTypes.Icon(c.type) != null && DroneTypes.Line(c.type, 5).Length > 0 && DroneTypes.Line(c.type, 5).Length <= 46;
+            bool one = DroneTypes.IsCombo(c.type) && DroneTypes.Icon(c.type) != null && DroneTypes.Line(c.type, 1).Length > 0 && DroneTypes.Line(c.type, 1).Length <= 80;
             if (!one && bad == null) bad = c.type.ToString();
             ok &= one;
         }
         Check("every new type has a name, a key, an icon and a card line at L1-L5 and the Mastery; every fusion its icon and line" + (bad != null ? " (" + bad + ")" : ""), ok);
-        Check("classes: ten forms, three shots, two perks, eight fusions",
-              DroneTypes.ClassOf(DroneType.OrbitBlade) == DroneClass.Form && DroneTypes.ClassOf(DroneType.Medic) == DroneClass.Form &&
-              DroneTypes.ClassOf(DroneType.FrostRounds) == DroneClass.Shot && DroneTypes.ClassOf(DroneType.Gravity) == DroneClass.Shot &&
+        Check("classes: the drones are forms, the modules shots and perks, the evolutions and fusions their own classes",
+              DroneTypes.ClassOf(DroneType.OrbitBlade) == DroneClass.Form && DroneTypes.ClassOf(DroneType.FrostRounds) == DroneClass.Form && DroneTypes.ClassOf(DroneType.Gravity) == DroneClass.Form &&
               DroneTypes.ClassOf(DroneType.TimeShard) == DroneClass.Perk && DroneTypes.ClassOf(DroneType.Echo) == DroneClass.Perk &&
-              DroneTypes.ClassOf(DroneType.Deadeye) == DroneClass.Combo && DroneTypes.ClassOf(DroneType.ChronoLoop) == DroneClass.Combo &&
-              DroneTypes.ClassOf(DroneType.Twin) == DroneClass.Shot && DroneTypes.ClassOf(DroneType.LuckyStar) == DroneClass.Perk && DroneTypes.Count == 40);
-        bool guns = !DroneWave2.IsGun(DroneType.OrbitBlade) && !DroneWave2.IsGun(DroneType.NovaPulse) && !DroneWave2.IsGun(DroneType.ShieldWarden) &&
+              DroneTypes.ClassOf(DroneType.Deadeye) == DroneClass.Evolution && DroneTypes.Fusions.Length == 100 && DroneTypes.Evolutions.Length == 20 &&
+              DroneTypes.ClassOf(DroneType.Twin) == DroneClass.Shot && DroneTypes.ClassOf(DroneType.LuckyStar) == DroneClass.Perk && DroneTypes.Count == RosterV3Data.Count);
+        bool guns = !DroneWave2.IsGun(DroneType.OrbitBlade) && !DroneWave2.IsGun(DroneType.NovaPulse) &&
                     !DroneWave2.IsGun(DroneType.Lance) && !DroneWave2.IsGun(DroneType.TeslaCoil) && !DroneWave2.IsGun(DroneType.MineLayer) &&
-                    DroneWave2.IsGun(DroneType.MissilePod) && DroneWave2.IsGun(DroneType.Sentry) && DroneWave2.IsGun(DroneType.Magnet) && DroneWave2.IsGun(DroneType.Medic) &&
+                    DroneWave2.IsGun(DroneType.MissilePod) && DroneWave2.IsGun(DroneType.Sentry) && DroneWave2.IsGun(DroneType.Magnet) &&
                     DroneWave2.IsGun(DroneType.FrostRounds) && DroneWave2.IsGun(DroneType.Gunner) && !DroneWave2.IsGun(DroneType.BuzzsawHalo) && DroneWave2.IsGun(DroneType.ClusterSwarm);
         Check("only guns have a fire rate: blade, nova, plate, lance, coil, mine layer (and their fusions) are not guns; pod, sentry, magnet, medic and the shot drones are", guns);
         // each type's look is its own: a drawing or a badge, and its own colour
@@ -260,7 +189,7 @@ public static class DroneWave2Test
                      DroneWave2Art.Beam != null && DroneWave2Art.Missile != null && DroneWave2Art.Mine != null;
         var colours = new System.Collections.Generic.List<Color>();
         foreach (var t in new[] { DroneType.Sentry, DroneType.NovaPulse, DroneType.MissilePod, DroneType.Lance, DroneType.TeslaCoil, DroneType.MineLayer,
-                                  DroneType.Magnet, DroneType.Medic, DroneType.FrostRounds, DroneType.Burn, DroneType.Gravity, DroneType.TimeShard, DroneType.Echo })
+                                  DroneType.Magnet, DroneType.FrostRounds, DroneType.Burn, DroneType.Gravity, DroneType.TimeShard, DroneType.Echo })
         {
             var c = DroneWave2Art.BodyColour(t);
             foreach (var o in colours) looks &= Mathf.Abs(o.r - c.r) + Mathf.Abs(o.g - c.g) + Mathf.Abs(o.b - c.b) > .12f;
@@ -272,7 +201,7 @@ public static class DroneWave2Test
             var a = colours[i]; var b = colours[j];
             if (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) <= .12f) Debug.Log("[WAVE2] colours too close: " + i + " / " + j);
         }
-        foreach (var t in new[] { DroneType.Magnet, DroneType.Medic, DroneType.FrostRounds, DroneType.Burn, DroneType.Gravity, DroneType.TimeShard, DroneType.Echo, DroneType.MissilePod, DroneType.Sentry })
+        foreach (var t in new[] { DroneType.Magnet, DroneType.FrostRounds, DroneType.Burn, DroneType.Gravity, DroneType.TimeShard, DroneType.Echo, DroneType.MissilePod, DroneType.Sentry })
         {
             bool has = DroneWave2Art.Badge(t) != null;
             if (!has) Debug.Log("[WAVE2] no badge: " + t);
@@ -465,51 +394,6 @@ public static class DroneWave2Test
         DroneTypes.Combo c;
         DroneTypes.ComboOf(t, out c);
         return c;
-    }
-
-    static void Plates()
-    {
-        var r = Ship(2, DroneType.ShieldWarden, 1, 1);
-        var f = r.battery.Forms;
-        Vector2 c = r.ship.transform.position;
-        float ring = f.PlateRadius;
-        var s = Shot(Polar(c, 0f, ring));   // to the right; the plate starts up top
-        r.battery.Step(Dt);
-        bool firstFrame = s.live;
-        Steps(r, 1f);
-        Check("SHIELD WARDEN: a shot at the side is not blocked at once (the plate turns, " + f.PlateAngle(1).ToString("0") + " deg now), then the plate reaches it and blocks it",
-              firstFrame && !s.live && DroneForms.Blocks == 1 && DroneForms.OutOfFlow(1));
-        Unreg(s);
-        // two sides at once: the open side gets through
-        var left = Shot(Polar(c, 180f, ring + .05f));
-        var right = Shot(Polar(c, 0f, ring + .05f));
-        Steps(r, 1f);
-        Check("... fire from two sides at once: one is blocked, the other side is open (" + (left.live ? 1 : 0) + (right.live ? 1 : 0) + ")", left.live != right.live);
-        Unreg(left); Unreg(right);
-        ShotFeelTest.Teardown(r);
-
-        // L4 reflects at the enemy; Mastery homes
-        r = Ship(2, DroneType.ShieldWarden, DroneTypes.FromOld(4), 1);
-        f = r.battery.Forms;
-        c = r.ship.transform.position;
-        Enemy(c + new Vector2(0f, 4f));
-        int launched = FloatieBullet.Launched;
-        var up = Shot(Polar(c, 90f, f.PlateRadius));
-        Steps(r, .2f);
-        Check("SHIELD WARDEN L4: what it blocks is reflected as a drone shot (" + DroneForms.Reflects + ")", !up.live && DroneForms.Reflects == 1 && FloatieBullet.Launched > launched);
-        Unreg(up);
-        ShotFeelTest.Teardown(r);
-        r = Ship(2, DroneType.ShieldWarden, DroneTypes.MasteryLevel, 1);
-        f = r.battery.Forms;
-        c = r.ship.transform.position;
-        int missiles = DroneMissiles.Launched;
-        var up2 = Shot(Polar(c, 90f, f.PlateRadius));
-        var down = Shot(Polar(c, 270f, f.PlateRadius));
-        Steps(r, .2f);
-        Check("SHIELD WARDEN L5+: a second plate opposite (top and bottom both blocked); the Mastery's reflections home (missiles " + (DroneMissiles.Launched - missiles) + ")",
-              !up2.live && !down.live && DroneMissiles.Launched - missiles == 2);
-        Unreg(up2); Unreg(down);
-        ShotFeelTest.Teardown(r);
     }
 
     static void Nova()
@@ -712,39 +596,6 @@ public static class DroneWave2Test
         ShotFeelTest.Teardown(r);
     }
 
-    static void Medic()
-    {
-        var r = Ship(2, DroneType.Medic, 1, 1);
-        var f = r.battery.Forms;
-        collisionDetection.lifeCounter = 1;
-        for (int i = 0; i < 24; i++) DroneForms.OnDroneKill(Vector3.zero);
-        bool none = DroneForms.MedicQuarters == 0;
-        DroneForms.OnDroneKill(Vector3.zero);
-        bool quarter = DroneForms.MedicQuarters == 1 && f.Medic.Quarters == 1;
-        for (int i = 0; i < 75; i++) DroneForms.OnDroneKill(Vector3.zero);
-        Check("MEDIC: 25 drone kills bank a quarter heart (" + DroneForms.MedicQuarters + " after 100); four quarters heal a lost heart", none && quarter && collisionDetection.lifeCounter == 0);
-        collisionDetection.lifeCounter = 0;
-        ShotFeelTest.Teardown(r);
-
-        r = Ship(3, DroneType.ShieldWarden, DroneTypes.FromOld(3), 1);
-        DroneBuild.SetType(2, DroneType.Medic, DroneTypes.FromOld(3));
-        int a, b;
-        DroneBuild.Fuse(Combo(DroneType.Aegis), out a, out b);
-        r.battery.Refresh();
-        f = r.battery.Forms;
-        Vector2 c = r.ship.transform.position;
-        int blocked = 0;
-        for (int i = 0; i < 8; i++)
-        {
-            var s = Shot(Polar(c, f.PlateAngle(a), f.PlateRadius));
-            r.battery.Step(Dt);
-            if (!s.live) blocked++;
-            Unreg(s);
-        }
-        Check("AEGIS (Shield Warden + Medic): every 8 blocked shots bank a quarter heart (" + blocked + " blocked, " + f.AegisBank.Quarters + " quarter)", blocked == 8 && f.AegisBank.Quarters == 1);
-        ShotFeelTest.Teardown(r);
-    }
-
     static void ShotMods()
     {
         var r = Ship(4, DroneType.FrostRounds, DroneTypes.FromOld(2), 1);
@@ -810,21 +661,6 @@ public static class DroneWave2Test
         DroneAfflictions.ReleaseAll();
         ShotFeelTest.Teardown(r);
 
-        // GLACIER PULSE fused: the nova's burst freezes small enemies solid
-        r = Ship(3, DroneType.NovaPulse, DroneTypes.FromOld(3), 1);
-        DroneBuild.SetType(2, DroneType.FrostRounds, DroneTypes.FromOld(3));
-        int a, b2;
-        DroneBuild.Fuse(Combo(DroneType.GlacierPulse), out a, out b2);
-        r.battery.Refresh();
-        Vector3 body = r.battery.BodyAt(a);
-        var victim = Enemy(body + new Vector3(.9f, .4f, 0f));
-        var many = new FakeShot[5];
-        for (int i = 0; i < 5; i++) many[i] = Shot(body);
-        Steps(r, DroneWave2Tuning.NovaRingSeconds + .1f);
-        Check("GLACIER PULSE (Nova Pulse + Frost Rounds): the burst freezes the small enemies it reaches solid (shatter-ready)",
-              DroneBuild.TypeOf(a) == DroneType.GlacierPulse && DroneForms.NovaBursts == 1 && DroneAfflictions.IsGlaciated(victim.GetComponent<ClearTarget>()));
-        foreach (var s in many) Unreg(s);
-        ShotFeelTest.Teardown(r);
     }
 
     static void ShardAndEcho()
@@ -860,69 +696,45 @@ public static class DroneWave2Test
         Check("ECHO L1: every 4th volley fires again from the ship as a faint ghost (" + echoes + " in 8) at half damage (" + dmg + ")", echoes == 2 && ghost && Mathf.Approximately(dmg, .5f));
         ShotFeelTest.Teardown(r);
 
-        // CHRONO LOOP: what hung in frozen time comes back as two
-        r = Ship(3, DroneType.TimeShard, DroneTypes.FromOld(3), 1);
-        DroneBuild.SetType(2, DroneType.Echo, DroneTypes.FromOld(3));
-        int a, b2;
-        DroneBuild.Fuse(Combo(DroneType.ChronoLoop), out a, out b2);
-        r.battery.Refresh();
-        Steps(r, .1f);
-        FloatieBullets.ReleaseAll();
-        Pause(r);
-        int hung = 0;
-        foreach (var bl in FloatieBullets.All) if (bl.Active) hung++;
-        Resume(r);
-        int after = 0;
-        foreach (var bl in FloatieBullets.All) if (bl.Active) after++;
-        Check("CHRONO LOOP (Time Shard + Echo): the shots hung in frozen time (" + hung + ") come back as two when you fly again (" + after + ")",
-              DroneBuild.TypeOf(a) == DroneType.ChronoLoop && hung >= 6 && after >= hung * 2 - 1);
-        ShotFeelTest.Teardown(r);
     }
 
     static void Fusions()
     {
+        // EVOLUTIONS (roster v3): a drone at L7 + its module (any level) become the evolution on the drone's own slot; the module stays
         bool all = true;
         string bad = null;
-        foreach (var c in DroneTypes.Wave2Combos)
+        foreach (var c in DroneTypes.Evolutions)
         {
             ShotFeelTest.FreshScene();
             On(3);
             for (int k = 0; k < 3; k++) DroneSquad.CollectCore(DroneMode.Straight);
             DroneBuild.Sync();
-            DroneBuild.SetType(1, c.a, DroneTypes.ComboPartLevel);
-            DroneBuild.SetType(2, c.b, DroneTypes.ComboPartLevel);
-            int epic = 0, offered = 0;
-            var roll = Seeded(40 + (int)c.type);
-            for (int i = 0; i < 40; i++)
-            {
-                var cards = DronePickDeck.Fill(new[] { PickRarity.Epic, PickRarity.Common, PickRarity.Common }, roll);
-                epic++;
-                foreach (var card in cards) if (card.kind == PickKind.Combo && card.type == c.type) offered++;
-            }
+            DroneBuild.SetType(1, c.a, DroneTypes.MaxLevel);
+            DroneBuild.SetType(2, c.b, 2);
             int a, b;
-            bool ok = DroneBuild.CanFuse(c, false) && DroneBuild.Fuse(c, out a, out b) && DroneBuild.TypeOf(a) == c.type && DroneBuild.IsOpen(b) &&
-                      DroneBuild.TypeOf(b) == DroneType.Gunner && offered == epic && DroneBuild.LevelOf(a) == DroneTypes.MaxLevel;
-            if (!ok && bad == null) bad = c.type + " offered " + offered + "/" + epic;
+            bool ok = DroneBuild.CanFuse(c, false) && DroneBuild.Fuse(c, out a, out b) && DroneBuild.TypeOf(a) == c.type && a == 1 && b == 2 &&
+                      DroneBuild.TypeOf(b) == c.b && DroneBuild.LevelOf(b) == 2 && DroneBuild.LevelOf(a) == 1;
+            if (!ok && bad == null) bad = c.type.ToString();
             all &= ok;
         }
-        Check("every wave-2 fusion (both parts at the max level): offered on every Epic pick, fuses two drones into one, and frees the other as a fresh Gunner" + (bad != null ? ": " + bad : ""), all);
+        Check("every evolution (drone at L7 + its module): fuses in the SAME slot at E1 and the module stays" + (bad != null ? ": " + bad : ""), all);
         // the fused types' power counts what they hide
         On(3);
         for (int k = 0; k < 3; k++) DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
         int p0 = DroneBuild.HiddenPowerAtoms;
-        DroneBuild.SetType(1, DroneType.Burn, 4);
+        DroneBuild.SetType(1, DroneType.BigShot, 4);
         int p1 = DroneBuild.HiddenPowerAtoms;
         DroneBuild.SetType(2, DroneType.Echo, 2);
         int p2 = DroneBuild.HiddenPowerAtoms;
-        Check("ENEMIES GET TOUGHER: a shot mod or a squad perk counts a power level a level (Burn L4: +" + (p1 - p0) + ", Echo L2: +" + (p2 - p1) + ")", p1 - p0 == 4 && p2 - p1 == 2);
+        Check("ENEMIES GET TOUGHER: a shot mod or a squad perk counts a power level a level (Big Shot L4: +" + (p1 - p0) + ", Echo L2: +" + (p2 - p1) + ")", p1 - p0 == 4 && p2 - p1 == 2);
     }
 
     // ---- 5. no gun, no timer ------------------------------------------------------------------------------------
 
     static void NoGunNoTimer()
     {
-        var forms = new[] { DroneType.OrbitBlade, DroneType.ShieldWarden, DroneType.NovaPulse, DroneType.TeslaCoil, DroneType.Lance, DroneType.MineLayer };
+        var forms = new[] { DroneType.OrbitBlade, DroneType.NovaPulse, DroneType.TeslaCoil, DroneType.Lance, DroneType.MineLayer };
         bool ok = true;
         foreach (var t in forms)
         {
@@ -943,7 +755,7 @@ public static class DroneWave2Test
     static void NoAllocation()
     {
         var r = Ship(6, DroneType.OrbitBlade, DroneTypes.FromOld(5), 1);
-        DroneBuild.SetType(2, DroneType.ShieldWarden, DroneTypes.FromOld(5));
+        DroneBuild.SetType(2, DroneType.Corona, DroneTypes.FromOld(5));
         DroneBuild.SetType(3, DroneType.NovaPulse, DroneTypes.FromOld(5));
         DroneBuild.SetType(4, DroneType.TeslaCoil, DroneTypes.FromOld(5));
         DroneBuild.SetType(5, DroneType.Lance, DroneTypes.FromOld(5));

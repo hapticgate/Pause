@@ -192,6 +192,7 @@ public class UltimateGun : MonoBehaviour
         Reposition(extend, unscaledDt);
         // the drone's idle light pulse (its own art only; same rect every frame, so nothing re-sizes)
         if (barrelRenderer != null && DroneArt.Has(shipIndex, DroneTier.T1)) barrelRenderer.sprite = CompanionSprite(shipIndex, 0);
+        RosterSprites.Wear(0, barrelRenderer);   // roster v3: drone 1 wears its own sprite
 
         if (flashT >= 0f && muzzleRenderer != null)
         {

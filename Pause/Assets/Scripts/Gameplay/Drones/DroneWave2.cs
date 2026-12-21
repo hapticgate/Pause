@@ -18,7 +18,7 @@ using UnityEngine;
 public static class DroneWave2
 {
     // The flag (the dev page, tests). Needs the dust level-ups themselves: the picks are where these types come from.
-    public static bool On { get { return RunLevel.On && (ForceForTests || (!ForceOffForTests && FeatureFlags.On(FeatureFlags.DroneWave2))); } }
+    public static bool On { get { return RunLevel.On && !ForceOffForTests; } }   // roster v3: the whole roster is live with the dust level-ups (the drone_wave2 flag no longer holds it back)
     public static bool ForceForTests, ForceOffForTests;
     // In a run: the flag on and the dust level-ups active.
     public static bool Active { get { return On && RunLevel.Active; } }
@@ -28,10 +28,18 @@ public static class DroneWave2
     {
         switch (t)
         {
-            case DroneType.OrbitBlade: case DroneType.NovaPulse: case DroneType.ShieldWarden: case DroneType.Lance:
+            case DroneType.OrbitBlade: case DroneType.NovaPulse: case DroneType.Lance:
             case DroneType.TeslaCoil: case DroneType.MineLayer:
-            case DroneType.BuzzsawHalo: case DroneType.GlacierPulse: case DroneType.StormCrown: case DroneType.Aegis:
-            case DroneType.Railgun: case DroneType.NapalmField:
+            case DroneType.BuzzsawHalo: case DroneType.StormFront:
+            case DroneType.Railgun:
+                return false;
+        }
+        // the v3 roster: a type with its own attack spec (RosterAttacks) fires nothing from the squad's guns; the passive modules are no gun either
+        var row = DroneTypes.Row(t);
+        if (row.spec.kind != AtKind.None) return false;
+        switch (t)
+        {
+            case DroneType.Plating: case DroneType.Afterburner: case DroneType.PhaseCoil: case DroneType.PauseCell: case DroneType.Tractor: case DroneType.Amplifier:
                 return false;
         }
         return true;
@@ -40,7 +48,7 @@ public static class DroneWave2
     // The forms that leave the squad's flow round the ship (their drone is drawn as the blade / the plate / the turret).
     public static bool LeavesFormation(DroneType t)
     {
-        return t == DroneType.OrbitBlade || t == DroneType.BuzzsawHalo || t == DroneType.ShieldWarden || t == DroneType.Aegis;
+        return t == DroneType.OrbitBlade || t == DroneType.BuzzsawHalo;
     }
 
     // Types that only work on the squad's bullets: dealt only while the squad keeps a gun drone (other than the slot the
@@ -213,22 +221,30 @@ public static class DroneWave2Tuning
         new[] { "EVERY 4TH VOLLEY FIRES AGAIN AS A GHOST", "EVERY 4TH VOLLEY; ECHOES HIT FULL", "EVERY 3RD VOLLEY ECHOES", "ECHOES CARRY YOUR SHOT MODS", "EVERY 2ND VOLLEY ECHOES", "EVERY 2ND VOLLEY, MODS AND ALL" },
     };
 
+    // the row of a type in `lines` (written in the old wave-2 order: the retired Shield Warden and Medic keep their rows)
+    static int LineIndex(DroneType t)
+    {
+        switch (t)
+        {
+            case DroneType.OrbitBlade: return 0; case DroneType.Sentry: return 1; case DroneType.NovaPulse: return 2; case DroneType.MissilePod: return 4;
+            case DroneType.Lance: return 5; case DroneType.TeslaCoil: return 6; case DroneType.MineLayer: return 7; case DroneType.Magnet: return 8;
+            case DroneType.FrostRounds: return 10; case DroneType.Burn: return 11; case DroneType.Gravity: return 12; case DroneType.TimeShard: return 13; case DroneType.Echo: return 14;
+        }
+        return -1;
+    }
+
     public static string Line(DroneType t, int level)
     {
         // (the lines were written for L1..L5 + the Mastery: a level reads the line of the old step it plays as, DroneTypes.ToOld)
         int l = Mathf.Clamp(DroneTypes.ToOld(level), 1, DroneTypes.LegacyMax + 1) - 1;
-        int i = (int)t - (int)DroneType.OrbitBlade;
+        int i = LineIndex(t);
         if (i >= 0 && i < lines.Length) return lines[i][l];
         switch (t)
         {
             case DroneType.BuzzsawHalo: return "BLADES FLY OUT, BOUNCE, AND COME HOME";
-            case DroneType.GlacierPulse: return "NOVAS FREEZE FOES; A HIT SHATTERS THEM";
-            case DroneType.StormCrown: return "CHAINS TO 6; THE RING GROWS PER ENEMY";
+            case DroneType.StormFront: return "CHAINS TO 6; THE RING GROWS PER ENEMY";
             case DroneType.ClusterSwarm: return "EACH MISSILE BURSTS INTO 4 SEEKERS";
-            case DroneType.Aegis: return "EVERY 8 BLOCKED SHOTS: 1/4 HEART";
             case DroneType.Railgun: return "A FULL-SCREEN BEAM PIERCES ALL, CLEARS SHOTS";
-            case DroneType.NapalmField: return "MINES LEAVE BURNING POOLS ENEMIES AVOID";
-            case DroneType.ChronoLoop: return "SHOTS HUNG IN FROZEN TIME COME BACK AS TWO";
         }
         return "";
     }
@@ -242,7 +258,8 @@ public static class DroneWave2Tuning
         switch (DroneTypes.ClassOf(t))
         {
             case DroneClass.Shot: case DroneClass.Perk: return level;
-            case DroneClass.Combo: return (t == DroneType.ChronoLoop ? partA : 0) + partB + DroneBuild.FusionPowerBonus;
+            case DroneClass.Evolution: return level + DroneBuild.FusionPowerBonus;
+            case DroneClass.Fusion: return 3 + DroneBuild.FusionPowerBonus;
         }
         return 0f;
     }

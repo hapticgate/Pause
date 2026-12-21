@@ -192,6 +192,7 @@ public class FloatieCompanion : MonoBehaviour
     {
         Place();
         if (ownArt && sr != null) sr.sprite = UltimateGun.CompanionSprite(ship, slot + 1);   // the idle light pulse (same rect every frame)
+        RosterSprites.Wear(slot + 1, sr);   // roster v3: a typed drone wears its own sprite (idle / fire / recoil)
     }
 
     void OnDestroy() { ShipUiSlots.Unregister(this); }
@@ -531,6 +532,7 @@ public class FloatieBattery : MonoBehaviour
     public bool Fire(int index)
     {
         if (index < 0 || index >= count || !DroneSquad.IsActive(index)) return false;
+        RosterSprites.NoteFire(index);
         bool w2 = DroneWave2.Active;
         DroneType w2type = w2 ? DroneBuild.ActiveType(index) : DroneType.None;
         if (w2 && (w2type == DroneType.MissilePod || w2type == DroneType.ClusterSwarm)) return FirePod(index, w2type);
@@ -601,7 +603,7 @@ public class FloatieBattery : MonoBehaviour
         // DUST LEVEL-UPS (DroneBuild): BIG SHOT scales this drone's damage, CRIT triples a share of its bullets, a DEADEYE's
         // first shot at each new target always crits. All 1 / 0 / false with the flag off.
         bool build = RunLevel.Active;
-        float bigShot = build ? DroneBuild.DamageScale(index) : 1f, critChance = build ? DroneBuild.CritChance(index) : 0f;
+        float amp = build ? DroneBuild.DamageScale(index) : 1f, bigShot = build ? DroneBuild.SizeScale(index) : 1f, critChance = build ? DroneBuild.CritChance(index) : 0f;
         bool deadeye = build && DroneBuild.DeadeyeFirstShot(index, pick.lockOn);
         // its LOOK (DroneLooks): the type draws the bolt, the muzzle and the hit cues; the sparks take its colour
         DroneType lookType = build ? DroneLooks.LookOf(index) : DroneType.None;
@@ -619,7 +621,7 @@ public class FloatieBattery : MonoBehaviour
             mods.damage = ShotAtomTuning.TwinDamage[twin];
             if (build)
             {
-                mods.damage *= bigShot;
+                mods.damage *= amp;
                 if (deadeye || (critChance > 0f && Random.value < critChance)) { mods.damage *= DroneTypes.CritDamage; mods.celebrated = true; mods.crit = true; Crits++; }
                 mods.look = ownLook ? lookType : DroneType.None; mods.mastery = mastery; mods.hot = hot; mods.heavy = bigShot;
             }
@@ -783,7 +785,9 @@ public class FloatieBattery : MonoBehaviour
             Color c = Color.Lerp(colour, Color.white, highlight);
             // round the back of the flow a drone dims, the way a heart does (DroneOrbit.Lit: 1 over the front)
             float lit = Orbiting(i) ? DroneOrbit.Lit(i) : 1f;
+            if (RosterSprites.Wears(i)) c = Color.Lerp(Color.white, c, .12f);   // the roster art has its own colours
             sr.color = new Color(c.r * lit, c.g * lit, c.b * lit, c.a * shown);
+            if (RunLevel.Active) RosterSprites.SetCharge(i, 1f - Mathf.Clamp01(timer[i] / Mathf.Max(.05f, Cooldown(i))));
             if (i == 0 && gun != null) gun.DroneTint = sr.color;
         }
     }

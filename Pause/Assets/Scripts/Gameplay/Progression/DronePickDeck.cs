@@ -24,7 +24,8 @@ using UnityEngine;
 public enum PickRarity { Common = 0, Rare = 1, Epic = 2, Legendary = 3 }
 // RunStart: the run's opening picks that arm its starting drones (StartPicks); it has no odds (every card is a Common NEW drone)
 public enum PickSource { LevelUp = 0, EliteChest = 1, BossVault = 2, RunStart = 3 }
-public enum PickKind { NewType, LevelUp, Recruit, Combo, Mastery, Dust }
+// Combo = an EVOLUTION (a drone at L7 + its module); Fusion = two E3 evolutions open a slot for a Legendary; Mastery is retired (never dealt)
+public enum PickKind { NewType, LevelUp, Recruit, Combo, Mastery, Dust, Fusion }
 
 public struct PickCard
 {
@@ -48,8 +49,8 @@ public static class DronePickDeck
     public static readonly float[][] Odds =
     {
         new[] { 72f, 23.5f, 4f, .5f },
-        new[] { 0f, 70f, 27f, 3f },
-        new[] { 0f, 0f, 90f, 10f },
+        new[] { 0f, 55f, 38f, 7f },
+        new[] { 0f, 0f, 80f, 20f },
     };
     // Levels a level-up card adds / the level a new type starts at.
     public static readonly int[] Step = { 1, 2, 3, DroneTypes.MaxLevel };   // (a Legendary jumps straight to the max level)
@@ -59,7 +60,7 @@ public static class DronePickDeck
     public const float EliteChestChance = .12f;
     public const PickRarity ChestGuarantee = PickRarity.Epic;
     // THE BOSS VAULT: how many picks it holds (70 / 25 / 5 %), one after another.
-    public static readonly int[] VaultPicks = { 1, 3, 5 };
+    public static readonly int[] VaultPicks = { 2, 4, 6 };   // boxes give MORE picks (roster v3) and lean rare
     public static readonly float[] VaultOdds = { 70f, 25f, 5f };
 
     public static PickRarity RollRarity(PickSource source, float roll01)
@@ -97,7 +98,7 @@ public static class DronePickDeck
     // Deals the pick for the squad as it is now.
     public static PickCard[] Deal(PickSource source, System.Func<float> roll)
     {
-        return Fill(RollRarities(source, roll), roll);
+        return Fill(RollRarities(source, roll), roll, source == PickSource.EliteChest || source == PickSource.BossVault);
     }
 
     // THE SQUAD IS MAXED OUT: nothing left to raise -- every armed drone and module is at DroneTypes.MaxLevel, no open slot a new
@@ -109,7 +110,7 @@ public static class DronePickDeck
         {
             DroneBuild.Sync();
             for (int s = 0; s < DroneSquad.Slots; s++)
-                if (DroneBuild.IsTyped(s) && !DroneTypes.IsCombo(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxLevel) return false;
+                if (DroneBuild.IsTyped(s) && !DroneTypes.IsFusion(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxOf(DroneBuild.TypeOf(s))) return false;
             if (DroneBuild.CanRecruit) return false;
             int room = DroneBuild.OpenSlot();
             if (room >= 0)
@@ -127,7 +128,7 @@ public static class DronePickDeck
     public static PickCard[] DealMaxed(System.Func<float> roll) { return MaxedReward.Deal(roll); }
 
     // The cards for these rarities (a reroll keeps the rarities and deals again).
-    public static PickCard[] Fill(PickRarity[] rarities, System.Func<float> roll)
+    public static PickCard[] Fill(PickRarity[] rarities, System.Func<float> roll, bool boxed = false)
     {
         DroneBuild.Sync();
         var cards = new PickCard[rarities.Length];
@@ -154,6 +155,38 @@ public static class DronePickDeck
                 if (fresh.kind == PickKind.NewType) cards[swap] = fresh;
             }
         }
+        // A BOX also holds a READY FUSION (two E3 evolutions) so it is never left waiting for a Legendary roll
+        if (boxed)
+            foreach (var f in DroneTypes.Fusions)
+            {
+                if (!DroneBuild.CanFuseLegendary(f) || used.Contains(f.type)) continue;
+                bool dealt = false;
+                for (int i = 0; i < cards.Length; i++) dealt |= cards[i].kind == PickKind.Fusion;
+                if (dealt) break;
+                int weak = 0;
+                for (int i = 1; i < cards.Length; i++) if (cards[i].rarity < cards[weak].rarity) weak = i;
+                if (cards[weak].kind == PickKind.Combo) break;
+                cards[weak] = new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Fusion, type = f.type, slot = -1, otherSlot = -1, partA = f.a, partB = f.b, from = 0, to = 1 };
+                used.Add(f.type);
+                break;
+            }
+        // A BOX (elite chest, boss vault) always holds a level for an evolution that is not at E3 yet (the drops that level evolutions)
+        if (boxed)
+        {
+            bool has = false;
+            for (int i = 0; i < cards.Length; i++) has |= cards[i].kind == PickKind.LevelUp && DroneTypes.IsEvolution(cards[i].type);
+            if (!has)
+                for (int s = 0; s < DroneSquad.Slots && !has; s++)
+                {
+                    var t = DroneBuild.TypeOf(s);
+                    if (!DroneBuild.IsTyped(s) || !DroneTypes.IsEvolution(t) || DroneBuild.LevelOf(s) >= DroneTypes.EvoMaxLevel || used.Contains(t)) continue;
+                    int swap = 0;
+                    for (int i = 1; i < cards.Length; i++) if (cards[i].rarity < cards[swap].rarity) swap = i;
+                    if (cards[swap].kind == PickKind.Combo || cards[swap].kind == PickKind.Fusion) continue;
+                    cards[swap] = new PickCard { rarity = PickRarity.Epic, kind = PickKind.LevelUp, type = t, slot = s, from = DroneBuild.LevelOf(s), to = DroneBuild.LevelOf(s) + 1 };
+                    has = true;
+                }
+        }
         return cards;
     }
 
@@ -174,69 +207,79 @@ public static class DronePickDeck
 
     static readonly List<PickCard> options = new List<PickCard>(32);
 
-    static PickCard One(PickRarity rarity, System.Func<float> roll, List<DroneType> used, ref bool recruitUsed, bool newOnly)
+    // ONE CARD. Every item has a FIXED rarity (RosterV3Data) and every card is exactly +1 level (or a new item at L1, or an evolution's
+    // next E-level): the rolled rarity picks which items can be offered. A ready FUSION is promised on a Legendary roll, a ready
+    // EVOLUTION on an Epic or better one. With nothing of that rarity the nearest rarity below (then above) is used.
+    static PickCard One(PickRarity rarity, System.Func<float> roll, List<DroneType> used, ref bool recruitUsed, bool newOnly, bool anyRarity = false)
     {
-        int step = Step[(int)rarity];
-        bool legendary = rarity == PickRarity.Legendary;
-
-        // a ready fusion is guaranteed on an Epic or Legendary card (a Legendary takes it early)
-        if (!newOnly && rarity >= PickRarity.Epic)
-            foreach (var c in DroneTypes.ActiveCombos)
+        if (!newOnly && rarity == PickRarity.Legendary)
+            foreach (var f in DroneTypes.Fusions)
             {
-                if (used.Contains(c.type) || used.Contains(c.a) || used.Contains(c.b) || !DroneBuild.CanFuse(c, legendary)) continue;
-                used.Add(c.type); used.Add(c.a); used.Add(c.b);
-                return new PickCard { rarity = rarity, kind = PickKind.Combo, type = c.type, slot = DroneBuild.SlotOf(c.a), otherSlot = DroneBuild.SlotOf(c.b),
-                                      partA = c.a, partB = c.b, from = 0, to = DroneTypes.MaxLevel };
+                if (used.Contains(f.type) || !DroneBuild.CanFuseLegendary(f)) continue;
+                used.Add(f.type);
+                return new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Fusion, type = f.type, slot = -1, otherSlot = -1, partA = f.a, partB = f.b, from = 0, to = 1 };
+            }
+        if (!newOnly && rarity >= PickRarity.Epic)
+            foreach (var c in DroneTypes.Evolutions)
+            {
+                if (used.Contains(c.type) || used.Contains(c.a) || !DroneBuild.CanFuse(c, false)) continue;
+                used.Add(c.type); used.Add(c.a);
+                return new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = c.type, slot = DroneBuild.SlotOf(c.a), otherSlot = DroneBuild.SlotOf(c.b),
+                                      partA = c.a, partB = c.b, from = 0, to = 1 };
             }
 
         options.Clear();
         if (!newOnly)
         {
-            if (legendary)
-            {
-                // a Mastery for anything at the max level; nothing there yet: straight to it
-                for (int s = 0; s < DroneSquad.Slots; s++)
-                    if (Levelable(s, used) && DroneBuild.LevelOf(s) == DroneTypes.MaxLevel)
-                        options.Add(new PickCard { rarity = rarity, kind = PickKind.Mastery, type = DroneBuild.TypeOf(s), slot = s, from = DroneTypes.MaxLevel, to = DroneTypes.MasteryLevel });
-                if (options.Count == 0)
-                    for (int s = 0; s < DroneSquad.Slots; s++)
-                        if (Levelable(s, used) && DroneBuild.LevelOf(s) < DroneTypes.MaxLevel)
-                            options.Add(new PickCard { rarity = rarity, kind = PickKind.LevelUp, type = DroneBuild.TypeOf(s), slot = s, from = DroneBuild.LevelOf(s), to = DroneTypes.MaxLevel });
-            }
-            else
-            {
-                for (int s = 0; s < DroneSquad.Slots; s++)
-                    if (Levelable(s, used) && DroneBuild.LevelOf(s) < DroneTypes.MaxLevel)
-                        options.Add(new PickCard { rarity = rarity, kind = PickKind.LevelUp, type = DroneBuild.TypeOf(s), slot = s, from = DroneBuild.LevelOf(s),
-                                                   to = Mathf.Min(DroneTypes.MaxLevel, DroneBuild.LevelOf(s) + step) });
-            }
-            if (rarity >= PickRarity.Rare && !legendary && !recruitUsed && DroneBuild.CanRecruit)
-                options.Add(new PickCard { rarity = rarity, kind = PickKind.Recruit, type = DroneType.Gunner, slot = -1, from = 0, to = 1 });
+            for (int s = 0; s < DroneSquad.Slots; s++)
+                if (Levelable(s, used) && DroneBuild.LevelOf(s) < DroneTypes.MaxOf(DroneBuild.TypeOf(s)))
+                {
+                    var t = DroneBuild.TypeOf(s);
+                    options.Add(new PickCard { rarity = DroneTypes.RarityOf(t), kind = PickKind.LevelUp, type = t, slot = s, from = DroneBuild.LevelOf(s), to = DroneBuild.LevelOf(s) + 1 });
+                }
+            if (!recruitUsed && DroneBuild.CanRecruit)
+                options.Add(new PickCard { rarity = PickRarity.Rare, kind = PickKind.Recruit, type = DroneType.Gunner, slot = -1, from = 0, to = 1 });
         }
-        // a new type: only with room, only a type the squad does not hold
+        // a new item: only with room, only one the squad does not hold
         int room = DroneBuild.OpenSlot();
         if (room >= 0)
             foreach (var t in DroneTypes.DealPool)
             {
                 if (used.Contains(t) || DroneBuild.Owns(t) || DroneBuild.IsBanished(t)) continue;
-                if (!DroneWave2.CanDeal(t, room)) continue;   // (wave 2: a shot mod only while the squad keeps a gun)
-                int start = Mathf.Min(DroneTypes.MaxLevel, step);
-                // a fresh Gunner is already a level-1 Gunner: keeping it is a level on top
-                if (t == DroneType.Gunner && !DroneBuild.IsEmpty(room)) start = Mathf.Min(DroneTypes.MaxLevel, 1 + step);
-                options.Add(new PickCard { rarity = rarity, kind = PickKind.NewType, type = t, slot = room, from = 0, to = start });
+                if (!DroneWave2.CanDeal(t, room)) continue;   // (a shot module only while the squad keeps a gun)
+                options.Add(new PickCard { rarity = DroneTypes.RarityOf(t), kind = PickKind.NewType, type = t, slot = room, from = 0, to = 1 });
             }
 
         if (options.Count == 0)
-            return MaxedReward.RollCardOfRarity(rarity, roll);   // (its own rarity's amount: a reroll keeps the rarities it was dealt)
-        var pick = options[Mathf.Min(options.Count - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * options.Count))];
+            return MaxedReward.RollCardOfRarity(rarity, roll);
+        var pick = anyRarity ? options[Mathf.Min(options.Count - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * options.Count))] : Choose(rarity, roll);
         if (pick.kind == PickKind.Recruit) recruitUsed = true; else used.Add(pick.type);
         return pick;
+    }
+
+    // a random option of the rolled rarity; none: the nearest rarity below, then above
+    static PickCard Choose(PickRarity want, System.Func<float> roll)
+    {
+        for (int d = 0; d < 4; d++)
+            for (int sign = -1; sign <= 1; sign += 2)
+            {
+                if (d == 0 && sign == 1) continue;
+                int r = (int)want + sign * d;
+                if (r < 0 || r > 3) continue;
+                int n = 0;
+                for (int i = 0; i < options.Count; i++) if ((int)options[i].rarity == r) n++;
+                if (n == 0) continue;
+                int at = Mathf.Min(n - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * n));
+                for (int i = 0; i < options.Count; i++)
+                    if ((int)options[i].rarity == r && at-- == 0) return options[i];
+            }
+        return options[0];
     }
 
     static bool Levelable(int slot, List<DroneType> used)
     {
         var t = DroneBuild.TypeOf(slot);
-        return DroneBuild.IsTyped(slot) && !DroneTypes.IsCombo(t) && !used.Contains(t);
+        return DroneBuild.IsTyped(slot) && !DroneTypes.IsFusion(t) && !used.Contains(t);
     }
 
     public struct Result
@@ -259,8 +302,12 @@ public static class DronePickDeck
             case PickKind.Mastery: r.ok = DroneBuild.SetLevel(card.slot, card.to); r.slot = card.slot; break;
             case PickKind.Recruit: r.slot = DroneBuild.Recruit(); r.ok = r.slot >= 0; break;
             case PickKind.Combo:
-                foreach (var c in DroneTypes.AllCombos)
+                foreach (var c in DroneTypes.Evolutions)
                     if (c.type == card.type) { r.ok = DroneBuild.Fuse(c, out r.slot, out r.otherSlot); break; }
+                break;
+            case PickKind.Fusion:
+                foreach (var c in DroneTypes.Fusions)
+                    if (c.type == card.type) { r.ok = DroneBuild.FuseLegendary(c, out r.slot); break; }
                 break;
             case PickKind.Dust:
                 score.AwardStarDust(card.dust);
@@ -275,7 +322,7 @@ public static class DronePickDeck
         {
             int low = -1;
             for (int s = 0; s < DroneSquad.Slots; s++)
-                if (DroneBuild.IsTyped(s) && !DroneTypes.IsCombo(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxLevel &&
+                if (DroneBuild.IsTyped(s) && DroneTypes.IsDroneOrModule(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxLevel &&
                     (low < 0 || DroneBuild.LevelOf(s) < DroneBuild.LevelOf(low))) low = s;
             if (low >= 0 && DroneBuild.SetLevel(low, DroneBuild.LevelOf(low) + 1))
             {
@@ -293,7 +340,7 @@ public static class DronePickDeck
         DroneBuild.Sync();
         var used = new List<DroneType>();
         bool recruitUsed = true;
-        var gift = One(PickRarity.Common, roll, used, ref recruitUsed, false);
+        var gift = One(PickRarity.Common, roll, used, ref recruitUsed, false, true);   // (a gift is any item the squad can use: its rarity is not rolled)
         // nothing left to raise: the box pays the full weighted 5..25 card (MaxedReward), not the Common one
         return gift.kind == PickKind.Dust ? MaxedReward.RollCard(roll) : gift;
     }
@@ -312,7 +359,7 @@ public static class DronePickDeck
     public static PickCard EvolutionCard(int index)
     {
         var c = DroneTypes.ActiveCombos[index];
-        return new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = c.type, slot = DroneBuild.SlotOf(c.a), otherSlot = DroneBuild.SlotOf(c.b), partA = c.a, partB = c.b, from = 0, to = DroneTypes.MaxLevel };
+        return new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = c.type, slot = DroneBuild.SlotOf(c.a), otherSlot = DroneBuild.SlotOf(c.b), partA = c.a, partB = c.b, from = 0, to = 1 };
     }
 
     // ---- what kind of card it is (the popup's DRONE / MODULE label) ----
@@ -322,7 +369,7 @@ public static class DronePickDeck
     public static Category CategoryOf(PickCard c)
     {
         if (c.kind == PickKind.Dust) return Category.Dust;
-        if (c.kind == PickKind.Recruit || c.kind == PickKind.Combo) return Category.Drone;
+        if (c.kind == PickKind.Recruit || c.kind == PickKind.Combo || c.kind == PickKind.Fusion) return Category.Drone;
         DroneClass k = DroneTypes.ClassOf(c.type);
         return k == DroneClass.Shot || k == DroneClass.Perk ? Category.Module : Category.Drone;
     }
@@ -364,9 +411,10 @@ public static class DronePickDeck
         switch (c.kind)
         {
             case PickKind.NewType: return "NEW" + Dot + "LV " + c.to;
-            case PickKind.LevelUp: return "LV " + c.from + Arrow + c.to;
+            case PickKind.LevelUp: return DroneTypes.IsEvolution(c.type) ? "E" + c.from + Arrow + "E" + c.to : "LV " + c.from + Arrow + c.to;
             case PickKind.Mastery: return "MASTERY";
-            case PickKind.Combo: return "FUSION";
+            case PickKind.Combo: return "EVOLVE";
+            case PickKind.Fusion: return "FUSION";
             case PickKind.Recruit: return "+1 DRONE";
             default: return "+" + Mathf.RoundToInt(c.dust);
         }
@@ -385,7 +433,8 @@ public static class DronePickDeck
         {
             case PickKind.Recruit: return "A NEW GUNNER JOINS: ROOM FOR ONE MORE TYPE";
             case PickKind.Dust: return "SQUAD MAXED: PAID IN STAR DUST";
-            case PickKind.Combo: return DroneTypes.Name(c.partA) + " + " + DroneTypes.Name(c.partB) + ". " + DroneTypes.Line(c.type, c.to);
+            case PickKind.Combo: return DroneTypes.Line(c.type, c.to);   // (the title and the hint carry the recipe: the line is authored to fit two lines on any card)
+            case PickKind.Fusion: return "A NEW SLOT OPENS FOR IT";
             default: return DroneTypes.Line(c.type, c.to);
         }
     }
@@ -395,7 +444,8 @@ public static class DronePickDeck
     {
         switch (c.kind)
         {
-            case PickKind.Combo: return "DRONES " + (c.slot + 1) + " + " + (c.otherSlot + 1);
+            case PickKind.Combo: return "DRONE " + (c.slot + 1);
+            case PickKind.Fusion: return "NEW SLOT";
             case PickKind.Recruit: return "DRONE " + (DroneSquad.Slots + 1);
             case PickKind.Dust: return "";
             default: return "DRONE " + (c.slot + 1);

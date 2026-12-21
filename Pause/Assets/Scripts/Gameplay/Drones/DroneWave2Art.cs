@@ -391,11 +391,10 @@ public static class DroneWave2Art
         switch (t)
         {
             case DroneType.Magnet: map = magnetMap; break;
-            case DroneType.Medic: map = medicMap; break;
             case DroneType.FrostRounds: map = snowMap; break;
             case DroneType.Burn: map = fireMap; break;
             case DroneType.Gravity: map = swirlMap; break;
-            case DroneType.TimeShard: case DroneType.ChronoLoop: map = glassMap; break;
+            case DroneType.TimeShard: map = glassMap; break;
             case DroneType.Echo: map = echoMap; break;
             case DroneType.MissilePod: case DroneType.ClusterSwarm: map = podMap; break;
             case DroneType.Sentry: map = turretMap; break;
@@ -467,9 +466,8 @@ public static class DroneWave2Art
             case DroneType.Burn: return new Color(1f, .55f, .15f);
             case DroneType.Gravity: return new Color(.7f, .45f, 1f);
             case DroneType.Magnet: return new Color(.65f, .78f, .95f);
-            case DroneType.Medic: return new Color(.45f, 1f, .6f);
             case DroneType.Sentry: return new Color(1f, .85f, .35f);
-            case DroneType.TimeShard: case DroneType.ChronoLoop: return new Color(.5f, 1f, .95f);
+            case DroneType.TimeShard: return new Color(.5f, 1f, .95f);
             case DroneType.Echo: return new Color(.8f, .72f, 1f);
         }
         return Color.clear;

@@ -80,7 +80,7 @@ public static class PerfHotPathsTest
     static void BoltsShareATexture()
     {
         var a = DroneLooks.Bolt(DroneType.Gunner, false, false);
-        var b = DroneLooks.Bolt(DroneType.Hyperdrive, false, false);
+        var b = DroneLooks.Bolt(DroneType.Deadeye, false, false);
         var c = DroneLooks.Bolt(DroneType.Gunner, true, true);
         Check("bolts of different types share one texture (one draw call a squad, not one a type)", a.texture == b.texture && b.texture == c.texture);
         Check("... each in its own window of it, not overlapping", !a.rect.Overlaps(b.rect) && !a.rect.Overlaps(c.rect) && !b.rect.Overlaps(c.rect));

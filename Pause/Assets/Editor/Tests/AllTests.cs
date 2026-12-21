@@ -380,6 +380,7 @@ public static class AllTests
         ("PreviewVideoTest", PreviewVideoTest.Execute),
         ("DroneStartersTest", DroneStartersTest.Execute),
         ("ThreeDroneStartTest", ThreeDroneStartTest.Execute),
+        ("RosterV3Test", RosterV3Test.Execute),
         ("DustLingerTest", DustLingerTest.Execute),
         ("DockDroneProgressionTest", DockDroneProgressionTest.Execute),
         ("HeartQuarterFramesTest", HeartQuarterFramesTest.Execute),

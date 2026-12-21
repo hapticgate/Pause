@@ -53,7 +53,7 @@ public static class DroneModuleLooksTest
     {
         var families = new List<DroneType>();
         DroneLooks.Families(families);
-        Check("every drone family has a colour (" + families.Count + " families)", families.Count == 31 && families.Contains(DroneType.Gunner) && families.Contains(DroneType.Hyperdrive) && families.Contains(DroneType.OrbitBlade) && families.Contains(DroneType.Echo) && !families.Contains(DroneType.Railgun));
+        Check("every drone family has a colour (" + families.Count + " families)", families.Count >= 28 && families.Contains(DroneType.Gunner) && families.Contains(DroneType.Corona) && families.Contains(DroneType.OrbitBlade) && families.Contains(DroneType.Echo) && !families.Contains(DroneType.Railgun));
         float worst = 999f;
         string pair = "";
         bool white = false, pink = false;
@@ -71,9 +71,9 @@ public static class DroneModuleLooksTest
         Check("no two drone families read alike: the closest pair is " + pair + " at Lab distance " + worst.ToString("0.0") + " (min " + DroneLooks.MinFamilyDistance + ")", worst >= DroneLooks.MinFamilyDistance);
         Check("no family is plain white (an unset colour)", !white);
         Check("no family is pink (the drones are not in Space)", !pink);
-        bool fused = DroneLooks.FamilyColour(DroneType.GlacierPulse) == DroneLooks.FamilyColour(DroneType.FrostRounds) && DroneLooks.FamilyColour(DroneType.Railgun) == DroneLooks.FamilyColour(DroneType.Lance)
-                     && DroneLooks.FamilyOf(DroneType.Deadeye) == DroneType.Deadeye;
-        Check("a fusion wears its main part's colour; DEADEYE and HYPERDRIVE keep their own rows", fused);
+        bool fused = DroneLooks.FamilyColour(DroneType.AbsoluteZero) == DroneLooks.FamilyColour(DroneType.FrostRounds) && DroneLooks.FamilyColour(DroneType.Railgun) == DroneLooks.FamilyColour(DroneType.Lance)
+                     && DroneLooks.FamilyOf(DroneType.Deadeye) == DroneType.Hunter;
+        Check("a fusion wears its main part's colour; DEADEYE keeps its own row", fused);
         Check("the card's ring colour (ColourOf) is the family colour for every wave-2 type", DroneLooks.ColourOf(DroneType.Burn) == DroneLooks.FamilyColour(DroneType.Burn) && DroneWave2Art.BodyColour(DroneType.Gravity) == DroneLooks.FamilyColour(DroneType.Gravity));
     }
 

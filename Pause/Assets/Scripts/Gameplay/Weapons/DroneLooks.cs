@@ -84,7 +84,6 @@ public static class DroneLooks
         Put(DroneType.Siphon,     L(0x7048E8, 0xF2ECFF, 0xFFC857, BoltShape.Drop, 1f, MuzzleStyle.Pair));
         Put(DroneType.LuckyStar,  L(0x8CFFB4, 0xFFF6B0, 0xFFD54A, BoltShape.Clover, 1f, MuzzleStyle.Pair));
         Put(DroneType.Deadeye,    L(0xFF8A00, 0xFFFFFF, 0xFFF0A0, BoltShape.Dart, 1.25f, MuzzleStyle.Puff, reticle: true));
-        Put(DroneType.Hyperdrive, L(0xFFF8E8, 0xFFFFFF, 0xFFF6D0, BoltShape.Comet, 1.1f, MuzzleStyle.Flicker));
     }
 
     static void Put(DroneType t, DroneLook look)
@@ -123,15 +122,11 @@ public static class DroneLooks
     {
         switch (t)
         {
-            case DroneType.BuzzsawHalo: return DroneType.OrbitBlade;
-            case DroneType.GlacierPulse: return DroneType.FrostRounds;
-            case DroneType.StormCrown: return DroneType.TeslaCoil;
-            case DroneType.ClusterSwarm: return DroneType.MissilePod;
-            case DroneType.Aegis: return DroneType.ShieldWarden;
-            case DroneType.Railgun: return DroneType.Lance;
-            case DroneType.NapalmField: return DroneType.MineLayer;
-            case DroneType.ChronoLoop: return DroneType.TimeShard;
         }
+        // an evolution wears its drone's colour; a fusion its first parent evolution's drone's
+        var row = DroneTypes.Row(t);
+        if (row.cls == DroneClass.Evolution) return row.a;
+        if (row.cls == DroneClass.Fusion) return DroneTypes.Row(row.a).a;
         return t;
     }
 
@@ -145,13 +140,22 @@ public static class DroneLooks
             case DroneType.OrbitBlade: return Hex(0xB8845A);
             case DroneType.Sentry: return Hex(0xC89B3C);
             case DroneType.NovaPulse: return Hex(0xFFC8A0);
-            case DroneType.ShieldWarden: return Hex(0xA8C8A0);
+            // the roster v3 drones and modules (picked by Lab distance: every pair of families stays >= MinFamilyDistance apart)
+            case DroneType.Corona: return Hex(0xBAFF8C);
+            case DroneType.PrismRing: return Hex(0x33FFEB);
+            case DroneType.Pinball: return Hex(0x626AB2);
+            case DroneType.ArcWelder: return Hex(0x2B93D9);
+            case DroneType.Plating: return Hex(0x2440B2);
+            case DroneType.Afterburner: return Hex(0x71D92B);
+            case DroneType.PhaseCoil: return Hex(0x3333FF);
+            case DroneType.PauseCell: return Hex(0x33FF85);
+            case DroneType.Tractor: return Hex(0x79B224);
+            case DroneType.Amplifier: return Hex(0x33FF33);
             case DroneType.MissilePod: return Hex(0xF28B82);
             case DroneType.Lance: return Hex(0xC8D0DC);
             case DroneType.TeslaCoil: return Hex(0xF0F060);
             case DroneType.MineLayer: return Hex(0xC83C48);
             case DroneType.Magnet: return Hex(0x6E7F95);
-            case DroneType.Medic: return Hex(0x5AFF8C);
             case DroneType.FrostRounds: return Hex(0x62D0FF);
             case DroneType.Burn: return Hex(0xFF5A1A);
             case DroneType.Gravity: return Hex(0xAA58B8);
@@ -203,13 +207,13 @@ public static class DroneLooks
         get
         {
             if (!RunLevel.Active) return 0f;
-            int hyper = DroneBuild.ActiveLevel(DroneType.Hyperdrive), over = DroneBuild.ActiveLevel(DroneType.Overclock);
-            if (hyper <= 0 && over <= 0) return 0f;
-            float max = hyper > 0 ? DroneTypes.HyperdriveMax : DroneTypes.OverclockMax[Mathf.Clamp(over, 0, DroneTypes.MasteryLevel)];
+            int over = DroneBuild.ActiveLevel(DroneType.Overclock);
+            if (over <= 0) return 0f;
+            float max = DroneTypes.OverclockMax[Mathf.Clamp(over, 0, DroneTypes.MasteryLevel)];
             return max > 1f ? Mathf.Clamp01((DroneBuild.FireRate - 1f) / (max - 1f)) : 0f;
         }
     }
-    public static bool HyperHeld { get { return RunLevel.Active && DroneBuild.ActiveLevel(DroneType.Hyperdrive) > 0; } }
+    public static bool HyperHeld { get { return false; } }
 
     // ---- the bolts ----
 

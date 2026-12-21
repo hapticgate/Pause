@@ -195,7 +195,7 @@ public static class PickPopupTest
     {
         var gunner = new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Gunner, slot = 0, to = 1 };
         var twin = new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 3 };
-        var fusion = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Hyperdrive, slot = 1, otherSlot = 2, partA = DroneType.Overclock, partB = DroneType.Rapid, to = 5 };
+        var fusion = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Deadeye, slot = 1, otherSlot = 2, partA = DroneType.Hunter, partB = DroneType.Crit, to = 1 };
         var perk = new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Mastery, type = DroneType.Siphon, slot = 1, from = 5, to = 6 };
         var recruit = new PickCard { rarity = PickRarity.Rare, kind = PickKind.Recruit, slot = -1 };
         var dust = new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, dust = 6f };
@@ -208,21 +208,21 @@ public static class PickPopupTest
         Check("every dealt type has a label", everyType);
         // ONE ART SET: a drone is its own 1.5 sprite (no coin, no frame), a fusion its evolution sprite, a module its square chip
         bool drones = true, mods = true, evos = true;
-        foreach (string key in new[] { "gunner", "sweeper", "hunter", "orbit_blade", "sentry", "nova_pulse", "missile_pod", "lance", "tesla_coil", "mine_layer", "magnet" })
+        foreach (string key in new[] { "picket", "tailgunner", "falcon", "sawmoon", "sentry", "beacon", "missilepod", "lancer", "thunderhead", "minelayer", "scavenger", "corona", "pinball", "prismring", "arcwelder", "cryocaster", "solarmortar", "singularity" })
             for (int l = 1; l <= 7; l++) drones &= Resources.Load<Sprite>(DronePickView.DroneArt + key + "_L" + l) != null;
-        Check("the 11 drones each have their sprite at all seven levels", drones);
-        foreach (string key in new[] { "twin", "pierce", "split", "ricochet", "arc", "rapid", "big_shot", "crit", "overclock", "siphon", "lucky_star", "time_shard", "echo", "frost_rounds", "burn", "gravity" })
+        Check("the 18 drones each have their sprite at all seven levels", drones);
+        foreach (string key in new[] { "twin", "pierce", "split", "ricochet", "arc", "rapid", "big_shot", "crit", "overclock", "siphon", "lucky_star", "time_shard", "echo", "plating", "afterburner", "phase_coil", "pause_cell", "tractor", "amplifier" })
             mods &= Resources.Load<Sprite>(DroneTypes.ChipRoot + key) != null && Resources.Load<Sprite>(DroneTypes.ChipRoot + key + "_locked") != null;
-        Check("the 16 modules each have their square chip and its greyed (locked) twin", mods);
-        foreach (string key in new[] { "deadeye", "buzzsaw_halo", "storm_crown", "cluster_swarm", "railgun", "glacier_pulse", "napalm_field", "chrono_loop", "hyperdrive", "recruit" }) evos &= Resources.Load<Sprite>(DronePickView.DroneArt + key) != null;
+        Check("the 19 modules each have their square chip and its greyed (locked) twin", mods);
+        foreach (string key in new[] { "deadeye", "buzzsawhalo", "stormfront", "clusterswarm", "railgun", "vanguard", "warhead", "pulsar", "aurora", "recruit" }) evos &= Resources.Load<Sprite>(DronePickView.DroneArt + key) != null;
         Check("every fusion that is dealt without the removed drones, and the recruit, has its own sprite (generated in the 1.5 drone style)", evos);
         var sentry = new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Sentry, slot = 0, from = 2, to = 4 };
         Check("a levelled drone shows the level's own sprite (the item's max level spread over the seven); a module its chip",
               DronePickView.IconFor(sentry) != null && DronePickView.IconFor(sentry).name == "sentry_L" + DroneTypes.ArtLevel(4) && DroneTypes.ArtLevel(1) == 1 && DroneTypes.ArtLevel(DroneTypes.MaxLevel) == 7 &&
               DronePickView.IconFor(twin).name == "twin");
         Check("every place resolves the same art through DroneTypes.IconPath: drones their sprite, fusions their evolution, modules their chip, only the art-less keep a stand-in",
-              DroneTypes.IconPath(DroneType.Sentry) == "PickDrones/sentry_L1" && DroneTypes.IconPath(DroneType.Gunner) == "PickDrones/gunner_L1" && DroneTypes.IconPath(DroneType.Deadeye) == "PickDrones/deadeye" &&
-              DroneTypes.IconPath(DroneType.Twin) == "PickChips/twin" && DroneTypes.IconPath(DroneType.FrostRounds) == "PickChips/frost_rounds" && DroneTypes.IconPath(DroneType.ShieldWarden) == "DronePicks/shield_warden" &&
+              DroneTypes.IconPath(DroneType.Sentry) == "PickDrones/sentry_L1" && DroneTypes.IconPath(DroneType.Gunner) == "PickDrones/picket_L1" && DroneTypes.IconPath(DroneType.Deadeye) == "PickDrones/deadeye" &&
+              DroneTypes.IconPath(DroneType.Twin) == "PickChips/twin" && DroneTypes.IconPath(DroneType.FrostRounds) == "PickDrones/cryocaster_L1" &&
               DroneRoster.All.Exists(e => e.id == "sentry" && e.icon == "PickDrones/sentry_L1") && DroneRoster.All.Exists(e => e.id == "twin" && e.icon == "PickChips/twin"));
         Check("an undiscovered module shows its greyed chip; a drone has none", DroneTypes.LockedIcon(DroneType.Twin) != null && DroneTypes.LockedIcon(DroneType.Gunner) == null);
         // no coin icon is left in DronePicks but the art-less stand-ins (removed drones, fusions without evolution art) and the pickups
@@ -516,7 +516,7 @@ public static class PickPopupTest
         for (int seed = 1; seed <= 60 && !found; seed++)
         {
             Open(45); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(seed);
-            bool set = DroneBuild.SetType(0, combo.a, DroneTypes.ComboPartLevel) && DroneBuild.SetType(1, combo.b, DroneTypes.ComboPartLevel - 1);
+            bool set = DroneBuild.SetType(0, combo.a, DroneTypes.ComboPartLevel);   // (the module is not held yet: a gift that brings it makes the evolution possible)
             if (!set) { how = "setup failed"; break; }
             BoxGifts.Queue(PickSource.BossVault, BoxTier.Legendary);
             DronePicks.OpenNext();
@@ -940,7 +940,7 @@ public static class PickPopupTest
                 if (word.xMin < safe.xMin - 1f || word.xMax > safe.xMax + 1f) why = device.id + ": the stamp leaves the screen at the impact";
                 view.Snap();
                 // a box's single card with SKIP ALL, and an evolution's TAKE | SKIP: inside the screen, side by side
-                var one = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Hyperdrive, slot = 0, otherSlot = 1, partA = DroneType.Overclock, partB = DroneType.Rapid, to = 5 };
+                var one = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Deadeye, slot = 0, otherSlot = 1, partA = DroneType.Hunter, partB = DroneType.Crit, to = 1 };
                 view.SetGift(false, 1, true, false);
                 view.Show(new[] { one }, PickSource.EliteChest, 0, 0, 4, 77, false, 15, 0f, 3);
                 view.Snap(); view.Layout();

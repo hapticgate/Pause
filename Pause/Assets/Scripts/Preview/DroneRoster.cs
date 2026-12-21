@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-public enum DroneCategory { Weapon, Module, Evolution, Atom }
+public enum DroneCategory { Weapon, Module, Evolution, Fusion, Atom }
 
 // One clip of a drone entry: shown from `level` on (the level the pilot has reached, DroneDiscoveryStore), labelled on its tab.
 public struct DroneStep
@@ -54,7 +54,7 @@ public static class DroneRoster
     // Removed from the game's roster: still defined (their saves and clips stay) but never listed.
     static bool Removed(DroneType t)
     {
-        return t == DroneType.Medic || t == DroneType.ShieldWarden || t == DroneType.Aegis;
+        return false;
     }
 
     static string Stem(DroneType t, string prefix) { return prefix + "-" + t.ToString().ToLowerInvariant(); }
@@ -64,7 +64,7 @@ public static class DroneRoster
     public static List<DroneEntry> Build()
     {
         var list = new List<DroneEntry>();
-        foreach (var t in DroneTypes.FullPool)
+        foreach (var t in DroneTypes.Pool)
         {
             var cls = DroneTypes.ClassOf(t);
             string prefix = cls == DroneClass.Form ? "form" : cls == DroneClass.Shot ? "shot" : "perk";
@@ -73,19 +73,32 @@ public static class DroneRoster
             list.Add(new DroneEntry
             {
                 id = DroneTypes.Key(t), name = DroneTypes.Name(t), icon = DroneTypes.IconPath(t), category = cls == DroneClass.Perk ? DroneCategory.Module : DroneCategory.Weapon,
-                effect = DroneTypes.Line(t, 1), howTo = how, wave2 = DroneTypes.IsWave2(t), hidden = Removed(t), legacyType = t, startsFound = t == DroneType.Gunner,
+                effect = DroneTypes.Line(t, 1), howTo = how, wave2 = false, hidden = Removed(t), legacyType = t, startsFound = t == DroneType.Gunner,
                 steps = new[] { new DroneStep("L1", 1, stem + "-l1", DroneTypes.Line(t, 1)), new DroneStep("MASTERY", DroneTypes.MasteryLevel, stem + "-mastery", DroneTypes.Line(t, DroneTypes.MasteryLevel)) },
             });
         }
-        foreach (var c in DroneTypes.AllCombos)
+        foreach (var c in DroneTypes.Evolutions)
         {
             string recipe = DroneTypes.Name(c.a) + " + " + DroneTypes.Name(c.b);
             list.Add(new DroneEntry
             {
                 id = DroneTypes.Key(c.type), name = DroneTypes.Name(c.type), icon = DroneTypes.IconPath(c.type), category = DroneCategory.Evolution,
                 effect = DroneTypes.Line(c.type, 1), recipe = new[] { DroneTypes.Key(c.a), DroneTypes.Key(c.b) },
-                howTo = "FUSE " + recipe + ": AN EPIC OR LEGENDARY PICK FUSES THEM ONCE BOTH ARE AT LEVEL " + DroneTypes.ComboPartLevel + ".",
-                wave2 = DroneTypes.IsWave2(c.type), hidden = Removed(c.type) || Removed(c.a) || Removed(c.b), legacyType = c.type,
+                howTo = "EVOLVE " + recipe + ": THE DRONE AT L7 WITH ITS MODULE FLYING. THE MODULE STAYS.",
+                legacyType = c.type,
+                steps = new[] { new DroneStep("E1", 1, Stem(c.type, "fusion")), new DroneStep("E3", DroneTypes.EvoMaxLevel, Stem(c.type, "fusion") + "-e3") },
+            });
+        }
+        // THE FUSIONS (Legendary): one entry each, "???" until the pair has been fused once (the discovery is permanent: DroneDiscoveryStore)
+        foreach (var c in DroneTypes.Fusions)
+        {
+            var row = DroneTypes.Row(c.type);
+            list.Add(new DroneEntry
+            {
+                id = DroneTypes.Key(c.type), name = DroneTypes.Name(c.type), icon = DroneTypes.IconPath(c.type), category = DroneCategory.Fusion,
+                effect = row.effect, story = row.story, recipe = new[] { DroneTypes.Key(c.a), DroneTypes.Key(c.b) },
+                howTo = "FUSE TWO MAXED EVOLUTIONS (BOTH AT E" + DroneTypes.EvoMaxLevel + "). WHICH PAIRS FUSE IS A SECRET UNTIL YOU FIND IT.",
+                legacyType = c.type,
                 steps = new[] { new DroneStep("FUSED", 1, Stem(c.type, "fusion")) },
             });
         }

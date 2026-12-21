@@ -22,6 +22,9 @@ public static class DroneSquad
     // The most slots this run's squad may reach: the six-drone cap, or (limit broken) twice the starting drones, never past Capacity.
     public static int RunCapFor(int starting) => Mathf.Min(Capacity, Mathf.Max(MaxSlots, 2 * starting));
     public static int RunCap => RunCapFor(StartingSlots);
+    // FUSIONS OPEN SLOTS (roster v3): each fusion adds one berth past the run cap, up to Capacity; the recruits' cap grows with them
+    public static int FusionSlots { get; private set; }
+    public static int RecruitCap => Mathf.Min(Capacity, RunCap + FusionSlots);
     static readonly DroneMode[] modes = new DroneMode[Capacity];
     static readonly int[] coreLevels = new int[Capacity];
     public static int Slots { get; private set; } = StartingSlots;
@@ -55,7 +58,7 @@ public static class DroneSquad
         // an explicit count (tests, tools) may ask for the limit-break starting cap; the flown ship's is StartingFor
         // (the flagged practice run keeps its single drone: it teaches the basics before the squad)
         StartingSlots = Mathf.Clamp(startingSlots > 0 ? startingSlots : startMenu.youAreInTutorial ? 1 : StartingFor(ShipId.Equipped()), 1, LimitStartingSlots);
-        Slots = StartingSlots; Selected = 0; PreferredMode = DroneMode.Aimed; StarterLit = false;
+        Slots = StartingSlots; Selected = 0; PreferredMode = DroneMode.Aimed; StarterLit = false; FusionSlots = 0;
         for (int i = 0; i < Capacity; i++) { modes[i] = DroneMode.Dormant; lastMode[i] = DroneMode.Dormant; coreLevels[i] = 0; returnIn[i] = 0f; }
         KnockOuts = 0;
         Version++;
@@ -64,7 +67,7 @@ public static class DroneSquad
     // normal coins cannot grant a locked dock slot.
     public static void SetSlots(int count)
     {
-        count = Mathf.Clamp(count, 1, RunCap);
+        count = Mathf.Clamp(count, 1, Mathf.Max(RunCap, RecruitCap));
         if (Slots == count) return;
         Slots = count; Selected = Mathf.Clamp(Selected, 0, count - 1); Version++;
     }
@@ -249,9 +252,21 @@ public static class DroneSquad
     }
 
     // DUST LEVEL-UPS (the RECRUIT card): one more drone with no upgrades, a plain STRAIGHT gun. -1 at the run cap.
-    public static int AddPlainDrone()
+    public static int AddPlainDrone() { return AddDrone(RecruitCap); }
+
+    // A FUSION opens a slot of its own (roster v3): up to Capacity, past the run cap a recruit stops at.
+    public static int AddFusionSlot()
     {
-        if (Slots >= RunCap) return -1;
+        if (Slots >= Capacity) return -1;
+        FusionSlots++;
+        int slot = AddDrone(Capacity);
+        if (slot < 0) FusionSlots--;
+        return slot;
+    }
+
+    static int AddDrone(int cap)
+    {
+        if (Slots >= cap) return -1;
         int added = Slots;
         for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++) ShotAtoms.SetLevel(added, (ShotAtom)a, 0);
         Slots++; ShotAtoms.SetDroneCount(Slots);
@@ -262,7 +277,7 @@ public static class DroneSquad
 
     public static int AddBossDrone()
     {
-        if (Slots >= RunCap) return -1;
+        if (Slots >= RecruitCap) return -1;
         int added = Slots;
         // Give the recruit a useful catch-up floor without weakening or copying the strongest gun.
         for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++)
