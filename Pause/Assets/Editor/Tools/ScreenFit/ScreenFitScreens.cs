@@ -1986,6 +1986,9 @@ public static class ScreenFitScreens
         return new FitScreen { id = "game-death-" + world, scene = "gameS1", title = "Flight complete panel, world " + world, gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Death, world) };
     }
 
+    // The run's flight view (HUD, ship, backdrop) in `world` (captures that stage their own moment on top).
+    public static void GameInWorld(ScreenFitRig rig, int world) { Game(rig, GameShot.Launch, world); }
+
     static void Game(ScreenFitRig rig, GameShot shot, int worldOverride = -1)
     {
         int world = worldOverride >= 0 ? worldOverride : shot == GameShot.BossIntro ? 1 : shot == GameShot.PortalPressure ? 3 : shot == GameShot.BossFight ? 2 : 0;

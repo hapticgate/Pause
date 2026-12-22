@@ -113,8 +113,10 @@ public sealed class DroneChestOpening : MonoBehaviour
         public float HoldAt { get { return charge + crack + burst; } }
         public float HandOffAt { get { return charge + crack + burst + hold; } }
     }
-    public static readonly Style ChestStyle = new Style { charge = .38f, crack = .12f, burst = .24f, hold = .28f, handOff = .12f, forks = 3, sparks = 14, ringPx = 58 };
-    public static readonly Style VaultStyle = new Style { charge = .52f, crack = .12f, burst = .30f, hold = .32f, handOff = .12f, forks = 6, sparks = 28, ringPx = 86, cyan = true };
+    // (user, 2026-12-22: "show the chest opening, it skips too quickly": it ran 1.14 s with a tap able to skip it after 80 ms, and the
+    // crate was drawn tiny. Now 1.5 s / 1.7 s: a visible anticipation, the lid, the burst, a held glow, and a skip only after SkipAfter.)
+    public static readonly Style ChestStyle = new Style { charge = .50f, crack = .15f, burst = .35f, hold = .35f, handOff = .15f, forks = 3, sparks = 14, ringPx = 58 };
+    public static readonly Style VaultStyle = new Style { charge = .60f, crack = .15f, burst = .40f, hold = .40f, handOff = .15f, forks = 6, sparks = 28, ringPx = 86, cyan = true };
     public static Style StyleOf(PickSource source) { return source == PickSource.BossVault ? VaultStyle : ChestStyle; }
 
     public const int SlidePx = 14;       // each door at rest, sprite px (of the 128 px art): the halves read as apart
@@ -122,7 +124,16 @@ public sealed class DroneChestOpening : MonoBehaviour
     public const int EdgeDarkPx = 3;     // dark space left between each door's inner edge and the light
     public const int FxMargin = 48;      // the lightning texture reaches this many px past the sprite on every side
     public const float FxTicksPerSecond = 20f;   // the lightning is redrawn this often (a new jagged shape each tick)
-    public const float SkipAfter = .08f;
+    public const float SkipAfter = .55f;         // a deliberate NEW tap may skip only after this (a re-grab of the ship in the first half second can not)
+    public const float TapGap = .08f;           // a finger must have been up this long before its next press is a tap
+    public const float PopSeconds = .28f;        // the crate swells from its drawn size to PopScale as it charges (it is small in flight)
+    public const float PopScale = 2f;            // fallback swell when there is no camera to size against
+    public const float ChestPeakWidth = .30f, VaultPeakWidth = .34f;   // at its peak the crate is this share of the view's width
+    public const float ShakePx = 1.5f;           // the charge's shake, sprite px (frames mode)
+    public const float ShakeTicksPerSecond = 30f;
+
+    // Whether the opening ends now: its full length, or a NEW tap after SkipAfter, or the ship died. Pure (tests).
+    public static bool Finished(float t, float total, bool newPress, bool playerDied) { return playerDied || t >= total || (newPress && t > SkipAfter); }
     public const float BloomSeconds = .07f;      // the hand-off's last moment: the only time the light blooms toward white
     public const float FlashSeconds = .1f;       // the burst's screen tint: a flash, not a held tint
     public const float FlashAlpha = .1f;
@@ -171,7 +182,34 @@ public sealed class DroneChestOpening : MonoBehaviour
     SpriteRenderer frameSr, tintSr;
     Sprite[] frames, tintLayer;
     public bool PlaysFrames { get { return frameSr != null; } }
-    public int FrameIndex(float t) { return Mathf.Clamp(Mathf.FloorToInt(t / Mathf.Max(.01f, style.Total) * BoxFrameCount), 0, BoxFrameCount - 1); }
+    // The 9 frames follow the beats: the shut crate (frame 0) and its first crack (1) share the charge, then 2..8 run across the
+    // crack and burst (the last, open frame stays through the hold and the hand-off). Never a frame skipped by the clock.
+    public int FrameIndex(float t)
+    {
+        if (t < style.charge * .6f) return 0;
+        if (t < style.charge) return 1;
+        float span = Mathf.Max(.01f, style.HoldAt - style.charge);   // 2..8 over the crack and burst; the open crate (8) holds through the glow and hand-off
+        return Mathf.Clamp(2 + Mathf.FloorToInt((t - style.charge) / span * (BoxFrameCount - 2)), 2, BoxFrameCount - 1);
+    }
+    // The crate's scale and shake at `t` (pure; the caller applies them).
+    public float PopAt(float t) { float k = Mathf.Clamp01(t / PopSeconds); return 1f + (popPeak - 1f) * (1f - (1f - k) * (1f - k)); }
+    float popPeak = PopScale;
+    public float PopPeak { get { return popPeak; } }
+    // The swell that makes a crate drawn `units` wide span PeakWidth of a view `viewWidth` wide (the 62 / 95 hundredths of a unit it
+    // flies at are a thumbnail; the opening must be seen).
+    public static float PeakFor(PickSource source, float units, float viewWidth)
+    {
+        if (viewWidth <= 0f || units <= 0f) return PopScale;
+        return Mathf.Max(1f, (source == PickSource.BossVault ? VaultPeakWidth : ChestPeakWidth) * viewWidth / units);
+    }
+    public Vector2 ShakeAt(float t)
+    {
+        if (t >= style.charge) return Vector2.zero;
+        int tick = Mathf.FloorToInt(t * ShakeTicksPerSecond);
+        float amp = ShakePx * Mathf.Clamp01(t / style.charge + .25f);
+        return new Vector2(Mathf.Round((Hash(tick, 7) % 3 - 1) * amp), Mathf.Round((Hash(tick, 11) % 3 - 1) * amp * .6f));   // whole sprite px: the pixel art snaps, never shimmers
+    }
+    Vector3 baseScale;
 
     public static int Playing { get; private set; }   // openings on screen (DronePicks waits; the world is held)
 
@@ -186,7 +224,11 @@ public sealed class DroneChestOpening : MonoBehaviour
     Vector3 home;
     float ppu, startedAt;
     System.Action done;
-    bool counted, wasDown, crackled, boomed;
+    bool counted, wasDown, boomed;
+    float upSince = -1f;
+    ChestCelebration celebration;
+    bool rare;
+    public ChestCelebration Celebration { get { return celebration; } }
 
     public SpriteRenderer Left { get { return left; } }
     public SpriteRenderer Right { get { return right; } }
@@ -203,6 +245,7 @@ public sealed class DroneChestOpening : MonoBehaviour
     public float PixelUnits { get { return transform.lossyScale.y / ppu; } }
 
     static Sprite white;
+    public static Sprite WhiteSprite() { return White(); }
     static Sprite White()
     {
         if (white == null) white = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height), new Vector2(.5f, .5f), Texture2D.whiteTexture.width, 0, SpriteMeshType.FullRect);
@@ -501,6 +544,14 @@ public sealed class DroneChestOpening : MonoBehaviour
         var o = art != null ? BuildFrames(source, at, units, art, TintFramesFor(artName), TintFor(WorldManager.CurrentIndex)) : Build(source, at, units);
         if (o == null) { if (done != null) done(); return null; }
         o.done = done;
+        o.rare = tier != BoxTier.Normal;
+        if (o.PlaysFrames)
+        {
+            var cam = Camera.main;
+            var view = cam != null && cam.orthographic ? new Vector2(cam.orthographicSize * 2f * cam.aspect, cam.orthographicSize * 2f) : new Vector2(6f, 10f);
+            o.celebration = ChestCelebration.Begin(source, o.rare, o.transform.position, units * o.popPeak, view, o.style.Total - o.style.CrackAt);
+        }
+        if (Application.isPlaying) ChestOpenAudio.Play(source, o.rare, o.style.CrackAt);
         o.startedAt = StampAt = Time.unscaledTime;
         o.counted = true;
         o.wasDown = TouchInput.IsPressed;
@@ -511,6 +562,18 @@ public sealed class DroneChestOpening : MonoBehaviour
     // The box as the generated 9-frame animation (one sprite, stepped through the opening's length).
     static DroneChestOpening BuildFrames(PickSource source, Vector3 at, float units, Sprite[] art, Sprite[] tintArt, Color tint)
     {
+        // the swell sizes against the camera's view, and the crate stays wholly inside it at its peak (the ship is near: it is caught there)
+        float peak = PopScale;
+        var cam = Camera.main;
+        if (cam != null && cam.orthographic)
+        {
+            float vh = cam.orthographicSize * 2f, vw = vh * cam.aspect;
+            peak = PeakFor(source, units, vw);
+            float half = units * peak * .5f;
+            Vector3 c = cam.transform.position;
+            at.x = Mathf.Clamp(at.x, c.x - vw * .5f + half, Mathf.Max(c.x - vw * .5f + half, c.x + vw * .5f - half));
+            at.y = Mathf.Clamp(at.y, c.y - vh * .5f + half, Mathf.Max(c.y - vh * .5f + half, c.y + vh * .5f - half));
+        }
         var go = new GameObject(source == PickSource.BossVault ? "~VaultOpening" : "~ChestOpening");
         go.transform.position = at;
         float native = art[0].bounds.size.x;
@@ -520,6 +583,8 @@ public sealed class DroneChestOpening : MonoBehaviour
         o.gap = ChestGap.For(source);
         o.ppu = art[0].pixelsPerUnit;
         o.frames = art;
+        o.baseScale = go.transform.localScale;
+        o.popPeak = peak;
         o.frameSr = go.AddComponent<SpriteRenderer>();
         o.frameSr.sprite = art[0];
         o.frameSr.sortingOrder = 21;
@@ -532,20 +597,23 @@ public sealed class DroneChestOpening : MonoBehaviour
         return o;
     }
 
-    void Update()
+    void Update() { if (counted) Step(Time.unscaledTime - startedAt); }
+
+    // One frame of the opening at `t` seconds in (Update's own body; the captures seek with it).
+    public void Step(float t)
     {
         if (!counted) return;
-        float t = Time.unscaledTime - startedAt;
         // the crackle as it charges, the boom and a pulse on the burst, a light tick on the crack
-        if (!crackled && t > 0f) { crackled = true; IntroAudio.PlayBars(); }
-        if (!boomed && t >= style.CrackAt)
-        {
-            boomed = true;
-            Haptics.Play(Haptics.Pulse.Light);
-            collisionDetection.PlayExplosion();
-        }
+        // (the sound is ChestOpenAudio's: one authored clip synced to this timeline, started with the opening)
+        if (!boomed && t >= style.CrackAt) { boomed = true; Haptics.Play(Haptics.Pulse.Light); }
+        if (celebration != null) celebration.Step(t - style.CrackAt);
         if (frameSr != null)
         {
+            // swell, shake through the charge (unscaled time: the world is held)
+            float pop = PopAt(t);
+            transform.localScale = baseScale * pop;
+            var sh = ShakeAt(t);
+            transform.position = home + new Vector3(sh.x, sh.y, 0f) * (PixelUnits / pop);   // (sprite px at the drawn size, not the swollen one)
             int fi = FrameIndex(t);
             if (frameSr.sprite != frames[fi]) frameSr.sprite = frames[fi];
             if (tintSr.sprite != tintLayer[fi]) tintSr.sprite = tintLayer[fi];
@@ -553,9 +621,12 @@ public sealed class DroneChestOpening : MonoBehaviour
         else Pose(t);
         // a tap skips straight to the cards (a NEW press: the finger that caught the box is not one)
         bool down = TouchInput.IsPressed;
-        bool skip = down && !wasDown && t > SkipAfter;
+        // a NEW press is one after the finger was UP for a moment: a touch that flickers for a frame while steering is not a tap
+        if (!down && wasDown) upSince = t;
+        bool newPress = down && !wasDown && t - upSince >= TapGap;
         wasDown = down;
-        if (t < style.Total && !skip && !buttonClicks.playerDied) return;
+        if (!Finished(t, style.Total, newPress, buttonClicks.playerDied)) return;
+        if (t < style.Total - .01f && Application.isPlaying) ChestOpenAudio.StopAll();
         var d = done; done = null;
         if (d != null) d();
         Destroy(gameObject);
@@ -566,10 +637,11 @@ public sealed class DroneChestOpening : MonoBehaviour
         // the opening's own lightning sprite and its texture go with it (the door halves are shared, kept)
         if (fxSprite != null) { if (Application.isPlaying) Destroy(fxSprite); else DestroyImmediate(fxSprite); }
         if (fxTex != null) { if (Application.isPlaying) Destroy(fxTex); else DestroyImmediate(fxTex); }
+        if (celebration != null) { celebration.Release(); celebration = null; }
         if (!counted) return;
         counted = false;
         Playing = Mathf.Max(0, Playing - 1);
     }
 
-    public static void ResetForRun() { Playing = 0; StampAt = -1f; }
+    public static void ResetForRun() { Playing = 0; StampAt = -1f; ChestCelebration.ResetPool(); }
 }

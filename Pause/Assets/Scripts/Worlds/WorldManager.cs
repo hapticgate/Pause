@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -499,6 +500,8 @@ public class WorldManager : MonoBehaviour
         levelStartSeconds = -1f;
         levelBegun = true;
         portalOpen = false;
+        if (chestHold != null) { StopCoroutine(chestHold); chestHold = null; }
+        chestHoldDone = false;
         PortalPressure.Reset();
         // The run's entry (WorldEntry): a planet's planetfall starts in
         // Space's sky and switches to the planet under its clouds
@@ -633,8 +636,34 @@ public class WorldManager : MonoBehaviour
     }
 #endif
 
+    // A chest or vault still up when the level would leave its world is opened for the pilot first (DroneChestPickup.Decide): the
+    // gateway waits for the box, its opening and its cards, so a box never rides into the next planet's landfall and is never lost.
+    Coroutine chestHold;
+    bool chestHoldDone;
+    IEnumerator HoldForChests()
+    {
+        float waited = 0f;
+        while (!buttonClicks.playerDied)
+        {
+            var d = DroneChestPickup.Decide(waited, DroneChestPickup.Alive, DroneChestPickup.Busy);
+            if (d == DroneChestPickup.Hold.Release) break;
+            if (d == DroneChestPickup.Hold.Collect) DroneChestPickup.OpenOneNow();
+            if (Time.timeScale > 0f) waited += Time.unscaledDeltaTime;   // (the pause menu does not run the grace down)
+            yield return null;
+        }
+        chestHold = null;
+        chestHoldDone = true;
+        if (!buttonClicks.playerDied) OpenPortal();
+    }
+
     void OpenPortal()
     {
+        if (!portalOpen && !chestHoldDone && Application.isPlaying && DroneChestPickup.HoldsLeave)
+        {
+            if (chestHold == null) chestHold = StartCoroutine(HoldForChests());
+            return;
+        }
+        chestHoldDone = false;
         portalOpen = true;
         // The next world's backdrop and planetfall art load now, a frame at a time, under the lift-off / boss-over beat
         WorldArtPreload.Next(CurrentIndex, PortalDestination, !HasNext, Worlds[PortalDestination].displayName);
