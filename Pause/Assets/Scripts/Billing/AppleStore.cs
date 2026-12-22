@@ -45,6 +45,7 @@ public static class AppleProducts
         };
         foreach (var pack in SupportPurchase.Packs)
             list.Add(new Entry { productId = pack.productId, kind = AppleProductKind.Consumable });
+        list.Add(new Entry { productId = RezPurchase.ProductId, kind = AppleProductKind.Consumable });   // the Rez revive (RezPurchase)
         return list;
     }
 
@@ -176,6 +177,7 @@ public static class AppleStoreRouter
     {
         ParagonPurchase.LaunchFlow = () => Buy(PremiumShips.ParagonProductId);
         RemoveAdsPurchase.LaunchFlow = () => Buy(RemoveAdsPurchase.ProductId);
+        RezPurchase.LaunchFlow = () => Buy(RezPurchase.ProductId);
         foreach (var pack in SupportPurchase.Packs)
         {
             var p = pack;
@@ -188,9 +190,11 @@ public static class AppleStoreRouter
     {
         ParagonPurchase.SetPrice(null);
         RemoveAdsPurchase.SetPrice(null);
+        RezPurchase.SetPrice(null);
         foreach (var pack in SupportPurchase.Packs) pack.SetPrice(null);
         ParagonPurchase.LaunchFlow = null;
         RemoveAdsPurchase.LaunchFlow = null;
+        RezPurchase.LaunchFlow = null;
         foreach (var pack in SupportPurchase.Packs) pack.LaunchFlow = null;
     }
 
@@ -252,6 +256,7 @@ public static class AppleStoreRouter
         string price;
         ParagonPurchase.SetPrice(prices.TryGetValue(PremiumShips.ParagonProductId, out price) ? price : null);
         RemoveAdsPurchase.SetPrice(prices.TryGetValue(RemoveAdsPurchase.ProductId, out price) ? price : null);
+        RezPurchase.SetPrice(prices.TryGetValue(RezPurchase.ProductId, out price) ? price : null);
         foreach (var pack in SupportPurchase.Packs)
             pack.SetPrice(prices.TryGetValue(pack.productId, out price) ? price : null);
     }
@@ -300,7 +305,26 @@ public static class AppleStoreRouter
             acknowledged = false,
         };
         Delivery result;
-        if (entry.kind == AppleProductKind.Consumable)
+        if (tx.productId == RezPurchase.ProductId)
+        {
+            // The Rez: a consumable too. RezStore remembers every granted transaction for good, so a redelivery pays nothing.
+            if (AppleStoreLedger.WasFinished(tx.transactionId))
+            {
+                RequestFinish(tx.transactionId, null);
+                result = Delivery.AlreadyGranted;
+            }
+            else
+            {
+                var r = RezPurchase.Handle(purchase, (token, done) =>
+                    RequestFinish(token, ok => { if (ok) AppleStoreLedger.MarkFinished(token); done(ok); }));
+                result = r == RezPurchase.Result.Granted ? Delivery.Granted
+                       : r == RezPurchase.Result.Pending ? Delivery.Pending
+                       : r == RezPurchase.Result.AlreadyGranted ? Delivery.AlreadyGranted : Delivery.Ignored;
+                if (r == RezPurchase.Result.Granted && announce) Toast(RezPurchase.GrantedMessage);
+            }
+            RezPurchase.EndBuy();
+        }
+        else if (entry.kind == AppleProductKind.Consumable)
         {
             var pack = SupportPurchase.ForProduct(tx.productId);
             if (AppleStoreLedger.WasFinished(tx.transactionId))
@@ -402,6 +426,7 @@ public static class AppleStoreRouter
     {
         if (productId == PremiumShips.ParagonProductId) return ParagonPurchase.Buying;
         if (productId == RemoveAdsPurchase.ProductId) return RemoveAdsPurchase.Buying;
+        if (productId == RezPurchase.ProductId) return RezPurchase.Buying;
         var pack = SupportPurchase.ForProduct(productId);
         return pack != null && pack.Buying;
     }
@@ -410,6 +435,7 @@ public static class AppleStoreRouter
     {
         if (productId == PremiumShips.ParagonProductId) ParagonPurchase.EndBuy();
         else if (productId == RemoveAdsPurchase.ProductId) RemoveAdsPurchase.EndBuy();
+        else if (productId == RezPurchase.ProductId) RezPurchase.EndBuy();
         else { var pack = SupportPurchase.ForProduct(productId); if (pack != null) pack.EndBuy(); }
     }
 
@@ -417,6 +443,7 @@ public static class AppleStoreRouter
     {
         if (productId == PremiumShips.ParagonProductId) Toast(ParagonPurchase.PendingMessage);
         else if (productId == RemoveAdsPurchase.ProductId) Toast(RemoveAdsPurchase.PendingMessage);
+        else if (productId == RezPurchase.ProductId) Toast(RezPurchase.PendingMessage);
         else Toast(SupportPurchase.PendingMessage);
     }
 

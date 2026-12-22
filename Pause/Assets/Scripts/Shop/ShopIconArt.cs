@@ -28,6 +28,8 @@ public static class ShopIconArt
             // the TV icon; the quick ad reuses it until it gets its own art. (ad_dust is on master; the fallback is harmless.)
             case ShopRowKind.WatchAd:
             case ShopRowKind.QuickAd: return Get("ad_dust") != null ? "ad_dust" : "pack_850";
+            // The Rez's own icon (ShopIcons/rez, PixelLab); the Hazard Clear icon stands in only if the file is ever missing.
+            case ShopRowKind.Rez: return Get(LeaderboardRunTag.RezIconName) != null ? LeaderboardRunTag.RezIconName : "booster_hazard_clear";
             case ShopRowKind.DustBooster: return "booster_dust_x2";
             case ShopRowKind.HazardClear: return "booster_hazard_clear";
             case ShopRowKind.HomingAtoms: return "booster_homing_atoms";

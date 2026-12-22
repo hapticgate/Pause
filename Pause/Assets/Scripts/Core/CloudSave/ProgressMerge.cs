@@ -158,6 +158,9 @@ public static class ProgressMerge
             // Real-money dust: one entry per purchase id, so the union never counts a purchase twice nor drops one.
             iapDustPurchases = IapDustLedger.Union(local.iapDustPurchases, cloud.iapDustPurchases),
             iapResetSeason = Math.Max(local.iapResetSeason, cloud.iapResetSeason),
+            // The Rez inventory: purchases by set union (a Rez bought on either device stays), spent count by max (a spent one stays spent).
+            rezPurchases = RezStore.Union(local.rezPurchases, cloud.rezPurchases),
+            rezUsed = Math.Max(local.rezUsed, cloud.rezUsed),
             skippedWorlds = local.skippedWorlds | cloud.skippedWorlds,
             reachedWorlds = local.reachedWorlds | cloud.reachedWorlds,
             skipRewarded = local.skipRewarded || cloud.skipRewarded,

@@ -95,7 +95,7 @@ public sealed class NewRecordTracker
     {
         return new LeaderboardRunStats { score = RunScore.Total, starDust = Boosters.RankedDust(StarDustLedger.Earned), worldsCleared = RunScore.Parts.worldCount, dustEarned = StarDustLedger.Earned,
             powerUps = (Boosters.RunDustUsed ? LeaderboardRunTag.PowerDust : 0) | (HazardClear.UsedThisRun > 0 ? LeaderboardRunTag.PowerClear : 0) |
-                       (Boosters.RunHomingUsed ? LeaderboardRunTag.PowerHoming : 0) };
+                       (Boosters.RunHomingUsed ? LeaderboardRunTag.PowerHoming : 0) | (ReviveRun.PaidRevive ? LeaderboardRunTag.PowerRevive : 0) };
     }
 
     public static bool StoredBest(LeaderboardBoard board, out long best)

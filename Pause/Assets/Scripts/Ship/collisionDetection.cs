@@ -347,6 +347,13 @@ public class collisionDetection : MonoBehaviour {
 
     // this function stops the background music by lowering its vol and raising the boost music by increasing its vol
     
+    // The REVIVE offer was answered END RUN: the hit it held lands now, exactly as it would have (the death sequence).
+    public void ReplayFatalHit(Collider2D hit)
+    {
+        try { OnTriggerEnter2D(hit); }
+        finally { ReviveOffer.ForgetDecline(); }
+    }
+
     void OnTriggerEnter2D(Collider2D hit)
     {
         // A pickup already collected this step (ShipHitbox's pickup radius got
@@ -417,6 +424,9 @@ public class collisionDetection : MonoBehaviour {
             // absorbed outright; any other comes back after a short beat (ShipDamageFx restores it). Only an unshielded hit spends one.
             HealBank.Hit bankHit = safe ? HealBank.Hit.None : HealBank.OnHit(lastHeart);
             bool fatal = lastHeart && bankHit != HealBank.Hit.Absorb;
+            // REVIVE: the fatal hit is HELD while the offer card asks (watch an ad in loop 1, or a Rez): nothing is lost yet. A yes
+            // revives the run right here (ReviveOffer.Complete), a no replays this very hit below (ReplayFatalHit).
+            if (fatal && ReviveOffer.TryBegin(this, hit)) return;
             // (its burst frame, friendly-fire blast and explosion: RamKill, below)
             if (PrefabName.Is(hit.gameObject, "mine") && !safe && !fatal)
                 EnemyDeathAudio.Play(hit.gameObject);

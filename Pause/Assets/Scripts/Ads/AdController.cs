@@ -58,6 +58,9 @@ public sealed class AdController
     public const float QuickAdDust = 25f;    // the rewarded interstitial ("quick ad")
     bool sessionShop, sessionQuick;
     float sessionShopAmount;
+    // The REVIVE ad (ReviveOffer): a rewarded show whose reward is "the run flies on", no star dust and no death token.
+    bool sessionRevive;
+    Action sessionOnRevive;
     int eligibleRunEnds;     // run ends (any length) counted since the last forced interstitial; RunsPerInterstitial or more = one is owed
     bool bannerUp;
 
@@ -394,8 +397,9 @@ public sealed class AdController
         sessionStarted = clock();
         sessionOpened = sessionFinished = sessionPaid = lateOpen = false;
         sessionRewarded = rewarded;
-        sessionShop = sessionQuick = false;
+        sessionShop = sessionQuick = sessionRevive = false;
         sessionOnPaid = null;
+        sessionOnRevive = null;
     }
 
     AdShowEvents Events(int mark)
@@ -420,7 +424,7 @@ public sealed class AdController
                 // The SDK may report the reward AFTER the close (or after an abandoned show): pay anyway while this is
                 // still the latest show. PayShop / Pay are once-per-show (sessionPaid, and the death token).
                 if (mark != session || !sessionRewarded) return;
-                if (sessionShop) PayShop(); else Pay();
+                if (sessionRevive) PayRevive(); else if (sessionShop) PayShop(); else Pay();
             },
             closed = () =>
             {
@@ -429,6 +433,35 @@ public sealed class AdController
             },
             failed = message => { if (mark == session && !sessionFinished) FinishShow(sessionOpened); },
         };
+    }
+
+    // ---- the revive ad (ReviveOffer: WATCH AD in loop 1) ----
+
+    // Shows the rewarded ad for a revive. `onEarned` runs ONCE, from the SDK's reward callback only (never from a close alone, so an
+    // ad closed early revives nothing); a reward that arrives after the close still reports. `onDone` runs when the ad flow ends,
+    // earned or not. False (nothing done) when it cannot start: ads off, not loaded, another show open.
+    public bool TryShowRevive(Action onEarned, Action onDone)
+    {
+        if (!enabled() || phase != Phase.Ready || busy || !provider.RewardedReady) return false;
+        BeginShow(true);
+        sessionShop = true;   // no death token, and it never counts as "watched the rewarded ad at this death"
+        sessionRevive = true;
+        sessionDone = onDone;
+        sessionOnRevive = onEarned;
+        int mark = session;
+        var events = Events(mark);
+        try { provider.ShowRewarded(events); }
+        catch (Exception e) { Debug.Log("[ADS] revive rewarded show threw: " + e.Message); FinishShow(false); }
+        return true;
+    }
+
+    void PayRevive()
+    {
+        if (sessionPaid) return;
+        sessionPaid = true;
+        Debug.Log("[ADS] revive ad earned");
+        var cb = sessionOnRevive;
+        if (cb != null) { try { cb(); } catch (Exception e) { Debug.LogException(e); } }
     }
 
     void PayShop()

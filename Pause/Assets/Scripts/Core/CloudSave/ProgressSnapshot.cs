@@ -139,6 +139,11 @@ public class ProgressSnapshot
     // Merged by set union and max (ProgressMerge), so a purchase is never counted twice nor lost.
     public string[] iapDustPurchases = new string[0];
     public int iapResetSeason;
+    // The Rez inventory (RezStore, docs/revive-rez.md): one entry per granted Rez purchase (the same purchase-id hash as the dust ledger)
+    // and the Rezes spent. Additive, no schema bump: an older blob lacks both (= none). Merged by set union and max (ProgressMerge),
+    // so a paid Rez is never duplicated nor lost, and a spent one never comes back. NEVER touched by a season reset (real money).
+    public string[] rezPurchases = new string[0];
+    public int rezUsed;
     // Planet skips (PlanetSkip, the orbit slingshot). Additive, no schema bump: an older blob lacks them (= none).
     // skippedWorlds / reachedWorlds: bit masks of the worlds slung past while never reached, and of the worlds reached
     // (Capture also sets every world at or below highestWorld that is not skipped: reached the normal way); merged by
@@ -285,6 +290,8 @@ public class ProgressSnapshot
         s.season2Refunded = PlayerPrefs.GetInt(Season2Migration.RefundedKey, 0) != 0;
         s.refundedSeason = PlayerPrefs.GetInt(Season2Migration.RefundedSeasonKey, 0);
         s.iapDustPurchases = IapDustLedger.Load();
+        s.rezPurchases = RezStore.Load();
+        s.rezUsed = PlayerPrefs.GetInt(RezStore.UsedKey, 0);
         s.iapResetSeason = IapDustLedger.ResetSeason;
         s.skippedWorlds = PlayerPrefs.GetInt(PlanetSkip.SkippedKey, 0);
         s.reachedWorlds = PlanetSkip.ReachedForSync(PlayerPrefs.GetInt(PlanetSkip.ReachedKey, 0), s.skippedWorlds, s.highestWorld);
@@ -390,6 +397,9 @@ public class ProgressSnapshot
         // own ledger on a switch, the previous one is parked with its backup).
         IapDustLedger.Store(iapDustPurchases);
         SetOrDelete(IapDustLedger.ResetSeasonKey, iapResetSeason);
+        RezStore.Store(rezPurchases);
+        SetOrDelete(RezStore.UsedKey, rezUsed);
+        RezStore.RaiseChanged();
         SetOrDelete(PlanetSkip.SkippedKey, skippedWorlds);
         SetOrDelete(PlanetSkip.ReachedKey, reachedWorlds);
         SetOrDelete(PlanetSkip.CountKey, planetSkips);
@@ -545,6 +555,7 @@ public class ProgressSnapshot
         snapshot.fusionLog = FusionDiscoveryStore.Normalize(snapshot.fusionLog);
         snapshot.droneLog = DroneDiscoveryStore.Normalize(snapshot.droneLog);
         snapshot.iapDustPurchases = IapDustLedger.Normalize(snapshot.iapDustPurchases);
+        snapshot.rezPurchases = RezStore.Normalize(snapshot.rezPurchases);
         snapshot.iapLedgerUnknown = json.IndexOf("\"iapDustPurchases\"", StringComparison.Ordinal) < 0;
         snapshot.limitBreakUnknown = json.IndexOf("\"limitHearts\"", StringComparison.Ordinal) < 0;
         snapshot.planetSkipUnknown = json.IndexOf("\"skipRewarded\"", StringComparison.Ordinal) < 0;

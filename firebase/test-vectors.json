@@ -1879,7 +1879,82 @@
    "sinceLastSeconds": 100
   },
   {
-   "name": "create denied: power bits 8 (beyond PowerAll)",
+   "name": "create allowed: power bits 8 (a paid Rez revive)",
+   "table": "power",
+   "op": "create",
+   "expect": "allow",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 8
+    }
+   },
+   "hasExisting": false,
+   "sinceLastSeconds": 100
+  },
+  {
+   "name": "create allowed: power bits 9 (dust x2 + a paid Rez revive)",
+   "table": "power",
+   "op": "create",
+   "expect": "allow",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 9
+    }
+   },
+   "hasExisting": false,
+   "sinceLastSeconds": 100
+  },
+  {
+   "name": "create allowed: power bits 15 (every booster and a paid Rez revive)",
+   "table": "power",
+   "op": "create",
+   "expect": "allow",
+   "owner": true,
+   "rulesOnly": false,
+   "doc": {
+    "name": "KANEDA",
+    "platform": "android",
+    "score": 1000,
+    "dust": 900,
+    "worlds": 5,
+    "run": {
+     "ship": 7,
+     "hearts": 4,
+     "endHearts": 0,
+     "pauses": 2,
+     "skin": 0,
+     "powerUps": 15
+    }
+   },
+   "hasExisting": false,
+   "sinceLastSeconds": 100
+  },
+  {
+   "name": "create denied: power bits 16 (beyond PowerAll)",
    "table": "power",
    "op": "create",
    "expect": "deny",
@@ -1897,7 +1972,7 @@
      "endHearts": 0,
      "pauses": 2,
      "skin": 0,
-     "powerUps": 8
+     "powerUps": 16
     }
    },
    "hasExisting": false,

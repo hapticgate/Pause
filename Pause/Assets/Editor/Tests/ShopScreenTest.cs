@@ -79,6 +79,7 @@ public static class ShopScreenTest
             DustOfferBonus.ResetAll();
             DustOffer.ResetForTests();
             foreach (var p in SupportPurchase.Packs) p.SetPrice(null);
+            RezPurchase.ResetSession();
         }
         return failures;
     }
@@ -99,9 +100,9 @@ public static class ShopScreenTest
             if (!seen.Add(sprite)) distinct = false;
             pixel &= sprite.texture.filterMode == FilterMode.Point && sprite.texture.mipmapCount == 1;
         }
-        Check("Remove Ads, three packs, four boosters and the watch-ad row: " + count + " rows", count == 9);
+        Check("Remove Ads, three packs, four boosters, the Rez and the watch-ad row: " + count + " rows", count == 10);
         Check("every Remove Ads, pack, booster and watch-ad row resolves to a sprite", allFound);
-        Check("each of them has its own sprite", distinct && seen.Count == 9);
+        Check("each of them has its own sprite", distinct && seen.Count == 10);
         Check("shop icons are Point filtered with no mipmaps (crisp pixel art)", pixel);
         var small = ShopIconArt.NameFor(new ShopRow { kind = ShopRowKind.Pack, pack = SupportPurchase.Small });
         var huge = ShopIconArt.NameFor(new ShopRow { kind = ShopRowKind.Pack, pack = SupportPurchase.Huge });
@@ -117,12 +118,13 @@ public static class ShopScreenTest
     static void Rows()
     {
         var sections = ShopCatalog.Sections();
-        Check("five sections: ads, ship, star dust, boosters, free star dust (one list the panel lays out from)",
-              sections.Count == 5 && sections[4].label == "FREE STAR DUST" && sections[4].rows.Count == (ShopCatalog.QuickAdOffered ? 2 : 1) && sections[4].rows[0].kind == ShopRowKind.WatchAd && (!ShopCatalog.QuickAdOffered || sections[4].rows[1].kind == ShopRowKind.QuickAd) && sections[0].label == "ADS" && sections[1].label == "SHIP" && sections[2].label == "STAR DUST" &&
+        Check("six sections: ads, ship, star dust, boosters, revive, free star dust (one list the panel lays out from)",
+              sections.Count == 6 && sections[5].label == "FREE STAR DUST" && sections[5].rows.Count == (ShopCatalog.QuickAdOffered ? 2 : 1) && sections[5].rows[0].kind == ShopRowKind.WatchAd && (!ShopCatalog.QuickAdOffered || sections[5].rows[1].kind == ShopRowKind.QuickAd) &&
+              sections[4].label == "REVIVE" && sections[4].rows.Count == 1 && sections[4].rows[0].kind == ShopRowKind.Rez && sections[0].label == "ADS" && sections[1].label == "SHIP" && sections[2].label == "STAR DUST" &&
               sections[3].label == "BOOSTERS" && sections[3].rows.Count == 4 && sections[3].rows[3].kind == ShopRowKind.AtomRush);
         var rows = ShopCatalog.Rows();
-        Check("rows: Remove Ads, Paragon, 1,000 / 3,000 / 10,000, then Dust x2, Hazard Clear, Homing Atoms and Atom Rush (500), then WATCH AD (+ QUICK AD where offered)", rows.Count == (ShopCatalog.QuickAdOffered ? 12 : 11) &&
-              rows[10].title == ShopCatalog.WatchAdTitle && (!ShopCatalog.QuickAdOffered || rows[11].title == ShopCatalog.QuickAdTitle) && rows[9].kind == ShopRowKind.AtomRush && rows[9].IsBooster && rows[9].button == "500 DUST" && ShopCatalog.WatchAdDust == 100f && ShopCatalog.QuickAdDust == 25f &&
+        Check("rows: Remove Ads, Paragon, 1,000 / 3,000 / 10,000, then Dust x2, Hazard Clear, Homing Atoms and Atom Rush (500), then WATCH AD (+ QUICK AD where offered)", rows.Count == (ShopCatalog.QuickAdOffered ? 13 : 12) &&
+              rows[10].kind == ShopRowKind.Rez && rows[11].title == ShopCatalog.WatchAdTitle && (!ShopCatalog.QuickAdOffered || rows[12].title == ShopCatalog.QuickAdTitle) && rows[9].kind == ShopRowKind.AtomRush && rows[9].IsBooster && rows[9].button == "500 DUST" && ShopCatalog.WatchAdDust == 100f && ShopCatalog.QuickAdDust == 25f &&
               rows[6].kind == ShopRowKind.DustBooster && rows[7].kind == ShopRowKind.HazardClear && rows[8].kind == ShopRowKind.HomingAtoms &&
               rows[8].IsBooster &&
               rows[0].kind == ShopRowKind.RemoveAds && rows[1].kind == ShopRowKind.Paragon &&
@@ -333,8 +335,8 @@ public static class ShopScreenTest
         var defaultGate = ShopPanel.RewardGate;
         ShopPanel.RewardGate = () => true;   // the pre-existing cases: no ad up, app focused
         Check("the panel opens and owns Back", panel != null && ShopPanel.IsOpen && BackNavigator.Top == (object)panel);
-        Check("it has the twelve rows and scrolls vertically only",
-              panel.RowCount == 12 && panel.Scroll.vertical && !panel.Scroll.horizontal);
+        Check("it has the thirteen rows and scrolls vertically only",
+              panel.RowCount == 13 && panel.Scroll.vertical && !panel.Scroll.horizontal);
         Check("the star dust balance is shown", panel.DustText.text == "1,234");
         Check("booster rows read their dust price and are live with 1,234 dust",
               panel.RowButtonText(6).text == "600 DUST" && panel.RowButton(6).interactable &&

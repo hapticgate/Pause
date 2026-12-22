@@ -91,6 +91,21 @@
       "productID": "stardust_60000",
       "referenceName": "60,000 Star Dust",
       "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "7B1C4D2F-70E1-4F5C-8D4B-5E2A00C0DE01",
+      "localizations": [
+        {
+          "description": "One revive: fly on after a crash.",
+          "displayName": "Rez",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "me.hapticgate.pause.rez",
+      "referenceName": "Rez",
+      "type": "Consumable"
     }
   ],
   "settings": {},

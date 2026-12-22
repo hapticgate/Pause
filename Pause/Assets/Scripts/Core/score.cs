@@ -59,6 +59,7 @@ public class score : MonoBehaviour {
         Boosters.ResetRun();
         Boosters.BeginRush(paysRealDust);   // an Atom Rush charge is spent here, for this run only
         HazardClear.BeginRun();
+        ReviveRun.BeginRun();   // no revives yet; the offer card and its freeze are cleared with the run
         FirstFlightRamp.BeginRun(paysRealDust);   // the first real run after the cold open starts gently (FirstFlightRamp)
         HeartTierRun.BeginRun();   // this run's enemy-heart tiers follow the pilot's power (HeartTiers)
         ShotAtoms.BeginRun();   // the shot atoms are per run: a new run starts with none
@@ -117,6 +118,8 @@ public class score : MonoBehaviour {
         if (FirstTimeHints.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
         // ... and a drone pick (DronePicks): any press while it is up, and the one that flies on after it.
         if (DronePicks.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
+        // ... and the revive offer (ReviveOffer): a press while its card is up, and the one that flies on after the revive.
+        if (ReviveOffer.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
 
         if (TouchInput.IsPressed && !buttonClicks.playerDied)
         {

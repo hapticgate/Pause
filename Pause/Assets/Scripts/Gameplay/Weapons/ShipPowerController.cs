@@ -180,7 +180,7 @@ public class ShipPowerController : MonoBehaviour
     {
         if (pullWanted > 0f) pullWanted = Mathf.Max(0f, pullWanted - unscaledDt);
         if (!Manual) { pull.Release(); pullWanted = 0f; return; }
-        if (!pressed || PauseQuickActions.IsScreenPointOnAction(screen) || FirstTimeHints.PressOnChip || DronePicks.PressOnCard) { pull.Release(); return; }
+        if (!pressed || PauseQuickActions.IsScreenPointOnAction(screen) || FirstTimeHints.PressOnChip || DronePicks.PressOnCard || ReviveOffer.PressOnOffer) { pull.Release(); return; }
         if (!pull.Sample(PullBackInput.ToMm(screen), unscaledDt)) return;
         PullsSeen++;
 #if PAUSE_DEV

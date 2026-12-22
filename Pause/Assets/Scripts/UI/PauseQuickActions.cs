@@ -459,6 +459,7 @@ public class PauseQuickActions : MonoBehaviour
         // Nothing to pause or leave by mid-crash: the sequence owns the screen
         // (a tap skips it) until the Flight Complete panel is up.
         if (DeathCrash.Running || KillCam.Playing) show = false;
+        if (ReviveOffer.IsOpen) show = false;   // the revive card is up: nothing to leave by under it
         if (replayClone != null) replayClone.SetActive(show);
         if (leaveClone != null) leaveClone.SetActive(show);
     }

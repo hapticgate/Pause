@@ -192,7 +192,7 @@ master and its PR. Version code 10042 is what master holds; 1.4.0 (10041) was th
 Refreshed Dec 22 through #722 (Spire roster, elites, no-halo drones, speed carry). Not yet approved by the owner. If #704 (lured elites pay full star dust) merges before release, the friendly-fire line still holds for
 ordinary kills; revisit it for elites.
 
-Google Play (397 of 500 characters):
+Google Play (456 of 500 characters, with the REVIVE line):
 
 ```
 NEW IN 2.0.0
@@ -202,10 +202,11 @@ NEW IN 2.0.0
 • Enemies get health bars.
 • Bigger star dust that follows your ship until you gather it.
 • Level-ups end with a shield burst. Speed carries into the next world.
+• Crashed? Revive: watch an ad in your first loop, or use a Rez.
 • Season 3: fresh leaderboards and a star dust refund.
 ```
 
-App Store (3727 of 4000 characters):
+App Store (about 3,900 of 4000 characters, with the REVIVE block):
 
 ```
 NEW IN 2.0.0
@@ -249,6 +250,10 @@ FIGHTS
 ATLAS LOG
 • The Codex is now the ATLAS LOG.
 • Preview clips in the Space Dock (ship ultimates and powers) and in the Atlas Log (drones, modules, evolutions, fusions you have found).
+
+REVIVE
+• Crashed? Watch an ad in your first loop, or use a Rez ($2.99, in the Shop or on the crash screen), and fly on.
+• Runs that used a Rez rank on the Power-Ups board.
 
 SEASON 3
 • New leaderboards on Google Play Games and Game Center. Season 2 stays as an archive.

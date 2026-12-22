@@ -9,8 +9,9 @@ using UnityEngine;
 // Run columns, after k: "d<star dust in hundredths>w<worlds cleared>u<power-up bits>r<run score>", e.g. "s7h4e2p3k2d123456w12u3".
 // Play Games keeps one sort value per board, so a row's other numbers ride in its tag.
 //   - every NORMAL-board run writes d, w and r (so the main leaderboard shows score, dust and worlds from one run); no u.
-//   - a POWER-UPS run writes d (all the dust it earned), w and u; no r (its score is the board value).
-// The longest in-range tag is about 45 characters (PowerUpsLeaderboardTest pins it). A tag without the letters reads as
+//   - a POWER-UPS run writes d (all the dust it earned), w and u; no r (its score is the board value). u carries the boosters used
+//     (1 dust x2, 2 clear, 4 homing) and 8 = a paid Rez revive.
+// The longest in-range tag is about 46 characters (PowerUpsLeaderboardTest pins it). A tag without the letters reads as
 // "not recorded".
 //
 //   Android  the tag is the Play Games score tag, so every player's row shows their own ship and hearts.
@@ -31,7 +32,11 @@ public static class LeaderboardRunTag
     // Run score in the r field (10 digits); a bigger one is clamped.
     public const long MostScore = 9999999999L;
     // The bits of the u field: which boosters the run used.
-    public const int PowerDust = 1, PowerClear = 2, PowerHoming = 4, PowerAll = PowerDust | PowerClear | PowerHoming;
+    // PowerRevive: the run used a PAID Rez (the real-money revive, docs/revive-rez.md). It routes the run to the Power-Ups board only,
+    // like a booster. An AD revive sets nothing: that run stays on the normal boards.
+    public const int PowerDust = 1, PowerClear = 2, PowerHoming = 4, PowerRevive = 8, PowerAll = PowerDust | PowerClear | PowerHoming | PowerRevive;
+    // The HUD / Shop icon name of the Rez. The art is ordered separately (docs/revive-rez.md); without it a row shows the short text.
+    public const string RezIconName = "rez";
 
     // endHearts < 0 = not known: no e part. pauses < 0 = not known: no p part.
     // skin <= 0 (the default skin) writes no k part.
@@ -156,13 +161,15 @@ public static class LeaderboardRunTag
         return TryParse(tag, out ship, out hearts, out end, out pauses, out skin, out dust, out worlds, out powerUps, out runScore) && runScore >= 0;
     }
 
-    // The row's short form: one booster's name, "BOTH" for two, "ALL 3" for three (fits under the score at 16 units).
+    // The row's short form: one booster's name, "BOTH" for two, "ALL 3" for three, "REZ" / "REZ +n" with a paid Rez (fits under the score at 16 units).
     public static string PowerUpShort(int powerUps)
     {
         powerUps &= PowerAll;
         int n = (powerUps & PowerDust) != 0 ? 1 : 0;
         if ((powerUps & PowerClear) != 0) n++;
         if ((powerUps & PowerHoming) != 0) n++;
+        // A paid Rez is not a booster: it leads the short form ("REZ", "REZ +1" with one booster too) so BOTH / ALL 3 keep their meaning.
+        if ((powerUps & PowerRevive) != 0) return n == 0 ? "REZ" : "REZ +" + n;
         return n == 3 ? "ALL 3" : n == 2 ? "BOTH" : PowerUpLabel(powerUps);
     }
 
@@ -174,6 +181,7 @@ public static class LeaderboardRunTag
         if ((powerUps & PowerDust) != 0) list.Add("booster_dust_x2");
         if ((powerUps & PowerHoming) != 0) list.Add("booster_homing_atoms");
         if ((powerUps & PowerClear) != 0) list.Add("booster_hazard_clear");
+        if ((powerUps & PowerRevive) != 0) list.Add(RezIconName);
         return list.ToArray();
     }
 
@@ -185,6 +193,7 @@ public static class LeaderboardRunTag
         if ((powerUps & PowerDust) != 0) label = "DUST x2";
         if ((powerUps & PowerClear) != 0) label += (label.Length > 0 ? " + " : "") + "CLEAR";
         if ((powerUps & PowerHoming) != 0) label += (label.Length > 0 ? " + " : "") + "HOMING";
+        if ((powerUps & PowerRevive) != 0) label += (label.Length > 0 ? " + " : "") + "REZ";
         return label;
     }
 }

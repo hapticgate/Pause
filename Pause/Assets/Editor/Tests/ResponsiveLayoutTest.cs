@@ -344,13 +344,13 @@ public static class ResponsiveLayoutTest
         }
     }
 
-    // ---- the modal cards (FLIGHT COMPLETE, the ship offer, the upgrade offer) ----------------------------------
+    // ---- the modal cards (FLIGHT COMPLETE, the ship offer, the upgrade offer, the revive card) ----------------------------------
     //
     // On every device in the matrix and on wide desktop windows: staged, no tap off the safe area or overlapping or
     // under the finger floor (the generic checks), and the card's frame is never wider than PopupFit.MaxWidthPx on
     // tablets / wide windows (what a tall phone draws, in physical terms) and the cap does not bind on phone aspects
     // (the card is exactly what the width / height fit gave it before).
-    public static readonly string[] PopupScreens = { "game-death", "game-ship-offer", "game-upgrade-offer" };
+    public static readonly string[] PopupScreens = { "game-death", "game-ship-offer", "game-upgrade-offer", "game-revive-loop1", "game-revive-loop2" };
     const float PhoneAspectMax = .6f;
 
     static IEnumerable<FitDevice> PopupDevices()

@@ -83,6 +83,7 @@ public static class AdsTest
             RunEndAndShopFlow();
             ReplaySpam();
             RewardEventOrder();
+            ReviveAd();
             QuickAdFlow();
             ShopAdLimitFlow();
             BannerLayout();
@@ -315,6 +316,48 @@ public static class AdsTest
         r = new Rig { enabled = false };
         Check("DISABLED: no banner, no interstitial, no shop ad",
             r.controller.TryRunEndAd(Good(), null) == AdPolicy.RunEndAd.None && !r.controller.TryShowShopReward(null, null) && r.provider.bannerShows == 0);
+    }
+
+    // The revive ad (ReviveOffer): the run flies on ONLY from the SDK's reward callback, once; a close alone revives nothing; it
+    // never pays star dust, never takes the death token and never counts as the ad watched at the death.
+    static void ReviveAd()
+    {
+        Rig Fresh() { var rg = new Rig(); rg.BootReady(); return rg; }
+
+        var r = Fresh(); var c = r.controller; int earned = 0; bool done = false;
+        Check("REVIVE AD: it starts on a loaded rewarded ad", c.RewardedReady && c.TryShowRevive(() => earned++, () => done = true) && r.provider.rewardedShows == 1);
+        Check("REVIVE AD: nothing before the reward callback", earned == 0 && c.Busy);
+        r.provider.lastEvents.opened(); r.provider.lastEvents.earned(); r.provider.lastEvents.earned(); r.provider.lastEvents.closed();
+        Check("REVIVE AD: reward then close -> one revive, the flow ends",
+              earned == 1 && done && !c.Busy && r.store.grants == 0 && r.store.pays == 0 && !c.WatchedRewardedAtDeath);
+
+        r = Fresh(); c = r.controller; earned = 0; done = false;
+        c.TryShowRevive(() => earned++, () => done = true);
+        r.provider.lastEvents.opened(); r.provider.lastEvents.closed();
+        Check("REVIVE AD: closed early (no reward) -> no revive, the flow still ends", earned == 0 && done && !c.Busy);
+
+        r = Fresh(); c = r.controller; earned = 0; done = false;
+        c.TryShowRevive(() => earned++, () => done = true);
+        r.provider.lastEvents.opened(); r.provider.lastEvents.closed(); r.provider.lastEvents.earned();
+        Check("REVIVE AD: a reward reported after the close still revives, once", earned == 1 && done);
+
+        r = Fresh(); c = r.controller; earned = 0; done = false;
+        c.TryShowRevive(() => earned++, () => done = true);
+        r.provider.lastEvents.failed("no fill");
+        Check("REVIVE AD: a failed show revives nothing and ends", earned == 0 && done && !c.Busy);
+
+        r = Fresh(); c = r.controller;
+        r.provider.rewardedReady = false; r.provider.loadSucceeds = false;
+        Check("REVIVE AD: not loaded -> cannot start", !c.TryShowRevive(() => { }, null) && r.provider.rewardedShows == 0);
+        r = new Rig { enabled = false };
+        Check("REVIVE AD: ads off -> cannot start", !r.controller.TryShowRevive(() => { }, null) && r.provider.rewardedShows == 0);
+
+        r = Fresh(); c = r.controller;
+        c.OnRunStart();
+        r.provider.rewardedReady = true;
+        bool shown = c.TryShowRevive(() => { }, null);
+        r.provider.lastEvents.opened(); r.provider.lastEvents.earned(); r.provider.lastEvents.closed();
+        Check("REVIVE AD: shown mid-run (the preloaded ad), the death panel's double dust is not marked watched", shown && !c.WatchedRewardedAtDeath);
     }
 
     // The SDK may fire the reward before or after the close, with the Shop gone: one grant per earned reward, none without.

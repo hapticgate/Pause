@@ -9,6 +9,7 @@ using UnityEngine;
 //   AdManager.TryRunEndAd(proceed)          playerIsDead.BeginResults: true = an interstitial took over (else banner / none)
 //   AdManager.TryReplayAd(proceed)          buttonClicks.replay: the 3rd results Replay since the last forced ad shows one
 //   AdManager.TryShowRewardedDouble(...)    the death panel's double dust button
+//   AdManager.TryShowRevive(...)            the revive card's WATCH AD (loop 1 only; the same rewarded unit)
 //   AdManager.PrivacyOptionsRequired / ShowPrivacyOptions   the Options entry
 public static class AdManager
 {
@@ -111,6 +112,12 @@ public static class AdManager
     public static bool TryShowRewardedDouble(long token, float earned, Action<float> onPaid, Action onDone)
     {
         return EnsureBooted() && Controller.TryShowRewarded(token, earned, onPaid, onDone);
+    }
+
+    // The revive card's WATCH AD (ReviveOffer): the same rewarded unit. onEarned runs once, from the reward callback only.
+    public static bool TryShowRevive(Action onEarned, Action onDone)
+    {
+        return EnsureBooted() && Controller.TryShowRevive(onEarned, onDone);
     }
 
     public static bool PrivacyOptionsRequired { get { return Controller != null && Controller.PrivacyOptionsRequired; } }
