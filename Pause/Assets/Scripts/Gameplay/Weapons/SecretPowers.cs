@@ -1054,9 +1054,13 @@ public static class HazardMovers
 {
     public static int Disable(GameObject go, Behaviour[] into, int count)
     {
-        count = Add(go.GetComponent<moveEnimes>(), into, count);
-        count = Add(go.GetComponent<moveItemEnmInStrightLine>(), into, count);
-        count = Add(go.GetComponent<ChaserEnemy>(), into, count);
+        // (TryGetComponent: a missing component costs nothing, where GetComponent allocates its "missing" message in the editor)
+        go.TryGetComponent(out moveEnimes walker);
+        count = Add(walker, into, count);
+        go.TryGetComponent(out moveItemEnmInStrightLine line);
+        count = Add(line, into, count);
+        go.TryGetComponent(out ChaserEnemy chaser);
+        count = Add(chaser, into, count);
         return count;
     }
 
@@ -1064,7 +1068,8 @@ public static class HazardMovers
     public static int DisableRock(GameObject go, Behaviour[] into, int count)
     {
         count = Disable(go, into, count);
-        return Add(go.GetComponent<FieldAsteroid>(), into, count);
+        go.TryGetComponent(out FieldAsteroid rock);
+        return Add(rock, into, count);
     }
 
     static int Add(Behaviour b, Behaviour[] into, int count)

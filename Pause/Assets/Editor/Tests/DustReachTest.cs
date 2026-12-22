@@ -248,13 +248,14 @@ public static class DustReachTest
                 foreach (float d0 in new[] { 1.1f, .8f })
                 {
                     float seed = s / 200f, ang = a * 1.3f;
-                    Vector2 pos = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * d0, vel = Vector2.zero;
+                    Vector2 pos = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * d0;
+                    Vector2 vel = new Vector2(-Mathf.Sin(ang), Mathf.Cos(ang)) * ((s % 3) * 2f);   // (a piece latches with whatever sideways speed the spill gave it: 0, 2 or 4 u/s)
                     float bestD = 99f; bool back = false; int arrived = -1;
                     for (int f = 0; f < 240 && arrived < 0; f++)
                     {
                         pos = DustGather.Step(ref vel, pos, Vector2.zero, seed, (f + 1) / 60f, 1f / 60f, false);
                         float dd = pos.magnitude;
-                        if (dd > bestD + .1f) back = true;
+                        if (dd > bestD + .01f) back = true;
                         bestD = Mathf.Min(bestD, dd);
                         if (dd < .0001f) arrived = f;
                     }
@@ -307,12 +308,36 @@ public static class DustReachTest
     }
 
     // THE COST: 300 pieces (twice the biggest boss pour's worth), one latching frame, 180 frames of following, then a rush to its collect.
-    // Measured with the bytes THIS thread allocated (System.GC.GetAllocatedBytesForCurrentThread): exact and blind to the editor's
-    // other threads and to a collection (GetTotalMemory moves with both, which once read 495 KB on a clean loop). The first
-    // steps are a warm-up (JIT, first-use statics); after them a steady frame allocates nothing at all.
+    // Measured with the Mono heap in use (Profiler.GetMonoUsedSizeLong, which moves in whole blocks of a few KB): the per-thread
+    // counter System.GC.GetAllocatedBytesForCurrentThread reads 0 on Unity's Mono whatever is allocated (the canary below proves the
+    // meter before it is trusted). A window is repeated (up to 12 times, until one is quiet) and the SMALLEST growth counts: a real per-frame allocation (even
+    // 24 B a piece) grows the heap by MBs in every window, the editor's own threads (which share the Mono heap) only disturb some.
+    const long AllocSlack = 16 * 1024;
+    static long Grown(System.Action window)
+    {
+        long least = long.MaxValue;
+        string all = "";
+        for (int r = 0; r < 12 && least > AllocSlack; r++)   // (until one window is quiet: the Mono heap is shared with the editor's own threads, which allocate now and then)
+        {
+            System.GC.Collect();
+            long before = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+            window();
+            long grew = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - before;
+            all += grew + " ";
+            least = System.Math.Min(least, grew);
+        }
+        Debug.Log("[DR] window growth (B): " + all);
+        return least;
+    }
+
     static void NoAllocation(GameObject ship, MagnetPull pull)
     {
         const int N = 300;
+        // the meter counts: a deliberate allocation of 100 x 4 KB must read at least 400 KB
+        var keep = new byte[100][];
+        long canary = Grown(() => { for (int q = 0; q < 100; q++) keep[q] = new byte[4096]; });
+        Check("the allocation meter moves for a real allocation (" + canary + " B for 100 x 4 KB)", canary >= 100 * 4096 && keep[99] != null);
+
         foreach (var old in Object.FindObjectsByType<ClearTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(old.gameObject);   // (the rush's leftovers from above)
         ClearTarget.Live.Clear();
         MagnetPull.ResetRush();
@@ -322,27 +347,27 @@ public static class DustReachTest
         for (int i = 0; i < 3; i++) pull.AmbientStep(1f / 60f);   // (warm-up)
         Check("the 300 pieces are latched and following", pieces[0].GetComponent<ClearTarget>().GatherLatched && pull.LatchedLast == N);
 
-        long a0 = System.GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 180; i++) { pull.AmbientStep(1f / 60f); ship.transform.position += new Vector3(Mathf.Sin(i * .1f) * .02f, 0f, 0f); }
-        long follow = System.GC.GetAllocatedBytesForCurrentThread() - a0;
-        Check("following: 300 pieces for 180 frames allocate nothing (" + follow + " B)", follow == 0 && pull.LatchedLast == N);
+        long follow = Grown(() => { for (int i = 0; i < 180; i++) { pull.AmbientStep(1f / 60f); ship.transform.position += new Vector3(Mathf.Sin(i * .1f) * .02f, 0f, 0f); } });
+        Check("following: 300 pieces for 180 frames allocate nothing (" + follow + " B, slack " + AllocSlack + ")", follow <= AllocSlack && pull.LatchedLast == N);
 
-        MagnetPull.ResetRush();
-        MagnetPull.Rush();
-        long b0 = System.GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 60; i++) pull.AmbientStep(1f / 60f);
-        long rush = System.GC.GetAllocatedBytesForCurrentThread() - b0;
-        Check("the rush: 300 pieces for 60 frames allocate nothing (" + rush + " B)", rush == 0);
+        long rush = Grown(() => { MagnetPull.ResetRush(); MagnetPull.Rush(); for (int i = 0; i < 60; i++) pull.AmbientStep(1f / 60f); });
+        Check("the rush: 300 pieces for 60 frames allocate nothing (" + rush + " B)", rush <= AllocSlack);
 
-        // a fresh spill latching in one frame: the latch itself allocates nothing either
-        foreach (var go in pieces) if (go != null) Object.DestroyImmediate(go);
-        ClearTarget.Live.Clear();
-        MagnetPull.ResetRush();
-        for (int i = 0; i < N; i++) Pickup("smStar1", ship.transform.position + new Vector3(((i * 7) % 11 - 5) * .12f, ((i * 5) % 9 - 4) * .12f + .4f, 0f));
-        long c0 = System.GC.GetAllocatedBytesForCurrentThread();
-        pull.AmbientStep(1f / 60f);
-        long latch = System.GC.GetAllocatedBytesForCurrentThread() - c0;
-        Check("the frame that latches 300 pieces allocates nothing (" + latch + " B)", latch == 0 && pull.LatchedLast == N);
+        // a fresh spill latching in one frame: the latch itself allocates nothing either (each window latches a new spill; the spill is built outside it)
+        long latch = long.MaxValue; bool all = true;
+        for (int r = 0; r < 3; r++)
+        {
+            foreach (var old in Object.FindObjectsByType<ClearTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(old.gameObject);
+            ClearTarget.Live.Clear();
+            MagnetPull.ResetRush();
+            for (int i = 0; i < N; i++) Pickup("smStar1", ship.transform.position + new Vector3(((i * 7) % 11 - 5) * .12f, ((i * 5) % 9 - 4) * .12f + .4f, 0f));
+            System.GC.Collect();
+            long before = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+            pull.AmbientStep(1f / 60f);
+            latch = System.Math.Min(latch, UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - before);
+            all &= pull.LatchedLast == N;
+        }
+        Check("the frame that latches 300 pieces allocates nothing (" + latch + " B)", latch <= AllocSlack && all);
     }
 
     // The range module widens WHAT LATCHES: a piece 3 u out latches with a Tractor, not without.
