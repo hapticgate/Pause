@@ -791,8 +791,34 @@ public static class AtlasLogCatalogue
     static Sprite Backdrop(string folder)
     {
         // Worlds with variant ground sets (Frost) keep their sky in Backdrop3/v1..vN: show variant 1.
-        return SquareOf(Resources.Load<Texture2D>(BackdropCatalog.TileFolder(folder, 1) + "sky"));
+        var tex = WorldThumbTexture(folder);
+        if (tex == null) return null;
+        return Sprite.Create(tex, WorldThumbRect(tex, folder), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
     }
+
+    // Spire's sky tile is its blurred FAR layer (the ground painting out of focus, mirrored): as a world card it reads as a smudge
+    // with a seam through the middle, next to the other worlds' sharp ground. Its card and detail art cut the sharp ground tile
+    // of variant 1 (the Anchor Ward, the first thing a pilot lands on) instead. Every other world keeps its sky tile.
+    public static bool ThumbIsGround(string world) { return world == "Spire"; }
+
+    public static Texture2D WorldThumbTexture(string world)
+    {
+        string folder = BackdropCatalog.TileFolder(world, 1);
+        string layer = "sky";
+        if (ThumbIsGround(world)) { var spec = BackdropCatalog.For(world); if (spec.world == world) layer = spec.Find("mid").texture; }
+        return Resources.Load<Texture2D>(folder + layer);
+    }
+
+    // The square pixel window of the world's thumbnail tile (whole pixels, inside the texture; centred across a wide tile).
+    public static Rect WorldThumbRect(Texture2D tex, string world)
+    {
+        int side = Mathf.Min(tex.width, tex.height);
+        int y = Mathf.Clamp(Mathf.RoundToInt((1f - WorldThumbCentre(world)) * tex.height - side * .5f), 0, tex.height - side);
+        return new Rect((tex.width - side) / 2, y, side, side);
+    }
+
+    // Where the square is cut from the world's thumbnail tile (a fraction of its height from the top).
+    public static float WorldThumbCentre(string world) { return ThumbIsGround(world) ? AtlasLogBackdrops.ThumbCentreOf(world, 1) : .5f; }
 
     // Space shows the same sky tile the game's Space world and the menu
     // backdrop draw (Codex's sky_01 of sky_01..04, SpaceSkySelection).

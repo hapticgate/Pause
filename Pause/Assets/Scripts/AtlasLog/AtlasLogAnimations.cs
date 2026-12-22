@@ -350,7 +350,13 @@ public static class AtlasLogAnimations
         {
             var tex = SkyTexture(index);
             if (tex == null) return null;
-            sky = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+            // a ground tile (Spire) is 4.5x taller than wide: pan inside its square window, not the whole strip
+            var rect = new Rect(0, 0, tex.width, tex.height);
+            if (index > 0 && index < BackdropCatalog.All.Length && AtlasLogCatalogue.ThumbIsGround(BackdropCatalog.All[index].world))
+            {
+                rect = AtlasLogCatalogue.WorldThumbRect(tex, BackdropCatalog.All[index].world);
+            }
+            sky = Sprite.Create(tex, rect, new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
             sky.name = "codex_sky_" + index;
             skies[index] = sky;
         }
@@ -367,7 +373,7 @@ public static class AtlasLogAnimations
         if (index == 0) return AtlasLogCatalogue.SpaceSkyTexture();
         var specs = BackdropCatalog.All;
         if (index >= specs.Length) return null;
-        return Resources.Load<Texture2D>(BackdropCatalog.TileFolder(specs[index].world, 1) + "sky");   // variant 1 for worlds with variant sets
+        return AtlasLogCatalogue.WorldThumbTexture(specs[index].world);   // variant 1 for worlds with variant sets (Spire: its ground)
     }
 
     // ---- The portal: its authored frames, as Portal plays them ----

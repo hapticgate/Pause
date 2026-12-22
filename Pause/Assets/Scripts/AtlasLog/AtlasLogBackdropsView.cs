@@ -334,9 +334,8 @@ public sealed class AtlasLogBackdropsView
                 var tex = Resources.Load<Texture2D>(c.backdrop.ThumbResource);
                 c.thumb.texture = tex;
                 c.thumb.color = Color.white;
-                // a square from the middle of the tall tile
-                float k = tex != null ? (float)tex.width / Mathf.Max(1, tex.height) : .5f;
-                c.thumb.uvRect = new Rect(0f, .5f - k * .5f, 1f, k);
+                // a square from the tall tile: the middle, or the variant's own window (AtlasLogBackdrop.ThumbCentre)
+                c.thumb.uvRect = AtlasLogBackdrops.ThumbUv(tex, c.backdrop.ThumbCentre);
             }
             else
             {
