@@ -340,6 +340,7 @@ public static class AllTests
         ("ShieldPickupSkinTest", ShieldPickupSkinTest.Execute),
         ("BoostJetTest", BoostJetTest.Execute),
         ("ShieldShockwaveTest", ShieldShockwaveTest.Execute),
+        ("LevelUpBurstTest", LevelUpBurstTest.Execute),
         ("ShoveCrashTest", ShoveCrashTest.Execute),
         ("ShieldRailCrashTest", ShieldRailCrashTest.Execute),
         ("ShipArtTest", ShipArtTest.Execute),

@@ -1185,7 +1185,11 @@ public static class DustLevelUpTest
               DronePicks.LastTaken.type == taken.type);
         score.pauseCounter = 2;
         bool freeWaiting = DronePicks.FreePress && !DronePicks.PressOnCard;
+        bool safeBefore = PlayerInvuln.Active;
         DronePicks.TickFinger(true);    // the press that flies on
+        Check("the press that flies on opens the level-up window (0.25 s, the burst's), the pick itself and the wait before it do not",
+              !safeBefore && PlayerInvuln.Active && Mathf.Approximately(PlayerInvuln.LevelUpSafeRemaining, PlayerInvuln.LevelUpSafeSeconds));
+        PlayerInvuln.Reset();
         bool freeHeld = DronePicks.FreePress && !DronePicks.PressOnCard;
         DronePicks.TickFinger(false);
         Check("the press that flies on after the pick is free too, then presses cost a pause again", freeWaiting && freeHeld && !DronePicks.FreePress);

@@ -39,10 +39,19 @@ public static class PlayerInvuln
     // resume, with a faint flicker, so it can get back in position. It runs on UNSCALED time of running frames only (the frozen pause does not
     // spend it, the resume slow-mo does not stretch it), beside the post-hit clock: the ship is safe while either runs.
     static float pauseSafe;
+    // THE LEVEL-UP SAFE WINDOW (LevelUpBurst): a quarter second of invulnerability from the press that flies on after a pick, whatever the
+    // enemy_hp_bars flag says. Unscaled time of running frames like the pause-jump window, no flicker (the burst ring is its cue).
+    public const float LevelUpSafeSeconds = .25f;
+    static float levelUpSafe;
+    static bool levelUpFresh;   // the frame that opens the window is not drained: its hitch (the burst's first paint, a sound loading) must not eat the quarter second
 
     // World seconds of post-hit invulnerability left (0 when off).
     public static float Remaining { get { return remaining; } }
-    public static bool Active { get { return remaining > 0f || pauseSafe > 0f; } }
+    public static bool Active { get { return remaining > 0f || pauseSafe > 0f || levelUpSafe > 0f; } }
+    public static float LevelUpSafeRemaining { get { return levelUpSafe; } }
+
+    // The world resumes after a pick: start the window (never shortens one running).
+    public static void BeginLevelUpSafe() { levelUpSafe = Mathf.Max(levelUpSafe, LevelUpSafeSeconds); levelUpFresh = true; }
     // Seconds of the pause-jump window left (0 when off).
     public static float PauseSafeRemaining { get { return pauseSafe; } }
     public static bool PauseSafeActive { get { return pauseSafe > 0f; } }
@@ -57,7 +66,13 @@ public static class PlayerInvuln
     // Runs the pause window down by real (unscaled) time of a running-world frame; clamps at zero.
     public static void TickUnscaled(float dt)
     {
-        if (pauseSafe > 0f && dt > 0f) pauseSafe = Mathf.Max(0f, pauseSafe - dt);
+        if (dt <= 0f) return;
+        if (pauseSafe > 0f) pauseSafe = Mathf.Max(0f, pauseSafe - dt);
+        if (levelUpSafe > 0f)
+        {
+            if (levelUpFresh) levelUpFresh = false;
+            else levelUpSafe = Mathf.Max(0f, levelUpSafe - dt);
+        }
     }
 
     // A heart was lost (not the last): start, or refresh, the window.
@@ -75,7 +90,7 @@ public static class PlayerInvuln
         if (remaining > 0f && dt > 0f) remaining = Mathf.Max(0f, remaining - dt);
     }
 
-    public static void Reset() { remaining = 0f; pauseSafe = 0f; }
+    public static void Reset() { remaining = 0f; pauseSafe = 0f; levelUpSafe = 0f; levelUpFresh = false; }
 
     // The hull's alpha this frame. Solid when off, and while the blue-atom
     // shield is up (the bubble already says "protected").
@@ -84,6 +99,7 @@ public static class PlayerInvuln
         get
         {
             if (!Active || collisionDetection.atomCheck) return 1f;
+            if (remaining <= 0f && pauseSafe <= 0f) return 1f;   // only the level-up window: the hull stays solid
             if (remaining <= 0f) return PauseSafeAlpha(PauseAttackTuning.SafeSeconds - pauseSafe);   // only the quiet pause window: a faint flicker
             return Alpha(PostHitInvulnSeconds - remaining);
         }
