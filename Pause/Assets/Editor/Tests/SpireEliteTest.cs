@@ -55,6 +55,7 @@ public static class SpireEliteTest
             AtlasLogEntries();
             Toll();
             Vent();
+            SteamArt();
             Gust();
             Span();
             Stamp();
@@ -465,7 +466,8 @@ public static class SpireEliteTest
         float rail = BossRails.DrawnInnerEdge;
         string worstAt = "";
         float worstCorridor = 99f;
-        foreach (float kx in new[] { -1.6f, 0f, 1.6f })
+        float endX = SpireFlight.Edge(EliteCatalog.Find("spire_elite_steam_kettle"), BoilerBrain.EndMargin);
+        foreach (float kx in new[] { -endX, -1.6f, 0f, 1.6f, endX })
             foreach (string phase in new[] { "full", "p2", "last" })
             {
                 Fresh();
@@ -502,6 +504,170 @@ public static class SpireEliteTest
             }
         Check("a corridor of >= 1.6 u runs between the two cones down the whole board, at every kettle position, in every phase (worst " + worstCorridor.ToString("0.00") + " u: " + worstAt + ")", worstCorridor >= 1.6f);
         Check("the FR1 lead was shown (" + AttackPreview.TooShort + " too short)", AttackPreview.TooShort == 0);
+    }
+
+
+    // ---- Steam Kettle: the steam art (smooth loop, nothing cut off) ------------------------------------
+
+    // Decodes a PNG under Assets (the atlas is not readable at run time).
+    static Texture2D LoadPng(string path)
+    {
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        tex.LoadImage(File.ReadAllBytes(path));
+        return tex;
+    }
+
+    // Per-cell stats of the jet atlas: the plume's rows, its widest row, how clear the cell's borders are.
+    static float CellDiff(Color32[] px, int w, int cell, int other, int height)
+    {
+        float sum = 0f;
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < 128; x++)
+            {
+                var a = px[y * w + cell * 128 + x]; var b = px[y * w + other * 128 + x];
+                sum += Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) + Mathf.Abs(a.a - b.a);
+            }
+        return sum / (height * 128f * 4f);
+    }
+
+    static void SteamArt()
+    {
+        string path = "Assets/Art/Resources/Attacks/Spire/spire_attack_jet.png";
+        var tex = LoadPng(path);
+        int w = tex.width, h = tex.height, body = h - 128, frames = AttackArt.JetBodyFrames(EnemyRoster.SpireWorld);
+        Check("Spire steam atlas: " + w + " x " + h + ", " + frames + " body frames (>= 8: a smooth loop), the low row of nozzle x3 + tip x3", w >= 1024 && h == 384 && frames >= 8);
+        var px = FromTop(tex);
+        // no cell touches its border: nothing visible (alpha > 24) within 6 px of an edge, in the body frames or the nozzle / tip cells
+        string clipped = "";
+        for (int c = 0; c < frames + 0; c++) { string s = Clipped(px, w, c * 128, 0, 128, body); if (s != "") clipped += " body" + c + ":" + s; }
+        for (int c = 0; c < 6; c++) { string s = Clipped(px, w, c * 128, body, 128, 128); if (s != "") clipped += " low" + c + ":" + s; }
+        Check("... no cell has art within 6 px of its border (no cut-off plume)" + clipped, clipped == "");
+        // every frame differs from the next, and no two frames are the same picture (a 6-frame loop of near copies was the 'low frame' bug)
+        float worstNeighbour = 999f, worstAny = 999f;
+        var steps = new List<float>();
+        for (int a = 0; a < frames; a++)
+            for (int b = a + 1; b < frames; b++)
+            {
+                float d = CellDiff(px, w, a, b, body);
+                if (d < worstAny) worstAny = d;
+                if (b == (a + 1) % frames || (a == 0 && b == frames - 1)) { worstNeighbour = Mathf.Min(worstNeighbour, d); steps.Add(d); }
+            }
+        Check("... the " + frames + " frames are distinct (closest pair differs by " + worstAny.ToString("0.0") + " / 255, closest neighbours " + worstNeighbour.ToString("0.0") + ")", worstAny >= 3f && worstNeighbour >= 3f);
+        steps.Sort();
+        float medianStep = steps[steps.Count / 2], maxStep = steps[steps.Count - 1];
+        Check("... no step between neighbouring frames (the loop's joins included) is a pop: biggest " + maxStep.ToString("0.0") + " <= 1.6 x the median " + medianStep.ToString("0.0"), maxStep <= 1.6f * medianStep);
+        // the plume's far end is ragged (no flat chopped edge): the last 4 plume rows are far narrower than the widest row
+        string flat = "";
+        int content = 0; float tipSum = 0f;
+        for (int c = 0; c < frames; c++)
+        {
+            int last = -1, widest = 0;
+            var width = new int[body];
+            for (int y = 0; y < body; y++)
+            {
+                int lo = 999, hi = -1;
+                for (int x = 0; x < 128; x++) if (px[y * w + c * 128 + x].a > 24) { if (x < lo) lo = x; hi = x; }
+                width[y] = hi < 0 ? 0 : hi - lo + 1;
+                if (hi >= 0) last = y;
+                if (width[y] > widest) widest = width[y];
+            }
+            content = Mathf.Max(content, last + 1);
+            float s = 0f; int n = 0;
+            for (int y = Mathf.RoundToInt((last + 1) * .78f); y < Mathf.RoundToInt((last + 1) * .92f); y++) { s += width[y]; n++; }
+            tipSum += s / Mathf.Max(1, n);
+            for (int y = last - 3; y <= last; y++) if (width[y] > widest * .6f) flat += " f" + c;
+        }
+        Check("... the far end of every frame is ragged, not a flat edge" + flat, flat == "");
+        float tipU = tipSum / frames / 100f;
+        Check("... the drawing's measured size matches the constants (" + content + " px long vs " + AttackArt.SpireJetContentPx + ", " + tipU.ToString("0.00") + " u wide vs " + AttackArt.SpireJetTipWidth + ")",
+              Mathf.Abs(content - AttackArt.SpireJetContentPx) <= 2 && Mathf.Abs(tipU - AttackArt.SpireJetTipWidth) <= .04f);
+        // the splash cells' own opaque width (Sprite.bounds is the whole 128 px cell): the narrowest of the three, as a share of the cell
+        float tipShare = 1f;
+        for (int c = 3; c < 6; c++)
+        {
+            int lo = 999, hi = -1;
+            for (int y = body; y < h; y++)
+                for (int x = 0; x < 128; x++) if (px[y * w + c * 128 + x].a > 24) { if (x < lo) lo = x; if (x > hi) hi = x; }
+            tipShare = Mathf.Min(tipShare, hi < 0 ? 0f : (hi - lo + 1) / 128f);
+        }
+        Check("... the splash cells span " + tipShare.ToString("0.00") + " of their width (>= .8, so the splash can be as wide as the plume)", tipShare >= .8f);
+        Object.DestroyImmediate(tex);
+
+        // in play: the live cone cycles through the frames, is not squashed, ends inside the rail, its splash is as wide as its plume
+        var def = EliteCatalog.Find("spire_elite_steam_kettle");
+        foreach (float side in new[] { -1f, 0f, 1f })
+        {
+            Fresh();
+            float kx = side * SpireFlight.Edge(def, BoilerBrain.EndMargin);
+            var e = InPlay("spire_elite_steam_kettle", new Vector2(kx, 3.2f));
+            var vent = (SteamVentAttack)e.Attack;
+            e.AttackCooldown = 99f;
+            StartTell(e);
+            var j0 = vent.Jet(0); var j1 = vent.Jet(1);
+            if (j0 == null || j1 == null) { Check("Steam Kettle jets armed at the rail (x " + kx + ")", false); continue; }
+            StepUntil(() => j0.State == AttackHazard.Phase.Live, 2f);
+            var seen = new HashSet<Sprite>();
+            string where = side < 0 ? "left rail" : side > 0 ? "right rail" : "middle";
+            float worstSquash = 0f, tipRatio = 9f, railPast = 0f;
+            var fade = new List<float>(); bool fadeEnabled = true;
+            for (int k = 0; k < 60 && (j0.State != AttackHazard.Phase.Off); k++)
+            {
+                Hold();
+                EliteSystem.Step(Dt);
+                if (j0.State == AttackHazard.Phase.Off) break;
+                if (j0.State == AttackHazard.Phase.After) { fade.Add(j0.BodyRenderer.color.a); fadeEnabled &= j0.BodyRenderer.enabled; }
+                var spr = j0.BodyRenderer.sprite;
+                if (spr != null && j0.BodyRenderer.enabled) seen.Add(spr);
+                if (j0.State == AttackHazard.Phase.Live && k == 3)
+                {
+                    foreach (var j in new[] { j0, j1 })
+                    {
+                        var sc = j.BodyRenderer.transform.localScale;
+                        worstSquash = Mathf.Max(worstSquash, Mathf.Max(sc.x / sc.y, sc.y / sc.x));
+                        if (j.TipRenderer.enabled && j.TipRenderer.sprite != null)
+                        {
+                            float drawn = j.TipRenderer.sprite.bounds.size.x * j.TipRenderer.transform.localScale.x;
+                            tipRatio = Mathf.Min(tipRatio, drawn * tipShare / (j.TipHalf * 2f * AttackJet.DrawFactor));
+                        }
+                        Vector2 end = j.Origin + AttackJet.Dir(j.AimDirection) * j.Length;
+                        if (k == 3 && j == j0) Debug.Log("[SPE] info steam at " + where + ": kettle x " + kx.ToString("0.00") + ", rail " + BossRails.DrawnInnerEdge.ToString("0.00") + ", cone ends x " + end.x.ToString("0.00") + " / " + (j1.Origin.x + AttackJet.Dir(j1.AimDirection).x * j1.Length).ToString("0.00") + ", length " + j.Length.ToString("0.00"));
+                        railPast = Mathf.Max(railPast, Mathf.Abs(end.x) - BossRails.DrawnInnerEdge);
+                    }
+                }
+            }
+            Check("Steam Kettle at the " + where + ": the live steam plays " + seen.Count + " different frames (>= 7 in .6 s)", seen.Count >= 7);
+            Check("... its plume is not squashed (x:y scale " + worstSquash.ToString("0.00") + " <= 1.6), its splash spans " + tipRatio.ToString("0.00") + " of the plume's width (>= .8)", worstSquash <= 1.6f && tipRatio >= .8f);
+            Check("... no cone's centre line ends more than " + SteamVentAttack.RailSlack.ToString("0.00") + " u past the rail (" + railPast.ToString("0.00") + " u past it)", railPast <= SteamVentAttack.RailSlack + .02f);
+            bool falling = fade.Count >= 5 && fade[0] >= .4f && fade[0] <= .65f && fade[fade.Count - 1] < fade[0];
+            for (int i = 1; i < fade.Count; i++) if (fade[i] > fade[i - 1] + 1e-4f) falling = false;
+            Check("... it thins out over " + AttackJet.SteamFadeSeconds.ToString("0.00") + " s: " + fade.Count + " samples falling smoothly from " + (fade.Count > 0 ? fade[0].ToString("0.00") : "-") + " to " + (fade.Count > 0 ? fade[fade.Count - 1].ToString("0.00") : "-") + ", drawn throughout (no blink)", falling && fadeEnabled);
+            StepUntil(() => j0.State == AttackHazard.Phase.Off, 1f);
+            Check("... and when it ends the renderers are off and the colour is back to opaque white (the pool reuses them)", !j0.BodyRenderer.enabled && j0.BodyRenderer.color.a > .99f && !j0.TipRenderer.enabled && !j0.NozzleRenderer.enabled);
+            EliteSystem.Clear();
+        }
+    }
+
+    // The texture's pixels with row 0 at the TOP of the picture (GetPixels32 starts at the bottom row).
+    static Color32[] FromTop(Texture2D tex)
+    {
+        var src = tex.GetPixels32();
+        int w = tex.width, h = tex.height;
+        var dst = new Color32[src.Length];
+        for (int y = 0; y < h; y++) System.Array.Copy(src, (h - 1 - y) * w, dst, y * w, w);
+        return dst;
+    }
+
+    // Opaque-ish pixels (alpha > 24) within 6 px of the rect's border, as a short label ("" when clear).
+    static string Clipped(Color32[] px, int w, int x0, int y0, int cw, int ch)
+    {
+        string s = "";
+        for (int y = 0; y < ch && s.Length < 3; y++)
+            for (int x = 0; x < cw; x++)
+            {
+                bool edge = x < 6 || x >= cw - 6 || y < 6 || y >= ch - 6;
+                if (edge && px[(y0 + y) * w + x0 + x].a > 24) { s += (x < 6 ? "L" : x >= cw - 6 ? "R" : y < 6 ? "T" : "B"); break; }
+            }
+        return s;
     }
 
     // The widest free stretch at height y of two footprints together.

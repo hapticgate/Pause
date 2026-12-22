@@ -58,7 +58,7 @@ MARGIN = 4
 # kind -> (width, height) or per-world sizes; cells as (name, x, y, w, h, used?) built by layout()
 SIZES = {"shots": (1024, 256), "fx": (1024, 256), "strike": (768, 512), "wave": (512, 384),
          "ring": (1024, 128), "beam": (1024, 128), "lash": (1024, 128), "log": (1024, 256), "arc": (1024, 160), "jet": (768, 384)}
-JET_SIZES = {"ember": (768, 384), "tide": (768, 448), "spire": (768, 384)}
+JET_SIZES = {"ember": (768, 384), "tide": (768, 448), "spire": (1024, 384)}   # Spire's steam: eight body frames (a smooth loop), the low row is still six cells
 FOOT_WORLDS = {"tide", "spire"}   # the strike sheet carries a painted foot in row 1's last cell (AttackArt.StrikeFootWorlds)
 FLAME_JET = {"ember", "spire"}    # cone jets: body 128 x 256 (apex at the top centre)
 SHOT_USED = {"frost": set(range(12)), "verdant": set(range(16)), "ember": set(range(12)), "tide": set(range(12)) | {14, 15}}
@@ -88,7 +88,7 @@ def layout(kind, world, size):
         cells[6][6] = 7
     elif kind == "jet":
         fh = 256 if world in FLAME_JET else 320
-        grid("flame" if world in FLAME_JET else "jet", 6, 1, 128, fh, names=None)
+        grid("flame" if world in FLAME_JET else "jet", 8 if world == "spire" else 6, 1, 128, fh, names=None)
         grid("low", 6, 1, 128, 128, y0=fh, names=["nozzle 0", "nozzle 1", "nozzle 2", "tip 0", "tip 1", "tip 2"])
     elif kind == "wave":
         for i in range(3): cells.append([f"body {i}", 0, i * 96, 512, 96, True, None, False])
@@ -146,15 +146,18 @@ def audit(cell, allow):
     return dict(n=n, anypink=int(anypink.sum()), pink=float((white | pink).sum()) / n, red=int(red.sum()),
                 pick=float((sat & pick).sum()) / max(1, int(sat.sum())), sat=int(sat.sum()))
 
-def border_ok(c, sides="LRTB"):
+JET_MARGIN = 6   # Spire's steam cells: nothing visible within 6 px of any edge (Dec 22: the plume was cut off by flat cell edges)
+
+def border_ok(c, sides="LRTB", m=None):
     a = c[..., 3] > 24
-    m = MARGIN
+    m = m or MARGIN
     return not (("T" in sides and a[:m].any()) or ("B" in sides and a[-m:].any()) or ("L" in sides and a[:, :m].any()) or ("R" in sides and a[:, -m:].any()))
 
-def margin_sides(kind, nm):
+def margin_sides(kind, nm, world=None):
     """sides that must keep MARGIN clear: tiles that stack / wrap / hang from an apex are exempt where they continue."""
     if kind == "strike" and nm.startswith("column"): return "LR"
     if kind == "strike" and nm == "foot": return "LRT"
+    if kind == "jet" and world == "spire": return "LRTB"   # the steam plume is never cut by its cell (a 6 px clear border, JET_MARGIN)
     if kind == "jet" and (nm.startswith(("flame", "jet"))): return "LRB"
     if kind == "wave" and nm.startswith(("body", "capL", "capR")): return ""
     if kind == "arc" and nm.startswith("arc"): return "TB"
@@ -193,7 +196,7 @@ def check_file(path, world_arg, allow):
             if solid: leaks.append(nm)
             continue
         if solid == 0: empties.append(nm); continue
-        if not border_ok(c, margin_sides(kind, nm)): margins.append(nm)
+        if not border_ok(c, margin_sides(kind, nm, world), JET_MARGIN if (kind == "jet" and world == "spire") else None): margins.append(nm)
         au = audit(c, allow)
         need = SHOT_PINK if shot and (ci % 8) < 8 and kind == "shots" and not nm.startswith(("pool", "sig")) else STRIP_PINK
         if NO_PINK:
@@ -204,7 +207,7 @@ def check_file(path, world_arg, allow):
         if au["red"]: reds.append(f"{nm} {au['red']}px")
     check(not empties, f"{name}: every used cell is drawn {empties}")
     check(not leaks, f"{name}: reserved cells are empty {leaks}")
-    check(not margins, f"{name}: nothing within {MARGIN} px of a cell border {margins}")
+    check(not margins, f"{name}: nothing within {JET_MARGIN if (kind == 'jet' and world == 'spire') else MARGIN} px of a cell border {margins}")
     if NO_PINK: check(not pinks, f"{name}: NO pink or pale pink pixel (hue 280-352, chroma >= 9/255); only Space keeps pink {pinks}")
     else: check(not pinks, f"{name}: pink cue (>= {SHOT_PINK:.0%} of a shot cell, >= {STRIP_PINK:.0%} of a strip cell is pink-family/white) {pinks}")
     check(not picks, f"{name}: < {PICKUP_MAX:.0%} of the saturated area near a pickup hue 178/82/259/37 {picks}")
@@ -215,6 +218,11 @@ def check_file(path, world_arg, allow):
         if pair is None or not used: continue
         if differ(blocks[ci], blocks[pair]) < 0.03: still.append(nm)
     check(not still, f"{name}: frame b differs from frame a by >= 3% of the opaque pixels {still}")
+    if kind == "jet" and world == "spire":
+        bodies = [ci for ci, cl in enumerate(cells) if cl[0].startswith("flame") and cl[5]]
+        close = [f"{cells[p][0]}~{cells[q][0]}" for i, p in enumerate(bodies) for q in bodies[i + 1:] if differ(blocks[p], blocks[q]) < 0.05]
+        check(len(bodies) >= 8, f"{name}: the steam loop has >= 8 body frames ({len(bodies)})")
+        check(not close, f"{name}: no two steam frames are near copies (each pair differs by >= 5% of the opaque pixels) {close}")
     # 64 px authored, x2 nearest
     down = a[::2, ::2]
     up = np.repeat(np.repeat(down, 2, axis=0), 2, axis=1)

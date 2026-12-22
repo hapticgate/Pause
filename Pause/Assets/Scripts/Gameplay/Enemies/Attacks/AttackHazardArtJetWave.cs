@@ -51,7 +51,7 @@ public static partial class AttackHazardArt
         // the cone widens in proportion over the class length (the same half angle as the exact one)
         float tipForClass = baseHalf + (tipHalf - baseHalf) * (length > .01f ? classLen / length : 1f);
         int tipPx = art ? 0 : Mathf.Clamp(Mathf.RoundToInt(tipForClass * AttackJet.DrawFactor * Ppu), basePx, 62);
-        long key = (((((((long)world * 4 + (int)style) * 8 + (art ? frame % 6 : frame % JetProceduralFrames)) * 2 + (bold ? 1 : 0)) * 16 + lenClass) * 64 + tipPx) * 16 + basePx);
+        long key = (((((((long)world * 4 + (int)style) * 8 + (art ? frame % AttackArt.JetFramesMax : frame % JetProceduralFrames)) * 2 + (bold ? 1 : 0)) * 16 + lenClass) * 64 + tipPx) * 16 + basePx);
         Sprite s;
         float[] dims;
         if (jetResolved.TryGetValue(key, out s) && s != null && s.texture != null && jetDims.TryGetValue(key, out dims))
@@ -62,7 +62,7 @@ public static partial class AttackHazardArt
         if (art)
         {
             s = AttackArt.JetBody(world, frame);
-            float nominal = AttackArt.JetBodyPx(world) == 256 ? .76f : .5f;
+            float nominal = AttackArt.JetTipWidthU(world);
             dims = new[] { AttackArt.JetContentPx(world) / AttackArt.PixelsPerUnit, nominal, Mathf.Min(nominal, .2f) };
         }
         else
