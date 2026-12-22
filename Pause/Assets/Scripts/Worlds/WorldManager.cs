@@ -109,10 +109,8 @@ public class WorldManager : MonoBehaviour
             portalColor = new Color(0.96f, 0.90f, 0.72f),   // sun-white / pale bone gold (never amber, never red)
             speedRampPerSecond = 0.00425f, enemyRampScale = 1.80f,
         },
-        // World 8, the tower planet (.claude/spire/brief.md): a CLIMB world (ClimbPass). UNDER CONSTRUCTION behind SpireEnabled: only
-        // its scaffold is real. Backdrop (Desert's tiles under SpireDirector), rails, roster (Desert's cast), boss (a Desert-art
-        // placeholder), planetfall / lift-off art and the explosion / palette are stand-ins until the art and the add-world phases
-        // land (SpireStandIn lists them). Pace: the +.0002 / +.15 pattern over Desert.
+        // World 8, the tower planet (.claude/spire/brief.md): a CLIMB world (ClimbPass). Live behind SpireEnabled (SpireInRelease). Any
+        // art SpireStandIn still lists as a stand-in is Desert's until it is installed. Pace: the +.0002 / +.15 pattern over Desert.
         new WorldTheme {
             displayName = "Spire", resourceFolder = "Spire",
             musicResource = "WorldMusic/Spire_Main", progressiveMusic = false,   // Ascent Protocol
@@ -123,15 +121,17 @@ public class WorldManager : MonoBehaviour
 
     // ======================================================================
     //  RELEASE SWITCH for World 8, Spire (the climb tower), on the Tide / Storm pattern.
-    //  false (production today): Spire is not in the chain: Desert stays the last world and its lift-off still loops to
-    //  Space. true: Desert's lift-off opens Spire's planetfall and Spire's lift-off starts the loop. Off, the developer
+    //  true (2.0.0 launches with Spire): Desert's lift-off opens Spire's planetfall and Spire's lift-off starts the loop.
+    //  false: Spire is not in the chain: Desert stays the last world and its lift-off still loops to Space. Off, the developer
     //  picker (F8) and the tests can still START a run on Spire (it then treats itself as the last world). A property
     //  so tests can flip it (and must restore it). SpireLive is the chain the rest of the code reads.
     // ======================================================================
-    //  DEVELOPMENT BUILDS (user 2026-12-20: the tonight's demo has everything, Spire included): with no explicit setting it is ON in a
-    //  development player (Debug.isDebugBuild outside the editor) or a PAUSE_DEV player (the dev APK is NOT a Unity development build, so
-    //  isDebugBuild is false on the phone; the PAUSE_DEV define is the dev-build marker) and OFF in release builds and in the editor / test runs, until the
-    //  live flip is approved. Setting it (tests, the developer tools) always wins.
+    //  THE ONE SWITCH: SpireInRelease. true (2.0.0 ships with Spire): with no explicit setting Spire is ON in every player (release,
+    //  development, PAUSE_DEV) and OFF only in the editor / test runs (which flip it themselves to cover both chains). Set it false to
+    //  take Spire out of release builds again: the development and PAUSE_DEV players (the dev APK is NOT a Unity development build,
+    //  so isDebugBuild is false on the phone; the PAUSE_DEV define is the dev-build marker) keep it on. Setting SpireEnabled (tests,
+    //  the developer tools) always wins.
+    public const bool SpireInRelease = true;
     static bool? spireSetting;
     public static bool SpireEnabled
     {
@@ -144,11 +144,10 @@ public class WorldManager : MonoBehaviour
 #else
     public const bool PauseDevPlayer = false;
 #endif
-    public static bool SpireDefault(bool isEditor, bool isDebugBuild, bool pauseDev) { return !isEditor && (isDebugBuild || pauseDev); }
-    // Spire as the shared world count of the boards and the loop maths: only when the switch was set ON explicitly (the deliberate live
-    // flip, or a test). A development build's default (above) never moves it, so a demo build and a release build read a stored
-    // worlds count the same way (7 a pass until the flip).
-    public static bool SpireFlipped { get { return DesertLive && spireSetting == true; } }
+    public static bool SpireDefault(bool isEditor, bool isDebugBuild, bool pauseDev) { return !isEditor && (SpireInRelease || isDebugBuild || pauseDev); }
+    // Spire as the shared world count of the boards and the loop maths (8 a pass). It follows the live chain, so every player that flies
+    // Spire counts it the same way (a release build, a demo build, a test that flips the switch).
+    public static bool SpireFlipped { get { return SpireLive; } }
     public static bool DesertLive { get { return true; } }
     public static bool SpireLive { get { return DesertLive && SpireEnabled; } }
 

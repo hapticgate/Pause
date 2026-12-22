@@ -187,28 +187,32 @@ The text for each release's "What's New" (Google Play: release notes, max 500 ch
 ### 2.0.0 (Android version code 10042)
 
 Season 3. Covers everything player-facing merged since 1.4.0 (10041, shipped Dec 9 2026), #631-#703. The 1.5.0 notes below never
-shipped. Seven worlds: Spire is off in release builds (`WorldManager.SpireEnabled`, on only in dev builds) and is NOT mentioned;
-add a line if it is switched on before release. Runs start with ONE drone (#690), not a pick of three. Each line was checked against
+shipped. Eight worlds: Spire is live in release builds (`WorldManager.SpireInRelease`) and is mentioned first in both texts. Runs start with ONE drone (#690), not a pick of three. Each line was checked against
 master and its PR. Version code 10042 is what master holds; 1.4.0 (10041) was the last upload, so 10042 is unused.
 Not yet approved by the owner. If #704 (lured elites pay full star dust) merges before release, the friendly-fire line still holds for
 ordinary kills; revisit it for elites.
 
-Google Play (454 of 500 characters):
+Google Play (447 of 500 characters):
 
 ```
 NEW IN 2.0.0
+• A new world: SPIRE. Climb a tower city above the clouds.
 • Level up mid-run: each level-up pauses the game and deals 3 drone or module cards.
 • A new roster: 18 drones, 19 modules, 20 evolutions, 100 fusions.
 • Enemies get health bars. Your pause attack one-shots ordinary enemies.
-• Star dust is bigger, drops in more sizes, and your ship pulls in what drifts close.
-• Season 3: new leaderboards with your highest level, and a fresh start with a star dust refund.
+• Star dust is bigger and your ship pulls in what drifts close.
+• Season 3: new leaderboards and a star dust refund.
 • The Codex is now the Atlas Log.
 ```
 
-App Store (2661 of 4000 characters):
+App Store (2890 of 4000 characters):
 
 ```
 NEW IN 2.0.0
+
+NEW WORLD: SPIRE
+• The eighth world: a planet-sized tower city above the clouds. Climb from its foundry roots, through floating islands, to the crown.
+• Its own enemies, boss, backdrops and music. It follows Desert in the loop.
 
 LEVEL UP MID-RUN
 • Star dust from kills fills your level bar. Each level-up stops time (PAUSED!) and deals 3 cards, drones and modules. Bad hand? Reroll for a pause and some star dust.
