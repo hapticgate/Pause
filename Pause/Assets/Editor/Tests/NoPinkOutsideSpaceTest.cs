@@ -33,6 +33,7 @@ public static class NoPinkOutsideSpaceTest
     {
         fails = 0;
         CueTable();
+        PopupColours();
         PaintedArt();
         ProceduralSprites();
         MineChargeUp();
@@ -47,6 +48,36 @@ public static class NoPinkOutsideSpaceTest
         Color.RGBToHSV(c, out float h, out float s, out float v);
         float d = h * 360f;
         return v > .25f && s * v >= .035f && d >= 280f && d < 352f;
+    }
+
+    // ---- 1b: the score popups, banners and words (ELITE DOWN, DOMINO, DEATH COMBO) wear the world's cue colour; Spire (slot 7) is cobalt ----
+
+    static void PopupColours()
+    {
+        var sources = (RunScore.Source[])System.Enum.GetValues(typeof(RunScore.Source));
+        for (int w = 0; w < WorldCue.Worlds; w++)
+        {
+            var elite = ScoreHud.StyleFor(RunScore.Source.Elite, false, w).colour;
+            if (w == 0)
+            {
+                Check("Space: the ELITE DOWN popup keeps its pink", WorldCue.IsPink(elite) && elite == WorldCue.Accent(0));
+                continue;
+            }
+            Check(Worlds[w] + ": the ELITE DOWN popup is the world's cue colour, not pink", elite == WorldCue.Accent(w) && elite == WorldCue.Body(w) && !WorldCue.IsPink(elite));
+            Check(Worlds[w] + ": the DEATH COMBO ring / CHAIN word and the mega banners are the cue colour too",
+                  DeathCombo.RingColourFor(w) == WorldCue.Body(w) && !WorldCue.IsPink(DeathCombo.RingColourFor(w)) && EliteShip.PauseBlockedColour(w) == elite);
+            int pink = 0; string which = "";
+            foreach (var src in sources)
+                foreach (bool chained in new[] { false, true })
+                {
+                    var c = ScoreHud.StyleFor(src, chained, w).colour;
+                    if (WorldCue.IsPink(c)) { pink++; which += src + " "; }
+                }
+            Check(Worlds[w] + ": no popup style (any source, chained or not) is pink (" + pink + " " + which + ")", pink == 0);
+        }
+        var spire = ScoreHud.StyleFor(RunScore.Source.Elite, false, 7).colour;
+        Color.RGBToHSV(spire, out float sh, out _, out _);
+        Check("Spire: the ELITE DOWN popup is cobalt (hue " + (sh * 360f).ToString("F0") + ")", WorldCue.InFamily(spire, 7, 6f) && Mathf.Abs(sh * 360f - 220f) < 6f);
     }
 
     // ---- 1 ----

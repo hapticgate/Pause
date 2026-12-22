@@ -254,7 +254,7 @@ public partial class EliteShip
 
     public static Color PauseBlockedColour(int world)
     {
-        return WorldCue.IsSpace(world) ? AkiraPalette.Magenta : WorldCue.Body(world);
+        return WorldCue.Accent(world);
     }
 
     // collisionDetection, shielded (blue atom / Cloak): an elite is rammed like a boss (BossRam). A ram that lands is

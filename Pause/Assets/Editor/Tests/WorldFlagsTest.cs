@@ -127,6 +127,13 @@ public static class WorldFlagsTest
             AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests(); AtlasLog.Reload();
             Check("the boards' world count follows SpireLive (a release build with Spire live counts eight worlds a pass)", WorldManager.SpireFlipped == WorldManager.SpireLive && LeaderboardBoards.WorldsPerLoop == WorldManager.LiveWorldCount);
             Check("SpireLive: the atlas log lists world_spire and the Spire boss", WorldManager.SpireLive && AtlasLog.Find("world_spire") != null && AtlasLog.Find(BossCatalog.AtlasLogPrefix + "spire") != null);
+            // The catalogue follows the switch with no reset: flipping it after first use (a capture rig, a dev toggle) still lists / drops Spire.
+            WorldManager.SpireEnabled = false;
+            bool offListed = AtlasLog.Find("world_spire") != null;
+            bool offWorlds = System.Array.Exists(AtlasLog.Entries, e => e.id == "world_spire");
+            WorldManager.SpireEnabled = true;
+            bool onWorlds = System.Array.Exists(AtlasLog.Entries, e => e.id == "world_spire" && e.category == AtlasLogCategory.Worlds && !string.IsNullOrEmpty(e.lore));
+            Check("the Worlds list follows SpireLive without a reset (off: no Spire card; flipped on later: the Spire card, with its lore)", !offListed && !offWorlds && onWorlds && AtlasLog.Find("world_spire") != null);
         }
         finally
         {

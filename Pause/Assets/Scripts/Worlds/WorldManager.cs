@@ -133,10 +133,13 @@ public class WorldManager : MonoBehaviour
     //  the developer tools) always wins.
     public const bool SpireInRelease = true;
     static bool? spireSetting;
+    // Bumped by every SpireEnabled write: the lists that depend on it (atlas log catalogue, songs, backdrops) rebuild when it moves, so the
+    // per-lookup check is one int compare (no Application / Debug calls on the discovery hot path).
+    public static int SpireVersion { get; private set; }
     public static bool SpireEnabled
     {
         get { return spireSetting ?? SpireDefault(Application.isEditor, Debug.isDebugBuild, PauseDevPlayer); }
-        set { spireSetting = value; }
+        set { spireSetting = value; SpireVersion++; }
     }
     // The PAUSE_DEV define is passed only to developer builds (BuildScript.BuildAndroidDev / BuildIOSDev), never to release or share builds.
 #if PAUSE_DEV

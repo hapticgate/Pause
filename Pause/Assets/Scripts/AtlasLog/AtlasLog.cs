@@ -58,6 +58,7 @@ public static class AtlasLog
     static List<string> seenOrder;
     static HashSet<string> seen;
     static Dictionary<string, AtlasLogEntry> byId;
+    static AtlasLogEntry[] byIdSource;
     // Raw GameObject name -> entry id (null when the object isn't in the atlas log),
     // so a busy run doesn't re-normalise "smStar_1(Clone)" on every pickup.
     static Dictionary<string, string> idByName;
@@ -141,10 +142,13 @@ public static class AtlasLog
     public static AtlasLogEntry Find(string id)
     {
         if (id == null) return null;
-        if (byId == null)
+        var catalogue = AtlasLogCatalogue.All;
+        if (byId == null || !ReferenceEquals(byIdSource, catalogue))   // (rebuilt with the catalogue when the Spire switch flips)
         {
             byId = new Dictionary<string, AtlasLogEntry>();
-            foreach (var e in AtlasLogCatalogue.All) byId[e.id] = e;   // (the whole catalogue, retired entries too: an id lookup never follows the rules)
+            byIdSource = catalogue;
+            idByName = null;   // (a name cached as 'not in the atlas log' may be a Spire entry that has just been listed)
+            foreach (var e in catalogue) byId[e.id] = e;   // (the whole catalogue, retired entries too: an id lookup never follows the rules)
         }
         AtlasLogEntry entry;
         return byId.TryGetValue(id, out entry) ? entry : null;
@@ -307,6 +311,7 @@ public static class AtlasLog
     public static void Reload()
     {
         byId = null;   // (the catalogue may have been rebuilt: AtlasLogCatalogue.ResetForTests)
+        idByName = null;
         seen = null;
         seenOrder = null;
         unseen = null;
