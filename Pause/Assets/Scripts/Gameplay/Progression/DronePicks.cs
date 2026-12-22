@@ -578,7 +578,7 @@ public static class DronePicks
         bool began = pressed && !fingerWasDown, ended = !pressed && fingerWasDown;
         fingerWasDown = pressed;
         if (IsOpen && began) { cardPress = true; if (!RevealDone(Time.unscaledTime)) revealPress = true; }
-        else if (!IsOpen && began && awaitingResume && !cardPress) { resumeHeld = true; awaitingResume = false; }
+        else if (!IsOpen && began && awaitingResume && !cardPress) { resumeHeld = true; awaitingResume = false; LevelUpBurst.OnResume(); }
         // a tap that began AND ended while the cards were still dealing skips the reveal; it never picks
         if (ended && revealPress) { revealPress = false; if (IsOpen) SkipReveal(); }
         if (ended)

@@ -131,6 +131,20 @@ public static class ShieldShockwave
     public static int Release(Vector2 ship, float hullHalfWidth, int sortingLayer = 0, int sortingOrder = 4)
     {
         Releases++;
+        return Wave(ship, hullHalfWidth, sortingLayer, sortingOrder, Radius, false);
+    }
+
+    // THE GENTLE BURST (LevelUpBurst: the world resuming after a pick). The same ring and the same radial shove of the bodies inside
+    // `radius`, with none of the shield release's teeth: no column push, no crash damage between shoved bodies, no rail crashes, no
+    // achievement event, and the player's own shots and every hostile shot are left to the caller (the burst clears hostile ones).
+    // Bosses and parked elites are not moved, as in a release. Returns bodies moved + elites kicked.
+    public static int Burst(Vector2 ship, float hullHalfWidth, float radius, int sortingLayer = 0, int sortingOrder = 4)
+    {
+        return Wave(ship, hullHalfWidth, sortingLayer, sortingOrder, Mathf.Min(radius, Radius), true);
+    }
+
+    static int Wave(Vector2 ship, float hullHalfWidth, int sortingLayer, int sortingOrder, float radius, bool gentle)
+    {
         float columnHalf = Mathf.Max(.05f, hullHalfWidth) + ColumnMargin;
         LastColumnHalf = columnHalf;
         float top = CameraFit.ViewTop, bottom = CameraFit.ViewBottom;
@@ -164,9 +178,9 @@ public static class ShieldShockwave
             Vector2 d = p - ship;
             float centre = d.magnitude;
             float edge = Mathf.Max(0f, centre - Mathf.Max(h.x, h.y));
-            float k = edge < Radius ? Mathf.Pow(1f - edge / Radius, Mathf.Max(.01f, RadialFalloff)) : 0f;
+            float k = edge < radius ? Mathf.Pow(1f - edge / radius, Mathf.Max(.01f, RadialFalloff)) : 0f;
             Vector2 away = centre > 1e-4f ? d / centre : Vector2.up;
-            bool inColumn = p.y > ship.y && p.y - h.y <= top && Mathf.Abs(d.x) <= columnHalf + h.x;
+            bool inColumn = !gentle && p.y > ship.y && p.y - h.y <= top && Mathf.Abs(d.x) <= columnHalf + h.x;
             if (k <= 0f && !inColumn) continue;
 
             EliteShip elite;
@@ -203,7 +217,7 @@ public static class ShieldShockwave
                 // pattern hangs from -- stays between the rails
                 float lane = SpawnLane.LaneHalf - h.x;
                 // a body flung at a rail hard enough crashes there (it is not held back from it)
-                doom = doomedCount < ShoveCrash.RailMaxKillsPerWave && RailDoomed(go, p.x, move.x, lane);
+                doom = !gentle && doomedCount < ShoveCrash.RailMaxKillsPerWave && RailDoomed(go, p.x, move.x, lane);
                 // (a pilot's Base is its station, which a shove never moves: its body is what is kept in)
                 float offset = brain != null && !pilot ? p.x - brain.Base.x : 0f;
                 float baseX = p.x - offset;
@@ -229,7 +243,7 @@ public static class ShieldShockwave
             n++;
         }
 
-        ShoveCrash.BeginWave();
+        if (!gentle) ShoveCrash.BeginWave();
         KeepApart(n);
 
         int pushed = 0;
@@ -238,16 +252,16 @@ public static class ShieldShockwave
             if (push[i].sqrMagnitude >= 1e-6f && EnemyShove.Add(who[i], mounts[i], push[i], half[i].x, PushSeconds, pilots[i], doomed[i]))
             {
                 pushed++;
-                ShoveCrash.Carry(who[i]);   // a shoved body is a battering ram for a moment
+                if (!gentle) ShoveCrash.Carry(who[i]);   // a shoved body is a battering ram for a moment
             }
             who[i] = null; mounts[i] = null; prints[i] = null;
         }
         LastPushed = pushed;
         LastRailDoomed = doomedCount;
         LastKicked = kicked;
-        LastShotsPushed = PushShots(ship, columnHalf, top);
+        LastShotsPushed = gentle ? 0 : PushShots(ship, columnHalf, top);
 
-        ShieldShockwaveFx.Play(ship, Radius, columnHalf, top, sortingLayer, sortingOrder);
+        ShieldShockwaveFx.Play(ship, radius, columnHalf, top, sortingLayer, sortingOrder, !gentle);
         return pushed + kicked;
     }
 
@@ -696,7 +710,7 @@ public class ShieldShockwaveFx : MonoBehaviour
         edgeNoise = Periodic(rng, 512, 3, 60, .7f);
     }
 
-    public static void Play(Vector2 at, float radius, float columnHalf, float viewTop, int sortingLayer, int sortingOrder)
+    public static void Play(Vector2 at, float radius, float columnHalf, float viewTop, int sortingLayer, int sortingOrder, bool column = true)
     {
         var fx = Ensure();
         fx.origin = at;
@@ -704,7 +718,7 @@ public class ShieldShockwaveFx : MonoBehaviour
         fx.streakHalf = Mathf.Min(columnHalf, 1.25f);
         fx.streakTop = Mathf.Min(Mathf.Max(viewTop, at.y + .5f), at.y + 13.5f);
         fx.ringAge = 0f;
-        fx.streakAge = 0f;
+        if (column) fx.streakAge = 0f;   // (a gentle burst draws the ring only, and leaves a release's streak still playing alone)
         fx.ring.sortingLayerID = fx.streak.sortingLayerID = sortingLayer;
         fx.ring.sortingOrder = sortingOrder;          // under hazards (5) and shots, the ship and its shield
         fx.streak.sortingOrder = sortingOrder - 1;
