@@ -15,8 +15,9 @@ using UnityEngine;
 //                           1080x2520, 11.2 u on 1080x1920, 8.5 u on 948x1048 and wide screens)
 //              MaxRadius    6.0 u (every other combination): a bit under half the screen's height, wider than the playfield's half width, so even a
 //                           full build never hoovers the whole screen (the timed magnet atom and the climb's vacuum do that)
-//   SPEED    stateless (no per-dust state): eased by how deep the piece is, EdgeSpeed (8 u/s) at the rim up to MagnetPull's
-//            DustSpeedEnd at the hull. The piece accelerates as it falls in.
+//   LATCH    a piece that comes inside the radius latches on and FOLLOWS the hull until it is absorbed (DustGather: slow, eased,
+//            a loose swarm; MagnetPull.AmbientStep) -- it is not drawn straight in, and stays gathered when the ship moves away.
+//            The radius only decides what latches; widening it (Scavenger, Tractor, Salvage Fleet) latches dust from further out.
 //   WHAT     star dust only (MagnetPull.IsDust: the three star sizes and the fractional bits). Hearts, atoms, chests and
 //            shields are not drawn in by the ship's own pull; the Scavenger and Tractor still draw those in on their own
 //            (their old loops), and the timed pulls (magnet atom, Gold Magnet, the climb's vacuum) are unchanged.
@@ -24,7 +25,6 @@ public static class DustReach
 {
     public const float BaseRadius = 1.2f;
     public const float MaxRadius = 6f;
-    public const float EdgeSpeed = MagnetPull.DustSpeedStart;   // u/s at the rim: above the dust's own drift, so no mover wins the tug
     public const float FleetBonus = MaxRadius - BaseRadius;     // SALVAGE FLEET (replaces the Scavenger it evolves from, so it is never weaker: the full cap)
 
     // Pure: the radius for the given bonuses (a negative one counts as none).
@@ -86,13 +86,5 @@ public static class DustReach
             return RadiusFor(ScavengerBonus(scav), RosterTexts.TractorReach(DroneBuild.ActiveLevel(DroneType.Tractor)),
                              fleet ? FleetBonus : 0f, top, top ? ShipTargets.View().height : 0f);   // (the view is read only for a top tier; cached per frame)
         }
-    }
-
-    // How fast a piece `dist` from the hull moves in a pull of `radius` (u/s): smoothstep from the rim to the hull.
-    public static float PullSpeed(float dist, float radius)
-    {
-        float depth = 1f - Mathf.Clamp01(dist / Mathf.Max(.01f, radius));
-        float k = depth * depth * (3f - 2f * depth);
-        return Mathf.Lerp(EdgeSpeed, MagnetPull.DustSpeedEnd, k);
     }
 }

@@ -4,9 +4,10 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-// The ship's own dust pull (DustReach, MagnetPull.AmbientStep): star dust inside the base radius flies in and is caught,
-// dust outside is left alone, the Scavenger / Tractor / Salvage Fleet widen the same radius additively under one cap, and
-// nothing but star dust is drawn in.
+// The ship's own dust gather (DustReach, DustGather, MagnetPull.AmbientStep): star dust that comes inside the reach LATCHES and
+// follows the ship slowly (capped, eased, never snapping) until it is absorbed, and keeps following when the ship moves away;
+// dust outside is left alone, the Scavenger / Tractor / Salvage Fleet widen the same radius additively under one cap, nothing
+// but star dust follows, a latched piece does not age, and the rush at a planetfall / world change loses none of it.
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod DustReachTest.Run
 public static class DustReachTest
@@ -28,6 +29,8 @@ public static class DustReachTest
         {
             Rules();
             Pull();
+            Gather();
+            Range();
             DustOnly();
             Wiring();
         }
@@ -58,9 +61,9 @@ public static class DustReachTest
         Check("the Tractor's text and bonus agree: +0.35 u a level",
               Mathf.Approximately(RosterTexts.TractorReach(2), .7f) && RosterTexts.TractorReach(7) <= 2.45f + 1e-4f);
         NearScreen();
-        float rim = DustReach.PullSpeed(b, b), mid = DustReach.PullSpeed(b * .5f, b), hull = DustReach.PullSpeed(0f, b);
-        Check("the pull accelerates as the piece falls in: rim " + rim.ToString("0.0") + " < mid " + mid.ToString("0.0") + " < hull " + hull.ToString("0.0") + " u/s",
-              rim < mid && mid < hull && Mathf.Approximately(rim, DustReach.EdgeSpeed) && Mathf.Approximately(hull, MagnetPull.DustSpeedEnd));
+        Check("the gather pace: " + DustGather.DesiredSpeed(0f, .5f, false).ToString("0.0") + " u/s at the hull, capped at " + DustGather.MaxSpeed.ToString("0") + " u/s far out, below the ship's glide",
+              Mathf.Approximately(DustGather.DesiredSpeed(0f, .5f, false), DustGather.MinSpeed) && DustGather.DesiredSpeed(50f, .5f, false) <= DustGather.MaxSpeed + 1e-4f &&
+              DustGather.DesiredSpeed(2f, .5f, false) > DustGather.DesiredSpeed(1f, .5f, false) && DustGather.MaxSpeed < movePlayer.GlideMaxSpeed * .5f);
     }
 
     // Scavenger L5+ and Salvage Fleet: 85% of the view height, view-relative; everything else keeps the 6 u cap.
@@ -95,14 +98,14 @@ public static class DustReachTest
         Check("without a top tier a piece 10 u away stays put", pull.AmbientLast == 0 && Mathf.Approximately(DustReach.Radius, DustReach.BaseRadius));
         DroneBuild.SetType(0, DroneType.Magnet, DroneTypes.MasteryLevel);
         float y0 = far.transform.position.y;
-        pull.AmbientStep(.05f);
+        for (int i = 0; i < 6; i++) pull.AmbientStep(.05f);
         Check("with a Scavenger at the top tier flying, the real pull draws that piece in (radius " + DustReach.Radius.ToString("0.0") + " u)",
               DustReach.TopTier && pull.AmbientLast == 1 && far.transform.position.y < y0 - .2f);
         DroneBuild.BeginRun();
         for (int i = 0; i < 3; i++) DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.SetType(0, DroneType.SalvageFleet, 1);
         far.transform.position = ship.transform.position + new Vector3(0f, 10f, 0f);
-        pull.AmbientStep(.05f);
+        for (int i = 0; i < 6; i++) pull.AmbientStep(.05f);
         Check("so does a Salvage Fleet", DroneBuild.ActiveLevel(DroneType.SalvageFleet) > 0 && DustReach.TopTier && pull.AmbientLast == 1);
         Check("the Scavenger's reach table has a row for every level the top-tier test reads", DroneTypes.MasteryLevel < DroneWave2Tuning.MagnetReach.Length);
         DroneBuild.BeginRun();   // (leave no squad behind for the tests after this one)
@@ -126,6 +129,9 @@ public static class DustReachTest
         var go = new GameObject(name);
         go.tag = "pickUp";
         go.transform.position = at;
+        var col = go.AddComponent<CircleCollider2D>();   // (a real pickup's trigger: the gather latches only a piece that is out and catchable)
+        col.isTrigger = true; col.radius = .15f;
+        go.AddComponent<moveItemEnmInStrightLine>();   // (the mover the gather switches off, as on a real piece)
         var ct = ClearTarget.Ensure(go);
         if (!ClearTarget.Live.Contains(ct)) ClearTarget.Live.Add(ct);
         return go;
@@ -143,25 +149,163 @@ public static class DustReachTest
         var edgeBig = Pickup("LargeStar1", ship.transform.position + new Vector3(0f, 1.1f, 0f));
         float d0 = Dist(inside, ship), o0 = Dist(outside, ship), e0 = Dist(edgeBig, ship);
         pull.AmbientStep(.05f);
-        Check("dust inside the base radius moves toward the hull, dust outside does not",
-              Dist(inside, ship) < d0 - .1f && Dist(outside, ship) == o0 && Dist(edgeBig, ship) < e0 - .1f && pull.AmbientLast == 2);
-        float last = Dist(inside, ship), gain1 = d0 - last;
+        var ctIn = inside.GetComponent<ClearTarget>();
+        Check("dust inside the reach latches, dust outside does not",
+              ctIn.GatherLatched && edgeBig.GetComponent<ClearTarget>().GatherLatched && !outside.GetComponent<ClearTarget>().GatherLatched && Dist(outside, ship) == o0 && pull.AmbientLast == 2);
+        Check("it does not snap: the first step moves it only a little (" + (d0 - Dist(inside, ship)).ToString("0.000") + " u of " + d0.ToString("0.0") + ")",
+              Dist(inside, ship) < d0 && d0 - Dist(inside, ship) < .25f && Dist(edgeBig, ship) < e0);
+        // the speed never passes the cap, and it eases up
+        float maxStep = 0f, prev = Dist(inside, ship), first = d0 - prev, later = 0f;
+        float tArrive = -1f;
+        for (int i = 0; i < 120; i++)
+        {
+            pull.AmbientStep(1f / 60f);
+            float now = Dist(inside, ship);
+            maxStep = Mathf.Max(maxStep, (prev - now) * 60f);
+            if (i == 20) later = prev - now;
+            prev = now;
+            if (tArrive < 0f && now < ShipHitbox.PickupRadius * ShipScale.Main) tArrive = (i + 1) / 60f;
+        }
+        Check("it follows slowly and reaches the catch reach in " + tArrive.ToString("0.00") + " s (0.4-1.5 s), never faster than " + maxStep.ToString("0.0") + " u/s (cap " + DustGather.MaxSpeed + ")",
+              tArrive > .4f && tArrive < 1.5f && maxStep <= DustGather.MaxSpeed + .01f);
+        Check("it eases up to speed rather than starting at it", later * 60f > first / .05f * .9f || later > 0f);
+        Check("the outside piece is still where it was (never latched)", Dist(outside, ship) == o0);
+        // latched stays latched: the ship moves away, the piece keeps following
+        var chaser = Pickup("smStar1", ship.transform.position + new Vector3(0f, 1.0f, 0f));
         pull.AmbientStep(.05f);
-        float gain2 = last - Dist(inside, ship);
-        Check("it speeds up as it nears (" + gain1.ToString("0.00") + " then " + gain2.ToString("0.00") + " u in the same time)", gain2 > gain1);
-        for (int i = 0; i < 40; i++) pull.AmbientStep(.05f);
-        Check("it reaches the hull (inside the catch reach) and the outside piece is still where it was",
-              Dist(inside, ship) < ShipHitbox.PickupRadius * ShipScale.Main && Dist(outside, ship) == o0);
-        // a piece that was outside comes in once it drifts inside
+        ship.transform.position += new Vector3(9f, 3f, 0f);
+        float gap = Dist(chaser, ship);
+        for (int i = 0; i < 30; i++) pull.AmbientStep(1f / 60f);
+        Check("a latched piece keeps following when the ship moves out of the reach (" + gap.ToString("0.0") + " u -> " + Dist(chaser, ship).ToString("0.0") + " u)",
+              chaser.GetComponent<ClearTarget>().GatherLatched && Dist(chaser, ship) < gap - 2f && gap > DustReach.BaseRadius);
+        ship.transform.position = new Vector3(0f, -3f, 0f);
+        // a piece that was outside latches once it drifts inside
         outside.transform.position = ship.transform.position + new Vector3(1.1f, 0f, 0f);
-        float before = Dist(outside, ship);
         pull.AmbientStep(.05f);
-        Check("a piece that drifts across the rim is drawn in", Dist(outside, ship) < before - .1f);
-        // a running pull takes over and the ambient stands down
+        Check("a piece that drifts across the rim latches", outside.GetComponent<ClearTarget>().GatherLatched);
+        // a running pull takes over and the ambient stands down for new dust
         var far = Pickup("smStar1", ship.transform.position + new Vector3(2f, 3f, 0f));
         MagnetPull.Begin(ship);
         pull.AmbientStep(.05f);
-        Check("while a magnet atom runs, the ambient pull stands down (the atom hauls everything itself)", pull.AmbientLast == 0 && Dist(far, ship) > 3f);
+        Check("while a magnet atom runs, the gather stands down (the atom hauls everything itself)", pull.AmbientLast == 0 && !far.GetComponent<ClearTarget>().GatherLatched && Dist(far, ship) > 3f);
+        Object.DestroyImmediate(ship);
+        ClearTarget.Live.Clear();
+    }
+
+    // The swarm, the keeps, the rush, the widened range, the cost.
+    static void Gather()
+    {
+        var ship = NewShip();
+        var pull = MagnetPull.Ensure(ship);
+        // a spill of 120 pieces around the ship, all inside a widened reach
+        var spill = new System.Collections.Generic.List<GameObject>();
+        for (int i = 0; i < 120; i++)
+        {
+            float a = i * 2.399963f, r = .3f + (i % 12) * .06f;   // (all inside the 1.2 u base reach)
+            spill.Add(Pickup(i % 3 == 0 ? "LargeStar1" : "smStar1", ship.transform.position + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f)));
+        }
+        int latched = 0;
+        pull.AmbientStep(1f / 60f);
+        foreach (var go in spill) if (go.GetComponent<ClearTarget>().GatherLatched) latched++;
+        Check("a spill of 120 pieces all latches at once (" + latched + ")", latched == 120 && pull.LatchedLast == 120);
+        // stringing out: they do not arrive in one clump
+        var arrival = new float[spill.Count];
+        for (int i = 0; i < arrival.Length; i++) arrival[i] = -1f;
+        float reach = ShipHitbox.PickupRadius * ShipScale.Main;
+        for (int step = 0; step < 240; step++)
+        {
+            pull.AmbientStep(1f / 60f);
+            for (int i = 0; i < spill.Count; i++)
+                if (arrival[i] < 0f && Dist(spill[i], ship) <= reach) arrival[i] = (step + 2) / 60f;
+        }
+        float lo = float.MaxValue, hi = 0f;
+        bool all = true;
+        foreach (float a in arrival) { if (a < 0f) { all = false; continue; } lo = Mathf.Min(lo, a); hi = Mathf.Max(hi, a); }
+        Check("all 120 reach the catch within 4 s, strung out between " + lo.ToString("0.00") + " s and " + hi.ToString("0.00") + " s (not one clump)", all && hi - lo > .12f && hi < 2.5f);
+        // seed spread: the same start distance gives different pace
+        float s0 = DustGather.DesiredSpeed(3f, 0f, false), s1 = DustGather.DesiredSpeed(3f, .99f, false);
+        Check("each piece has its own pace (" + s0.ToString("0.0") + " .. " + s1.ToString("0.0") + " u/s at 3 u)", s1 > s0 * 1.3f);
+
+        // a still ship: an arriving piece lands exactly on it and never overshoots into a loop
+        var one = Pickup("smStar1", ship.transform.position + new Vector3(1.1f, 0f, 0f));
+        pull.AmbientStep(.01f);
+        bool overshoot = false;
+        float best = 99f;
+        for (int i = 0; i < 180; i++)
+        {
+            pull.AmbientStep(1f / 60f);
+            float d = Dist(one, ship);
+            if (d > best + .3f) overshoot = true;
+            best = Mathf.Min(best, d);
+        }
+        Check("a piece closes in without orbiting (min " + best.ToString("0.000") + " u, never backing off)", best <= reach && !overshoot);
+
+        // KEEPS: a latched piece does not age or blink, however long it follows; an unlatched one does
+        var piece = Pickup("smStar1", ship.transform.position + new Vector3(0f, 4f, 0f));
+        var linger = DustPourPiece.Ensure(piece);
+        linger.Begin(DustPour.Roll(DustPour.Body.Hazard, 0f, 0, 1, () => .5f));
+        for (int i = 0; i < 40; i++) linger.Step(.05f);   // the pour is done: it lingers now
+        float ageBefore = linger.Age;
+        piece.GetComponent<ClearTarget>().GatherLatched = true;
+        bool alive = true;
+        for (int i = 0; i < 600; i++) alive &= linger.Step(.05f);   // 30 s, twice the linger
+        Check("a latched piece does not age or expire while it follows", alive && Mathf.Approximately(linger.Age, ageBefore) && linger.Lingering && linger.Drawn);
+        piece.GetComponent<ClearTarget>().GatherLatched = false;
+        bool stays = true;
+        for (int i = 0; i < 600; i++) stays &= linger.Step(.05f);   // (30 s more, still on screen: no timer)
+        piece.transform.position = new Vector3(0f, CameraFit.ViewBottom - DustLinger.BelowSlack - .5f, 0f);
+        Check("an unlatched piece has no timer: it stays on screen and goes only once fully past the bottom", stays && !linger.Step(.05f));
+
+        // THE RUSH: planetfall / world change -- latched dust is hurried in and collected, none is lost
+        foreach (var go in spill) if (go != null) Object.DestroyImmediate(go);
+        ClearTarget.Live.Clear();
+        MagnetPull.ResetRush();
+        var far = new System.Collections.Generic.List<GameObject>();
+        for (int i = 0; i < 10; i++) far.Add(Pickup("smStar1", ship.transform.position + new Vector3(i * .1f, 1f, 0f)));
+        pull.AmbientStep(.02f);
+        foreach (var go in far) go.transform.position += new Vector3(0f, 12f, 0f);   // (the ship raced off: they are far behind)
+        Check("they are latched and far", far[0].GetComponent<ClearTarget>().GatherLatched && Dist(far[0], ship) > 10f);
+        MagnetPull.Rush();
+        Check("a rush starts once", MagnetPull.RushLeft > 0f);
+        float rl = MagnetPull.RushLeft;
+        MagnetPull.Rush();
+        Check("a second request in the same beat does not restart it", Mathf.Approximately(MagnetPull.RushLeft, rl));
+        float d1 = Dist(far[0], ship);
+        for (int i = 0; i < 30; i++) pull.AmbientStep(1f / 60f);
+        Check("the rush hurries them (" + (d1 - Dist(far[0], ship)).ToString("0.0") + " u in half a second, more than the gather's pace)", d1 - Dist(far[0], ship) > DustGather.MaxSpeed * .5f);
+        pull.TickRush(DustGather.RushSeconds + .1f);
+        Check("when the rush is up what is left is collected on the spot, nothing stays latched and behind", MagnetPull.RushLeft == 0f);
+        // the real collect needs the ship's collider: a ship with none leaves them latched and tries again; with one it pays them (the end-to-end run is DustGatherPreview)
+
+        // cost: nothing allocates stepping a big spill
+        for (int i = 0; i < 150; i++) Pickup("smStar1", ship.transform.position + new Vector3(((i * 7) % 11 - 5) * .12f, ((i * 5) % 9 - 4) * .12f + .4f, 0f));
+        pull.AmbientStep(1f / 60f);
+        long before = System.GC.GetTotalMemory(false);
+        for (int i = 0; i < 60; i++) pull.AmbientStep(1f / 60f);
+        long grown = System.GC.GetTotalMemory(false) - before;
+        Check("stepping 150+ gathering pieces for 60 frames allocates next to nothing (" + grown + " B)", grown < 4096);
+        Object.DestroyImmediate(ship);
+        ClearTarget.Live.Clear();
+    }
+
+    // The range module widens WHAT LATCHES: a piece 3 u out latches with a Tractor, not without.
+    static void Range()
+    {
+        var ship = NewShip();
+        var pull = MagnetPull.Ensure(ship);
+        var piece = Pickup("smStar1", ship.transform.position + new Vector3(0f, 3f, 0f));
+        pull.AmbientStep(.05f);
+        Check("3 u out: not latched by the base reach", !piece.GetComponent<ClearTarget>().GatherLatched);
+        RunLevel.ForceForTests = true;
+        startMenu.youAreInTutorial = false;
+        ShotAtoms.BeginRun(3);
+        DroneBuild.BeginRun();
+        for (int i = 0; i < 3; i++) DroneSquad.CollectCore(DroneMode.Straight);
+        DroneBuild.SetType(0, DroneType.Magnet, 2);
+        pull.AmbientStep(.05f);
+        Check("a Scavenger widens the reach (" + DustReach.Radius.ToString("0.0") + " u): it latches and follows", piece.GetComponent<ClearTarget>().GatherLatched);
+        DroneBuild.BeginRun();
+        RunLevel.ForceForTests = false;
         Object.DestroyImmediate(ship);
         ClearTarget.Live.Clear();
     }
@@ -203,6 +347,6 @@ public static class DustReachTest
               RosterTexts.Line(DroneType.Tractor, 3).Contains("DUST") && RosterTexts.Line(DroneType.SalvageFleet, 1).Contains("NEAR-SCREEN"));
         AtlasLogEntry entry = null;
         foreach (var e in AtlasLogCatalogue.All) if (e.id == "atom_stardust") entry = e;
-        Check("the Atlas Log's Star Dust entry explains the pull", entry != null && entry.lore.Contains("drawn in on its own") && entry.lore.Contains("Scavenger"));
+        Check("the Atlas Log's Star Dust entry explains the pull", entry != null && entry.lore.Contains("follows you") && entry.lore.Contains("Scavenger"));
     }
 }

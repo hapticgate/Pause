@@ -176,34 +176,109 @@ public class MagnetPull : MonoBehaviour
     void Update()
     {
         if (buttonClicks.playerDied) { End(); return; }
-        if (!Running) { AmbientStep(Time.deltaTime); return; }
-        Step(Time.deltaTime);
+        float dt = Time.deltaTime;
+        if (!Running) { AmbientStep(dt); if (dt <= 0f) TickRush(Time.unscaledDeltaTime); return; }
+        Step(dt);
+        AmbientStep(dt);   // (latched dust stays latched; the running pull hauls it, the rush still ticks)
+        if (dt <= 0f) TickRush(Time.unscaledDeltaTime);
     }
 
-    // THE SHIP'S OWN DUST PULL (DustReach): with no pull running, every star dust piece within DustReach.Radius of the hull
-    // flies in, faster the closer it gets, and is caught the ordinary way (ShipHitbox / collisionDetection). Dust only; the
-    // mover is left on (the speed beats any drift), so there is nothing to lock or release. A running pull already hauls
-    // every piece, so this stands down for it. One walk of the registry, no allocation.
+    // THE SHIP'S OWN DUST GATHER (DustReach, DustGather): every star dust piece that comes within DustReach.Radius of the hull
+    // LATCHES, and from then on follows the hull slowly and smoothly (DustGather.Step), wherever it goes, until it is within the
+    // catch reach and absorbed the ordinary way (ShipHitbox / collisionDetection). Dust only; the piece's mover is switched off
+    // when it latches (it must not scroll or age while it follows; a pool puts it back), never allocated for. A running pull
+    // already hauls every piece (Step), so this stands down for it, but latched pieces stay latched and are hauled with the rest.
+    // One walk of the registry, no allocation.
     public int AmbientLast { get; private set; }
+    public int LatchedLast { get; private set; }     // pieces moved by the gather this step (latched, following)
+    public static int Latches { get; private set; }  // pieces latched this session (tests)
     public void AmbientStep(float dt)
     {
-        AmbientLast = 0;
-        if (dt <= 0f || Running || buttonClicks.playerDied) return;
+        AmbientLast = LatchedLast = 0;
+        if (dt <= 0f || buttonClicks.playerDied) return;
+        compactedGoodies = false;
+        bool move = !Running;
+        if (!move) { TickRush(dt); return; }   // (a running pull hauls everything, latched pieces too; only the rush clock still ticks)
+        bool rush = RushLeft > 0f;
         float radius = DustReach.Radius, r2 = radius * radius;
-        Vector3 at = transform.position;
+        Rect view = rush ? ShipTargets.View() : default(Rect);   // (a rush also takes the dust that is still on screen, latched or not)
+        Vector2 at = transform.position;
         var live = ClearTarget.Live;
         for (int i = 0; i < live.Count; i++)
         {
             var t = live[i];
             if (t == null || t.DustCache == 0) continue;
             if (t.DustCache < 0 && !t.gameObject.CompareTag(ClearTarget.PickupTag)) { t.DustCache = 0; continue; }   // (an enemy or a shot is answered once, by its tag)
-            Vector3 p = t.transform.position;
-            float dx = at.x - p.x, dy = at.y - p.y, d2 = dx * dx + dy * dy;
-            if (d2 > r2 || !t.isActiveAndEnabled || !IsDustTarget(t)) continue;
-            t.transform.position = Vector3.MoveTowards(p, at, DustReach.PullSpeed(Mathf.Sqrt(d2), radius) * dt);
+            if (!t.isActiveAndEnabled) continue;
+            if (!t.GatherLatched)
+            {
+                Vector3 p = t.transform.position;
+                float dx = at.x - p.x, dy = at.y - p.y;
+                if (dx * dx + dy * dy > r2 && !(rush && view.Contains(p))) continue;
+                if (!IsDustTarget(t)) continue;
+                // not before it has left the death point (a pouring piece's collider is off until it is out)
+                if (!t.TryGetComponent(out Collider2D body) || !body.enabled) continue;
+                t.GatherLatched = true;
+                t.GatherSeed = DustGather.SeedFor(t.GetInstanceID());
+                t.GatherAge = 0f;
+                t.GatherVel = Vector2.zero;
+                Latches++;
+            }
+            if (!t.PullLocked) t.PullLocked = LockGoody(t.gameObject);   // (its mover off: no scroll; asked again if the pull's release put it back)
+            t.GatherAge += dt;
+            Vector2 now = t.transform.position;
+            Vector2 vel = t.GatherVel;
+            Vector2 to = DustGather.Step(ref vel, now, at, t.GatherSeed, t.GatherAge, dt, rush);
+            t.GatherVel = vel;
+            var z = t.transform.position.z;
+            t.transform.position = new Vector3(to.x, to.y, z);
             AmbientLast++;
+            LatchedLast++;
         }
+        TickRush(dt);
     }
+
+    // ---- THE RUSH: the board is cleared (planetfall, a world change): gathered dust is not left behind ----
+    // Every latched piece, and every piece of dust still on the screen, hurries in (DustGather.Rush*), and RushSeconds later
+    // whatever is still on its way is collected on the spot (collisionDetection.CollectPickup: the ordinary absorb, its burst and sound), so nothing the player gathered is lost.
+    public static float RushLeft { get; private set; }
+    public static int Rushes { get; private set; }
+    public static int RushCollected { get; private set; }
+    public static void Rush()
+    {
+        if (RushLeft > 0f) return;   // (one rush at a time: a planetfall's clear and the world change's clear are the same beat)
+        RushLeft = DustGather.RushSeconds;
+        Rushes++;
+    }
+    public static void ResetRush() { RushLeft = 0f; }
+
+    // Ticks the rush down by `seconds` (game time in a step; real time when the game's clock is stopped) and, when it has run
+    // out, collects what is left.
+    public void TickRush(float seconds)
+    {
+        if (RushLeft <= 0f) return;
+        RushLeft -= seconds;
+        if (RushLeft > 0f) return;
+        RushLeft = 0f;
+        CollectGathered();
+    }
+
+    // Collects every latched piece now (the rush's end).
+    public int CollectGathered()
+    {
+        if (owner == null) owner = GetComponent<collisionDetection>();
+        int n = 0;
+        var live = ClearTarget.Live;
+        for (int i = live.Count - 1; i >= 0; i--)
+        {
+            if (i >= live.Count) continue;   // (collecting pools pieces, which leave the registry)
+            var t = live[i];
+            if (t == null || !t.GatherLatched || !t.isActiveAndEnabled) continue;
+            if (owner != null && t.TryGetComponent(out Collider2D c) && owner.CollectPickup(c)) { n++; RushCollected++; }
+        }
+        return n;
+    }
+    collisionDetection owner;
 
     // The pull component on `ship`, added idle (not running) if it has none: the ambient pull lives on it.
     public static MagnetPull Ensure(GameObject ship)
@@ -267,7 +342,7 @@ public class MagnetPull : MonoBehaviour
             var go = t.gameObject;
             Vector3 p = go.transform.position;
             bool inField = field.Contains(p);
-            if (!inField && !(lifeline && goodyField.Contains(p))) continue;
+            if (!inField && !(lifeline && goodyField.Contains(p)) && !t.GatherLatched) continue;
             if (!combo && !go.CompareTag("pickUp")) continue;   // magnet alone: only goodies, skip the lookups
             if (DustOnly)
             {
@@ -363,6 +438,7 @@ public class MagnetPull : MonoBehaviour
         Release(enemies, ref enemyCount);
     }
 
+    void Awake() { RushLeft = 0f; }   // (a new ship starts with no rush left over from the last run)
     void OnDisable() { ReleaseAll(); }
     void OnDestroy() { ReleaseAll(); if (Active == this) Active = null; }
 }
