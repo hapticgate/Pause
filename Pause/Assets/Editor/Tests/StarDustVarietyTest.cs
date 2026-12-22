@@ -192,11 +192,16 @@ public static class StarDustVarietyTest
     {
         int max = DroneTypes.MaxLevel;
         DroneBuild.SetType(1, DroneType.Hunter, max);
-        DroneBuild.SetType(2, DroneType.Pierce, max);
-        DroneBuild.SetType(0, DroneType.Twin, max);
-        var fill = new[] { DroneType.Split, DroneType.Arc, DroneType.Rapid, DroneType.BigShot, DroneType.Siphon, DroneType.LuckyStar };
+        DroneBuild.SetType(2, DroneType.Sweeper, max);
+        DroneBuild.SetType(0, DroneType.Gunner, max);
+        var fill = new[] { DroneType.MissilePod, DroneType.Sentry, DroneType.Lance, DroneType.Burn, DroneType.Corona, DroneType.TeslaCoil };
         int f = 0;
         while (DroneBuild.CanRecruit && f < fill.Length) { DroneBuild.Recruit(); DroneBuild.SetType(DroneBuild.OpenSlot(), fill[f++], max); }
+        // every socket full with a module at the max level (the five that no evolution needs: nothing is left waiting to be made)
+        var mods = new[] { DroneType.Plating, DroneType.Afterburner, DroneType.PhaseCoil, DroneType.PauseCell, DroneType.Tractor };
+        int m = 0;
+        for (int s = 0; s < DroneSquad.Slots; s++)
+            for (int k = 0; k < DroneBuild.Sockets; k++) DroneBuild.AddModule(s, mods[m++ % mods.Length], max);
     }
 
     static void Maxed()
@@ -206,8 +211,8 @@ public static class StarDustVarietyTest
         MaxOut();
         Check("every drone and module at DroneTypes.MaxLevel (" + DroneTypes.MaxLevel + "), no room, no recruit: the squad is maxed out", DronePickDeck.SquadMaxed);
         // not maxed: one drone a level short
-        int ms = DroneBuild.SlotOf(DroneType.Pierce);
-        DroneBuild.SetLevel(ms, DroneTypes.MaxLevel - 1);
+        var shortModule = DroneBuild.ModuleAt(0, 0);
+        DroneBuild.SetModuleLevel(0, shortModule, DroneTypes.MaxLevel - 1);
         Check("one module a level short and it is not maxed out", !DronePickDeck.SquadMaxed);
         DronePicks.BeginRun();
         DronePicks.Roll = Seeded(21);
@@ -218,7 +223,7 @@ public static class StarDustVarietyTest
         foreach (var c in DronePicks.Cards) upgrade |= c.kind != PickKind.Dust;
         Check("... so its level-up is an ordinary pick with the upgrade on it, not the dust hand", notDust && upgrade);
         DronePicks.Choose(0);
-        DroneBuild.SetLevel(ms, DroneTypes.MaxLevel);
+        DroneBuild.SetModuleLevel(0, shortModule, DroneTypes.MaxLevel);
 
         // maxed: the level-up deals three dust cards
         Check("the same squad back at the top is maxed out again", DronePickDeck.SquadMaxed);

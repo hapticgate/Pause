@@ -10,12 +10,14 @@ public static class DroneSquad
     // armed ... only after levelling up do they get offers for arming"). BaseStartingSlots is every ship's berth count: slot 1 is lit
     // with its signature drone (DroneStarters, LightStarter), the other berths stay empty until a level-up offer arms them; no popup
     // opens at the start of a run. The colours no longer unlock berths. MaxStartingSlots mirrors it (an unbroken ship's start); MaxSlots is
-    // the squad cap of an UNBROKEN ship (6: the 3 berths + 3 boss recruits).
+    // the squad cap of every ship (6: the 3 berths + 3 Recruit cards; bosses recruit nothing in a dust level-up run).
     // LIMIT BREAK (ShipLimitBreak): the first step starts the run with 4, the full break with 5 (LimitStartingSlots), and a run may
-    // recruit as many drones as it started with (RunCap: 5 + 5 = Capacity, 10). Every per-slot array is sized Capacity.
+    // never grow past the six-drone cap (RunCap = Capacity = 6). Every per-slot array is sized Capacity.
     public const int BaseStartingSlots = 3;
     public const int MaxStartingSlots = BaseStartingSlots, MaxSlots = 6, MaxCoreLevel = 4;
-    public const int LimitStartingSlots = ShipLimitBreak.StartingDroneCap, Capacity = 10;
+    // HARD CAP: NO RUN FLIES MORE THAN SIX DRONES, Limit Break included (user, 2026-12-22: "max it out at 6"). A broken ship only STARTS with more of
+    // the six (4 or 5 of them armed by level-ups); bosses no longer recruit; Recruit cards (level-ups) grow ANY ship's squad up to six.
+    public const int LimitStartingSlots = ShipLimitBreak.StartingDroneCap, Capacity = 6;
     public static int StartingSlots { get; private set; } = 1;
     // (kept for the callers that still ask: a ship's weapon level no longer unlocks drones, every ship starts with BaseStartingSlots)
     public static int UnlockedAtLevel(int level) => BaseStartingSlots;
@@ -23,7 +25,7 @@ public static class DroneSquad
     // The most slots this run's squad may reach: the six-drone cap, or (limit broken) twice the starting drones, never past Capacity.
     public static int RunCapFor(int starting) => Mathf.Min(Capacity, Mathf.Max(MaxSlots, 2 * starting));
     public static int RunCap => RunCapFor(StartingSlots);
-    // FUSIONS OPEN SLOTS (roster v3): each fusion adds one berth past the run cap, up to Capacity; the recruits' cap grows with them
+    // FUSIONS take a new berth only while the squad is under the six-drone cap (at six a fusion merges in place: DroneBuild.FuseLegendary)
     public static int FusionSlots { get; private set; }
     public static int RecruitCap => Mathf.Min(Capacity, RunCap + FusionSlots);
     static readonly DroneMode[] modes = new DroneMode[Capacity];
@@ -220,6 +222,7 @@ public static class DroneSquad
         else if (coreLevels[slot] > 1) { coreLevels[slot]--; Version++; return true; }
         modes[slot] = DroneMode.Dormant; coreLevels[slot] = 0;
         returnIn[slot] = KnockOutSeconds; lost = true; Version++;
+        if (RunLevel.Active) DroneBuild.OnKnockedOut(slot);   // (its squad modules pause while it is out)
         return true;
     }
 
@@ -276,6 +279,7 @@ public static class DroneSquad
 
     public static int AddBossDrone()
     {
+        if (RunLevel.Active) return -1;   // (BOSSES NO LONGER RECRUIT: the dust level-ups' drones come from Recruit cards)
         if (Slots >= RecruitCap) return -1;
         int added = Slots;
         // Give the recruit a useful catch-up floor without weakening or copying the strongest gun.

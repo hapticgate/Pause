@@ -122,8 +122,8 @@ public static class DroneStartersTest
         ShotAtoms.BeginRun(1);
         DroneSquad.LightStarterNow(ShipId.FromKey("Turtle"));
         bool levelCard = false;
-        foreach (float rv in new[] { .1f, .3f, .5f, .7f, .9f })
-            foreach (var c in DronePickDeck.Deal(PickSource.LevelUp, () => rv)) levelCard |= c.kind == PickKind.LevelUp && c.slot == 0 && c.type == DroneType.Pinball && c.from == 1;
+        for (int k = 0; k < 60; k++)
+            foreach (var c in DronePickDeck.Deal(PickSource.LevelUp, Rv(k / 60f + .004f, k))) levelCard |= c.kind == PickKind.LevelUp && c.slot == 0 && c.type == DroneType.Pinball && c.from == 1;
         Check("a single-drone ship's picks level its signature drone (Turtle's Pinball L1 -> L2)", levelCard);
         DronePickDeck.Apply(new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Pinball, slot = 0, from = 1, to = 2 });
         Check("...and the level sticks", DroneBuild.LevelOf(0) == 2 && DroneBuild.TypeOf(0) == DroneType.Pinball);
@@ -265,6 +265,14 @@ public static class DroneStartersTest
         Check("lighting the starter discovers the STRAIGHT core's Atlas Log entry (it is still reachable)", !before && AtlasLog.IsDiscovered(id));
         PlayerPrefs.DeleteKey(AtlasLog.PrefsKey);
         AtlasLog.Reload();
+    }
+
+    // A roll that is `at` for the first card's rarity and a spread for the rest (the deck's own roll order).
+    static System.Func<float> Rv(float at, int salt)
+    {
+        var rng = new System.Random(salt + 77);
+        bool first = true;
+        return () => { if (first) { first = false; return at; } return (float)rng.NextDouble(); };
     }
 
     // A slot a pick already typed is never written over by the starter.

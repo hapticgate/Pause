@@ -41,7 +41,7 @@ public static class RosterHints
         {
             if (e.a != drone) continue;
             if (first == DroneType.None) first = e.b;
-            if (owned == DroneType.None && DroneBuild.Owns(e.b)) owned = e.b;
+            if (owned == DroneType.None && HeldFor(drone, e.b)) owned = e.b;
             n++;
         }
         if (n == 0) return new RosterHint { text = "", icon = DroneType.None };
@@ -49,6 +49,13 @@ public static class RosterHints
         string names = DroneTypes.Name(first);
         if (n > 1) foreach (var e in DroneTypes.Evolutions) if (e.a == drone && e.b != first) { names += " OR " + DroneTypes.Name(e.b); break; }
         return new RosterHint { text = "EVOLVES WITH " + names, own = false, icon = first };
+    }
+
+    // The module counts as owned for `drone` when that drone holds it (an evolution needs it on the same drone); a drone not flown yet: the squad holds it anywhere.
+    static bool HeldFor(DroneType drone, DroneType module)
+    {
+        int slot = DroneBuild.SlotOf(drone);
+        return slot >= 0 ? DroneBuild.HoldsModule(slot, module) : DroneBuild.Owns(module);
     }
 
     // a module: each flying drone it would evolve

@@ -68,7 +68,7 @@ public static class DroneRoster
         {
             bool module = DroneTypes.IsModule(t);
             string stem = Stem(t, module ? "module" : "form");
-            string how = module ? "A MODULE. FIND IT ON A LEVEL-UP CARD IN A RUN." : "A DRONE. FIND IT ON A LEVEL-UP CARD IN A RUN.";
+            string how = module ? "A MODULE. IT GOES TO A RANDOM DRONE (1 SOCKET, MORE AT L4 AND L7) AND LEVELS UP TO L" + DroneTypes.MaxLevel + ". FIND IT ON A LEVEL-UP CARD." : "A DRONE. FIND IT ON A LEVEL-UP CARD IN A RUN.";
             list.Add(new DroneEntry
             {
                 id = DroneTypes.Key(t), name = DroneTypes.Name(t), icon = DroneTypes.IconPath(t), category = module ? DroneCategory.Module : DroneCategory.Weapon,
@@ -85,7 +85,7 @@ public static class DroneRoster
             {
                 id = DroneTypes.Key(c.type), name = DroneTypes.Name(c.type), icon = DroneTypes.IconPath(c.type), category = DroneCategory.Evolution,
                 effect = DroneTypes.Line(c.type, 1), recipe = new[] { DroneTypes.Key(c.a), DroneTypes.Key(c.b) },
-                howTo = "EVOLVE " + recipe + ": THE DRONE AT L7 WITH ITS MODULE FLYING. THE MODULE STAYS.",
+                howTo = "EVOLVE " + recipe + ": THE DRONE AT L7 HOLDING ITS MODULE AT L7. THE MODULE STAYS.",
                 legacyType = c.type,
                 steps = new[] { new DroneStep("E1", 1, Stem(c.type, "fusion")), new DroneStep("E3", DroneTypes.EvoMaxLevel, Stem(c.type, "fusion") + "-e3") },
             });

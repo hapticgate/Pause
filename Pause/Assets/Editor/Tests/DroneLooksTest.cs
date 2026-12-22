@@ -121,8 +121,8 @@ public static class DroneLooksTest
         DroneBuild.BeginRun();
         var rig = ShotFeelTest.MakeShip(1, 4, slots: 3);
         DroneBuild.Sync();
-        DroneType[] kinds = { DroneType.Gunner, DroneType.Sweeper, DroneType.Hunter, DroneType.Twin, DroneType.Pierce, DroneType.Split, DroneType.Ricochet,
-                              DroneType.Arc, DroneType.Rapid, DroneType.BigShot, DroneType.Overclock, DroneType.Siphon, DroneType.LuckyStar };
+        // (the DRONES: a module is not a drone, it rides on one and the bolt stays its drone's own)
+        DroneType[] kinds = { DroneType.Gunner, DroneType.Sweeper, DroneType.Hunter };
         bool own = true;
         string bad = "";
         foreach (var t in kinds)
@@ -140,20 +140,41 @@ public static class DroneLooksTest
         Check("with dust level-ups each drone's bullets fly as its own type's bolt " + bad, own);
 
         DroneBuild.BeginRun(); DroneBuild.Sync();
-        DroneBuild.SetType(1, DroneType.Pierce, DroneTypes.MasteryLevel);
+        DroneBuild.SetType(1, DroneType.Hunter, DroneTypes.MasteryLevel);
         FloatieBullets.ReleaseAll(); rig.battery.Fire(1);
         var m = Latest();
-        Check("a Mastery drone fires the mastery bolt, drawn bigger", m != null && m.Applied.mastery && m.Renderer.sprite == DroneLooks.Bolt(DroneType.Pierce, true, false) && m.transform.localScale.x > 1.1f);
+        Check("a Mastery drone fires the mastery bolt, drawn bigger", m != null && m.Applied.mastery && m.Renderer.sprite == DroneLooks.Bolt(DroneType.Hunter, true, false) && m.transform.localScale.x > 1.1f);
 
         DroneBuild.BeginRun(); DroneBuild.Sync();
-        DroneBuild.SetType(1, DroneType.BigShot, DroneTypes.MasteryLevel);
+        DroneBuild.AddModule(1, DroneType.BigShot, DroneTypes.MaxLevel);
         FloatieBullets.ReleaseAll(); rig.battery.Fire(1);
         var big = Latest();
-        Check("BIG SHOT's slug is visibly bigger and carries its weight (" + (big != null ? big.transform.localScale.x.ToString("0.00") : "-") + ")", big != null && big.Applied.heavy > 2f && big.transform.localScale.x > 1.6f);
+        Check("a BIG SHOT module's slug is visibly bigger and carries its weight (" + (big != null ? big.transform.localScale.x.ToString("0.00") : "-") + ")", big != null && big.Applied.heavy >= 2f && big.transform.localScale.x > 1.4f);
+        FloatieBullets.ReleaseAll(); rig.battery.Fire(0);
+        var plain = Latest();
+        Check("... on its drone only: drone 1's bolt stays its normal size", plain != null && plain.Applied.heavy <= 1.001f);
+
+        // THE BOLT FOLLOWS THE STRONGEST SHOT MODULE (a tie: the newest); a perk or RAPID changes nothing; the form's bolt otherwise
+        DroneBuild.BeginRun(); DroneBuild.Sync();
+        DroneBuild.SetType(1, DroneType.Sweeper, DroneTypes.MaxLevel);
+        DroneBuild.AddModule(1, DroneType.Twin, 3); DroneBuild.AddModule(1, DroneType.Pierce, 3); DroneBuild.AddModule(1, DroneType.Overclock, 7);
+        FloatieBullets.ReleaseAll(); rig.battery.Fire(1);
+        var tie = Latest();
+        bool pierceFirst = tie != null && tie.Applied.look == DroneType.Pierce && tie.Renderer.sprite == DroneLooks.Bolt(DroneType.Pierce, false, false);
+        DroneBuild.SetModuleLevel(1, DroneType.Twin, 5);
+        FloatieBullets.ReleaseAll(); rig.battery.Fire(1);
+        var lvl = Latest();
+        bool twinNow = lvl != null && lvl.Applied.look == DroneType.Twin && lvl.Renderer.sprite == DroneLooks.Bolt(DroneType.Twin, false, false);
+        DroneBuild.AddModule(2, DroneType.Rapid, 5);
+        FloatieBullets.ReleaseAll(); rig.battery.Fire(2);
+        var rapid = Latest();
+        bool formBolt = rapid != null && rapid.Applied.look == DroneType.Gunner && DroneLooks.BoltLookOf(2) == DroneType.Gunner;
+        Check("a drone's bolt follows its strongest shot module: Twin 3 + Pierce 3 + a perk -> the newest at the tie (Pierce); Twin to 5 -> Twin; RAPID alone leaves the form's bolt",
+              pierceFirst && twinNow && formBolt && DroneLooks.LookOf(1) == DroneType.Sweeper);
 
         // a crit: CRIT at Mastery, rolled until one comes (36% each)
         DroneBuild.BeginRun(); DroneBuild.Sync();
-        DroneBuild.SetType(1, DroneType.Crit, DroneTypes.MasteryLevel);
+        DroneBuild.AddModule(1, DroneType.Crit, DroneTypes.MaxLevel);
         FloatieBullet crit = null;
         for (int i = 0; i < 60 && crit == null; i++)
         {
@@ -161,7 +182,7 @@ public static class DroneLooksTest
             var b = Latest();
             if (b != null && b.Applied.crit) crit = b;
         }
-        Check("a crit flies as the gold crit star", crit != null && crit.Renderer.sprite == DroneLooks.CritBolt(true));
+        Check("a crit flies as the gold crit star", crit != null && crit.Renderer.sprite == DroneLooks.CritBolt(false));
         int flashes = DroneLookFx.CritFlashes;
         DroneLookFx.Crit(Vector3.zero, Vector3.up, false);
         Check("a crit's hit plays the star flash + CRIT tag", DroneLookFx.CritFlashes == flashes + 1 && DroneLookFx.Active >= 3);
@@ -183,7 +204,7 @@ public static class DroneLooksTest
 
         // ten seconds of a looked squad, no managed allocation once warm
         DroneBuild.BeginRun(); DroneBuild.Sync();
-        DroneBuild.SetType(0, DroneType.Hunter, 6); DroneBuild.SetType(1, DroneType.Ricochet, 6); DroneBuild.SetType(2, DroneType.BigShot, 6);
+        DroneBuild.SetType(0, DroneType.Hunter, 6); DroneBuild.SetType(1, DroneType.Sweeper, 6); DroneBuild.AddModule(1, DroneType.Ricochet, 6); DroneBuild.AddModule(2, DroneType.BigShot, 6);
         var foe = new GameObject("endurance target"); foe.tag = "Enimey"; foe.transform.position = Vector3.up * 2f;
         foe.AddComponent<DroneSquadTest.Target>(); ClearTarget.Ensure(foe).SetRadius(.5f);
         for (int i = 0; i < 240; i++) { rig.battery.Step(1f / 60f); FloatieFx.Tick(1f / 60f); }
@@ -217,10 +238,10 @@ public static class DroneLooksTest
         DroneSquad.Activate(0); DroneSquad.Activate(1);
         DroneBuild.Sync();
         DroneBuild.SetType(0, DroneType.Gunner, DroneTypes.MasteryLevel);
-        DroneBuild.SetType(1, DroneType.Twin, 4);
-        Check("a build drone's notches are its level out of MaxLevel (TWIN L4: 4 of 7)", DroneUpgradeView.NotchCount == DroneTypes.MaxLevel && DroneUpgradeView.Notches(1) == 4 && !DroneUpgradeView.Mastery(1));
+        DroneBuild.SetType(1, DroneType.Hunter, 4);
+        Check("a build drone's notches are its level out of MaxLevel (HUNTER L4: 4 of 7)", DroneUpgradeView.NotchCount == DroneTypes.MaxLevel && DroneUpgradeView.Notches(1) == 4 && !DroneUpgradeView.Mastery(1));
         Check("a Mastery form shows all of them lit and the star (not a clamped 4 / 4)", DroneUpgradeView.Notches(0) == DroneTypes.MaxLevel && DroneUpgradeView.Mastery(0) && DroneUpgradeView.Tint(0) == DroneLooks.MasteryGold);
-        Check("its tint is its type's colour", DroneUpgradeView.Tint(1) == DroneLooks.ColourOf(DroneType.Twin));
+        Check("its tint is its type's colour", DroneUpgradeView.Tint(1) == DroneLooks.ColourOf(DroneType.Hunter));
         Check("a MaxLevel-notch arc has MaxLevel notches", DroneUpgradeMarks.NotchAt(DroneUpgradeMarks.ArcTo - 1f, DroneTypes.MaxLevel) == DroneTypes.MaxLevel - 1 && DroneUpgradeMarks.ArcSprite(DroneTypes.MaxLevel, DroneTypes.MaxLevel) != DroneUpgradeMarks.ArcSprite(4, 4));
         Check("the badge is the type's card icon", DroneUpgradeMarks.CardSprite(DroneType.Twin) != null && DroneUpgradeMarks.CardSprite(DroneType.Twin) == DroneUpgradeMarks.CardSprite(DroneType.Twin));
         Check("the strip's card level reads L4 / M", ShotAtomHud.BuildLevelLabel(4) == "L4" && ShotAtomHud.BuildLevelLabel(DroneTypes.MasteryLevel) == "M");

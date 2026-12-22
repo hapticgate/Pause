@@ -9,8 +9,8 @@ using UnityEngine;
 //   DRONES   every run has 3 drone berths (DroneSquad.BaseStartingSlots) but starts with ONE armed drone, the ship's own signature drone;
 //            the other berths are armed by level-up offers. The FIRST drone step opens a 4th berth and the full ladder (two buys) a 5th
 //            (StartingDroneCap); they too are armed only by level-up offers.
-//            In a run the squad may then recruit as many drones as it started with (DroneSquad.RunCap: 5 started + 5 recruited,
-//            10 at most; an unbroken ship keeps the six-drone cap: 3 + 3 boss recruits).
+//            NO RUN FLIES MORE THAN SIX DRONES (DroneSquad.Capacity): a broken ship only STARTS with more of the six (4 or 5 berths); Recruit
+//            cards (level-ups) fill the rest for any ship, bosses recruit nothing.
 //   OVERCHARGE  a limit-broken ship's drones get MORE in-run upgrades: every OverchargeEvery-th modifier coin caught gives a
 //            second, free level of the same atom to the next drone in line (ShotAtoms.Collect); every FullOverchargeEvery-th once
 //            nothing is left to buy. Drones still need those upgrades: a bought drone starts dormant like every other slot.

@@ -319,7 +319,7 @@ public static class DronePicks
         {
             DroneDiscoveryStore.OnCardTaken(card);
             // LIMIT BREAK: the overcharge also raised another drone, which counts as reaching that level
-            if (result.overcharged) DroneDiscoveryStore.Note(DroneBuild.TypeOf(result.bonusSlot), result.bonusLevel);
+            if (result.overcharged) DroneDiscoveryStore.Note(result.bonusType, result.bonusLevel);
         }
         IsOpen = false; Cards = null;
         lastClosedAt = Clock;
@@ -356,7 +356,7 @@ public static class DronePicks
                 if (Achievements.Real)   // (the ATLAS LOG finds what a chest hands over too; a developer-mode run never writes it, as in Choose)
                 {
                     DroneDiscoveryStore.OnCardTaken(items[i]);
-                    if (GiftResults[i].overcharged) DroneDiscoveryStore.Note(DroneBuild.TypeOf(GiftResults[i].bonusSlot), GiftResults[i].bonusLevel);
+                    if (GiftResults[i].overcharged) DroneDiscoveryStore.Note(GiftResults[i].bonusType, GiftResults[i].bonusLevel);
                 }
             }
         }
@@ -428,7 +428,7 @@ public static class DronePicks
         if (Achievements.Real)   // (a developer-mode run never writes the real Atlas Log's discoveries, as in Choose)
         {
             DroneDiscoveryStore.OnCardTaken(card);
-            if (r.overcharged) DroneDiscoveryStore.Note(DroneBuild.TypeOf(r.bonusSlot), r.bonusLevel);
+            if (r.overcharged) DroneDiscoveryStore.Note(r.bonusType, r.bonusLevel);
         }
         return true;
     }
@@ -546,9 +546,11 @@ public static class DronePicks
         var battery = FloatieBattery.Current;
         if (battery == null) return;
         battery.Refresh();
-        if ((card.kind == PickKind.Recruit || card.kind == PickKind.Fusion) && r.slot >= 0) battery.JoinDrone(r.slot, battery.transform.position + Vector3.up * 2f);
+        if ((card.kind == PickKind.Recruit || (card.kind == PickKind.Fusion && r.otherSlot < 0)) && r.slot >= 0) battery.JoinDrone(r.slot, battery.transform.position + Vector3.up * 2f);   // (a fusion that merged in place has no new drone: it flashes)
         else if (r.slot >= 0) battery.NotifyUpgrade(r.slot);
         if (r.otherSlot >= 0) battery.NotifyUpgrade(r.otherSlot);
+        // A MODULE LANDED: its chip pops onto the drone that took it (the drone's flash above is the landing)
+        if (DroneTypes.IsModule(card.type) && r.slot >= 0 && (card.kind == PickKind.NewType || card.kind == PickKind.LevelUp)) DroneModuleLooks.PopOn(r.slot, card.type);
         if (r.overcharged && r.bonusSlot >= 0) { battery.NotifyUpgrade(r.bonusSlot); LimitBreakPulse.Kick(battery.gameObject); }
         RosterMoments.Play(card, r);
     }

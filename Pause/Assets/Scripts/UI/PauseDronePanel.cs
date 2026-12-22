@@ -3,15 +3,17 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// WHAT'S IN MY SQUAD, while time is stopped: a compact panel listing the run's drones and modules, one row each, in slot order.
+// WHAT'S IN MY SQUAD, while time is stopped: a compact panel listing the run's DRONES, one row each, in slot order, with the MODULES
+// each one carries beside it (a module is not a drone: it rides in one of the drone's sockets).
 //
-//   [picture]  NAME                       L3
-//              what it does, in one line
+//   [picture]  NAME                       L3   [chip] L4
+//              what it does, in one line       [chip] L1
 //
-//   PICTURE  a drone's own sprite (its level's art; no card frame), an evolution / fusion its own sprite, a module its square chip
+//   PICTURE  a drone's own sprite (its level's art; no card frame), an evolution / fusion its own sprite
 //            (the pick screen's art: DronePickView.IconFor's rules, DroneTypes.Icon)
 //   NAME     DroneTypes.Name; LEVEL  L1..L7, MASTERY, an evolution E1..E3, a fusion FUSION, in the item's rarity colour
 //   LINE     DroneTypes.Line(type, level): the very text the pick card reads (nothing typed twice)
+//   CHIPS    the drone's modules, each its square chip (the pick card's art) and its level, stacked at the row's right edge
 //
 // It shows only while the world is STOPPED by a lift (PauseSlam.ShouldSlam's rules plus no pick / chest holding the
 // world, not the tutorial, not a death): with no pauses left a lift does not stop anything, so there is nothing to read. It appears
@@ -25,7 +27,7 @@ public class PauseDronePanel : MonoBehaviour
 {
     public const string HostName = "~PauseDronePanel";
     public const int SortOrder = 87;           // under the drone strip (88) and the quick actions (90); over the slam (85)
-    public const float RowUnits = 46f;         // a row's height
+    public const float RowUnits = 58f;         // a row's height (name, line, module chips)
     public const float PictureUnits = 38f;
     public const float PanelWidthUnits = 396f;
     public const float PadUnits = 14f, GapUnits = 4f;   // (the pad keeps the rows clear of the world frame's inner edge and corner brackets)
@@ -33,6 +35,7 @@ public class PauseDronePanel : MonoBehaviour
     public const float FrameAlpha = .96f;                // (the frame's own dark fill; just short of solid so the world still shows faintly)
     public const float LineTint = .3f;                   // how far the one-line text leans from muted grey to the world's pale cue colour
     public const float NameFontUnits = 15f, LineFontUnits = 11f;
+    public const float ChipUnits = 16f, ChipGapUnits = 3f, ChipLevelUnits = 20f, ChipSpaceUnits = 8f, ChipFontUnits = 10f, ChipBandUnits = 21f;   // a module chip, its level's word, the band they sit in
     public const float FadeInSeconds = .12f;
     public const float ShipClearShare = .14f;  // of the screen's height kept clear above / below the ship (the PAUSED slam and icon)
     public const float IconClearShare = .06f;  // ... and round the PAUSED icon the slam shrinks into
@@ -51,6 +54,7 @@ public class PauseDronePanel : MonoBehaviour
         return WorldCue.IsSpace(world) ? AkiraPalette.Muted : Color.Lerp(AkiraPalette.Muted, WorldCue.Trace(world), LineTint);
     }
     public static readonly Color Greyed = new Color(.55f, .6f, .65f, .55f);
+    public static readonly Color EmptySocket = new Color(.55f, .65f, .75f, .35f), LockedSocket = new Color(.35f, .4f, .45f, .22f), LockedText = new Color(.6f, .65f, .7f, .7f);
 
     // ---- what is listed (pure over the run's state) ----
     public struct Row
@@ -61,7 +65,15 @@ public class PauseDronePanel : MonoBehaviour
         public bool module, knockedOut;
         public string name, levelLabel, line;
         public Color levelColour;
+        // the drone's modules (its sockets, fullest first as they were taken)
+        public int moduleCount, socketCount;      // modules held, sockets open now (the drone's level opens them: DroneBuild.SocketLevels)
+        public DroneType mod0, mod1, mod2;
+        public int modLevel0, modLevel1, modLevel2;
+        public DroneType ModAt(int k) { return k == 0 ? mod0 : k == 1 ? mod1 : mod2; }
+        public int ModLevelAt(int k) { return k == 0 ? modLevel0 : k == 1 ? modLevel1 : modLevel2; }
     }
+    static readonly DroneType[] modTmp = new DroneType[DroneBuild.Sockets];
+    static readonly int[] modLvTmp = new int[DroneBuild.Sockets];
 
     // The word for a level: "L3", "MASTERY", an evolution "E2", a fusion "FUSION".
     public static string LevelLabel(DroneType type, int level)
@@ -100,8 +112,13 @@ public class PauseDronePanel : MonoBehaviour
         {
             DroneType type; int level;
             if (!Describe(slot, out type, out level)) continue;
+            int mods = RunLevel.Active ? DroneBuild.ModulesOf(slot, modTmp, modLvTmp) : 0;
             into.Add(new Row
             {
+                moduleCount = mods, socketCount = RunLevel.Active ? DroneBuild.SocketsFor(slot) : 0,
+                mod0 = mods > 0 ? modTmp[0] : DroneType.None, modLevel0 = mods > 0 ? modLvTmp[0] : 0,
+                mod1 = mods > 1 ? modTmp[1] : DroneType.None, modLevel1 = mods > 1 ? modLvTmp[1] : 0,
+                mod2 = mods > 2 ? modTmp[2] : DroneType.None, modLevel2 = mods > 2 ? modLvTmp[2] : 0,
                 slot = slot, type = type, level = level,
                 module = DroneTypes.IsModule(type),
                 knockedOut = DroneSquad.IsKnockedOut(slot),
@@ -202,12 +219,37 @@ public class PauseDronePanel : MonoBehaviour
         return new Rect(g.panel.xMin + pad, g.panel.yMax - pad - (i + 1) * rh - i * gap, g.panel.width - 2f * pad, rh);
     }
 
+    // The module chips sit in a band along the row's bottom: each is [chip][level] and there are Sockets of them (a filled socket shows its
+    // module's chip and level, an open one a dim empty square, a locked one a dim square that says the drone level that opens it).
+    public static float ChipPitch(Geometry g) { return Mathf.Floor((ChipUnits + ChipGapUnits + ChipLevelUnits + ChipSpaceUnits) * g.unit); }
+    public static Rect ChipRect(Geometry g, Rect row, int k)
+    {
+        float pad = Mathf.Round(PadUnits * g.unit), chip = Mathf.Floor(ChipUnits * g.unit);
+        float x0 = row.xMin + pad * .5f + Mathf.Floor(PictureUnits * g.unit) + pad;
+        return new Rect(x0 + k * ChipPitch(g), row.yMin + Mathf.Round(2f * g.unit), chip, chip);
+    }
+    public static Rect ChipLevelRect(Geometry g, Rect row, int k)
+    {
+        var chip = ChipRect(g, row, k);
+        return new Rect(chip.xMax + Mathf.Round(ChipGapUnits * g.unit), chip.yMin, Mathf.Floor(ChipLevelUnits * g.unit), chip.height);
+    }
+    // The text region of a row (name, level, line): above the chip band, right of the picture.
+    public static Rect TextRegion(Geometry g, Rect row)
+    {
+        float pad = Mathf.Round(PadUnits * g.unit);
+        float x = row.xMin + pad * .5f + Mathf.Floor(PictureUnits * g.unit) + pad;
+        float bottom = row.yMin + Mathf.Floor(ChipBandUnits * g.unit);
+        return new Rect(x, bottom, Mathf.Max(1f, row.xMax - pad * .5f - x), Mathf.Max(1f, row.yMax - bottom));
+    }
+
     // ---- the view ----
     class RowView
     {
         public RectTransform root;
         public Image backing, picture;
         public Text name, level, line;
+        public readonly Image[] chips = new Image[DroneBuild.Sockets];
+        public readonly Text[] chipLevels = new Text[DroneBuild.Sockets];
     }
 
     Canvas canvas;
@@ -241,6 +283,8 @@ public class PauseDronePanel : MonoBehaviour
     public string LevelAt(int i) => views[i] != null && views[i].root.gameObject.activeSelf ? views[i].level.text : null;
     public string LineAt(int i) => views[i] != null && views[i].root.gameObject.activeSelf ? views[i].line.text : null;
     public Sprite PictureAt(int i) => views[i] != null ? views[i].picture.sprite : null;
+    public Sprite ChipAt(int i, int k) => views[i] != null && views[i].root.gameObject.activeSelf && views[i].chips[k].gameObject.activeSelf ? views[i].chips[k].sprite : null;
+    public string ChipLevelAt(int i, int k) => views[i] != null && views[i].root.gameObject.activeSelf && views[i].chips[k].gameObject.activeSelf ? views[i].chipLevels[k].text : null;
     public Rect PanelRect => geometry.panel;
     public Sprite FrameSprite => panelBacking != null ? panelBacking.sprite : null;
     public int SkinWorld => skinWorld;
@@ -291,6 +335,16 @@ public class PauseDronePanel : MonoBehaviour
         v.level = MakeText("Level", v.root, TextAnchor.MiddleRight, TagPalette.Reward);
         v.line = MakeText("Line", v.root, TextAnchor.UpperLeft, AkiraPalette.Muted);
         v.line.horizontalOverflow = HorizontalWrapMode.Wrap;
+        for (int k = 0; k < DroneBuild.Sockets; k++)
+        {
+            var chip = new GameObject("Chip" + k, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            chip.transform.SetParent(v.root, false);
+            Corner(chip.rectTransform);
+            chip.raycastTarget = false; chip.preserveAspect = true;
+            v.chips[k] = chip;
+            v.chipLevels[k] = MakeText("ChipLevel" + k, v.root, TextAnchor.MiddleLeft, AkiraPalette.Bone);
+            chip.gameObject.SetActive(false); v.chipLevels[k].gameObject.SetActive(false);
+        }
         go.SetActive(false);
         return v;
     }
@@ -409,6 +463,29 @@ public class PauseDronePanel : MonoBehaviour
             v.picture.sprite = sprite;
             v.picture.color = r.knockedOut ? Greyed : Color.white;
             v.picture.enabled = sprite != null;
+            for (int k = 0; k < DroneBuild.Sockets; k++)
+            {
+                var m = r.ModAt(k);
+                bool has = m != DroneType.None, open = !has && k < r.socketCount, show = RunLevel.Active;
+                v.chips[k].gameObject.SetActive(show); v.chipLevels[k].gameObject.SetActive(show);
+                if (!show) continue;
+                if (has)
+                {
+                    var chip = DroneTypes.Icon(m);
+                    v.chips[k].sprite = chip; v.chips[k].enabled = chip != null;
+                    v.chips[k].color = r.knockedOut ? Greyed : Color.white;   // (a knocked-out drone's modules are paused with it)
+                    v.chipLevels[k].text = DroneTypes.LevelWord(r.ModLevelAt(k));
+                    v.chipLevels[k].color = r.knockedOut ? Greyed : DronePickDeck.RarityColour(DroneTypes.RarityOf(m));
+                }
+                else
+                {
+                    // an open socket: a dim empty square; a locked one: the same, with the drone level that opens it
+                    v.chips[k].sprite = null; v.chips[k].enabled = true;
+                    v.chips[k].color = open ? EmptySocket : LockedSocket;
+                    v.chipLevels[k].text = open ? "" : "L" + DroneBuild.LevelForSocket(k);
+                    v.chipLevels[k].color = LockedText;
+                }
+            }
         }
     }
 
@@ -433,13 +510,22 @@ public class PauseDronePanel : MonoBehaviour
             float pic = Mathf.Floor(PictureUnits * g.unit);
             var picRect = new Rect(r.xMin + pad * .5f, Mathf.Round(r.center.y - pic * .5f), pic, pic);
             Set(v.picture.rectTransform, r, picRect);
-            float tx = picRect.xMax + pad, tw = Mathf.Max(1f, r.xMax - pad * .5f - tx);
-            float half = Mathf.Floor(r.height * .42f);
+            // the chip band along the bottom (up to three chips with their levels), the text above it
+            var text = TextRegion(g, r);
+            float tx = text.xMin, tw = text.width;
+            int chipFont = Mathf.Max(MinFont, Mathf.RoundToInt(ChipFontUnits * g.unit));
+            for (int k = 0; k < DroneBuild.Sockets; k++)
+            {
+                Set(v.chips[k].rectTransform, r, ChipRect(g, r, k));
+                v.chipLevels[k].fontSize = chipFont;
+                Set(v.chipLevels[k].rectTransform, r, ChipLevelRect(g, r, k));
+            }
+            float half = Mathf.Floor(text.height * .5f);
             v.name.fontSize = nameFont; v.level.fontSize = nameFont; v.line.fontSize = lineFont;
             float levelW = Mathf.Min(tw * .45f, Mathf.Round(110f * g.unit));
-            Set(v.name.rectTransform, r, new Rect(tx, r.yMax - half - 1f, tw - levelW, half));
-            Set(v.level.rectTransform, r, new Rect(r.xMax - pad * .5f - levelW, r.yMax - half - 1f, levelW, half));
-            Set(v.line.rectTransform, r, new Rect(tx, r.yMin + 1f, tw, r.height - half - 2f));
+            Set(v.name.rectTransform, r, new Rect(tx, text.yMax - half, tw - levelW, half));
+            Set(v.level.rectTransform, r, new Rect(tx + tw - levelW, text.yMax - half, levelW, half));
+            Set(v.line.rectTransform, r, new Rect(tx, text.yMin, tw, text.height - half));
             v.line.resizeTextForBestFit = true;
             v.line.resizeTextMinSize = MinFont;
             v.line.resizeTextMaxSize = lineFont;

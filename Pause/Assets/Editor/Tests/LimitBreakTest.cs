@@ -109,7 +109,7 @@ public static class LimitBreakTest
     static void Caps()
     {
         Check("the caps: 10 standard, 20 Paragon, 5 dock drones", ShipLimitBreak.HeartCap == 10 && ShipLimitBreak.PremiumHeartCap == 20 &&
-              ShipLimitBreak.StartingDroneCap == 5 && ShipLimitBreak.MaxDroneSteps == 2 && DroneSquad.LimitStartingSlots == 5 && DroneSquad.Capacity == 10);
+              ShipLimitBreak.StartingDroneCap == 5 && ShipLimitBreak.MaxDroneSteps == 2 && DroneSquad.LimitStartingSlots == 5 && DroneSquad.Capacity == 6);
         Rich();
         // only after the final upgrade
         OwnFinal(Comet, 3);
@@ -161,16 +161,16 @@ public static class LimitBreakTest
         Check("two drones to buy, 5 dock drones (" + bought + ", " + DroneSquad.StartingFor(Viper) + ")", bought == 2 && DroneSquad.StartingFor(Viper) == 5 &&
               ShipLimitBreak.TryBuy(Viper, ShipLimitBreak.Kind.Drone) == ShipLimitBreak.PurchaseResult.Maxed);
         ShotAtoms.BeginRun();
-        Check("a limit-broken run starts with 5 (dormant) slots and may reach 10", DroneSquad.StartingSlots == 5 && DroneSquad.Slots == 5 &&
-              DroneSquad.ActiveCount == 0 && DroneSquad.RunCap == 10 && ShotAtoms.DroneCount == 5);
+        Check("a limit-broken run starts with 5 (dormant) slots and never flies more than six", DroneSquad.StartingSlots == 5 && DroneSquad.Slots == 5 &&
+              DroneSquad.ActiveCount == 0 && DroneSquad.RunCap == 6 && ShotAtoms.DroneCount == 5);
         recruits = 0;
         while (DroneSquad.AddBossDrone() >= 0 && recruits < 20) recruits++;
-        Check("in-run pickups add up to 5 more (" + recruits + "), then a recruit pays dust instead", recruits == 5 && DroneSquad.Slots == 10 && DroneSquad.ActiveCount == 5);
+        Check("a pickup adds only the one drone that is left (" + recruits + "), then a recruit pays dust instead", recruits == 1 && DroneSquad.Slots == 6 && DroneSquad.ActiveCount == 1);
         DroneSquad.SetSlots(12);
-        Check("a forced 12 clamps to the run cap of 10", DroneSquad.Slots == 10);
-        Check("one bought drone: 4 + 4 (RunCapFor)", DroneSquad.RunCapFor(4) == 8 && DroneSquad.RunCapFor(3) == 6 && DroneSquad.RunCapFor(1) == 6);
-        Check("the HUD sizes follow the capacity: the drone strip has a line for each of the ten slots (and RAPID's)", ShotAtomTuning.MaxDrones == 10 && FloatieTuning.MaxFloaties == 10 &&
-              ShotAtomHud.MaxLines == 10 + 1 && ShotAtomHud.LiveLines == 10 + (ShotAtoms.Level(ShotAtom.Rapid) > 0 ? 1 : 0));
+        Check("a forced 12 clamps to the run cap of 6", DroneSquad.Slots == 6);
+        Check("every ship's cap is 6 (RunCapFor): 4 and 5 starting drones keep it", DroneSquad.RunCapFor(4) == 6 && DroneSquad.RunCapFor(5) == 6 && DroneSquad.RunCapFor(3) == 6 && DroneSquad.RunCapFor(1) == 6);
+        Check("the HUD sizes follow the capacity: the drone strip has a line for each of the six slots (and RAPID's)", ShotAtomTuning.MaxDrones == 6 && FloatieTuning.MaxFloaties == 6 &&
+              ShotAtomHud.MaxLines == 6 + 1 && ShotAtomHud.LiveLines == 6 + (ShotAtoms.Level(ShotAtom.Rapid) > 0 ? 1 : 0));
         ShotAtoms.BeginRun(3);
         Check("an explicit 3-slot run (tests, tools) keeps the six cap and three strip lines", DroneSquad.RunCap == 6 && ShotAtomHud.LiveLines == 3);
         Clear();
