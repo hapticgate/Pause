@@ -22,7 +22,8 @@ using UnityEngine;
 //   Log     static story art
 //
 // Built once per entry and cached (Sprite arrays included), so binding a
-// card is a dictionary lookup and ticking it allocates nothing.
+// card is a dictionary lookup and ticking it allocates nothing. A live entry (AtlasLogEntry.live) is the exception: its animation
+// is made again whenever the entry's art moved on.
 public static class AtlasLogAnimations
 {
     public const float PortalFps = 15f;
@@ -40,11 +41,18 @@ public static class AtlasLogAnimations
     {
         if (e == null) return null;
         AtlasLogAnimation a;
-        if (cache.TryGetValue(e, out a) && a != null && !a.Stale && (a.HasArt || e.Sprite == null)) return a;
+        var sprite = e.Sprite;   // once: a live entry reads its record on every call
+        if (cache.TryGetValue(e, out a) && a != null && !a.Stale && (a.HasArt || sprite == null) && !(e.live && ShowsOther(a, sprite))) return a;
         a = Resolve(e);
-        if (a == null || !a.HasArt) a = AtlasLogAnimation.Static(KindOf(e), e.Sprite);
+        if (a == null || !a.HasArt) a = AtlasLogAnimation.Static(KindOf(e), sprite);
         cache[e] = a;
         return a;
+    }
+
+    // A live entry's art moved on (a newer last stand, another ship or colour): its kept animation shows the old drawing.
+    static bool ShowsOther(AtlasLogAnimation a, Sprite current)
+    {
+        return !a.HasArt || a.idle[0] != current;
     }
 
     public static AtlasLogAnimKind KindOf(AtlasLogEntry e)
