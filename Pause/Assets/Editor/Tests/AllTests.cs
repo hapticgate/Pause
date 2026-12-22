@@ -496,6 +496,7 @@ public static class AllTests
         ("AltitudeChangeTest", AltitudeChangeTest.Execute),
         ("ClimbPassTest", ClimbPassTest.Execute),
         ("SpireBandsTest", SpireBandsTest.Execute),
+        ("SpireAliveTest", SpireAliveTest.Execute),
         ("SpireClimbOrderTest", SpireClimbOrderTest.Execute),
         ("BossTwinTest", BossTwinTest.Execute),
         ("AltitudeAirCloudsTest", AltitudeAirCloudsTest.Execute),
