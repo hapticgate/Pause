@@ -17,10 +17,11 @@ public partial class MarketingRunner
     readonly System.Text.StringBuilder levelMoments = new System.Text.StringBuilder();
     string momentClip = "";
     int momentStartFrame;
+    bool momentRolling = true;   // false between clips (the trailer): an event then is logged at t -1 instead of on the last clip's clock
 
     void Moment(string what, string extra = "")
     {
-        float t = (Time.frameCount - momentStartFrame) / 60f;
+        float t = momentRolling ? (Time.frameCount - momentStartFrame) / 60f : -1f;
         levelMoments.Append("{\"clip\":\"" + momentClip + "\",\"event\":\"" + what + "\",\"t\":" +
                             t.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) +
                             (extra.Length > 0 ? "," + extra : "") + "}\n");
@@ -31,6 +32,7 @@ public partial class MarketingRunner
     {
         momentClip = name;
         momentStartFrame = Time.frameCount;
+        momentRolling = true;
         StartVideo(name);
     }
 

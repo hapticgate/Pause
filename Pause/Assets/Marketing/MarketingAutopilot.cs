@@ -264,9 +264,17 @@ public class MarketingAutopilot : MonoBehaviour
         return !frozen;
     }
 
+    // Trailer: a world point to hold the ship at (below a target it should shoot); null: the usual dodging
+    public System.Func<Vector2?> AimWorld;
+
     Vector2 FingerPosition()
     {
         if (HandlePicks && pickStage != 0) return PickScreenPoint(pickTarget);
+        if (AimWorld != null && !frozen && Camera.main != null)
+        {
+            var aim = AimWorld();
+            if (aim.HasValue) return Camera.main.WorldToScreenPoint(new Vector3(aim.Value.x, aim.Value.y - ShipReach.FingerOffset, 0f));
+        }
         Vector2 p = FingerScreenPos();
         if (pullOffset != 0f && Camera.main != null)
         {
