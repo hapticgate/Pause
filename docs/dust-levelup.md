@@ -275,7 +275,7 @@ only while another drone in the squad is still a gun.
 | Mine Layer | form | a mine at every sharp turn of the finger; touching enemies set it off; L3 mines drift to enemies, L5 blasts clear shots | red mines |
 | Missile Pod | gun | volleys of 2-5 homing micro-missiles with a small blast; L5 blasts break shots | orange missiles, pod badge |
 | Sentry | gun | waits in the flow; lifting to pause drops it off as a turret that fires from there; 3 (up to 8) shots knock it home and the next pause drops it again; L5 two turrets at the last two pause spots | Gold Warden turret |
-| Magnet | gun (half damage) | pulls pickups in its reach; L3 chests too, L4 bends enemy shots away; L5 the whole screen. Mastery: catches up to 6 shots and throws them back on the next pause | magnet badge |
+| Magnet | gun (half damage) | pulls pickups in its reach; L3 chests too, L4 bends enemy shots away; L5 star dust from near the whole screen (85% of the view height from the ship, DustReach) and every other pickup on screen. Mastery: catches up to 6 shots and throws them back on the next pause | magnet badge |
 | Medic | gun | every 25 (down to 8) drone kills bank a quarter heart; four heal a heart, else fill the heal bank; L5 a shimmer when both are full | medic cross |
 | Frost Rounds | shot | hits slow the enemy 25% -> 50%; L5 a fully slowed small enemy freezes solid | ice bullets |
 | Burn | shot | hits set enemies alight (damage over 2 s); L3 the fire spreads by touch, L5 on a kill | flame bullets |

@@ -57,7 +57,7 @@ public static class RosterTexts
             case DroneType.DemolitionField: return "A DENSE FIELD OF MINES AHEAD";
             case DroneType.FlakCurtain: return "A WALL OF FLAK BEHIND THE SHIP";
             case DroneType.Fortress: return "A BASTION TURRET WHERE YOU PAUSE";
-            case DroneType.SalvageFleet: return "FETCH, THROW, PAY DUST; DUST PULL +" + DustReach.FleetBonus.ToString("0.0");
+            case DroneType.SalvageFleet: return "FETCH, THROW, PAY DUST; NEAR-SCREEN PULL";
             case DroneType.Vanguard: return "ALL DRONES HIT HARDER, MARK TARGETS";
             case DroneType.Warhead: return "ONE HUGE WARHEAD, A HUGE BLAST";
             case DroneType.Pulsar: return "RINGS OF LIGHT TO THE SCREEN EDGE";

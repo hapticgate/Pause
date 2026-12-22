@@ -931,7 +931,7 @@ public class DroneForms : MonoBehaviour
         var sr = reachSr[s];
         if (sr == null) reachSr[s] = sr = Sr("reach", DroneWave2Art.RingDashed, RingOrder - 1);
         float ringReach = DustReach.Radius;   // (the whole stacked radius, one ring per drone slot)
-        if (ringReach < 20f)
+        if (ringReach < 20f && !DustReach.TopTier)   // (a near-screen pull, L5+ and Salvage Fleet, draws no ring)
         {
             if (!sr.enabled) sr.enabled = true;
             sr.transform.position = shipAt;

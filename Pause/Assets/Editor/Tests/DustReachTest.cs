@@ -57,9 +57,58 @@ public static class DustReachTest
               DustReach.RadiusFor(DustReach.ScavengerBonus(1), 0f, 0f) > b * 2f);
         Check("the Tractor's text and bonus agree: +0.35 u a level",
               Mathf.Approximately(RosterTexts.TractorReach(2), .7f) && RosterTexts.TractorReach(7) <= 2.45f + 1e-4f);
+        NearScreen();
         float rim = DustReach.PullSpeed(b, b), mid = DustReach.PullSpeed(b * .5f, b), hull = DustReach.PullSpeed(0f, b);
         Check("the pull accelerates as the piece falls in: rim " + rim.ToString("0.0") + " < mid " + mid.ToString("0.0") + " < hull " + hull.ToString("0.0") + " u/s",
               rim < mid && mid < hull && Mathf.Approximately(rim, DustReach.EdgeSpeed) && Mathf.Approximately(hull, MagnetPull.DustSpeedEnd));
+    }
+
+    // Scavenger L5+ and Salvage Fleet: 85% of the view height, view-relative; everything else keeps the 6 u cap.
+    static void NearScreen()
+    {
+        float h25 = 17.4f, h19 = 13.2f, h10 = 10f;   // the camera's view height at 1080x2520, 1080x1920, 948x1048 / wide
+        Check("near-screen radius = 85% of the view height: 1080x2520 " + DustReach.NearScreenRadius(h25).ToString("0.0") + " u, 1080x1920 " + DustReach.NearScreenRadius(h19).ToString("0.0") +
+              " u, 948x1048 and wide " + DustReach.NearScreenRadius(h10).ToString("0.0") + " u",
+              Mathf.Abs(DustReach.NearScreenRadius(h25) - 14.79f) < .05f && Mathf.Abs(DustReach.NearScreenRadius(h19) - 11.22f) < .05f && Mathf.Approximately(DustReach.NearScreenRadius(h10), 8.5f));
+        Check("a no-camera view (huge) is clamped to the 20 u view: never an unbounded pull",
+              Mathf.Approximately(DustReach.NearScreenRadius(1000f), .85f * MagnetCombo.MaxViewHeight) && Mathf.Approximately(DustReach.NearScreenRadius(0f), .85f * MagnetCombo.MinViewHeight));
+        Check("a top-tier source lifts the cap to the near-screen radius; without one, even a full stack stays at the 6 u cap",
+              Mathf.Approximately(DustReach.RadiusFor(99f, 2.45f, 3f, false, h25), DustReach.MaxRadius) &&
+              Mathf.Approximately(DustReach.RadiusFor(99f, 0f, 0f, true, h25), DustReach.NearScreenRadius(h25)) &&
+              Mathf.Approximately(DustReach.RadiusFor(0f, 0f, DustReach.FleetBonus, true, h19), DustReach.NearScreenRadius(h19)));
+        Check("a top tier never shrinks below what the bonuses give (a short view)",
+              DustReach.RadiusFor(0f, 0f, 0f, true, 0f) >= DustReach.BaseRadius);
+        Check("only the Scavenger's whole-screen tiers (L5 and up) count as a top tier",
+              !DustReach.WholeScreenTier(0) && !DustReach.WholeScreenTier(1) && !DustReach.WholeScreenTier(DroneTypes.FromOld(4)) &&
+              DustReach.WholeScreenTier(DroneTypes.FromOld(5)) && DustReach.WholeScreenTier(DroneTypes.MasteryLevel) && !DustReach.TopTier);
+        // the pull itself: dust 10 u out is not touched at the 6 u cap, is drawn in at the near-screen radius
+        var ship = NewShip();
+        var pull = MagnetPull.Ensure(ship);
+        var far = Pickup("smStar1", ship.transform.position + new Vector3(0f, 10f, 0f));
+        RunLevel.ForceForTests = true;
+        startMenu.youAreInTutorial = false;
+        buttonClicks.playerDied = false;
+        ShotAtoms.BeginRun(3);
+        DroneBuild.BeginRun();
+        for (int i = 0; i < 3; i++) DroneSquad.CollectCore(DroneMode.Straight);
+        pull.AmbientStep(.05f);
+        Check("without a top tier a piece 10 u away stays put", pull.AmbientLast == 0 && Mathf.Approximately(DustReach.Radius, DustReach.BaseRadius));
+        DroneBuild.SetType(0, DroneType.Magnet, DroneTypes.MasteryLevel);
+        float y0 = far.transform.position.y;
+        pull.AmbientStep(.05f);
+        Check("with a Scavenger at the top tier flying, the real pull draws that piece in (radius " + DustReach.Radius.ToString("0.0") + " u)",
+              DustReach.TopTier && pull.AmbientLast == 1 && far.transform.position.y < y0 - .2f);
+        DroneBuild.BeginRun();
+        for (int i = 0; i < 3; i++) DroneSquad.CollectCore(DroneMode.Straight);
+        DroneBuild.SetType(0, DroneType.SalvageFleet, 1);
+        far.transform.position = ship.transform.position + new Vector3(0f, 10f, 0f);
+        pull.AmbientStep(.05f);
+        Check("so does a Salvage Fleet", DroneBuild.ActiveLevel(DroneType.SalvageFleet) > 0 && DustReach.TopTier && pull.AmbientLast == 1);
+        Check("the Scavenger's reach table has a row for every level the top-tier test reads", DroneTypes.MasteryLevel < DroneWave2Tuning.MagnetReach.Length);
+        DroneBuild.BeginRun();   // (leave no squad behind for the tests after this one)
+        RunLevel.ForceForTests = false;
+        Object.DestroyImmediate(ship);
+        ClearTarget.Live.Clear();
     }
 
     static GameObject NewShip()
@@ -149,8 +198,9 @@ public static class DustReachTest
         Check("the flown ship gets the pull component (ShipHitbox), and the Scavenger and Tractor loops leave star dust to it",
               hb.Contains("MagnetPull.Ensure(gameObject)") && drone.Contains("MagnetPull.IsDustTarget(t)") && tractor.Contains("MagnetPull.IsDustTarget(t)"));
         Check("the Scavenger's L1 and L5 lines and the Tractor's line read the dust pull",
-              DroneWave2Tuning.Line(DroneType.Magnet, 1).Contains("DUST PULL") && DroneWave2Tuning.Line(DroneType.Magnet, DroneTypes.FromOld(5)).Contains("HALF-SCREEN") &&
-              RosterTexts.Line(DroneType.Tractor, 3).Contains("DUST") && RosterTexts.Line(DroneType.SalvageFleet, 1).Contains("DUST PULL"));
+              DroneWave2Tuning.Line(DroneType.Magnet, 1).Contains("DUST PULL") && DroneWave2Tuning.Line(DroneType.Magnet, DroneTypes.FromOld(5)).Contains("NEAR THE WHOLE SCREEN") &&
+              !DroneWave2Tuning.Line(DroneType.Magnet, DroneTypes.FromOld(5)).Contains("HALF-SCREEN") &&
+              RosterTexts.Line(DroneType.Tractor, 3).Contains("DUST") && RosterTexts.Line(DroneType.SalvageFleet, 1).Contains("NEAR-SCREEN"));
         AtlasLogEntry entry = null;
         foreach (var e in AtlasLogCatalogue.All) if (e.id == "atom_stardust") entry = e;
         Check("the Atlas Log's Star Dust entry explains the pull", entry != null && entry.lore.Contains("drawn in on its own") && entry.lore.Contains("Scavenger"));
