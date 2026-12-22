@@ -557,13 +557,13 @@ public partial class ScoreHud : MonoBehaviour
     void OnMegaDomino(Vector3 at)
     {
         if (!RunScore.Scoring) return;
-        ShowBanner(MegaDominoLabel, AkiraPalette.Magenta, 58, 1.8f, .2f);
+        ShowBanner(MegaDominoLabel, WorldCue.Accent(HudSkin.CurrentWorld), 58, 1.8f, .2f);
     }
 
     void OnDeathCombo(int points, int kills, bool mega)
     {
         if (!RunScore.Scoring || points <= 0) return;
-        ShowBanner(DeathComboLabel(points), mega ? AkiraPalette.Magenta : AkiraPalette.Amber, mega ? 54 : 48, 1.4f, .05f);
+        ShowBanner(DeathComboLabel(points), mega ? WorldCue.Accent(HudSkin.CurrentWorld) : AkiraPalette.Amber, mega ? 54 : 48, 1.4f, .05f);
     }
 
     // A big line across the middle of the screen (`y`: a fraction of the
@@ -789,7 +789,10 @@ public partial class ScoreHud : MonoBehaviour
         public string suffix;
     }
 
-    public static PopupStyle StyleFor(RunScore.Source source, bool chained)
+    public static PopupStyle StyleFor(RunScore.Source source, bool chained) { return StyleFor(source, chained, HudSkin.CurrentWorld); }
+
+    // `world`: the world the run is on; the ELITE DOWN word wears its cue colour (magenta only in Space, Spire is cobalt).
+    public static PopupStyle StyleFor(RunScore.Source source, bool chained, int world)
     {
         switch (source)
         {
@@ -800,7 +803,7 @@ public partial class ScoreHud : MonoBehaviour
             case RunScore.Source.Danger:   // a PORTAL DANGER level survived
                 return new PopupStyle { colour = AkiraPalette.Cyan, size = 36, seconds = 1.2f, rise = 64f, suffix = "  SURVIVED" };
             case RunScore.Source.Elite:
-                return new PopupStyle { colour = AkiraPalette.Magenta, size = EliteWordSize, seconds = EliteWordSeconds, rise = EliteWordRise, suffix = "  ELITE DOWN" };
+                return new PopupStyle { colour = WorldCue.Accent(world), size = EliteWordSize, seconds = EliteWordSeconds, rise = EliteWordRise, suffix = "  ELITE DOWN" };
             case RunScore.Source.Escape:   // an elite got away: the points it cost (negative), in the warning amber
                 return new PopupStyle { colour = AkiraPalette.Amber, size = 34, seconds = 1.4f, rise = 64f, suffix = "  ESCAPED" };
             case RunScore.Source.BossEscape:   // a boss got away: the points it cost (negative), in the warning amber

@@ -106,12 +106,13 @@ public static class AtlasLogCatalogue
     static AtlasLogEntry[] all;
     // Tests that flip WorldManager.SpireEnabled: the catalogue lists Spire only while it is live, so it is built again.
     public static void ResetForTests() { all = null; }
+    static int builtVersion = -1;   // WorldManager.SpireVersion when `all` was built (the list follows the switch: a flip after first use rebuilds it)
 
     public static AtlasLogEntry[] All
     {
         get
         {
-            if (all == null) all = Build();
+            if (all == null || builtVersion != WorldManager.SpireVersion) { builtVersion = WorldManager.SpireVersion; all = Build(); }
             return all;
         }
     }

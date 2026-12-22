@@ -35,7 +35,7 @@ public static class DeathCombo
     public const int MaxPending = 32;           // queued bursts + hits at once
     // FX
     public const float RingSize = BlastRadius * 1.6f;
-    public static readonly Color RingColour = AkiraPalette.Magenta;
+    public static Color RingColourFor(int world) { return WorldCue.Accent(world); }
     public static readonly Color FlashColour = AkiraPalette.Amber;
 
     // ---- switches (tests, previews) ----
@@ -253,12 +253,13 @@ public static class DeathCombo
         // the ring keeps the blast radius (it shows the reach); alpha and the
         // flash follow the master explosion loudness (TargetExplosion.Intensity)
         float a = TargetExplosion.OverlayAlphaNow;
-        WeaponFx.Flipbook().Play(FlipbookFx.Mode.Ring, at, RingSize, ShipId.None, TargetExplosion.Kind.Metal, Faded(RingColour, a), 1.3f, 67);
+        int world = HudSkin.CurrentWorld;
+        WeaponFx.Flipbook().Play(FlipbookFx.Mode.Ring, at, RingSize, ShipId.None, TargetExplosion.Kind.Metal, Faded(RingColourFor(world), a), 1.3f, 67);
         if (!TargetExplosion.Crowded)
             WeaponFx.Flipbook().Play(FlipbookFx.Mode.Flash, at, .9f * TargetExplosion.SizeScale, ShipId.None, TargetExplosion.Kind.Metal,
                                      Faded(FlashColour, a), 1f, 68);
         var hud = ScoreHud.Current;
-        if (hud != null) hud.ShowWord(WordFor(depth), at, depth == 0 ? FlashColour : RingColour, 28 + Mathf.Min(depth, 5) * 2);
+        if (hud != null) hud.ShowWord(WordFor(depth), at, depth == 0 ? FlashColour : RingColourFor(world), 28 + Mathf.Min(depth, 5) * 2);
     }
 
     static void LinkFx(Vector3 at)

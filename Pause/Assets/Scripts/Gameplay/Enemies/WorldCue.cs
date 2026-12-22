@@ -37,6 +37,10 @@ public static class WorldCue
     public static Color Trace(int world) => HostileShotPalette.Trace(Body(world));
     public static Color Core(int world) => HostileShotPalette.Core(Body(world));
 
+    // The player-visible accent for combat popups / banners / words (ELITE DOWN, DOMINO, DEATH COMBO, PAUSE BLOCKED): Space keeps its
+    // magenta, every other world (Spire's cobalt included, slot 7) uses its own cue colour. NO PINK OUTSIDE SPACE.
+    public static Color Accent(int world) => IsSpace(world) ? AkiraPalette.Magenta : Body(world);
+
     // Is `c` in the world's cue family (hue within `slack` degrees of the cue hue, visibly coloured)?
     public static bool InFamily(Color c, int world, float slack = 14f)
     {

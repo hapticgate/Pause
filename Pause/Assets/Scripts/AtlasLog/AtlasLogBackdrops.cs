@@ -94,11 +94,12 @@ public static class AtlasLogBackdrops
     }
 
     static List<AtlasLogBackdrop> all;
+    static int builtVersion = -1;   // WorldManager.SpireVersion when `all` was built
     static readonly Dictionary<string, bool> installed = new Dictionary<string, bool>();
 
     public static List<AtlasLogBackdrop> All
     {
-        get { if (all == null) all = Build(); return all; }
+        get { if (all == null || builtVersion != WorldManager.SpireVersion) { builtVersion = WorldManager.SpireVersion; all = Build(); } return all; }
     }
 
     public static string IdFor(string world, int variant)
