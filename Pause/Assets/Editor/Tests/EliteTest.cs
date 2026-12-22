@@ -1090,7 +1090,8 @@ public static class EliteTest
         EliteSystem.Step(Dt);
         Check("a lured crash kill pays the same", e == null && EliteShip.LastKillCause == EliteDamage.Crash && RunScore.Total - total == ScoreRules.EliteDown);
 
-        // FRIENDLY FIRE: a hostile shot brings it down -- the same score, HALF the dust (the pilot's kill pays the full 9 above)
+        // FRIENDLY FIRE (a hostile shot, beam or blast) brings it down: the same score, HALF the dust. A LURED kill (Crash / Rail: the
+        // elite's own body hit a rock, mine, rail or another elite, the pilot baited it there) is the pilot's: the full 9 dust.
         foreach (var cause in new[] { EliteDamage.FriendlyFire, EliteDamage.Crash, EliteDamage.Rail })
         {
             Fresh(.05f);
@@ -1104,8 +1105,8 @@ public static class EliteTest
                 for (int w = 0; w < 600 && e != null && e.Hidden; w++) EliteSystem.Step(Dt);
             }
             float gotDust = score.totalCurrency + score.tutorialCurrency - dust;
-            float wantDust = ScoreRules.EliteDownDust * ScoreRules.DustRewardScale * ScoreRules.FriendlyFireDustShare;
-            Check("an elite killed by " + cause + " pays the full " + ScoreRules.EliteDown + " points but only half the dust (" + gotDust + " of " + wantDust + ")",
+            float wantDust = ScoreRules.EliteDownDust * ScoreRules.DustRewardScale * (cause == EliteDamage.FriendlyFire ? ScoreRules.FriendlyFireDustShare : 1f);
+            Check("an elite killed by " + cause + " pays the full " + ScoreRules.EliteDown + " points and " + (cause == EliteDamage.FriendlyFire ? "only half" : "the full") + " dust (" + gotDust + " of " + wantDust + ")",
                   e == null && RunScore.Total - total == ScoreRules.EliteDown && Mathf.Abs(gotDust - wantDust) < .01f);
         }
 

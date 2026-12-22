@@ -370,9 +370,11 @@ public static class EliteRewards
         // (times the running kill chain, except an elite the death crash's domino broke: its DOMINO multiplier is its own)
         bool chained = EliteShip.LastKillCause != EliteDamage.Domino && !DeathCrash.Running;
         LastPoints = RunScore.OnElite(ship.Position, def.Score, chained);
-        // FRIENDLY FIRE (a hostile shot, a crash, a rail mine): the same reward, but HALF the star dust (score stays whole)
-        float share = EliteShip.LastKillCause == EliteDamage.FriendlyFire || EliteShip.LastKillCause == EliteDamage.Crash || EliteShip.LastKillCause == EliteDamage.Rail
-            ? ScoreRules.FriendlyFireDustShare : 1f;
+        // FRIENDLY FIRE (a hostile shot, beam, blast or the boss shockwave: EliteDamage.FriendlyFire): the same reward, but HALF
+        // the star dust (score stays whole). An elite BAITED into a rock, mine, rail or another elite (Crash / Rail: its own body
+        // met the hazard, the pilot lured it there) is the pilot's kill and pays in full. (A rail mine's blast or laser is hostile fire:
+        // half, even though the pilot baited the elite onto the mine.)
+        float share = EliteShip.LastKillCause == EliteDamage.FriendlyFire ? ScoreRules.FriendlyFireDustShare : 1f;
         // (DUST LEVEL-UPS: nothing paid straight to the balance; the elite drops its 5s, and now and then a chest)
         if (RunLevel.Active)
         {
