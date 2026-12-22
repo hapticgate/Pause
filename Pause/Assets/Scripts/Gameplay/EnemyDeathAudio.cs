@@ -95,6 +95,8 @@ public static class EnemyDeathAudio
         // Spire (the tower's drones and gunships are machines, the rook is the one living thing)
         new[] { "spire_fighter_1", Whine, "1.3" }, new[] { "spire_fighter_2", Human, ".95" }, new[] { "spire_fighter_3", Human, "1.05" }, new[] { "spire_fighter_4", Whine, ".8" },
         new[] { "spire_chaser", Whine, "1.15" }, new[] { "spire_alien", Screech, "1.2" }, new[] { "spire_big", Roar, ".7" }, new[] { "spire_mine", Whine, "1.25" },
+        // Spire's new cast: all machines (a lamp, a crab walker, a mail capsule)
+        new[] { "spire_fighter_5", Whine, "1.4" }, new[] { "spire_fighter_6", Whine, ".85" }, new[] { "spire_fighter_7", Whine, "1.2" },
         // Bosses: the big roar, pitched down by how huge each hull is
         new[] { "boss_space", Roar, ".65" }, new[] { "boss_frost", Roar, ".7" }, new[] { "boss_verdant", Roar, ".85" },
         new[] { "boss_ember", Roar, ".75" }, new[] { "boss_tide", Roar, ".78" }, new[] { "boss_storm", Roar, ".6" }, new[] { "boss_desert", Roar, ".55" }, new[] { "boss_spire", Roar, ".5" },

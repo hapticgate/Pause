@@ -129,6 +129,20 @@ public static class EnemyRosterTest
             Check(t.key + " turns its rotor at a steady speed (even idle holds)",
                   EnemyRoster.SpinsRotor(t) && ticks.Length == 4 && System.Array.TrueForAll(ticks, x => x == ticks[0]));
         }
+        // Spire: three rare extras of its own (Lamp Moth orbit + fan, Girder Crab march + X of rivets, Pneumatic Courier cross-lane run), no rotors
+        const int Spire = 7;
+        var spireExtras = EnemyRoster.For(Spire, EnemyRole.Fighter).FindAll(EnemyRoster.IsHelicopter);
+        Check("Spire has three tier 5+ extras (" + spireExtras.Count + ")", spireExtras.Count == 3);
+        foreach (var s in spireExtras)
+        {
+            Check(s.key + " has an attack, a death strip and no rotors",
+                  s.Behaviour != null && s.Behaviour.attack != EnemyAttack.None && EnemyDeathFlipbook.Frames(s) != null && !EnemyRoster.SpinsRotor(s));
+        }
+        var courier = EnemyRoster.Find("spire_fighter_7");
+        Check("the Pneumatic Courier runs across the lane (a slash: a lunge that does not dive)",
+              courier != null && courier.Behaviour != null && courier.Behaviour.attack == EnemyAttack.Lunge && courier.Behaviour.lungeDive <= 0f && courier.Behaviour.lungeX > 0f);
+        var balloon = EnemyRoster.Find("spire_big");
+        Check("the Counterweight is gone: Spire's big is the Barrage Balloon", balloon != null && balloon.displayName == "Barrage Balloon");
         Check("Space has no helicopter", EnemyRoster.Helicopter(0) == null);
         int seen = 0, early = 0, n = 3000;
         for (int k = 0; k < n; k++)

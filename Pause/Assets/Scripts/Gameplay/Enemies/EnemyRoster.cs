@@ -66,8 +66,7 @@ public static class EnemyRoster
     public static readonly string[] WorldKeys = { "space", "frost", "verdant", "ember", "tide", "storm", "desert", "spire" };
 
     public const int StormWorld = 5, DesertWorld = 6;
-    // Spire (world 7) has no cast of its own yet (its roster art: Resources/Enemies/spire_*.png, SpireStandIn.OwnEnemyPrefix): its level
-    // flies Desert's roster (def.world stays 6, so strips, mines and palette stay Desert's). Dropped when Spire's own defs land.
+    // Spire (world 7) has its own cast (Resources/Enemies/spire_*.png); the stand-in below only answers a world that has no defs at all.
     public const int SpireWorld = 7, SpireStandIn = 6;
 
     // ---- sizes ---------------------------------------------------------------
@@ -738,10 +737,10 @@ public static class EnemyRoster
                 "Neon pixel rail mine: a brass-banded gunmetal sphere with a lens eye on a clamp, dark until its core lights cobalt, charges and bursts.",
                 "A signal beacon the size of a shield, clamped to the rail. When its core lights a line blinks across the lane, " +
                 "then a cobalt beam burns it - twice, at two angles. Be off the line."),
-            Def("spire_big", "Counterweight", B, 7, 0, "enemy_spire_big", Metal,
-                "A huge brass-and-iron elevator counterweight on four ducted lift fans, a hanging cable and a plate of cobalt lamps.",
-                "The elevator's counterweight, loose. It holds its column and its lamps climb; when they are all lit a fan of three weight-blasts " +
-                "leaves it - stand between them."),
+            Def("spire_big", "Barrage Balloon", B, 7, 0, "enemy_spire_big", Metal,
+                "A tethered armoured barrage balloon: faded teal canvas under rope netting and riveted iron plates, a brass equator band with cobalt lamps and a gun gondola hung under it.",
+                "The tower's old anti-airship defence, still on its tether. It holds its column; when its gondola cannons glow it lobs a flak shell onto " +
+                "your spot - leave it and the burst cloud it makes."),
             Scaled(Def("spire_fighter_1", "Maintenance Drone", F, 7, 1, "enemy_spire_fighter_1", Metal,
                 "A small brass service drone with a cobalt lamp, a hooked arm and ducted fans.",
                 "A repair drone that rides alongside you, then guns it straight at you with its lamp flaring - and never steers."), 1.15f),
@@ -754,6 +753,19 @@ public static class EnemyRoster
             Scaled(Def("spire_fighter_4", "Antenna Kite", F, 7, 4, "enemy_spire_fighter_4", Metal,
                 "A kite of antenna masts and cobalt-lit dishes with a ring of emitters round its hub.",
                 "The tower's signal kite. It parks, the dishes spin up, and a full ring of pulses rolls out with one gap in it - find the gap."), 1.2f),
+            // The extras (fighter tiers 5-7, the rare-extra slot outside the four-tier ladder, like Ember's and Tide's): each its own movement and attack.
+            Scaled(Def("spire_fighter_5", "Lamp Moth", F, 7, 5, "enemy_spire_fighter_5", Metal,
+                "A brass lantern drone with moth-like fan wings: a glass lantern body that glows cobalt-white, reflector wings and thin antennae.",
+                "A signal lamp that learned to fly. It circles a point ahead of you and, at the end of each lap, flares and throws a fan of three " +
+                "light-darts. Step out of the wedge."), 1.4f),
+            Scaled(Def("spire_fighter_6", "Girder Crab", F, 7, 6, "enemy_spire_fighter_6", Metal,
+                "A flying brass crab: a riveted gunmetal carapace with verdigris patches, two riveting-gun claws and hover-pads for legs.",
+                "A maintenance crab that rides the girders on hover-pads. It sidesteps along its lane, lifts its claws, and sends four rivets out " +
+                "on the diagonals. Stand in a gap of the X."), 1.4f),
+            Scaled(Def("spire_fighter_7", "Pneumatic Courier", F, 7, 7, "enemy_spire_fighter_7", Metal,
+                "A brass mail capsule with fins, a glass tail lamp and a wax-sealed letter pouch, riding blue-white air jets.",
+                "The tower's post, gone loose. It parks at the rail, its jets blaze, and it shoots straight across the lane to your side. " +
+                "Be above or below the line it draws."), 1.55f),
             Scaled(Def("spire_chaser", "Lift Hound", C, 7, 0, "enemy_spire_chaser", Metal,
                 "A lean brass hound-drone with a cable tail, riding an invisible rail on cobalt thrusters.",
                 "It rides the tower's lift rails and climbs at you in a corkscrew, circling the line to the ship before it lunges."), 1.1f),
