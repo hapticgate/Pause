@@ -78,7 +78,7 @@ stroke a pull fires at once, on the first frame all of this holds:
 
 | Rule | Constant | Value | Keeps out |
 |---|---|---|---|
-| Spike | `MinSpikeSpeed`, `MaxRampSeconds` | 400 mm/s, reached within 0.04 s of the stroke's start | a drift back, however long |
+| Spike | `MinSpikeSpeed`, `MaxRampSeconds` | 440 mm/s (400 until 2026-12-21), reached within 0.04 s of the stroke's start | a drift back, however long |
 | Distance | `MinDistance` | 6 mm down (was 12: too much effort) | a twitch |
 | Straight | `MaxSideRatio` | sideways at most 0.5 of down (26.6 degrees) | a diagonal dodge |
 | Short | `MaxStrokeSeconds` | 0.2 s | a slow drag that ends fast |
@@ -106,9 +106,9 @@ is read off a parabola through the speeds around it, and the speed window's aver
 | Rule | Constant | Value | Keeps out |
 |---|---|---|---|
 | Begins | `TugStartSpeed`, `TugLookBack` | 50 mm/s down over the drift the finger had before it; it starts where the finger was highest in the 0.05 s before that | |
-| Judged | `TugPeakDrop`, `TugMinPeak` | once, the frame the speed falls under 0.95 of its best (a peak of 100 mm/s or more) | touch jitter |
-| Quick | `TugPaceSeconds`, `TugPacePerBit` | at most 0.06 + 0.06 s x log2(distance / 8 mm + 1): 8 mm in 0.12 s, 12 mm in 0.14 s | an aimed short move (8 mm takes 0.18 s at a brisk pace) |
-| ... or a longer pull | `TugLongDistance`, `TugLongPeak`, `TugLongPeakPerMm` | 10 mm or more, peaking at 125 mm/s plus 6 for each mm over 10: 12 mm at 137 mm/s, 20 at 185, 30 at 245 | a slow move straight down |
+| Judged | `TugPeakDrop`, `TugMinPeak` | once, the frame the speed falls under 0.95 of its best (a peak of 110 mm/s or more; 100 until 2026-12-21) | touch jitter |
+| Quick | `TugPaceSeconds`, `TugPacePerBit` | at most 0.0545 + 0.0545 s x log2(distance / 8 mm + 1): 8 mm in 0.109 s, 12 mm in 0.127 s (0.06 + 0.06 until 2026-12-21) | an aimed short move (8 mm takes 0.18 s at a brisk pace) |
+| ... or a longer pull | `TugLongDistance`, `TugLongPeak`, `TugLongPeakPerMm` | 10 mm or more, peaking at 137.5 mm/s plus 6.6 for each mm over 10: 12 mm at 151 mm/s, 20 at 203, 30 at 269 (125 + 6 until 2026-12-21) | a slow move straight down |
 | Distance | `TugDistance` | 5.5 mm, both the whole stroke and the way come when it fires | a twitch |
 | Straight | `MaxSideRatio` | as the spike's, the drift taken out, when it fires | a diagonal dodge |
 | Steady | `CalmMaxTravel`, `TugSteadyWindow`, `TugSteadyTolerance` | the spike's calm, and over the 0.345 s before it the finger held one velocity (still, or steering) within 35 mm/s (0.3 s / 40 mm/s until 2026-12-13) | a move made just as a dodge ends |
@@ -165,6 +165,15 @@ Per heading after (Lateral / Anywhere / SideZigZag / UpDownZigZag / DownAndBack)
 lost. The `TugLong*` dial was measured too and not moved: its smallest useful step (`TugLongPeakPerMm` 6 -> 6.3, or
 `TugLongPeak` 125 -> 130) already drops the 12 mm / 0.15 s relaxed pull the user asked for, or one of the logged
 device pulls.
+
+**2026-12-21, tightened by 10%** (user: "the pull back is also a little too loose, tighten up the velocity a very little").
+Every speed bound is 10% higher: `MinSpikeSpeed` 400 -> 440 mm/s, `TugMinPeak` 100 -> 110 mm/s, `TugLongPeak` 125 -> 137.5 mm/s and
+`TugLongPeakPerMm` 6 -> 6.6 (a 20 mm pull must peak at 203 mm/s, was 185), and the quick bound's pace `TugPaceSeconds` /
+`TugPacePerBit` 0.06 -> 0.0545 s. Distances, times, steadiness and AUTO are unchanged; all of it is in millimetres, so every
+screen and dpi (Flip 7 cover included) behaves the same. In practice a pull needs about 20 mm in 0.17 s (was 0.2 s), 12 mm in
+0.13 s (was 0.15 s), 8 mm in 0.10 s (was 0.12 s). Measured (30 min a cell): brisk worst heading 1.95 -> 0.60 false pulls a
+minute, aggressive worst 15.9 -> 8.7. Cost: the two slowest of the user's 14 logged pulls (30.6 mm / 0.21 s, 18 mm / 0.176 s)
+now fire only some of the time; the cold open's drag went 0.17 -> 0.16 s so its demonstration still fires.
 
 Known limits: a finger resting at the very bottom of the screen has no room to pull (5.5 mm is needed). A fast,
 straight-down retreat from a steady hand *is* the gesture, so it fires a held charge; that is the same thing AUTO does
