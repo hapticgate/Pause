@@ -184,50 +184,75 @@ Store policy: screenshots must show real gameplay or UI, no device frames implyi
 The text for each release's "What's New" (Google Play: release notes, max 500 characters per language; App Store:
 "What's New in This Version", max 4000). Newest first. Only what is true in the shipping build.
 
-### 2.0.0 (DRAFT, audit 2026-12-21: not approved, not submitted)
+### 2.0.0 (Android version code 10042)
 
-Season 3. Replaces the 1.5.0 notes below (1.5.0 was never released: its work ships as 2.0.0). Seven worlds: Spire is off in
-release builds and is NOT mentioned. Check every line against the build before use.
+Season 3. Covers everything player-facing merged since 1.4.0 (10041, shipped Dec 9 2026), #631-#703. The 1.5.0 notes below never
+shipped. Seven worlds: Spire is off in release builds (`WorldManager.SpireEnabled`, on only in dev builds) and is NOT mentioned;
+add a line if it is switched on before release. Runs start with ONE drone (#690), not a pick of three. Each line was checked against
+master and its PR. Version code 10042 is what master holds; 1.4.0 (10041) was the last upload, so 10042 is unused.
+Not yet approved by the owner. If #704 (lured elites pay full star dust) merges before release, the friendly-fire line still holds for
+ordinary kills; revisit it for elites.
 
-Google Play (475 of 500 characters):
-
-```
-NEW IN 2.0: SEASON 3
-• A new drone roster: 18 drones, 19 modules, 20 evolutions and 100 legendary fusions to discover.
-• Every run starts armed: pick your squad from PAUSED! cards.
-• Level up mid-run, evolve a maxed drone with its module, fuse two evolutions.
-• Boss vaults pour out all their loot at once.
-• Enemies have health bars, and your pause blink hits harder.
-• Season 3 leaderboards. Your star dust was refunded for the new season.
-• The Atlas Log is now the ATLAS LOG.
-```
-
-App Store:
+Google Play (454 of 500 characters):
 
 ```
-NEW IN 2.0: SEASON 3
+NEW IN 2.0.0
+• Level up mid-run: each level-up pauses the game and deals 3 drone or module cards.
+• A new roster: 18 drones, 19 modules, 20 evolutions, 100 fusions.
+• Enemies get health bars. Your pause attack one-shots ordinary enemies.
+• Star dust is bigger, drops in more sizes, and your ship pulls in what drifts close.
+• Season 3: new leaderboards with your highest level, and a fresh start with a star dust refund.
+• The Codex is now the Atlas Log.
+```
 
-A NEW DRONE ROSTER
-• 18 drones, 19 modules, 20 evolutions and 100 legendary fusions. Every ship brings its own signature drone.
-• Every run starts armed: build your first squad from PAUSED! cards.
-• Level up mid-run. A drone at L7 evolves with its module; two maxed evolutions fuse into a legendary.
-• Every card tells you what it evolves with. Found recipes are kept in the ATLAS LOG (the Atlas Log's new name).
+App Store (2661 of 4000 characters):
 
-LOOT
-• Boss vaults show everything they hold in one line and hand it all over.
-• Star dust drops in varied sizes. A maxed squad is paid in star dust.
+```
+NEW IN 2.0.0
+
+LEVEL UP MID-RUN
+• Star dust from kills fills your level bar. Each level-up stops time (PAUSED!) and deals 3 cards, drones and modules. Bad hand? Reroll for a pause and some star dust.
+• A run starts with your ship's own drone. Every other drone comes from level-ups.
+• Elite chests and boss vaults hand out picks. A boss vault holds up to 5 items and makes every evolution and fusion you have ready.
+• 22 achievements for leveling, evolving and fusing.
+
+DRONES
+• 18 drones (every ship brings its own signature drone), 19 modules, 20 evolutions and 100 legendary fusions.
+• A drone at L7 evolves with its module. Two maxed evolutions fuse into a legendary. Cards tell you what each one evolves with.
+• Each drone has its own bolt, colour and hit cue, and modules change how a drone looks.
+• Gold Warden's ultimate is now CROWN OF WARDENS: it chains 2 to 5 ultimates from the ships you own. Buying it needs 7 other ships first.
+
+STAR DUST
+• Star dust is 25% bigger and drops in sizes from a quarter piece to 5, with +N numbers as you catch it.
+• Your ship pulls in star dust that drifts close. Scavenger, Tractor and Salvage Fleet reach further.
+• Kills made by enemy fire, crashes and mine blasts pay half the star dust.
+• A maxed-out level-up pays star dust cards.
 
 FIGHTS
-• Enemies have health bars, and their health grows over a run.
-• Your pause blink one-shots ordinary enemies and hurts elites and bosses.
-• Gold Warden's crown chains several ultimates from the ships you own.
+• Enemies, elites and bosses have health bars, and their health grows over a run.
+• Your pause attack one-shots ordinary enemies, takes 30% from an elite and 8% from a boss, then gives you a short safe window.
+• Bosses animate for real: idle, lean, flinch, enrage, and a windup for every attack.
+• Ion Lancer's ultimate clears half the enemy shots on screen.
+• The drone strip fades with the score panel while you fly.
+
+ATLAS LOG
+• The Codex is now the ATLAS LOG.
+• Preview clips in the Space Dock (ship ultimates and powers) and in the Atlas Log (drones, modules, evolutions, fusions you have found).
 
 SEASON 3
-• New leaderboards on every platform. Season 2 is kept as an archive.
-• A fresh start: ships, colours and upgrades reset, and the star dust you spent is refunded (bought star dust in full).
+• New leaderboards on Google Play Games and Game Center. Season 2 stays as an archive.
+• The shared board shows lifetime rounds played, your highest level, and when a player was last seen, with a full-screen View all.
+• A fresh start: ships, colours and upgrades reset. You get back 65% of the earned star dust you spent, and bought star dust in full. Paragon, Remove Ads, your star dust and your achievements stay.
+
+ALSO NEW
+• Longer levels, and the first elite arrives later (60 s in the first world).
+• A lighter tutorial. Every hit costs one heart.
+• Earn 50+ star dust and go down? Your first death can offer +1 heart.
+• Planets turn for real as you enter and leave a world. Ships fly in at random on the home screen.
+• A 60,000 star dust pack in the Dock.
 ```
 
-### 1.5.0 (Android version code 10042)
+### 1.5.0 - never shipped, folded into 2.0.0
 
 Dust level-ups ship ON by default in 1.5.0 (`FeatureFlags.DustLevelUp`, [dust-levelup.md](../dust-levelup.md)). The
 other items are the player-facing changes merged since 1.4.0 (10041): #631-#645.
