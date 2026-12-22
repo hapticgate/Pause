@@ -10,7 +10,7 @@ tuning block). Test: `LimitBreakTest` (`make test-fast SUITES=LimitBreakTest`).
 |---|---|---|---|
 | Hearts | the hull + colours, under the dock-position cap (3 / 3 / 4 / 4, then 10; Paragon 12) | buy one at a time up to **10** on every standard ship, **20** on Paragon (the premium ship: the same 10 -> 12 relationship, doubled) | `ShipLives.Max`, `ShipLimitBreak.MaxHearts` |
 | Starting drones | **3 berths on every ship, from the first run, ONE armed**: the signature drone; the other berths are armed by level-up offers; the colours no longer unlock berths | the first drone step starts runs with **4**, the full ladder with **5** (two buys): the extra berths are armed by level-up offers too | `DroneSquad.StartingFor` |
-| In-run squad cap | 6 (3 started + 3 boss recruits) | **twice the starting drones**: 4 + 4 = 8 after the first step, 5 + 5 = 10 fully broken | `DroneSquad.RunCap` |
+| In-run squad cap | **6** (3 started + 3 Recruit cards) | **6 as well**: a break only starts the run with more of the six (4 or 5); bosses recruit nothing | `DroneSquad.RunCap` |
 | In-run drone upgrades | one level per modifier coin | **OVERCHARGE**: every 3rd levelling coin also gives a free level of the same atom to the next drone in line; every 2nd once nothing is left to buy on the ship | `ShotAtoms.Collect`, `ShipLimitBreak.OverchargeEveryFor` |
 
 A bought drone is an extra **berth**: the run still opens with one armed drone (the signature one), and the bought berths are armed by level-up offers like every other. (With the dust level-ups off, the legacy economy still lights bought slots through coins.) The overcharge bonus is how a limit-broken squad keeps up with its extra

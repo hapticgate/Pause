@@ -18,7 +18,7 @@ using UnityEngine.UI;
 //
 // Sizes are quick-action canvas units (PauseQuickActions.CanvasScaleFor): a LineUnits (30) line, CoinUnits (26) coins, FontUnits (14)
 // type; one line is LineWidthUnits wide. The whole block shrinks by one factor (every part alike) to fit the score board's width and,
-// with up to ten drones + RAPID, MaxHeightShare of the screen's height, never into the bottom BoosterHud.LowestShare.
+// with up to six drones (+ RAPID's line out of a run), MaxHeightShare of the screen's height, never into the bottom BoosterHud.LowestShare.
 // It hangs GapUnits under the score board's VISIBLE frame as DRAWN (LiveHudRect reads the live read-out, so it follows the 171-unit
 // panel with its STATUS row), narrows beside the booster column and the Replay / Home pair (or drops below the pair when the room beside
 // it is too narrow), inside the safe area. A catch pulses its line and swells the chip that changed. All graphics ignore raycasts: the
@@ -65,7 +65,8 @@ public partial class ShotAtomHud : MonoBehaviour
 
     // The lines a squad needs: one per drone slot, plus RAPID's once it has a level.
     public static int LinesFor(int slots, int rapidLevel) { return Mathf.Clamp(slots, 1, DroneSquad.Capacity) + (rapidLevel > 0 ? 1 : 0); }
-    public static int LiveLines => LinesFor(DroneSquad.Slots, ShotAtoms.Level(ShotAtom.Rapid));
+    // (a dust level-up run has no RAPID line: RAPID is a module now, a chip on the drone that holds it)
+    public static int LiveLines => LinesFor(DroneSquad.Slots, RunLevel.Active ? 0 : ShotAtoms.Level(ShotAtom.Rapid));
 
     // Every rect the block must stay clear of, in screen px: the Replay/Home pair. (The boss warning's banner and chip and PORTAL
     // DANGER's chip are NOT obstacles: the block never moves for them; it is drawn above them, canvas sort order 88 over 85.
@@ -210,6 +211,8 @@ public partial class ShotAtomHud : MonoBehaviour
         public readonly ShotAtom[] atoms = new ShotAtom[DroneUpgradeView.StripChips];
         public readonly int[] shownLevels = new int[DroneUpgradeView.StripChips];
         public readonly float[] swell = new float[DroneUpgradeView.StripChips];
+        public readonly DroneType[] mods = new DroneType[DroneUpgradeView.StripChips];   // a build row: the module in chip c (c >= 1; chip 0 is the drone)
+        public readonly int[] modLv = new int[DroneUpgradeView.StripChips];
         public int chips, lit = -1, drone = -1;
         public DroneMode mode;
         public bool isRapid;
@@ -363,7 +366,7 @@ public partial class ShotAtomHud : MonoBehaviour
     void Refresh()
     {
         int slots = Mathf.Clamp(DroneSquad.Slots, 1, DroneSquad.Capacity);
-        int rapid = ShotAtoms.Level(ShotAtom.Rapid);
+        int rapid = RunLevel.Active ? 0 : ShotAtoms.Level(ShotAtom.Rapid);
         shownLines = LinesFor(slots, rapid);
         for (int row = 0; row < MaxLines; row++)
         {
@@ -398,13 +401,25 @@ public partial class ShotAtomHud : MonoBehaviour
         l.star.gameObject.SetActive(mastery);
         if (build)
         {
-            // the drone's CARD: its icon and its level (the pick screen's art, so the strip, the drone and the card read as one)
-            var icon = DroneUpgradeMarks.CardSprite(DroneLooks.LookOf(drone));
-            bool show = icon != null && active;
-            l.coins[0].gameObject.SetActive(show); l.levels[0].gameObject.SetActive(show);
-            if (show) { l.coins[0].sprite = icon; l.levels[0].text = BuildLevelLabel(DroneBuild.LevelOf(drone)); }
-            for (int c = 1; c < DroneUpgradeView.StripChips; c++) { l.coins[c].gameObject.SetActive(false); l.levels[c].gameObject.SetActive(false); l.swell[c] = 0f; }
-            l.chips = show ? 1 : 0;
+            // the drone's MODULES, one chip per socket it carries (their square chip art and levels): the picture, the pips and their colour already say
+            // which drone and how strong; a chip that is new or went up a level swells
+            int shownChips = 0;
+            for (int c = 0; c < DroneUpgradeView.StripChips; c++)
+            {
+                var module = DroneBuild.ModuleAt(drone, c);
+                int lv = DroneBuild.ModuleLevelAt(drone, c);
+                var chip = module != DroneType.None ? DroneTypes.Icon(module) : null;
+                bool has = chip != null;
+                l.coins[c].gameObject.SetActive(has); l.levels[c].gameObject.SetActive(has);
+                if (!has) { l.swell[c] = 0f; l.coins[c].rectTransform.localScale = Vector3.one; l.mods[c] = DroneType.None; l.modLv[c] = 0; continue; }
+                l.coins[c].sprite = chip;
+                l.coins[c].color = active ? Color.white : Greyed;
+                l.levels[c].text = BuildLevelLabel(lv);
+                if (!fresh && (l.mods[c] != module || l.modLv[c] != lv)) { l.swell[c] = 1f; changed = true; }
+                l.mods[c] = module; l.modLv[c] = lv;
+                shownChips = c + 1;
+            }
+            l.chips = shownChips;
             l.more.gameObject.SetActive(false);
             if (changed) l.pulse = 1f;
             return;

@@ -110,7 +110,7 @@ public static class DroneLookFx
     public static void SiphonPour(Vector3 from)
     {
         var battery = FloatieBattery.Current;
-        int slot = DroneBuild.SlotOf(DroneType.Siphon);
+        int slot = DroneBuild.ActiveHolder(DroneType.Siphon);
         if (battery == null || slot < 0) return;
         SiphonPours++;
         Vector3 to = battery.BodyAt(slot);

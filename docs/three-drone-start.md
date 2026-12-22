@@ -14,7 +14,7 @@ brings drones to 5 ... arming the drones with pause cards". Drones and modules n
 3. The other berths stay empty. From the first level-up on, picks offer a new drone for an open berth, a module, an
    evolution or a fusion (`DronePickDeck`); a new drone is dealt only while a berth is open.
 4. From then on **level-up picks level what you have**: with no open berth every card is a level-up for a drone you fly, a
-   module, an evolution or a Recruit (a new drone only while a slot is open: Recruit / evolution freed slots, boss recruits).
+   module, an evolution or a Recruit (a new drone only while a slot is open: Recruit cards, a fusion's freed slot; bosses recruit nothing).
 
 (The first version of this feature queued one PAUSED! "start pick" per extra berth, `StartPicks` / `PickSource.RunStart`. The user
 dropped it on 2026-12-21: the ship deploys with its default drone and everything else is earned by levelling up.)
@@ -23,13 +23,12 @@ dropped it on 2026-12-21: the ship deploys with its default drone and everything
 
 | | berths | armed at the start | run cap (`RunCapFor`) |
 |---|---|---|---|
-| unbroken | 3 | 1 (the signature drone) | 6 (3 boss recruits) |
-| first drone step bought | 4 | 1 | 8 |
-| full drone ladder (two steps) | 5 | 1 | 10 |
+| unbroken | 3 | 1 (the signature drone) | 6 (3 Recruit cards) |
+| first drone step bought | 4 | 1 | 6 |
+| full drone ladder (two steps) | 5 | 1 | 6 |
 
-`DroneSquad.BaseStartingSlots` (3) + `ShipLimitBreak.Drones(ship)` (0..2). `ShipLimitBreak.StartingDroneCap` stays 5. The run cap rule is
-unchanged (the squad may grow as many drones again as it started with, never past `Capacity` 10): bosses still grant their
-recruits up to it, so a limit-broken run has room for more than it started with. The prices did not change (the ladders in
+`DroneSquad.BaseStartingSlots` (3) + `ShipLimitBreak.Drones(ship)` (0..2). `ShipLimitBreak.StartingDroneCap` stays 5. NO RUN FLIES MORE THAN SIX DRONES (`DroneSquad.Capacity` 6, 2.0.0): a limit break only starts a run with more of the six, and Recruit cards fill the rest for any ship;
+bosses recruit nothing and a fusion never opens a seventh berth (at six it merges in place and frees the second evolution's slot as an open drone). The prices did not change (the ladders in
 docs/limit-break.md), but a drone step now buys one more berth (armed by level-up offers).
 
 ## Rebalance: three drones from second 1
@@ -109,7 +108,7 @@ power steps above, with the stretch table for the levels between.
 
 ## Performance and layouts
 
-Five drones on screen from the first second use the pools that were already sized for `DroneSquad.Capacity` (10): drone
+Five drones on screen from the first second use the pools that were already sized for `DroneSquad.Capacity` (6): drone
 bullets (`ShotAtomTuning.MaxBullets`), orbit slots, marks and the HUD strip (`ShotAtomHud.MaxLines`) are all per-slot arrays;
 (the start picks are gone; level-ups use the pick popup's views.) `ThreeDroneStartTest` steps a 5-drone squad and asserts no allocation per frame,
 and checks the popup layout at tall, wide, foldable-cover and short aspect ratios.

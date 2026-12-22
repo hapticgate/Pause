@@ -50,7 +50,7 @@ public static class RosterV3Previews
         DroneBuild.BeginRun();
         for (int i = 0; i < 5; i++) DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
-        DroneBuild.SetType(0, DroneType.Gunner, 4); DroneBuild.SetType(1, DroneType.Rapid, 2);
+        DroneBuild.SetType(0, DroneType.Gunner, 4); DroneBuild.AddModule(1, DroneType.Rapid, 2);
         var hintCards = new[]
         {
             new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Gunner, slot = 0, from = 4, to = 5 },

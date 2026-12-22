@@ -77,13 +77,13 @@ public static class ThreeDroneStartTest
         Own(ship0, ShipWeaponUpgrades.MaxLevel, 1);
         bool one = DroneSquad.StartingFor(ship0) == 4 && ShipLimitBreak.Drones(ship0) == 1;
         ShotAtoms.BeginRun();
-        one &= DroneSquad.Slots == 4 && DroneSquad.RunCap == 8;
+        one &= DroneSquad.Slots == 4 && DroneSquad.RunCap == 6;
         Own(ship0, ShipWeaponUpgrades.MaxLevel, 2);
         bool full = DroneSquad.StartingFor(ship0) == 5;
         ShotAtoms.BeginRun();
-        full &= DroneSquad.Slots == 5 && DroneSquad.RunCap == 10;
-        Check("a limit break's first drone step starts runs with 4 (run cap 8), the full ladder with 5 (cap 10)", one && full);
-        Check("the unbroken run: cap 6 (3 berths + 3 boss recruits)", DroneSquad.RunCapFor(3) == 6);
+        full &= DroneSquad.Slots == 5 && DroneSquad.RunCap == 6;
+        Check("a limit break's first drone step starts runs with 4, the full ladder with 5 (the run cap is six for everyone)", one && full);
+        Check("the unbroken run: cap 6 (3 berths + 3 Recruit cards)", DroneSquad.RunCapFor(3) == 6);
         Own(ship0, 0, 2);   // (a limit break only counts at the final upgrade: a dormant save never raises the start)
         Check("a saved limit break never counts before the final upgrade (the save keys are unchanged)",
               DroneSquad.StartingFor(ship0) == 3 && ShipLimitBreak.DronesKeyPrefix == "limitDrones" && ShipLimitBreak.StartingDroneCap == 5);
@@ -156,16 +156,16 @@ public static class ThreeDroneStartTest
         for (int i = 0; i < 500; i++)
             foreach (var card in DronePickDeck.Deal(i % 3 == 0 ? PickSource.EliteChest : PickSource.LevelUp, roll))
             {
-                if (card.kind == PickKind.NewType) newCards++;
+                if (card.kind == PickKind.NewType && !DroneTypes.IsModule(card.type)) newCards++;   // (a new MODULE needs a socket, not a berth)
                 if (card.kind == PickKind.LevelUp || card.kind == PickKind.Mastery || card.kind == PickKind.Combo) level++;
                 if (card.kind == PickKind.Recruit) recruit++;
             }
-        Check("with every berth filled level-up cards level what you fly (modules, evolutions, Recruit): no new drone with no open berth (" + level + " level cards, " + recruit + " recruits)", newCards == 0 && level > 0);
+        Check("with every berth filled level-up cards level what you fly (drones, modules, evolutions, Recruit): no new drone with no open berth (" + level + " level cards, " + recruit + " recruits)", newCards == 0 && level > 0);
         DroneBuild.Recruit();
         bool offers = false;
         foreach (var card in DronePickDeck.Deal(PickSource.LevelUp, Seeded(8))) offers |= card.kind == PickKind.NewType && card.slot == DroneBuild.OpenSlot();
         Check("a new drone is offered again only when a slot opens (a Recruit)", offers);
-        Check("bosses still recruit up to the run cap (6 unbroken, 3 start + 3)", DroneSquad.RunCap == 6);
+        Check("the run cap is 6 for every ship, and bosses recruit nothing (Recruit cards fill the berths)", DroneSquad.RunCap == 6 && DroneSquad.AddBossDrone() == -1);
         DroneWave2.ForceOffForTests = false;
     }
 
@@ -206,18 +206,18 @@ public static class ThreeDroneStartTest
         DroneSquad.LightStarterNow(1);
         DroneBuild.Sync();
         DroneBuild.SetType(1, DroneType.Hunter, DroneTypes.MaxLevel - 1);
-        DroneBuild.SetType(2, DroneType.Crit, DroneTypes.MaxLevel - 1);
+        DroneBuild.AddModule(1, DroneType.Crit, DroneTypes.MaxLevel - 1);   // (the module rides on the Hunter)
         DroneTypes.Combo deadeye = default(DroneTypes.Combo);
         foreach (var cc in DroneTypes.Combos) if (cc.type == DroneType.Deadeye) deadeye = cc;
         bool below = !DroneBuild.CanFuse(deadeye, false) && !DroneBuild.CanFuse(deadeye, true);
         int offeredBelow = 0;
         var roll = Seeded(12);
         for (int i = 0; i < 200; i++) foreach (var c in DronePickDeck.Deal(PickSource.BossVault, roll)) if (c.kind == PickKind.Combo) offeredBelow++;
-        DroneBuild.SetLevel(1, DroneTypes.MaxLevel); DroneBuild.SetLevel(2, DroneTypes.MaxLevel);
+        DroneBuild.SetLevel(1, DroneTypes.MaxLevel); DroneBuild.SetModuleLevel(1, DroneType.Crit, DroneTypes.MaxLevel);
         bool at = DroneBuild.CanFuse(deadeye, false);
         int offeredAt = 0;
         for (int i = 0; i < 200; i++) foreach (var c in DronePickDeck.Deal(PickSource.BossVault, roll)) if (c.kind == PickKind.Combo) offeredAt++;
-        Check("evolutions need both drones at L7: none offered or allowed at L6 (" + offeredBelow + "), offered at L7 (" + offeredAt + ")", below && offeredBelow == 0 && at && offeredAt > 0);
+        Check("evolutions need the drone and its module at L7: none offered or allowed at L6 (" + offeredBelow + "), offered at L7 (" + offeredAt + ")", below && offeredBelow == 0 && at && offeredAt > 0);
         Check("the HUD notches, the marks and the cards count to MaxLevel", DroneUpgradeView.NotchCount == DroneTypes.MaxLevel && DroneUpgradeView.MaxNotches == DroneTypes.MaxLevel && DroneBuild.LevelOf(1) == DroneTypes.MaxLevel &&
               DroneUpgradeView.Notches(1) == DroneTypes.MaxLevel);
         Check("a form drone's fire rate is +100% at L7 (what L5 was) and the legacy cores keep +25% a level",
@@ -288,8 +288,9 @@ public static class ThreeDroneStartTest
         LevelUps(true);
         ShotAtoms.BeginRun(5);
         DroneSquad.LightStarterNow(1);
-        var types = new[] { DroneType.Hunter, DroneType.Sweeper, DroneType.Twin, DroneType.Pierce };
+        var types = new[] { DroneType.Hunter, DroneType.Sweeper, DroneType.MissilePod, DroneType.Sentry };
         for (int i = 0; i < types.Length; i++) DroneBuild.SetType(DroneBuild.OpenSlot(), types[i], 1);
+        DroneBuild.AddModule(1, DroneType.Twin, 1); DroneBuild.AddModule(2, DroneType.Pierce, 1);   // (modules ride on the drones: a squad of five, two of them carrying one)
         var rig = ShotFeelTest.MakeShip(1, 0, 5, true);
         rig.battery.Refresh();
         TouchInput.PressedOverride = () => true;   // the finger is down: the squad really fires (a frozen pause would skip the firing loop)

@@ -70,14 +70,14 @@ public static class DroneHaloSurvey
         if (kind == "form") DroneBuild.SetType(0, subject, level);
         else if (kind == "evo")
         {
-            DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel); DroneBuild.SetType(1, combo.b, 1);
+            DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel); DroneBuild.AddModule(0, combo.b, DroneTypes.MaxLevel);
             int a, b; DroneBuild.Fuse(combo, out a, out b); slot = a;
             if (level > 1) DroneBuild.SetLevel(a, level);
         }
         else
         {
             var ea = Evo(combo.a); var eb = Evo(combo.b);
-            DroneBuild.SetType(0, ea.a, DroneTypes.MaxLevel); DroneBuild.SetType(1, ea.b, 1); DroneBuild.SetType(2, eb.a, DroneTypes.MaxLevel); DroneBuild.SetType(3, eb.b, 1);
+            DroneBuild.SetType(0, ea.a, DroneTypes.MaxLevel); DroneBuild.AddModule(0, ea.b, DroneTypes.MaxLevel); DroneBuild.SetType(2, eb.a, DroneTypes.MaxLevel); DroneBuild.AddModule(2, eb.b, DroneTypes.MaxLevel);
             int x, y; DroneBuild.Fuse(ea, out x, out y); DroneBuild.Fuse(eb, out x, out y);
             DroneBuild.SetLevel(DroneBuild.SlotOf(ea.type), DroneTypes.EvoMaxLevel); DroneBuild.SetLevel(DroneBuild.SlotOf(eb.type), DroneTypes.EvoMaxLevel);
             DroneBuild.FuseLegendary(combo, out slot);

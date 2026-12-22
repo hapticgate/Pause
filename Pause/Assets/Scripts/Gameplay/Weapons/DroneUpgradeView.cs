@@ -16,7 +16,7 @@ using UnityEngine;
 public static class DroneUpgradeView
 {
     public const int MarkBadges = 2;          // coin badges on a drone in the world (its two biggest upgrades)
-    public const int StripChips = 3;          // upgrade chips on a drone's strip line (the rest count as "+N")
+    public const int StripChips = 3;          // upgrade chips on a drone's strip line (a dust level-up run: its up to 3 module chips; a legacy line: the atoms, the rest count as "+N")
     public const float GrowthPerLevel = .06f; // the drone grows by this share per core level past 1 (level 4: x1.18)
 
     // The drone's drawn size for a core level: 1 at level 0 / 1, then +6% a level (x1.06, x1.12, x1.18).

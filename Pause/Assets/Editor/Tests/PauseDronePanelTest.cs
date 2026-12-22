@@ -14,8 +14,8 @@ public static class PauseDronePanelTest
 
     public static void Run() { TestHarness.Exit(Execute()); }
 
-    // A squad of five drones and modules: a Gunner (the open starter), a Hunter L5, a Twin module L3, an evolution E2, a fusion.
-    // Returns the slot types in order.
+    // A squad of five DRONES: a Gunner (the open starter) with a Crit module, a Hunter L5 carrying Twin L3 and Pierce L7, an evolution E2, a fusion
+    // with an Overclock L5, and a Sweeper. Returns the slot types in order (modules are not rows: they are the chips beside their drone).
     public static DroneType[] StageSquad()
     {
         RunLevel.ForceForTests = true;
@@ -27,10 +27,14 @@ public static class PauseDronePanelTest
         var evo = DroneTypes.Evolutions[0].type;
         var fusion = DroneTypes.Fusions[0].type;
         DroneBuild.SetType(1, DroneType.Hunter, 5);
-        DroneBuild.SetType(2, DroneType.Twin, 3);
-        DroneBuild.SetType(3, evo, 2);
-        DroneBuild.SetType(4, fusion, 1);
-        return new[] { DroneType.Gunner, DroneType.Hunter, DroneType.Twin, evo, fusion };
+        DroneBuild.SetType(2, evo, 2);
+        DroneBuild.SetType(3, fusion, 1);
+        DroneBuild.SetType(4, DroneType.Sweeper, 2);
+        DroneBuild.AddModule(0, DroneType.Crit, 1);
+        DroneBuild.AddModule(1, DroneType.Twin, 3);
+        DroneBuild.AddModule(1, DroneType.Pierce, DroneTypes.MaxLevel);
+        DroneBuild.AddModule(3, DroneType.Overclock, 5);
+        return new[] { DroneType.Gunner, DroneType.Hunter, evo, fusion, DroneType.Sweeper };
     }
 
     public static int Execute()
@@ -93,7 +97,7 @@ public static class PauseDronePanelTest
             var screen = new Vector2(d.w, d.h);
             var safe = new Rect(0f, 0f, d.w, d.h);
             float top = safe.yMax - screen.y * .3f;   // under the strip
-            foreach (int rows in new[] { 1, 3, 5, 10 })
+            foreach (int rows in new[] { 1, 3, 5, PauseDronePanel.MaxRows })
                 foreach (float shipShare in new[] { .08f, .25f, .5f, .75f, .92f })
                 {
                     float shipY = screen.y * shipShare;
@@ -110,6 +114,15 @@ public static class PauseDronePanelTest
                                  (g.panel.yMax <= iconY - iconClear + 1f || g.panel.yMin >= iconY + iconClear - 1f);
                     var last = PauseDronePanel.RowRect(g, rows - 1);
                     bool rowsFit = last.yMin >= g.panel.yMin - 1f && last.xMax <= g.panel.xMax + 1f;
+                    // the module chips: both inside their row, one over the other, clear of each other and of the picture; the level words inside the row too
+                    var textBand = PauseDronePanel.TextRegion(g, last);
+                    for (int k = 0; k < DroneBuild.Sockets && rowsFit; k++)
+                    {
+                        var chip = PauseDronePanel.ChipRect(g, last, k); var lvl = PauseDronePanel.ChipLevelRect(g, last, k);
+                        rowsFit &= chip.yMin >= last.yMin - 1f && chip.yMax <= textBand.yMin + 1f && lvl.xMax <= last.xMax + 1f && lvl.width >= 1f && chip.width >= 3f &&
+                                   (k == 0 || chip.xMin >= PauseDronePanel.ChipRect(g, last, k - 1).xMax + 1f);   // (inside the row, under the text, side by side)
+                    }
+                    rowsFit &= textBand.height >= PauseDronePanel.RowHeight(g) * .5f && textBand.xMax <= last.xMax + 1f;
                     if (!inside || !apart || !rowsFit)
                     {
                         bad++;
@@ -124,13 +137,16 @@ public static class PauseDronePanelTest
     {
         var rows = new List<PauseDronePanel.Row>();
         PauseDronePanel.Collect(rows);
-        Check("the panel lists exactly the equipped drones and modules (" + rows.Count + " of " + want.Length + ")", rows.Count == want.Length);
+        Check("the panel lists exactly the squad's drones, one row each; modules are not rows (" + rows.Count + " of " + want.Length + ")", rows.Count == want.Length);
         bool same = rows.Count == want.Length;
         for (int i = 0; same && i < rows.Count; i++) same = rows[i].type == want[i] && rows[i].slot == i;
         Check("... in slot order, with their types", same);
-        Check("levels: Gunner L1, Hunter L5, Twin L3, the evolution E2, the fusion FUSION",
-              rows.Count == 5 && rows[0].levelLabel == "L1" && rows[1].levelLabel == "L5" && rows[2].levelLabel == "L3" && rows[3].levelLabel == "E2" && rows[4].levelLabel == "FUSION");
-        Check("the Twin is a module (its chip), the Hunter a drone", rows.Count == 5 && rows[2].module && !rows[1].module);
+        Check("levels: Gunner L1, Hunter L5, the evolution E2, the fusion FUSION, Sweeper L2",
+              rows.Count == 5 && rows[0].levelLabel == "L1" && rows[1].levelLabel == "L5" && rows[2].levelLabel == "E2" && rows[3].levelLabel == "FUSION" && rows[4].levelLabel == "L2");
+        Check("each row carries its drone's modules and their levels: Gunner Crit L1; Hunter Twin L3 + Pierce L7; fusion Overclock L5; the others none",
+              rows.Count == 5 && rows[0].moduleCount == 1 && rows[0].mod0 == DroneType.Crit && rows[0].modLevel0 == 1 &&
+              rows[1].moduleCount == 2 && rows[1].mod0 == DroneType.Twin && rows[1].modLevel0 == 3 && rows[1].mod1 == DroneType.Pierce && rows[1].modLevel1 == DroneTypes.MaxLevel &&
+              rows[2].moduleCount == 0 && rows[3].moduleCount == 1 && rows[3].mod0 == DroneType.Overclock && rows[3].modLevel0 == 5 && rows[4].moduleCount == 0);
 
         var ship = new Vector2(540f, 500f);
         panel.StepForTest(true, ship, .02f);
@@ -139,6 +155,10 @@ public static class PauseDronePanelTest
         for (int i = 0; texts && i < 5; i++)
             texts = panel.NameAt(i) == DroneTypes.Name(want[i]) && panel.LevelAt(i) == rows[i].levelLabel && panel.LineAt(i) == PauseDronePanel.FirstSentence(DroneTypes.Line(want[i], rows[i].level)) && panel.PictureAt(i) != null;
         Check("each row: the catalog name, the level, the catalog line (DroneTypes.Name / Line, no hand-typed copy) and a picture", texts);
+        bool chips = panel.ChipAt(0, 0) == DroneTypes.Icon(DroneType.Crit) && panel.ChipLevelAt(0, 0) == "L1" && panel.ChipAt(0, 1) == null &&
+                     panel.ChipAt(1, 0) == DroneTypes.Icon(DroneType.Twin) && panel.ChipLevelAt(1, 0) == "L3" && panel.ChipAt(1, 1) == DroneTypes.Icon(DroneType.Pierce) && panel.ChipLevelAt(1, 1) == "L7" &&
+                     panel.ChipAt(2, 0) == null && panel.ChipAt(3, 0) == DroneTypes.Icon(DroneType.Overclock) && panel.ChipLevelAt(3, 0) == "L5";
+        Check("the module chips sit beside their drone: the square chip art and its level, none on a drone with no module", chips);
         Check("it never takes a press (raycasts off): a touch anywhere resumes", !panel.BlocksRaycasts);
         Check("it fades in over " + PauseDronePanel.FadeInSeconds + " s", panel.GroupAlpha > 0f && panel.GroupAlpha < 1f);
         panel.StepForTest(true, ship, .2f);

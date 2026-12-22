@@ -193,7 +193,7 @@ public static class DroneModuleLooksTest
         DroneBuild.Sync();
         rig.battery.Refresh();
         bool set = DroneBuild.SetType(0, DroneType.FrostRounds, 3) & DroneBuild.SetType(1, DroneType.Burn, 3) & DroneBuild.SetType(2, DroneType.Gravity, 2)
-                 & DroneBuild.SetType(3, DroneType.Echo, 2) & DroneBuild.SetType(4, DroneType.Crit, 4);
+                 & DroneBuild.AddModule(3, DroneType.Echo, 2) & DroneBuild.AddModule(4, DroneType.Crit, 4);   // (ECHO and CRIT are modules: they ride on drones 4 and 5)
         for (int i = 0; i < 3; i++) Frame(rig, .02f);
         Check("dust level-ups: the types were placed", set);
         DroneWave2.ForceForTests = false; DroneWave2.ForceOffForTests = true;
@@ -276,15 +276,15 @@ public static class DroneModuleLooksTest
         // a FUSION keeps the level of the module it carries: RAILGUN (Lance + Pierce L5) draws a level-5 needle, not a level-1 one
         {
             DroneBuild.BeginRun(); DroneBuild.Sync(); rig.battery.Refresh();
-            DroneBuild.SetType(0, DroneType.Lance, 3); DroneBuild.SetType(1, DroneType.Pierce, 5);
+            DroneBuild.SetType(0, DroneType.Lance, 3); DroneBuild.AddModule(0, DroneType.Pierce, 5);
             Frame(rig, .02f);
-            looks.PartsOf(1, ModuleLook.Pierce, parts);
+            looks.PartsOf(0, ModuleLook.Pierce, parts);
             float before = parts[0].bounds.size.y;
             DroneTypes.ComboOf(DroneType.Railgun, out var railgun);
-            bool fused = DroneBuild.Fuse(railgun, out int comboSlot, out int freed);
+            bool fused = DroneBuild.Fuse(railgun, out int comboSlot, out int freed) && comboSlot == 0;
             Frame(rig, .02f);
             int n = looks.PartsOf(comboSlot, ModuleLook.Pierce, parts);
-            Check("RAILGUN keeps its Pierce level: the needle is as long after the fusion as before (" + before.ToString("0.000") + " -> " + (n > 0 ? parts[0].bounds.size.y : 0f).ToString("0.000") + ")", fused && n == 1 && DroneModuleLooks.LevelOf(comboSlot, ModuleLook.Pierce) == 5 && parts[0].bounds.size.y > before * .8f);
+            Check("RAILGUN keeps its Pierce module (and its level): the needle is as long after the evolution as before (" + before.ToString("0.000") + " -> " + (n > 0 ? parts[0].bounds.size.y : 0f).ToString("0.000") + ")", fused && n == 1 && DroneModuleLooks.LevelOf(comboSlot, ModuleLook.Pierce) == 5 && parts[0].bounds.size.y > before * .8f);
         }
 
         // a new run clears every module look

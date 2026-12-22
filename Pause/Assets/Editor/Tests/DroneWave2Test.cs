@@ -97,7 +97,8 @@ public static class DroneWave2Test
         On(slots);
         var r = ShotFeelTest.MakeShip(1, 0, slots, true);
         DroneBuild.Sync();
-        if (t != DroneType.None) DroneBuild.SetType(slot, t, level);
+        if (DroneTypes.IsModule(t)) DroneBuild.AddModule(slot, t, level);   // (a module rides on the drone in `slot`)
+        else if (t != DroneType.None) DroneBuild.SetType(slot, t, level);
         r.battery.Refresh();
         r.battery.Step(Dt);
         return r;
@@ -373,7 +374,7 @@ public static class DroneWave2Test
     static void Halo()
     {
         var r = Ship(3, DroneType.OrbitBlade, DroneTypes.FromOld(3), 1);
-        DroneBuild.SetType(2, DroneType.Ricochet, DroneTypes.FromOld(3));
+        DroneBuild.AddModule(1, DroneType.Ricochet, DroneTypes.FromOld(3));
         int a, b;
         bool fused = DroneBuild.Fuse(Combo(DroneType.BuzzsawHalo), out a, out b);
         r.battery.Refresh();
@@ -493,7 +494,7 @@ public static class DroneWave2Test
         Check("MISSILE POD L1 (a gun): a volley is 2 homing micro-missiles (" + launched + "); they find the enemy and blast it", fired && launched == 2 && Gone(e) && DroneMissiles.Blasts >= 1);
         ShotFeelTest.Teardown(r);
         r = Ship(2, DroneType.MissilePod, DroneTypes.FromOld(3), 1);
-        DroneBuild.SetType(0, DroneType.Split, DroneTypes.FromOld(3));
+        DroneBuild.AddModule(1, DroneType.Split, DroneTypes.FromOld(3));
         int pa, pb;
         DroneBuild.Fuse(Combo(DroneType.ClusterSwarm), out pa, out pb);
         c = r.ship.transform.position;
@@ -700,7 +701,7 @@ public static class DroneWave2Test
 
     static void Fusions()
     {
-        // EVOLUTIONS (roster v3): a drone at L7 + its module (any level) become the evolution on the drone's own slot; the module stays
+        // EVOLUTIONS (roster v3): a drone at L7 holding its module at L7 becomes the evolution on its own slot; the module stays in its socket
         bool all = true;
         string bad = null;
         foreach (var c in DroneTypes.Evolutions)
@@ -710,22 +711,22 @@ public static class DroneWave2Test
             for (int k = 0; k < 3; k++) DroneSquad.CollectCore(DroneMode.Straight);
             DroneBuild.Sync();
             DroneBuild.SetType(1, c.a, DroneTypes.MaxLevel);
-            DroneBuild.SetType(2, c.b, 2);
+            DroneBuild.AddModule(1, c.b, DroneTypes.MaxLevel);
             int a, b;
-            bool ok = DroneBuild.CanFuse(c, false) && DroneBuild.Fuse(c, out a, out b) && DroneBuild.TypeOf(a) == c.type && a == 1 && b == 2 &&
-                      DroneBuild.TypeOf(b) == c.b && DroneBuild.LevelOf(b) == 2 && DroneBuild.LevelOf(a) == 1;
+            bool ok = DroneBuild.CanFuse(c, false) && DroneBuild.Fuse(c, out a, out b) && DroneBuild.TypeOf(a) == c.type && a == 1 && b < 0 &&
+                      DroneBuild.ModuleLevelOn(a, c.b) == DroneTypes.MaxLevel && DroneBuild.LevelOf(a) == 1;
             if (!ok && bad == null) bad = c.type.ToString();
             all &= ok;
         }
-        Check("every evolution (drone at L7 + its module): fuses in the SAME slot at E1 and the module stays" + (bad != null ? ": " + bad : ""), all);
+        Check("every evolution (drone at L7 + its module): fuses in the SAME slot at E1 and the module stays in its socket" + (bad != null ? ": " + bad : ""), all);
         // the fused types' power counts what they hide
         On(3);
         for (int k = 0; k < 3; k++) DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
         int p0 = DroneBuild.HiddenPowerAtoms;
-        DroneBuild.SetType(1, DroneType.BigShot, 4);
+        DroneBuild.AddModule(1, DroneType.BigShot, 4);
         int p1 = DroneBuild.HiddenPowerAtoms;
-        DroneBuild.SetType(2, DroneType.Echo, 2);
+        DroneBuild.AddModule(2, DroneType.Echo, 2);
         int p2 = DroneBuild.HiddenPowerAtoms;
         Check("ENEMIES GET TOUGHER: a shot mod or a squad perk counts a power level a level (Big Shot L4: +" + (p1 - p0) + ", Echo L2: +" + (p2 - p1) + ")", p1 - p0 == 4 && p2 - p1 == 2);
     }
