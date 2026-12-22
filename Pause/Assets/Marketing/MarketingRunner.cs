@@ -114,6 +114,15 @@ public partial class MarketingRunner : MonoBehaviour
             yield break;
         }
 
+        if (Environment.GetEnvironmentVariable("MC_TRAILER") == "1")
+        {
+            yield return TrailerReel();
+            PlayerPrefs.Save();
+            Debug.Log("[MarketingCapture] job finished");
+            EditorApplication.isPlaying = false;
+            yield break;
+        }
+
         if (Environment.GetEnvironmentVariable("MC_LEVELS12") == "1")
         {
             yield return LevelsReel();
