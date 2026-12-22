@@ -17,6 +17,10 @@ public sealed class AtlasLogBackdrop
         this.id = id; this.world = world; this.worldIndex = worldIndex; this.variant = variant; this.title = title;
     }
 
+    // Where on the tall tile the card's square is cut: a fraction of the tile height from its TOP (.5 = the middle). Most tiles read
+    // best in the middle; a variant whose middle is empty names a better window (AtlasLogBackdrops.ThumbCentreOf).
+    public float ThumbCentre { get { return AtlasLogBackdrops.ThumbCentreOf(world, variant); } }
+
     // The tile layer the cards and the locked/unlocked art show: the ground, or Space's sky.
     public string ThumbResource
     {
@@ -68,6 +72,25 @@ public static class AtlasLogBackdrops
         string[] titles = worldIndex >= 0 && worldIndex < Titles.Length ? Titles[worldIndex] : null;
         if (titles != null && variant >= 1 && variant - 1 < titles.Length) return titles[variant - 1];
         return (worldIndex >= 0 && worldIndex < WorldManager.Worlds.Length ? WorldManager.Worlds[worldIndex].displayName : "World " + worldIndex) + " " + variant;
+    }
+
+    // Spire's ground sets: the Conductor Gallery's middle is open cloud (the ring that names it stands near the tile's bottom).
+    // Fractions of the tile height from the top; every other variant uses the middle.
+    static readonly float[] SpireThumbCentres = { .5f, .5f, .5f, .5f, .82f };
+
+    public static float ThumbCentreOf(string world, int variant)
+    {
+        if (world == "Spire" && variant >= 1 && variant <= SpireThumbCentres.Length) return SpireThumbCentres[variant - 1];
+        return .5f;
+    }
+
+    // The square window of a tall tile centred at `centre` (a fraction of the height from the top), as a RawImage uvRect
+    // (uv y runs from the bottom) kept inside the tile.
+    public static Rect ThumbUv(Texture2D tex, float centre)
+    {
+        float k = tex != null ? Mathf.Min(1f, (float)tex.width / Mathf.Max(1, tex.height)) : .5f;
+        float y = Mathf.Clamp(1f - centre - k * .5f, 0f, 1f - k);
+        return new Rect(0f, y, 1f, k);
     }
 
     static List<AtlasLogBackdrop> all;

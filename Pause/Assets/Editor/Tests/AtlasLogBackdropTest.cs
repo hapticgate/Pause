@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -50,6 +51,7 @@ public static class AtlasLogBackdropTest
         {
             Catalogue();
             DiskPin();
+            ThumbPixels();
             Listing();
             Unlocking();
             PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, WorldManager.Worlds.Length - 1);   // every world reached: their details are open
@@ -98,6 +100,92 @@ public static class AtlasLogBackdropTest
         Check("names are unique within a world", all.GroupBy(b => b.world).All(g => g.Select(b => b.title).Distinct().Count() == g.Count()));
         Check("ids follow bd_<world>_<variant>", B("Frost", 2).id == "bd_frost_2" && B("Space", 4).id == "bd_space_4");
         Check("Storm and Desert have theirs (Storm's thunderhead field, Desert's salt flat), and Storm's night side and gust front", B("Storm", 2).title == "Thunderhead Field" && B("Storm", 3).title == "Night Side" && B("Storm", 4).title == "Gust Front" && B("Desert", 3).title == "Salt Flat");
+    }
+
+    // Every thumbnail a world shows in the Atlas Log (each BACKDROPS card's window, each world card / detail art) resolves to a real,
+    // decoded texture whose shown window is opaque and has detail: no empty / transparent layer, no flat fill, no blurred copy.
+    // Read from the PNG on disk (the imported texture is not readable on phones), at the window the UI cuts.
+    const float MinOpaque = .95f, MinDetail = 8f;
+
+    static void ThumbPixels()
+    {
+        var bad = new List<string>();
+        int windows = 0;
+        for (int w = 0; w < WorldManager.Worlds.Length; w++)
+        {
+            string world = WorldManager.Worlds[w].displayName;
+            int n = AtlasLogBackdrops.VariantCount(world);
+            for (int v = 1; v <= n; v++)
+            {
+                var b = new AtlasLogBackdrop(AtlasLogBackdrops.IdFor(world, v), world, w, v, "t");
+                var tex = Resources.Load<Texture2D>(b.ThumbResource);
+                if (tex == null) { bad.Add(b.id + ": no texture"); continue; }
+                windows++;
+                string why = WindowProblem(tex, AtlasLogBackdrops.ThumbUv(tex, b.ThumbCentre));
+                if (why != null) bad.Add(b.id + " card: " + why);
+            }
+            if (w == 0) continue;   // Space's card is its sky (SpaceSkyTexture)
+            var card = AtlasLogCatalogue.WorldThumbTexture(world);
+            if (card == null) { bad.Add(world + " world card: no texture"); continue; }
+            windows++;
+            string cardWhy = WindowProblem(card, AtlasLogBackdrops.ThumbUv(card, AtlasLogCatalogue.WorldThumbCentre(world)));
+            if (cardWhy != null) bad.Add(world + " world card: " + cardWhy);
+        }
+        foreach (string s in bad) Debug.Log("[CBD] thumb problem: " + s);
+        int expected = 0;
+        for (int w = 0; w < WorldManager.Worlds.Length; w++) expected += AtlasLogBackdrops.VariantCount(WorldManager.Worlds[w].displayName) + (w > 0 ? 1 : 0);
+        Check("every backdrop card window and world card art is a real, opaque, detailed picture (" + windows + " windows)", bad.Count == 0 && windows == expected);
+        Check("Spire's world card cuts its sharp ground tile, not the blurred far layer", AtlasLogCatalogue.ThumbIsGround("Spire") &&
+              AssetDatabase.GetAssetPath(AtlasLogCatalogue.WorldThumbTexture("Spire")).EndsWith("Spire/Backdrop3/v1/mid.png") && !AtlasLogCatalogue.ThumbIsGround("Frost"));
+        int spire = System.Array.FindIndex(WorldManager.Worlds, x => x.displayName == "Spire");
+        var gallery = new AtlasLogBackdrop(AtlasLogBackdrops.IdFor("Spire", 5), "Spire", spire, 5, "t");   // (the catalogue lists Spire only once live)
+        var conductor = Resources.Load<Texture2D>(gallery.ThumbResource);
+        var window = conductor == null ? default(Rect) : AtlasLogBackdrops.ThumbUv(conductor, gallery.ThumbCentre);
+        Check("a card window stays inside its tile and is square", conductor != null && window.yMin >= 0f && window.yMax <= 1f && Mathf.Abs(window.height * conductor.height - window.width * conductor.width) < 1f);
+        var spireCard = AtlasLogCatalogue.WorldThumbTexture("Spire");
+        var pixels = spireCard == null ? default(Rect) : AtlasLogCatalogue.WorldThumbRect(spireCard, "Spire");
+        Check("the world card's pixel window is whole pixels inside its tile", spireCard != null && pixels.xMin >= 0f && pixels.yMin >= 0f && pixels.xMax <= spireCard.width && pixels.yMax <= spireCard.height && pixels.width == pixels.height);
+    }
+
+    // null when the window is fine, else what is wrong with it.
+    static string WindowProblem(Texture2D tex, Rect uv)
+    {
+        string path = AssetDatabase.GetAssetPath(tex);
+        if (string.IsNullOrEmpty(path)) return "not an asset";
+        var img = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        try
+        {
+            if (!img.LoadImage(System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.dataPath, "..", path)))) return "does not decode";
+            int x0 = Mathf.RoundToInt(uv.x * img.width), y0 = Mathf.RoundToInt(uv.y * img.height);
+            int sw = Mathf.RoundToInt(uv.width * img.width), sh = Mathf.RoundToInt(uv.height * img.height);
+            const int step = 4;
+            var px = img.GetPixels(x0, y0, sw, sh);   // just the window
+            int cols = sw / step, rows = sh / step, count = 0, opaque = 0;
+            var lum = new float[cols * rows];
+            for (int j = 0; j < rows; j++)
+                for (int i = 0; i < cols; i++)
+                {
+                    var c = px[j * step * sw + i * step];
+                    count++;
+                    if (c.a >= .9f) opaque++;
+                    lum[j * cols + i] = (.299f * c.r + .587f * c.g + .114f * c.b) * 255f;
+                }
+            if (count == 0) return "empty window";
+            float opaqueShare = opaque / (float)count;
+            double detail = 0; int pairs = 0;
+            for (int j = 0; j < rows - 1; j++)
+                for (int i = 0; i < cols - 1; i++)
+                {
+                    float l = lum[j * cols + i];
+                    detail += Mathf.Abs(lum[j * cols + i + 1] - l) + Mathf.Abs(lum[(j + 1) * cols + i] - l);
+                    pairs++;
+                }
+            float d = pairs > 0 ? (float)(detail / pairs) : 0f;
+            if (opaqueShare < MinOpaque) return "only " + opaqueShare.ToString("0%") + " opaque";
+            if (d < MinDetail) return "flat / blurred (detail " + d.ToString("0.0") + ")";
+            return null;
+        }
+        finally { Object.DestroyImmediate(img); }
     }
 
     // Every world's Atlas Log backdrop list equals the variant folders that really exist on disk (Spire 5, the rest 4; Space's skies),
