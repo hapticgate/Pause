@@ -27,4 +27,10 @@ Cue colour: cobalt (hue 220) + ice-white, `WorldCue` / `MineCue` slot 7. Sounds:
 Rivet Press wears the redo strip (a gunship look; the user approved it over the first prop-like one). Its points are `points_redo.json` (merged into
 `points.json`); the first strip stays in `src~/approved/rivet_press.png`.
 
-In-game captures: `SpireEliteCapture` (`SPIRE_ELITE_DIR`, `SPIRE_ELITE_W` / `_H`, `SPIRE_ELITE_ONLY`).
+In-game captures: `SpireEliteCapture` (`SPIRE_ELITE_DIR`, `SPIRE_ELITE_W` / `_H`, `SPIRE_ELITE_ONLY`, `SPIRE_ELITE_SEQ=1` for eight frames across the live hazard).
+
+Steam Kettle's steam (Dec 22 fix): `spire_attack_jet.png` is 1024 x 384, EIGHT 128 x 256 body frames (a ping-pong of five PixelLab frames, the last three mirrored) + nozzle x3 + tip x3.
+Plume 208 px long, 96 px wide where the far end is, ragged at the far end (no flat edge), >= 6 px clear at every cell border; the cone is 13 deg half-angle
+so the art is never stretched past 1.6:1; the splash is as wide as the plume; the jet thins out over .35 s instead of blinking (`JetSpec.steam`); an outer cone
+near a rail turns toward the vertical so its centre line ends at most `SteamVentAttack.RailSlack` past the rail. Rebuild: `Art/Attacks/Spire~/src~/steam/build_steam_jet.py`.
+Guards: `SpireEliteTest.SteamArt` and `verify_spire_attacks.py` (6 px margin, >= 8 distinct frames).

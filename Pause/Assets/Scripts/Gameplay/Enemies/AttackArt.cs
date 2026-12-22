@@ -361,9 +361,22 @@ public static class AttackArt
         var tex = Atlas(world, "jet");
         return tex == null ? 0 : tex.height - 128;
     }
+    // Body frames in the atlas: one 128 px column each across row 0 (768 wide = 6, Spire's steam 1024 wide = 8). The low row is the same
+    // six cells whatever the width, so a wider atlas only adds body frames.
+    public const int JetFramesMin = 6, JetFramesMax = 8;
+    public static int JetBodyFrames(int world)
+    {
+        var tex = Atlas(world, "jet");
+        return tex == null ? 0 : Mathf.Clamp(tex.width / 128, JetFramesMin, JetFramesMax);
+    }
+    // Spire's steam body is measured, not nominal: the plume runs 208 px from the apex (the cell's last 46 px are clear border) and is
+    // 96 px wide where the far end is (its mean width between 78 % and 92 % of its length), so the cone's hit width and the drawn width agree there.
+    public const int SpireJetContentPx = 208;
+    public const float SpireJetTipWidth = .96f;
+    public static float JetTipWidthU(int world) { return world == EnemyRoster.SpireWorld ? SpireJetTipWidth : (JetBodyPx(world) == 256 ? .76f : .5f); }
     // The part of the body cell the jet itself fills, in pixels from the apex (Ember: 230 of 256; Tide: the whole 320)
-    public static int JetContentPx(int world) { int h = JetBodyPx(world); return h == 256 ? 230 : h; }
-    public static Sprite JetBody(int world, int i) { int h = JetBodyPx(world); return h < 128 ? null : CellAt(world, "jet", (((i % 6) + 6) % 6) * 128, 0, 128, h); }
+    public static int JetContentPx(int world) { int h = JetBodyPx(world); return world == EnemyRoster.SpireWorld && h == 256 ? SpireJetContentPx : (h == 256 ? 230 : h); }
+    public static Sprite JetBody(int world, int i) { int h = JetBodyPx(world); return h < 128 ? null : CellAt(world, "jet", (((i % Mathf.Max(1, JetBodyFrames(world))) + Mathf.Max(1, JetBodyFrames(world))) % Mathf.Max(1, JetBodyFrames(world))) * 128, 0, 128, h); }
     public static Sprite JetNozzle(int world, int i) { int h = JetBodyPx(world); return h < 128 ? null : CellAt(world, "jet", Mathf.Clamp(i, 0, 2) * 128, h, 128, 128); }
     public static Sprite JetTip(int world, int i) { int h = JetBodyPx(world); return h < 128 ? null : CellAt(world, "jet", (3 + Mathf.Clamp(i, 0, 2)) * 128, h, 128, 128); }
 

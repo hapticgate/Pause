@@ -12,11 +12,14 @@ using UnityEngine;
 //   <key>-tell.png          the wind-up: the hazard's footprint dotted on the ground
 //   <key>-live.png          the hazard burning
 //
-//   SPIRE_ELITE_DIR=<dir> [SPIRE_ELITE_W=1080 SPIRE_ELITE_H=2520] Unity -batchmode -quit -projectPath Pause -executeMethod SpireEliteCapture.Run
+//   <key>-seq-0..7.png      (SPIRE_ELITE_SEQ=1) eight frames across the live hazard: 0.1 s apart from ignition (the steam's live time, then its fade)
+//
+//   SPIRE_ELITE_DIR=<dir> [SPIRE_ELITE_W=1080 SPIRE_ELITE_H=2520] [SPIRE_ELITE_SEQ=1] Unity -batchmode -quit -projectPath Pause -executeMethod SpireEliteCapture.Run
 public static class SpireEliteCapture
 {
     const float Dt = 1f / 30f;
     static int W = 1080, H = 2520;
+    static bool seq;
 
     // (elite key, ground set 1..5, dock name)
     static readonly (string key, int variant, string dock)[] Cast =
@@ -35,6 +38,7 @@ public static class SpireEliteCapture
         if (int.TryParse(System.Environment.GetEnvironmentVariable("SPIRE_ELITE_W"), out int w) && w > 0) W = w;
         if (int.TryParse(System.Environment.GetEnvironmentVariable("SPIRE_ELITE_H"), out int h) && h > 0) H = h;
         string only = System.Environment.GetEnvironmentVariable("SPIRE_ELITE_ONLY");
+        seq = System.Environment.GetEnvironmentVariable("SPIRE_ELITE_SEQ") == "1";
         Directory.CreateDirectory(dir);
         int failures = 0;
         bool was = WorldManager.SpireEnabled;
@@ -163,6 +167,16 @@ public static class SpireEliteCapture
             EliteSystem.Step(Dt);
             if (e == null) break;
             if (!tellShot && e.Telling && e.AttackClock > .55f * e.Attack.TellSeconds) { Capture(cam, Path.Combine(dir, key + "-tell.png")); tellShot = true; }
+            if (tellShot && !liveShot && seq && AttackHazard.LiveThreat > 0 && e.AttackClock > 0f)
+            {
+                for (int k = 0; k < 8; k++)
+                {
+                    Capture(cam, Path.Combine(dir, key + "-seq-" + k + ".png"));
+                    for (int s = 0; s < 3; s++) { wb.Step(Dt); EliteSystem.Step(Dt); }
+                }
+                liveShot = true;
+                break;
+            }
             if (tellShot && !liveShot && AttackHazard.LiveThreat > 0 && e.AttackClock > 0f) { for (int k = 0; k < 6; k++) { wb.Step(Dt); EliteSystem.Step(Dt); } Capture(cam, Path.Combine(dir, key + "-live.png")); liveShot = true; break; }
             e.AttackCooldown = 99f;
         }

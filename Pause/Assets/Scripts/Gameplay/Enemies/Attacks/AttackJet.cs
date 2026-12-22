@@ -32,6 +32,7 @@ public struct JetSpec
     public float tipHalf;       // half width at the far end; > baseHalf makes a cone
     public float liveSeconds;   // <= AttackJet.MaxLiveSeconds
     public float sweepDeg;      // the angle the jet turns through while it burns (>= 0); the tip speed is capped
+    public bool steam;          // a steam plume (Spire's Steam Kettle): its far-end splash is drawn as wide as the plume, and it thins out smoothly instead of blinking off
     public bool centered;       // the sweep is centred on the locked aim (a boss's flame sweep); else it starts there and turns toward the lane's middle
     public float ride;         // share of the board's scroll the jet keeps (0: a pilot's, in world space)
     public int world;
@@ -79,7 +80,7 @@ public sealed class AttackJet : AttackHazard
     public const float ReachPast = .6f;        // a reaching jet ends this far beyond its target
     public const float FootprintLockSeconds = .45f;   // the nozzle rides its shooter until this long before ignition; the last stretch of the tell shows the exact, still footprint (FR2)
     public const float DrawFactor = 1.2f;      // drawn this much wider than it hits
-    public const float FadeSeconds = .2f;
+    public const float FadeSeconds = .2f, SteamFadeSeconds = .25f, SteamLiveFadeSeconds = .15f, SteamFadeFloor = .6f;   // steam: thins over the last .15 s of the burn (to 60 %), then to nothing in .25 s, so no full-strength plume outlives its hitbox
     public const float BodyFps = 12f;
     public const int PoolSize = 4;
     public const int SortBody = 12, SortFlare = 13;
@@ -165,7 +166,7 @@ public sealed class AttackJet : AttackHazard
     float bodyLen, bodyTipW, bodyBaseW, bodyTopShift;
     bool bold, artBody;
     int bodyFrames;
-    readonly Sprite[] bodySprites = new Sprite[6], nozzleSprites = new Sprite[3], tipSprites = new Sprite[3];
+    readonly Sprite[] bodySprites = new Sprite[AttackArt.JetFramesMax], nozzleSprites = new Sprite[3], tipSprites = new Sprite[3];
     Transform follow;
     Vector2 followOffset;
 
@@ -217,7 +218,7 @@ public sealed class AttackJet : AttackHazard
         // every sprite is looked up once per take (a cached int-keyed look-up), never per frame
         bold = ShotOutline.UseBold;
         artBody = AttackHazardArt.JetArt(s.world);
-        bodyFrames = artBody ? 6 : AttackHazardArt.JetProceduralFrames;
+        bodyFrames = artBody ? Mathf.Max(AttackArt.JetFramesMin, AttackArt.JetBodyFrames(s.world)) : AttackHazardArt.JetProceduralFrames;
         for (int i = 0; i < bodyFrames; i++)
             bodySprites[i] = AttackHazardArt.JetBody(s.world, spec.style, i, length, baseHalf, tipHalf, bold, out bodyLen, out bodyTipW, out bodyBaseW);
         for (int i = 0; i < 3; i++)
@@ -293,7 +294,8 @@ public sealed class AttackJet : AttackHazard
         Vector2 end = origin + u * length;
         tip.transform.position = new Vector3(end.x, end.y, 0f);
         float tsize = ts != null ? Mathf.Max(.01f, ts.bounds.size.x) : 1f;
-        tip.transform.localScale = Vector3.one * (Mathf.Clamp(tipHalf * 2f * 1.3f, .5f, .85f) / tsize);
+        float tipWide = spec.steam ? Mathf.Clamp(tipHalf * 2f * DrawFactor, .5f, 2.6f) : Mathf.Clamp(tipHalf * 2f * 1.3f, .5f, .85f);
+        tip.transform.localScale = Vector3.one * (tipWide / tsize);
     }
 
     // ---- the hazard's life ----
@@ -350,12 +352,28 @@ public sealed class AttackJet : AttackHazard
         BuildShape(dirRad, false);
         PlaceNozzle(2, true);
         DrawBody();
+        if (spec.steam) { float a = Mathf.Lerp(1f, SteamFadeFloor, Mathf.Clamp01((age - (liveTotal - SteamLiveFadeSeconds)) / SteamLiveFadeSeconds)); SteamAlpha(a, 1f); }
         return age < liveTotal;
+    }
+
+    void SteamAlpha(float plume, float flare)
+    {
+        var c = new Color(1f, 1f, 1f, plume);
+        body.color = c; tip.color = c;
+        nozzle.color = new Color(1f, 1f, 1f, flare);
     }
 
     protected override bool OnAfterStep(float dt)
     {
         fadeFor += dt;
+        if (spec.steam)
+        {
+            // steam thins out: the plume keeps rolling (its frames run on) and fades, no blink
+            age += dt;
+            DrawBody();
+            SteamAlpha(SteamFadeFloor * Mathf.Clamp01(1f - fadeFor / SteamFadeSeconds), SteamFadeFloor * Mathf.Clamp01(1f - fadeFor / (SteamFadeSeconds * .6f)));
+            return fadeFor < SteamFadeSeconds;
+        }
         // the jet flickers out in stepped frames
         bool on = (Mathf.FloorToInt(fadeFor * 20f) & 1) == 0 && fadeFor < FadeSeconds;
         body.enabled = body.sprite != null && on;
@@ -366,7 +384,9 @@ public sealed class AttackJet : AttackHazard
 
     protected override void OnEnded()
     {
-        if (body != null) body.enabled = false;
+        if (body != null) { body.enabled = false; body.color = Color.white; }
+        if (tip != null) tip.color = Color.white;
+        if (nozzle != null) nozzle.color = Color.white;
         if (nozzle != null) nozzle.enabled = false;
         if (tip != null) tip.enabled = false;
         follow = null;

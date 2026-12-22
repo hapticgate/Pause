@@ -303,7 +303,8 @@ public class TollAttack : EliteAttack
 // wider cone. The pilot is not aimed at.
 public class SteamVentAttack : EliteAttack
 {
-    public const float ConeHalfDeg = 16f, Length = 3.0f, MaxLength = 3.8f, Aim = 3.2f;
+    public const float ConeHalfDeg = 13f, Length = 3.0f, MaxLength = 3.8f, Aim = 3.2f;
+    public const float RailSlack = .5f;    // an outer cone's centre line ends at most this far PAST the rail (most of the plume stays on screen)
     readonly AttackJet[] jets = new AttackJet[2];
     int count;
     public SteamVentAttack() { Id = "steam_vent"; }
@@ -317,7 +318,18 @@ public class SteamVentAttack : EliteAttack
     public static JetSpec Spec(int world, float sweepDeg)
     {
         float tip = .12f + Length * Mathf.Tan(ConeHalfDeg * Mathf.Deg2Rad);
-        return new JetSpec { style = JetStyle.Water, length = Length, maxLength = MaxLength, baseHalf = .12f, tipHalf = tip, liveSeconds = AttackJet.MaxLiveSeconds, sweepDeg = sweepDeg, world = world };
+        return new JetSpec { style = JetStyle.Water, length = Length, maxLength = MaxLength, baseHalf = .12f, tipHalf = tip, liveSeconds = AttackJet.MaxLiveSeconds, sweepDeg = sweepDeg, world = world, steam = true };
+    }
+
+    // A cone blown outward from a nozzle near a rail would run off the screen (its plume cut by the edge): it turns toward the vertical
+    // just enough that its centre line ends at most RailSlack past the rail at the longest reach (never past straight down). The inner cone is never touched
+    // in the lane; the test keeps the corridor between them >= 1.6 u.
+    public static float OutwardDeg(float muzzleX, float side, float deg)
+    {
+        float room = BossRails.DrawnInnerEdge + RailSlack - muzzleX * side;   // how far the centre line may travel outward
+        float s = Mathf.Sin(deg * Mathf.Deg2Rad) * MaxLength;
+        if (s <= room) return deg;
+        return room <= 0f ? 0f : Mathf.Asin(Mathf.Clamp01(room / MaxLength)) * Mathf.Rad2Deg;
     }
 
     public float VentDeg => def.dashSpeed;   // (the def's own number: degrees off the vertical, per side)
@@ -331,7 +343,7 @@ public class SteamVentAttack : EliteAttack
         {
             Vector2 m = ship.MuzzleWorld(1 + i);
             float side = i == 0 ? -1f : 1f;
-            float a = VentDeg * Mathf.Deg2Rad;
+            float a = OutwardDeg(m.x, side, VentDeg) * Mathf.Deg2Rad;
             Vector2 target = m + new Vector2(side * Mathf.Sin(a), -Mathf.Cos(a)) * Aim;
             jets[i] = AttackJet.Arm(spec, m, target, TellSeconds, ship.gameObject);
             if (jets[i] != null) count++;
