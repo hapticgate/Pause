@@ -279,7 +279,7 @@ public static class PlanetfallCatalog
     // city grid under warm smog bands, a lilac / peach cloud band, one thin needle tower with a long shadow and a cobalt beacon at its
     // tip (Art/Backgrounds/Resources/Worlds/Spire/Planetfall/, the art agent's .claude/spire/art/planetfall; the planet itself is
     // the world's rotation flipbook, PlanetFlipbooks). Numbers measured on the installed art: the horizon's apex row 257 in the
-    // centre column and 449 at both sides; the shroud has 6 cells of 512 with the ship's opening 152 px wide at y 338, centred on x 256.
+    // centre column and 449 at both sides; the reentry fire is the icy-white 12-cell strip of 512 (candidate B, Dec 21), the same loop and 147 px hull fit as Frost's: no opening, the pivot (256, 338) is the hull's middle.
     public static readonly PlanetfallDef Spire = new PlanetfallDef
     {
         world = 7,
@@ -292,15 +292,15 @@ public static class PlanetfallCatalog
         streaks = "spire_entry_streaks",
         limbApexPx = 257f,
         limbEdgePx = 449f,
-        entryFrames = 6,
+        entryFrames = 12,
         entryShipPx = new Vector2(256f, 338f),
-        entryHolePx = 152f,
+        entryHolePx = 147f,
         entryHoleX = null,
         burstFrames = 5,
-        cue = new Color(0.62f, 0.76f, 1f),          // tower cobalt, pale (hue ~220 deg)
-        heat = new Color(0.78f, 0.86f, 1f),         // ice-white shroud with a cobalt edge
+        cue = new Color(0.62f, 0.76f, 1f),          // tower cobalt, pale (hue ~220 deg; no pink, no player red)
+        heat = new Color(0.80f, 0.90f, 1f),         // the entry tint: the icy-white fire's own colour
         cold = new Color(0.36f, 0.30f, 0.42f),      // the warm-grey smog under the plasma
-        flash = new Color(0.85f, 0.92f, 1f),        // ice-white flash
+        flash = new Color(0.90f, 0.95f, 1f),        // ice-white flash (matches the fire: the cloud break hands off without a colour pop)
         shade = new Color(0.05f, 0.05f, 0.11f),     // navy slate black
         openBanner = "LAND ON SPIRE",
         urgeBanner = "DIVE INTO SPIRE",

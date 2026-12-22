@@ -79,6 +79,8 @@ public static class PlanetfallTest
             DescentFlow(5);
             ShroudFits(5);
             NoAllocations(5);
+            // Spire's art (the same 12-cell icy-white reentry fire as the others; apex 257, edges 449: radius 2827)
+            ArtLoads(PlanetfallCatalog.Spire, 2826.7f, false);
         }
         finally
         {
@@ -676,7 +678,9 @@ public static class PlanetfallTest
         return n > 0 ? (float)(sum / n) : 0f;
     }
 
-    static void ArtLoads(PlanetfallDef def, float limbArc)
+    // `planetAndSources` false (Spire): its planet is the rotation flipbook another change owns and its art sources live elsewhere, so the
+    // globe and src~ checks are skipped; every size, wrap, pivot and colour check on its planetfall art still runs.
+    static void ArtLoads(PlanetfallDef def, float limbArc, bool planetAndSources = true)
     {
         string name = WorldManager.Worlds[def.world].displayName;
         var art = PlanetfallArt.Load(def);
@@ -686,6 +690,7 @@ public static class PlanetfallTest
                      Size(art.DeckDarkTex, 2048, 1024) & Size(art.EntryTex, 6144, 1024) & Size(art.BurstTex, 5120, 1024) &
                      Size(art.StreaksTex, 1024, 2048);
         Check("... every texture at its full size, no mipmaps", sizes);
+        if (planetAndSources)
         Check("... the globe is the world's rotation sheet (frame 1, centred)",
               art.Globe != null && art.Globe.name.StartsWith(WorldPlanetTest.Stem(def.world) + "_rot") && art.Globe.pivot == art.Globe.rect.size * .5f);
         Check("wrap: Repeat for the decks and streaks, Clamp for the rest",
@@ -739,6 +744,7 @@ public static class PlanetfallTest
         // (descent/src~, or a wholly Unity-ignored descent~ as Ember's)
         string descent = "Assets/Art/Worlds/" + name + "/descent";
         if (!Directory.Exists(descent)) descent += "~";
+        if (planetAndSources)
         Check("the sources stay out of the build (src~)",
               Directory.Exists(descent + "/src~") && !Directory.Exists("Assets/Art/Backgrounds/Resources/" + def.folder + "src~") &&
               Directory.GetFiles(descent, "*.png").Length == 0);
