@@ -44,6 +44,8 @@ public static class PlanetfallPreview
         int.TryParse(System.Environment.GetEnvironmentVariable("PLANETFALL_FROM") ?? "0", out from);
         from = Mathf.Clamp(from, 0, WorldManager.Worlds.Length - 2);
         LiftoffCatalog.Enabled = false;
+        bool spireWas = WorldManager.SpireEnabled;
+        if (from == PlanetfallCatalog.Spire.world - 1) WorldManager.SpireEnabled = true;   // (Desert -> Spire needs Spire live; the editor defaults it off)
         string dir = System.Environment.GetEnvironmentVariable("PLANETFALL_PREVIEW_DIR");
         if (string.IsNullOrEmpty(dir)) dir = "Builds/PlanetfallPreview";
         string devices = System.Environment.GetEnvironmentVariable("PLANETFALL_DEVICES");
@@ -73,6 +75,7 @@ public static class PlanetfallPreview
                 ScreenInfo.ClearOverride();
                 buttonClicks.playerDied = false;
                 LiftoffCatalog.Enabled = true;
+                WorldManager.SpireEnabled = spireWas;
             }
         }
         EditorApplication.Exit(failures == 0 ? 0 : 1);
