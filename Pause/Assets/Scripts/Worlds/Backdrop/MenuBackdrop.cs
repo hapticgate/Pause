@@ -185,6 +185,16 @@ public class MenuBackdrop : MonoBehaviour
 {
     // How much darker than a run the menu draws (BackdropGrade lift factor).
     public const float Dim = .8f;
+    // THE HOME SCREEN IS ALIVE: the world's own director runs behind the menu (landmarks and ground pieces pinned to the ground,
+    // pipes, smoke / fire / steam / blinking-light loops on the emitters points.json binds, weather particles), exactly the set a
+    // run flies over, pre-rolled past the planetfall's cloud ceiling so the menu never sits under a deck. Nothing of gameplay
+    // runs: the director only draws (no enemies, hazards, pickups, and no elite director to open a dock's doors). Off: the
+    // original tiles-only backdrop (tests; a first-ever launch, whose cold open flies over a calm Space).
+    public static bool Alive = true;
+    // A phone under CloudShadowLayer's RAM floor (2500 MB) keeps the tiles-only backdrop: the alive set holds the world's atlases.
+    public static bool DeviceAllowsAlive { get { return CloudShadowLayer.DeviceTier != CloudShadowLayer.Tier.Off; } }
+    // The director's pre-roll, in the director's own seconds and steps: the viewer's (AtlasLogBackdropViewer), ceiling cleared.
+    public static int PreRollTicks { get; private set; }
     // Scroll like a run's first seconds (speed 0).
     public static float Velocity { get { return WorldBackdrop.ScrollVelocity(0f); } }
 
@@ -236,6 +246,22 @@ public class MenuBackdrop : MonoBehaviour
         return true;
     }
 
+    // Runs the director unseen past the planetfall's cloud ceiling and its opening events (what the Atlas Log's viewer does),
+    // so the first frame has the ground, its landmarks and loops as they are mid-flight, and no deck over the menu.
+    static void PreRoll(BackdropSet s)
+    {
+        float v = Velocity;
+        var random = Random.state;   // (a director may draw from the global stream: the menu never moves a run's dice)
+        s.Tick(0f, v);
+        PreRollTicks = 0;
+        for (float t = 0f; t < AtlasLogBackdropViewer.PreRollSeconds(s); t += AtlasLogBackdropViewer.PreRollStep)
+        {
+            s.Tick(AtlasLogBackdropViewer.PreRollStep, v);
+            PreRollTicks++;
+        }
+        Random.state = random;
+    }
+
     // Back to the menu's own pick (never re-rolled): the Space set goes, the hidden one is shown again.
     public void ExitDock()
     {
@@ -261,9 +287,18 @@ public class MenuBackdrop : MonoBehaviour
         if (Set != null) { Set.Destroy(); Set = null; }
         float hw, hh;
         ViewExtents(out hw, out hh);
+        bool alive = Alive && DeviceAllowsAlive && !(MenuBackdropSelection.ColdOpenDue != null && MenuBackdropSelection.ColdOpenDue());
         var set = new BackdropSet(pick.world, transform, hw, hh,
-            new BackdropSet.MenuOptions { variant = pick.variant, halfTurn = pick.halfTurn, dim = Dim });
+            new BackdropSet.MenuOptions { variant = pick.variant, halfTurn = pick.halfTurn, dim = Dim, withDirector = alive, noCloudShadows = alive });
+        if (!set.Complete && alive)
+        {
+            // the world's atlases are not all installed: this pick's sky alone is still a menu (never another world's)
+            set.Destroy();
+            alive = false;
+            set = new BackdropSet(pick.world, transform, hw, hh, new BackdropSet.MenuOptions { variant = pick.variant, halfTurn = pick.halfTurn, dim = Dim });
+        }
         if (!set.Complete) { set.Destroy(); return false; }
+        if (alive) PreRoll(set);
         Set = set;
         HideSceneBackground();
         FollowCamera();
@@ -321,7 +356,11 @@ public class MenuBackdrop : MonoBehaviour
         if (Set == null) return;
         FollowCamera();
         // only what is on screen moves (the hidden menu pick is parked)
-        ShownSet.Tick(Mathf.Min(unscaledDt, Time.maximumDeltaTime), Velocity * RateScale);
+        var shown = ShownSet;
+        if (shown.Director == null) { shown.Tick(Mathf.Min(unscaledDt, Time.maximumDeltaTime), Velocity * RateScale); return; }
+        var random = Random.state;
+        shown.Tick(Mathf.Min(unscaledDt, Time.maximumDeltaTime), Velocity * RateScale);
+        Random.state = random;
     }
 
     // The cold open (ColdOpen) flies over the home screen's Space: the sky runs with the finger and stops with the

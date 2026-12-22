@@ -17,6 +17,9 @@ public static class MenuBackdropTest
     public static int Execute()
     {
         fails = 0;
+        MenuBackdrop.Alive = false;   // (the original tests below are about the tiles-only backdrop; the alive ones switch it on)
+        var dueWas = MenuBackdropSelection.ColdOpenDue;
+        bool spireWas = WorldManager.SpireEnabled;
         using var sandbox = new TestHarness.Sandbox();
         try
         {
@@ -27,9 +30,17 @@ public static class MenuBackdropTest
             RealAssets();
             NoUiObjects();
             Allocation();
+            AliveEveryWorld();
+            AliveNoGameplay();
+            AliveSwapsDontLeak();
+            AliveKeepsTheRandomStream();
+            AliveDockAndSwitches();
         }
         finally
         {
+            MenuBackdrop.Alive = true;
+            MenuBackdropSelection.ColdOpenDue = dueWas;
+            WorldManager.SpireEnabled = spireWas;
             MenuBackdropSelection.ResetForTests();
             foreach (var m in Object.FindObjectsByType<MenuBackdrop>(FindObjectsSortMode.None)) Object.DestroyImmediate(m.gameObject);
         }
@@ -312,6 +323,218 @@ public static class MenuBackdropTest
         long used = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 600; i++) mb.Step(1f / 60f); });
         Check("scrolling allocates nothing per frame: " + used + " bytes over 600 frames (meter control " + control + ")",
               !meter || used == 0);
+        Object.DestroyImmediate(go);
+    }
+
+    // ================================================================ THE ALIVE HOME SCREEN (MenuBackdrop.Alive)
+
+    // Every world the menu can show, every ground set: the world's own director runs behind the menu.
+    static List<MenuBackdropSelection.Pick> EveryPick()
+    {
+        WorldManager.SpireEnabled = true;
+        MenuBackdrop.Alive = true;
+        MenuBackdropSelection.ColdOpenDue = () => false;   // (a fresh sandbox has not passed the tutorial: the menu is calm until it has)
+        return List(WorldManager.LiveWorldCount - 1);
+    }
+
+    static List<SpriteRenderer> Pieces(MenuBackdrop mb)
+    {
+        var tiles = new HashSet<Transform>();
+        foreach (var t in mb.Set.Tiles) tiles.Add(t.Holder);
+        var list = new List<SpriteRenderer>();
+        foreach (var r in mb.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            bool tile = false;
+            for (var p = r.transform; p != null && p != mb.transform; p = p.parent) if (tiles.Contains(p)) tile = true;
+            if (!tile && r.gameObject.activeInHierarchy && r.enabled && r.sprite != null) list.Add(r);
+        }
+        return list;
+    }
+
+    static void AliveEveryWorld()
+    {
+        var all = EveryPick();
+        var worlds = new HashSet<string>();
+        foreach (var pick in all) worlds.Add(pick.world);
+        Check("the alive menu covers every world the menu can show: Space..Spire (" + worlds.Count + ")",
+              worlds.Contains("Space") && worlds.Contains("Frost") && worlds.Contains("Verdant") && worlds.Contains("Ember") && worlds.Contains("Tide")
+              && worlds.Contains("Storm") && worlds.Contains("Desert") && worlds.Contains("Spire"));
+        var ambientWorlds = new Dictionary<string, int>();
+        foreach (var pick in all)
+        {
+            var go = new GameObject("~mbdAlive");
+            var mb = go.AddComponent<MenuBackdrop>();
+            MenuBackdrop.Alive = true;
+            bool ok = mb.Build(pick);
+            if (!ok) { Check(pick + " builds alive", false); Object.DestroyImmediate(go); continue; }
+            var set = mb.Set;
+            Check(pick + ": the world's own director runs, its atlases are loaded (" + set.Director + ")",
+                  set.Director != null && set.PieceCount > 0 && (set.Textures.Count > set.Tiles.Count));
+            Check(pick + ": no soft cloud shadows over the ground", set.CloudShadows == null);
+            Check(pick + ": the director was pre-rolled past the planetfall's cloud ceiling (" + MenuBackdrop.PreRollTicks + " ticks), no deck over the menu",
+                  MenuBackdrop.PreRollTicks > 100 && set.Spec.CeilingDensity(set.Director.Elapsed) <= 0.001f);
+            for (int i = 0; i < 90; i++) mb.Step(1f / 30f);
+            var shown = Pieces(mb);
+            Check(pick + ": props, landmarks and loops are drawn (" + shown.Count + " pieces on screen)", shown.Count >= 8);
+
+            // alive: lights blink / loops play / pieces drift -- something visibly changes within a second
+            var before = new Dictionary<SpriteRenderer, (Sprite, Color, Vector3)>();
+            foreach (var r in shown) before[r] = (r.sprite, r.color, r.transform.position);
+            for (int i = 0; i < 15; i++) mb.Step(1f / 30f);
+            int changed = 0, flipped = 0;
+            foreach (var kv in before)
+            {
+                var r = kv.Key;
+                if (r == null) { changed++; continue; }
+                if (r.sprite != kv.Value.Item1 || r.color != kv.Value.Item2) { changed++; flipped++; }
+                else if ((r.transform.position - kv.Value.Item3).sqrMagnitude > 1e-8f) changed++;
+            }
+            Check(pick + ": the screen is alive half a second on (" + changed + " pieces moved or changed, " + flipped + " swapped frame or colour)", changed >= 3 && flipped >= 1);
+
+            long control;
+            bool meter = TestHarness.AllocMeterWorks(out control);
+            long used = TestHarness.AllocatedBytes(() => { for (int i = 0; i < 300; i++) mb.Step(1f / 60f); });
+            Check(pick + ": the alive menu allocates nothing per frame (" + used + " bytes over 300 frames)", !meter || used == 0);
+
+            // the ambient loops ride their pieces: every emitter renderer is a child of a pooled piece's body (AmbientEmitters.Rig, the points.json binding)
+            int amb = 0; bool onPieces = true;
+            foreach (var r in shown)
+            {
+                if (!r.gameObject.name.StartsWith("ambient")) continue;
+                amb++;
+                var body = r.transform.parent;
+                bool riding = r.transform.parent != null && r.transform.parent.name == "body" && r.transform.parent.parent != null && r.transform.parent.parent.parent != null
+                             && r.transform.parent.parent.parent.name.StartsWith("Pool_");   // Pool_<layer>/<piece>/body/ambientN
+                onPieces &= riding;
+                if (!riding) { var path = r.name; for (var p = r.transform.parent; p != null && p != mb.transform; p = p.parent) path = p.name + "/" + path; Debug.Log("[MBD] not on a piece: " + path); }
+            }
+            Check(pick + ": " + amb + " emitter loops, every one riding a pooled piece's body (smoke, fire, lights sit on their emitters)", onPieces);
+            int n; ambientWorlds.TryGetValue(pick.world, out n); ambientWorlds[pick.world] = n + amb;
+
+            bool behind = true;
+            foreach (var r in go.GetComponentsInChildren<SpriteRenderer>(true))
+                if (r.sortingOrder >= 0 && r.gameObject.activeInHierarchy && r.enabled && r.sprite != null) { behind = false; Debug.Log("[MBD] order " + r.sortingOrder + " " + r.name + " / " + r.transform.parent.name + " / " + (r.sprite != null ? r.sprite.name : "-")); }
+            Check(pick + ": everything the director draws sorts behind the menu and the title traffic", behind);
+            Object.DestroyImmediate(go);
+        }
+        foreach (string w in new[] { "Frost", "Verdant", "Ember", "Tide" })
+        {
+            int n; ambientWorlds.TryGetValue(w, out n);
+            Check(w + ": its ambient emitter loops are on screen on the menu (" + n + " over its ground sets)", n > 0);
+        }
+    }
+
+    // Nothing of gameplay: no colliders, bodies, behaviours, enemies, hazards, pickups; docks only as closed set pieces.
+    static void AliveNoGameplay()
+    {
+        var all = EveryPick();
+        var behavioursBefore = new HashSet<Object>(Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+        foreach (var pick in all)
+        {
+            var go = new GameObject("~mbdAlive2");
+            var mb = go.AddComponent<MenuBackdrop>();
+            if (!mb.Build(pick)) { Object.DestroyImmediate(go); continue; }
+            for (int i = 0; i < 20 * 30; i++) mb.Step(1f / 30f);   // 20 s of menu
+            int bad = go.GetComponentsInChildren<Collider2D>(true).Length + go.GetComponentsInChildren<Collider>(true).Length
+                    + go.GetComponentsInChildren<Rigidbody2D>(true).Length + go.GetComponentsInChildren<Rigidbody>(true).Length
+                    + go.GetComponentsInChildren<AudioSource>(true).Length + go.GetComponentsInChildren<ParticleSystem>(true).Length;
+            foreach (var b in go.GetComponentsInChildren<MonoBehaviour>(true)) if (b != mb) bad++;
+            Check(pick + ": no colliders, bodies, sounds, particle systems or behaviours under the backdrop (" + bad + ")", bad == 0);
+            int stray = 0;
+            foreach (var b in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (!behavioursBefore.Contains(b) && b != mb) stray++;
+            Check(pick + ": the director spawned no behaviours elsewhere in the scene (" + stray + ")", stray == 0);
+
+            // every elite dock site on screen is still a closed set piece: nothing launched, nothing open
+            var sites = new List<LandingSite>();
+            mb.Set.Director.LandingSites(sites);
+            int open = 0;
+            foreach (var s in sites) if (s.Valid) { var sr = s.anchor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.sprite.name.EndsWith("_open")) open++; }
+            Check(pick + ": " + sites.Count + " dock sites listed, none open or launching (" + open + ")", open == 0);
+            Object.DestroyImmediate(go);
+        }
+    }
+
+    // World swaps and scene changes: the alive set tears down whole (objects, materials, textures) every time.
+    static void AliveSwapsDontLeak()
+    {
+        var all = EveryPick();
+        // one lap first so every lazily cached thing (catalogs, shared materials, points files) exists in the baseline
+        var warm = new GameObject("~mbdWarm");
+        var wm = warm.AddComponent<MenuBackdrop>();
+        foreach (var pick in all) { wm.Build(pick); wm.Step(1f / 30f); }
+        Object.DestroyImmediate(warm);
+        System.GC.Collect();
+        UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate();
+        int go0 = Resources.FindObjectsOfTypeAll<GameObject>().Length;
+        int mat0 = Resources.FindObjectsOfTypeAll<Material>().Length;
+        int tex0 = Resources.FindObjectsOfTypeAll<Texture2D>().Length;
+        int spr0 = Resources.FindObjectsOfTypeAll<Sprite>().Length;
+
+        int[] gos = new int[3], mats = new int[3], texs = new int[3], sprs = new int[3];
+        for (int lap = 0; lap < 3; lap++)
+        {
+            // world swaps on one MenuBackdrop (Build replaces the set), then the scene goes (a destroyed MenuBackdrop)
+            var go = new GameObject("~mbdSwap");
+            var mb = go.AddComponent<MenuBackdrop>();
+            foreach (var pick in all) { mb.Build(pick); for (int i = 0; i < 10; i++) mb.Step(1f / 30f); }
+            Check("lap " + lap + ": one backdrop root alive after " + all.Count + " swaps", go.transform.childCount == 1);
+            Object.DestroyImmediate(go);
+            System.GC.Collect();
+            // what a scene load does (the atlas sprites and grade materials are unreferenced assets, reclaimed by the sweep)
+            UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate();
+            gos[lap] = Resources.FindObjectsOfTypeAll<GameObject>().Length;
+            mats[lap] = Resources.FindObjectsOfTypeAll<Material>().Length;
+            texs[lap] = Resources.FindObjectsOfTypeAll<Texture2D>().Length;
+            sprs[lap] = Resources.FindObjectsOfTypeAll<Sprite>().Length;
+        }
+        Debug.Log("[MBD] objects after each lap: go " + go0 + "," + gos[0] + "," + gos[1] + "," + gos[2] + " mat " + mat0 + "," + mats[0] + "," + mats[1] + "," + mats[2]
+                  + " tex " + tex0 + "," + texs[0] + "," + texs[1] + "," + texs[2] + " spr " + spr0 + "," + sprs[0] + "," + sprs[1] + "," + sprs[2]);
+        Check("swapping through every world and leaving the scene leaks no GameObjects (" + go0 + " -> " + gos[2] + ")", gos[0] <= go0 + 2 && gos[2] == gos[1]);
+        Check("... no materials left behind once the sweep has run (" + mats[1] + " -> " + mats[2] + ")", mats[2] <= mats[1]);
+        Check("... no textures (" + texs[1] + " -> " + texs[2] + ") or sprites (" + sprs[1] + " -> " + sprs[2] + ") once warm", texs[2] <= texs[1] && sprs[2] <= sprs[1]);
+    }
+
+    // The dock parks the alive set (it costs nothing while hidden); the switches (Alive off, the cold open due) keep the tiles-only backdrop.
+    // The menu never moves a run's dice: Random.state is the same after building, pre-rolling and running the alive menu.
+    static void AliveKeepsTheRandomStream()
+    {
+        var all = EveryPick();
+        var go = new GameObject("~mbdRandom");
+        var mb = go.AddComponent<MenuBackdrop>();
+        Random.InitState(1234);
+        var state = Random.state;
+        foreach (var pick in all) { mb.Build(pick); for (int i = 0; i < 30; i++) mb.Step(1f / 30f); }
+        Check("building, pre-rolling and running every alive backdrop leaves UnityEngine.Random's state untouched", Random.state.Equals(state));
+        Object.DestroyImmediate(go);
+    }
+
+    static void AliveDockAndSwitches()
+    {
+        var all = EveryPick();
+        MenuBackdropSelection.Pick frost = all.Find(p => p.world == "Frost");
+        var go = new GameObject("~mbdDock");
+        var mb = go.AddComponent<MenuBackdrop>();
+        MenuBackdrop.Alive = true;
+        mb.Build(frost);
+        for (int i = 0; i < 30; i++) mb.Step(1f / 30f);
+        float t0 = mb.Set.Director.Elapsed;
+        bool entered = mb.EnterDock();
+        for (int i = 0; i < 60; i++) mb.Step(1f / 30f);
+        Check("the dock's Space is tiles-only (no director) and the parked menu set stands still while it is open",
+              entered && mb.DockSet != null && mb.DockSet.Director == null && Mathf.Approximately(mb.Set.Director.Elapsed, t0) && !mb.Set.Root.gameObject.activeSelf);
+        mb.ExitDock();
+        for (int i = 0; i < 30; i++) mb.Step(1f / 30f);
+        Check("leaving the dock shows the same alive set again, running on", mb.Set.Root.gameObject.activeSelf && mb.Set.Director.Elapsed > t0 + .9f);
+
+        MenuBackdrop.Alive = false;
+        mb.Build(frost);
+        Check("Alive off: the original tiles-only backdrop (no director, no atlases)", mb.Set.Director == null && mb.Set.Fx.Count == 0 && mb.Set.Anim.Count == 0);
+        MenuBackdrop.Alive = true;
+        MenuBackdropSelection.ColdOpenDue = () => true;
+        mb.Build(all.Find(p => p.world == "Space"));
+        Check("while the cold open is due its calm Space stays tiles-only", mb.Set.Director == null);
+        MenuBackdropSelection.ColdOpenDue = () => false;
         Object.DestroyImmediate(go);
     }
 }
