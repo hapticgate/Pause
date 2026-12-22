@@ -1544,3 +1544,17 @@ after a hurt-hide, the Rimebreaker's pause between runs) is divided by it; wind-
 
 A hard backstop: `EliteShip.KeepInView` holds every non-escaping elite at the zone top, so a dash or shove cannot carry it up into the band.
 Suites that pin the elites' exact timing (`EliteTest`, `EliteFoundationTest`, `EliteEvasionTest`, `SpaceEliteTest`, `FrostEliteTest`, `TideEliteTest`) run at attack rate 1 (`AllTests.TimingPinned`).
+
+
+### Spire: the new cast (Barrage Balloon replaces the Counterweight, three rare extras)
+
+The Counterweight (an elevator weight) is gone as an ENEMY (the Crown Warden's own counterweight Lob stays: it is a boss attack). Its role, the heavy that
+holds a column, is the **Barrage Balloon**. The three extras are fighter tiers 5-7 (the rare-extra slot of Ember's and Tide's helicopters,
+`EnemyRoster.IsHelicopter`), fielded from phase 3 in Spire only; none has rotors.
+
+| Key | Name | Movement | Attack | Tell | Counter |
+|---|---|---|---|---|---|
+| `spire_big` | Barrage Balloon | holds its column on its tether (slow bob) | `Lob`: a flak shell onto the pilot's spot, it bursts into a lingering cloud | 1.1 s, envelope swells, cannons glow | leave the spot |
+| `spire_fighter_5` | Lamp Moth | `Orbit` a point ahead of the pilot | `Shot` fan of 3 light-darts at the end of a lap | .75 s, lantern flares, wings spread | step out of the wedge |
+| `spire_fighter_6` | Girder Crab | `March` along its lane | `Ring` of 4 = an X of rivets on the diagonals (never aimed) | .8 s, claws up | stand in a gap of the X |
+| `spire_fighter_7` | Pneumatic Courier | sways at its rail | `Lunge` with no dive = a slash straight across the lane to the pilot's side | .85 s, jets blaze | be above or below its row |

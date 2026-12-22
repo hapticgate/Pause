@@ -637,8 +637,8 @@ public static class EnemyBehaviours
             .Sizes(.9f, 1f, 1.2f);   // (the wreck's art is drawn small in its cell and is shown 1.3x: a narrower range keeps it from being magnified past 1 texel a pixel)
         B("spire_mine", "beacon mine: creeps down its rail, the lens core lights cobalt, two beams across the lane at random angles, riding up beside the ship to fire them")
             .Creep(1.5f, .72f).Laser().Muzzle(.52f).Timing(1.05f, RailMineLaser.ShotGapSeconds, RailMineLaser.ShotsPerRide, .15f);
-        B("spire_big", "Counterweight: holds its column, the lamps climb, a fan of three weight-blasts")
-            .Bob(.05f, 3.8f).Shot(Shard, 3, 26f, 1.9f, .27f).Muzzle(.46f).Timing(1.1f, 3.7f, 2, .15f)
+        B("spire_big", "Barrage Balloon: holds its column on its tether, the gondola cannons glow, a flak shell onto the pilot's spot that bursts into a lingering cloud")
+            .Bob(.05f, 3.8f).Lob(.3f, 2f).Muzzle(.5f).Timing(1.1f, 3.7f, 2, .15f)
             .Pilot(PilotEntry.Drop, 1.5f, 9f, PilotExit.Climb).Slow().Volleys(3);
         B("spire_fighter_1", "Maintenance Drone: diagonal drift, then a straight dash that never steers")
             .Drift(.6f, .8f).Lunge(0f, 1.9f, .24f).Timing(.5f, 2.2f, 1, .15f)
@@ -652,6 +652,15 @@ public static class EnemyBehaviours
         B("spire_fighter_4", "Antenna Kite: hovers, tracks slowly, the dishes spin up, a full ring of pulses with a gap in it")
             .Track(.55f, .32f).Brake(1.7f, .65f).Blast(BlastSpec.Wide(7)).Muzzle(0f).Timing(1.25f, 4f, 2, .15f)
             .Pilot(PilotEntry.Drop, 1.6f, 9.5f, PilotExit.Climb).Volleys(3);
+        B("spire_fighter_5", "Lamp Moth: circles a point ahead of the pilot, then at the end of a lap flares and throws a fan of three light-darts")
+            .Orbit(.5f, 1.9f).Shot(Shard, 3, 30f, 3.1f, .17f).Timing(.75f, 2.4f, 2, .15f)
+            .Pilot(PilotEntry.Drop, 2.5f, 8f, PilotExit.Run).Volleys(3);
+        B("spire_fighter_6", "Girder Crab: sidesteps along its lane, lifts its claws, four rivets on the diagonals (an X that never aims)")
+            .March(.55f, .6f).Ring(Shard, 4, 3f, .18f).Timing(.8f, 2.6f, 2, .15f)
+            .Pilot(PilotEntry.Drop, 2.4f, 8f, PilotExit.Peel).Volleys(3);
+        B("spire_fighter_7", "Pneumatic Courier: parks at the rail, jets blaze, then one straight run across the lane to the pilot's side")
+            .Sway(.7f, 2.4f).Lunge(1f, 0f, .38f).Timing(.85f, 2.6f, 1, .15f)   // .7: a slash goes to +-band, so the band is what makes it cross the lane (Mantis)
+            .Pilot(PilotEntry.Swoop, 2.6f, 3f, PilotExit.Run).Volleys(0);
         B("spire_chaser", "Lift Hound: closes in on a corkscrew, circling the line to the ship, then lunges")
             .Chaser(ChaserStyle.Spiral, 4.6f, 2.4f, 1f, 1.1f, .78f)
             .Linger(6f);
