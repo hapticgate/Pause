@@ -30,6 +30,7 @@ public partial class DockPopup
     readonly Image[] previewChips = new Image[TabCount];
     readonly Text[] previewChipLabels = new Text[TabCount];
     PreviewVideoView previewVideo;
+    Button previewTap;
     // [0] ultimate (attack), [1] power; each the ship's PowerPreview plan, cells end to end (the fallback flipbook).
     readonly Sprite[][] previewCells = { new Sprite[PowerPreview.Cells], new Sprite[PowerPreview.Cells] };
     int previewShip = -1, previewTab;
@@ -79,7 +80,7 @@ public partial class DockPopup
     {
         previewRoot = Rect("Preview", panel);
         Place(previewRoot, new Vector2(.5f, 1f), Vector2.zero, new Vector2(PanelWidth, PreviewHeight), new Vector2(.5f, 1f));
-        // the clip's frame: a cyan rim and an ink body, both the dock's button art; a tap cycles the tabs
+        // the clip's frame: a cyan rim and an ink body, both the dock's button art; a tap opens the clip enlarged (PreviewEnlarge; the tabs are the chips)
         var rim = Rect("Rim", previewRoot);
         Place(rim, new Vector2(0f, 1f), new Vector2(Pad, -PreviewFrameTop), new Vector2(PreviewFrameW, PreviewFrameH), new Vector2(0f, 1f));
         var rimImage = rim.gameObject.AddComponent<Image>();
@@ -90,7 +91,8 @@ public partial class DockPopup
         var tap = rim.gameObject.AddComponent<Button>();
         tap.targetGraphic = rimImage;
         tap.transition = Selectable.Transition.None;
-        tap.onClick.AddListener(() => { previewAuto = false; SetPreviewTab((previewTab + 1) % TabCount); });
+        tap.onClick.AddListener(TapPreviewFrame);
+        previewTap = tap;
         var inner = Rect("Inner", rim);
         Stretch(inner);
         inner.offsetMin = new Vector2(2f, 2f);
@@ -199,6 +201,10 @@ public partial class DockPopup
         previewAuto = false;
         if (previewTab != tab || previewShip < 0) ApplyPreviewTab(tab);
     }
+
+    // A tap on the mini clip: it opens enlarged, over everything, until a tap anywhere or Back.
+    public void TapPreviewFrame() { PreviewEnlarge.Open(previewVideo, previewArt); }
+    public Button PreviewTapButton { get { return previewTap; } }
 
     public void TapPreviewTab(int tab) { SetPreviewTab(Mathf.Clamp(tab, 0, TabCount - 1)); }
     public void TapPreviewChip(bool power) { SetPreviewTab(power ? TabPower : TabUltimate); }
