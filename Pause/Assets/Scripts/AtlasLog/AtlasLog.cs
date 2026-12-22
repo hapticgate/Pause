@@ -670,10 +670,7 @@ public static class AtlasLog
         if (prefix == AtlasLogPayout.FusionPrefix)
         {
             foreach (var f in AtomFusionTable.All)
-            {
-                string id = AtlasLogPayout.FusionPayId(f);
-                if (FusionDiscoveryStore.IsDiscovered(f.id) && AtlasLogPayout.ForExtra(id) > 0 && !done.Contains(id)) list.Add(id);
-            }
+                if (IsComboPending(f, done)) list.Add(AtlasLogPayout.FusionPayId(f));
         }
         else
         {
@@ -681,6 +678,21 @@ public static class AtlasLog
                 if (id.StartsWith(prefix, StringComparison.Ordinal) && AtlasLogPayout.ForExtra(id) > 0 && !HasPaid(done, id)) list.Add(id);
         }
         return list;
+    }
+
+    // A found combo whose dust is still waiting for COLLECT (its row shows the yellow dot).
+    public static bool IsComboPending(FusionDef f)
+    {
+        if (f == null || !RewardsActive) return false;
+        EnsureLoaded();
+        return IsComboPending(f, Paid());
+    }
+
+    // THE pending rule for a combo, shared by the counts, COLLECT ALL and the row dots.
+    static bool IsComboPending(FusionDef f, HashSet<string> done)
+    {
+        string id = AtlasLogPayout.FusionPayId(f);
+        return FusionDiscoveryStore.IsDiscovered(f.id) && AtlasLogPayout.ForExtra(id) > 0 && !done.Contains(id);
     }
 
     public static int PendingMusicCount { get { return PendingExtras("music_").Count; } }

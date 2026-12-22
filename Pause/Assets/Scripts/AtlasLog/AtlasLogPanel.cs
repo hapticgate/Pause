@@ -649,6 +649,8 @@ public partial class AtlasLogPanel : MonoBehaviour
         float d = DotUnits();
         if (tabDots != null) foreach (var dot in tabDots) if (dot != null) dot.rectTransform.sizeDelta = new Vector2(d, d);
         if (cards != null) foreach (var c in cards) if (c != null && c.newDot != null) c.newDot.rectTransform.sizeDelta = new Vector2(d, d);
+        if (music != null) music.SizeDots(d);
+        if (combos != null) combos.SizeDots(d);
     }
 
     void LayoutCards()

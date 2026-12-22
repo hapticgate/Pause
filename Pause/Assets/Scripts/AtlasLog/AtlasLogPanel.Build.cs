@@ -304,7 +304,7 @@ public partial class AtlasLogPanel
     // card / tab, NewDotInset from the top and right edges.
     public const float NewDotSize = 17f, NewDotInset = 6f;
     public float DotUnits() { return AtlasLogHomeButton.SnapToArt(this, NewDotSize); }
-    Image NewDot(RectTransform parent, Vector2 inset, bool above)
+    internal static Image NewDot(RectTransform parent, Vector2 inset, bool above)
     {
         var dot = AtlasLogUi.NewImage("NewDot", parent, AtlasLogHomeButton.BadgeSprite(), Color.white);
         dot.raycastTarget = false;
@@ -331,6 +331,8 @@ public partial class AtlasLogPanel
             cards[i].newDot.gameObject.SetActive(i < shownCount && cards[i].entry != null && AtlasLog.IsRewardPending(cards[i].entry));
         for (int i = 0; i < TabCount; i++)
             tabDots[i].gameObject.SetActive(TabHasReward(i));
+        if (musicOpen) music.PaintDots();
+        else if (combosOpen) combos.PaintDots();   // (also under the DRONES page: its COLLECT ALL pays the combos too)
         PaintCollect();
     }
 

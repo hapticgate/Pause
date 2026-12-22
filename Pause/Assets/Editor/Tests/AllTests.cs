@@ -85,6 +85,7 @@ public static class AllTests
         ("AtlasLogDustWideTest", AtlasLogDustWideTest.Execute),
         ("AtlasLogCollectRowsTest", AtlasLogCollectRowsTest.Execute),
         ("AtlasLogCollectAllTest", AtlasLogCollectAllTest.Execute),
+        ("AtlasLogComboMusicCollectTest", AtlasLogComboMusicCollectTest.Execute),
         ("AtlasLogPayoutTest", AtlasLogPayoutTest.Execute),
         ("DamageLogTest", DamageLogTest.Execute),
         ("KillCamTest", KillCamTest.Execute),
