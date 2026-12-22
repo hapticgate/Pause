@@ -659,8 +659,8 @@ public static class EnemyBehaviours
             .March(.55f, .6f).Ring(Shard, 4, 3f, .18f).Timing(.8f, 2.6f, 2, .15f)
             .Pilot(PilotEntry.Drop, 2.4f, 8f, PilotExit.Peel).Volleys(3);
         B("spire_fighter_7", "Pneumatic Courier: parks at the rail, jets blaze, then one straight run across the lane to the pilot's side")
-            .Sway(.3f, 2.4f).Lunge(1f, 0f, .38f).Timing(.85f, 2.6f, 1, .15f)
-            .Pilot(PilotEntry.Swoop, 2.6f, 5.5f, PilotExit.Run).Volleys(0);
+            .Sway(.7f, 2.4f).Lunge(1f, 0f, .38f).Timing(.85f, 2.6f, 1, .15f)   // .7: a slash goes to +-band, so the band is what makes it cross the lane (Mantis)
+            .Pilot(PilotEntry.Swoop, 2.6f, 3f, PilotExit.Run).Volleys(0);
         B("spire_chaser", "Lift Hound: closes in on a corkscrew, circling the line to the ship, then lunges")
             .Chaser(ChaserStyle.Spiral, 4.6f, 2.4f, 1f, 1.1f, .78f)
             .Linger(6f);

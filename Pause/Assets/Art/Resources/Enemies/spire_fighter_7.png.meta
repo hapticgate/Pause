@@ -1,28 +1,7 @@
 fileFormatVersion: 2
 guid: 501a0dfb477e14daba8c656d633419bb
 TextureImporter:
-  internalIDToNameTable:
-  - first:
-      213: -7703074794225883052
-    second: spire_fighter_7_0
-  - first:
-      213: -5350799262322174838
-    second: spire_fighter_7_1
-  - first:
-      213: -6677146963814801462
-    second: spire_fighter_7_2
-  - first:
-      213: 1145567167997256328
-    second: spire_fighter_7_3
-  - first:
-      213: -196113450051268424
-    second: spire_fighter_7_4
-  - first:
-      213: 9196867492876970224
-    second: spire_fighter_7_5
-  - first:
-      213: -2094086058358744185
-    second: spire_fighter_7_6
+  internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -64,14 +43,14 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 1
   spriteExtrude: 1
-  spriteMeshType: 1
+  spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 100
+  spritePixelsToUnits: 200
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
-  spriteGenerateFallbackPhysicsShape: 1
+  spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
   alphaIsTransparency: 1
   spriteTessellationDetail: -1
@@ -106,7 +85,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -142,166 +121,12 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
-    sprites:
-    - serializedVersion: 2
-      name: spire_fighter_7_0
-      rect:
-        serializedVersion: 2
-        x: 48
-        y: 40
-        width: 95
-        height: 117
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 458a6eb894e291590800000000000000
-      internalID: -7703074794225883052
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: spire_fighter_7_1
-      rect:
-        serializedVersion: 2
-        x: 244
-        y: 41
-        width: 87
-        height: 116
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: a845dd0bb642eb5b0800000000000000
-      internalID: -5350799262322174838
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: spire_fighter_7_2
-      rect:
-        serializedVersion: 2
-        x: 433
-        y: 39
-        width: 93
-        height: 117
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: acf9db4a6320653a0800000000000000
-      internalID: -6677146963814801462
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: spire_fighter_7_3
-      rect:
-        serializedVersion: 2
-        x: 626
-        y: 41
-        width: 90
-        height: 115
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 882a3d2154fd5ef00800000000000000
-      internalID: 1145567167997256328
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: spire_fighter_7_4
-      rect:
-        serializedVersion: 2
-        x: 825
-        y: 36
-        width: 77
-        height: 121
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 8b094023bd3474df0800000000000000
-      internalID: -196113450051268424
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: spire_fighter_7_5
-      rect:
-        serializedVersion: 2
-        x: 1017
-        y: 40
-        width: 77
-        height: 118
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 0f8e447f146d1af70800000000000000
-      internalID: 9196867492876970224
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: spire_fighter_7_6
-      rect:
-        serializedVersion: 2
-        x: 1209
-        y: 34
-        width: 77
-        height: 124
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 78bdd6a23df40f2e0800000000000000
-      internalID: -2094086058358744185
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
+    sprites: []
     outline: []
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 3cca9204f6a941bd804f83d95a5de705
     internalID: 0
     vertices: []
     indices: 
@@ -310,14 +135,7 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable:
-      spire_fighter_7_0: -7703074794225883052
-      spire_fighter_7_1: -5350799262322174838
-      spire_fighter_7_2: -6677146963814801462
-      spire_fighter_7_3: 1145567167997256328
-      spire_fighter_7_4: -196113450051268424
-      spire_fighter_7_5: 9196867492876970224
-      spire_fighter_7_6: -2094086058358744185
+    nameFileIdTable: {}
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

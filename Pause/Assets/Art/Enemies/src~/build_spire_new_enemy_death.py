@@ -2,7 +2,7 @@
 
 Scripted from each enemy's REAL idle cell 3 (the idle strip is Codex's approved art, never edited), so cell 0 sits on the
 live hull pixel for pixel (centroid within 3 px of idle cell 3):
-  cell 0  the intact hull + a white-hot storm-white starburst with a pale-yellow edge, a tiny hostile-pink core accent
+  cell 0  the intact hull + a white-hot storm-white starburst with a pale-yellow edge, a tiny pale-blue core accent
   cell 1  RUPTURE: the hull cut into chunks that part, dimmed and desaturated, white-blue discharge cracks (jagged arcs),
           chips and hail pellets flying, core flare on top
   cell 2  NO hull: the chunks flung wide and fading, slate vapour wisps, hail pellets, metal chips, sparse white glints
@@ -12,8 +12,8 @@ Nearest-neighbour everywhere (no resampling blur), hard-stepped alpha, 7 px clea
 Per-unit anatomy lives in UNITS (fracture count, rotation, arc count, vapour amount, extra flavour).
 
 Run from the repo root:
-  python3 Pause/Assets/Art/Enemies/src~/build_storm_enemy_death.py [key ...]
-Writes Pause/Assets/Art/Resources/Enemies/Death/<key>.png and a copy + preview.png in src~/storm_death/.
+  python3 Pause/Assets/Art/Enemies/src~/build_spire_new_enemy_death.py [key ...]
+Writes Pause/Assets/Art/Resources/Enemies/Death/<key>.png and a copy + preview.png in src~/spire_death/.
 """
 from __future__ import annotations
 import math, sys
@@ -32,7 +32,7 @@ ARC = (96, 150, 240)       # cold white-blue, hue ~205, sat ~.4
 ARC_DIM = (60, 96, 168)
 SLATE = (66, 78, 100)
 SLATE_LT = (118, 132, 156)
-PINK = (200, 224, 255)       # amber core accent (pink is Space-only; the name is kept so the call sites stay unchanged)
+PINK = (200, 224, 255)       # pale-blue core accent (NOT pink: pink is Space-only; the name is kept so the call sites stay unchanged)
 
 # key -> (cell side, chunks, spin deg, bolts, vapour puffs, pellets, flavour)
 UNITS = {

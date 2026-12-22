@@ -208,6 +208,9 @@ public static class EnemyRoster
         "verdant_fighter_2", // wasp wings
         "verdant_fighter_3", // insect wings
         "verdant_fighter_4", // moth wings
+        "spire_fighter_5",   // Lamp Moth: moth wings beat around a steady lantern body
+        "spire_fighter_6",   // Girder Crab: claws and hover-pads move around a steady carapace
+        "spire_fighter_7",   // Pneumatic Courier: fins and jets flare around a steady capsule
     };
     public static bool FlapsWings(EnemyDef def) => def != null && System.Array.IndexOf(WingFlapKeys, def.key) >= 0;
 
@@ -720,7 +723,7 @@ public static class EnemyRoster
                 "of heat. Slip past on the down-beat."), 1.25f),
             // ================================================================ SPIRE
             // The tower planet: gunmetal, brass and verdigris machinery under sodium and cobalt light; the tower's own defence
-            // and the wildlife that nests on it (.claude/spire/brief.md). Art: the art agent's strips, 7 cells of 192 (the Counterweight 256).
+            // and the wildlife that nests on it (.claude/spire/brief.md). Art: the art agent's strips, 7 cells of 192 (the Barrage Balloon 256).
             Scaled(Def("spire_rock_a", "Girder Chunk", R, 7, 1, "hazard_spire_rock_a", Metal,
                 "A riveted girder section torn off the tower, brass plating and a rusted I-beam sticking out of it.",
                 "Something fell off the tower and nobody is catching it. It tumbles down slow and wide: give it the room it takes."), 1.1f),
