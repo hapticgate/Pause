@@ -32,7 +32,7 @@ public static class DesertAliveTuning
     [System.Serializable] public class Mover { public string loop, group; public float x0, y0, x1, y1, speed, w, alpha, fps, dx, dy, phase; }
     [System.Serializable] public class Circle { public float x, y, r, w, period; public int n; }
     [System.Serializable] public class Rider { public string kind, loop; public float dx, dy, w, alpha; public float[] tint; }
-    [System.Serializable] public class Placed { public string kind; public float x, y; }
+    [System.Serializable] public class Placed { public string kind; public float x, y, scale; }   // (scale: a story site's size as a share of its drawing's cell, 0 = the table's usual width)
     [System.Serializable] public class Data { public Spot[] spots = new Spot[0]; public Circle[] circles = new Circle[0]; public Rider[] riders = new Rider[0]; public Placed[] props = new Placed[0]; public Placed[] sites = new Placed[0]; public Mover[] movers = new Mover[0]; }
 
     public static Data Load(string folder)
@@ -148,7 +148,7 @@ public partial class DesertDirector
         for (int pass = 0; pass < 2 && best < 0; pass++)
             for (int i = 0; i < alive.sites.Length; i++)
             {
-                int kind = System.Array.IndexOf(DesertTuning.SiteNames, alive.sites[i].kind);
+                int kind = System.Array.IndexOf(Docks.names, alive.sites[i].kind);
                 if (kind < 0 || siteClosed[kind] == null || siteOpen[kind] == null) continue;
                 if (pass == 0 && want >= 0 && kind != want) continue;
                 float x; double gy;
@@ -157,12 +157,14 @@ public partial class DesertDirector
                 if (gy < bgy) { best = i; bx = x; bgy = gy; }
             }
         if (best < 0) return false;
-        int k = System.Array.IndexOf(DesertTuning.SiteNames, alive.sites[best].kind);
-        float size = .5f * (DesertTuning.SiteMin + DesertTuning.SiteMax) * DesertTuning.SiteWidthK[k];
-        var rule = DesertTuning.Rule(DesertTuning.SiteClosed[k]);
+        int k = System.Array.IndexOf(Docks.names, alive.sites[best].kind);
+        // (a table with a cell size draws each story site at its own scale of the tile: Spire's; else the usual width)
+        float size = Docks.cellPx > 0f && alive.sites[best].scale > 0f ? Docks.cellPx * alive.sites[best].scale * TexelUnits
+                                                                       : .5f * (DesertTuning.SiteMin + DesertTuning.SiteMax) * Docks.widthK[k];
+        var rule = DesertTuning.Rule(Docks.closed[k]);
         float rx = GroundPlanner.HalfX(rule, size), ry = GroundPlanner.HalfY(rule, size);
         if (TouchesProp(bx, bgy, rx, ry)) return false;
-        var p = Put(sites, siteLaunch[k] != null ? dockArt : siteArt, DesertTuning.SiteClosed[k], size, bx, bgy, false);
+        var p = Put(sites, siteLaunch[k] != null ? dockArt : siteArt, Docks.closed[k], size, bx, bgy, false);
         if (p == null) return false;
         p.dockTint = dockTints[k];
         Tinted(p, 1f);

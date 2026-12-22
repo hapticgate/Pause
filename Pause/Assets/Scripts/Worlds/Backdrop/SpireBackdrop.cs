@@ -13,6 +13,7 @@ using UnityEngine;
 //   * roster                     Desert's cast (EnemyRoster.StandIn); own: Resources/Enemies/spire_*.png (+ Death/)
 //   * boss                       the Dune-Eater's art and attacks (BossCatalog); own: Resources/Bosses/CrownWarden*.png
 //   * ground cannons             Desert's art (CannonDef.artWorld)
+// (Now: five ground sets v1..v5, see ClimbBands; the elite launch docks are Spire's own five, SpireDocks.cs, and SpireDirector carries them per band.)
 // The art agent writes into .claude/spire/art/; nothing is installed here until it passes its verifier.
 public static class SpireStandIn
 {
@@ -76,4 +77,24 @@ public sealed class SpireDirector : DesertDirector
 {
     // Spire's ground sets pin more loops than Desert's (v3: 21 lamps and fields, v5: 20 rod tips, drums and arcs), see DesertAlive.cs.
     protected override int SpotLimit { get { return DesertAliveTuning.SpireSpotPool; } }
+    // Spire's own five elite docks (SpireDocks.cs), where each band's story puts them (alive.json "sites"), not Desert's four strips
+    protected override DockTable Docks { get { return SpireDockTuning.Table; } }
+
+    // The docks this band's ground carries (SpireDockTuning.ByVariant): the elite director deals the elite that launches from one of them first.
+    public override bool CarriesHome(string launchFrom)
+    {
+        int v = set != null ? set.Variant : 0;
+        if (v < 0 || v >= SpireDockTuning.ByVariant.Length || string.IsNullOrEmpty(launchFrom)) return true;
+        foreach (string part in launchFrom.Split(','))
+        {
+            var k = LandingSite.KindOf(part.Trim());
+            if (k == null) return true;
+            foreach (string dock in SpireDockTuning.ByVariant[v])
+            {
+                int i = System.Array.IndexOf(SpireDockTuning.Names, dock);
+                if (i >= 0 && SpireDockTuning.Kinds[i] == k.Value) return true;
+            }
+        }
+        return false;
+    }
 }

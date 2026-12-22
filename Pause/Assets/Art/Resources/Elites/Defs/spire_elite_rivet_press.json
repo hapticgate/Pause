@@ -1,0 +1,271 @@
+{
+  "key": "spire_elite_rivet_press",
+  "codexId": "elite_spire_rivet_press",
+  "world": "spire",
+  "launchFrom": "yardlift",
+  "cells": {
+    "flight": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "tell": 4,
+    "action": 5,
+    "hit": 6,
+    "bankLeft": 7,
+    "bankRight": 8,
+    "damaged": 9
+  },
+  "cellPixels": 192,
+  "noseDeg": 90,
+  "turnsToFace": false,
+  "maxBank": 3,
+  "heartColor": "#FFFFFF",
+  "shotColor": "#8FB0FF",
+  "shotCore": "#EAF2FF",
+  "engineColor": "#BFD8FF",
+  "heartSize": 0.18,
+  "heartOrbit": 0.53,
+  "heartStyle": "Halo",
+  "exhaustShip": 3,
+  "exhaustScale": 0,
+  "glowScale": 0.08,
+  "speed": 2.6,
+  "accel": 4.0,
+  "turnRate": 120,
+  "aggression": 0.5,
+  "avoidance": 0.5,
+  "lookAhead": 0.4,
+  "perception": 2.2,
+  "followLag": 0.25,
+  "hazardSeconds": 0.4,
+  "hazardSize": 0.6,
+  "displayName": "Rivet Press",
+  "role": "pile-press striker",
+  "brain": "presser",
+  "attack": "rivet_stamp",
+  "armored": false,
+  "hearts": 3,
+  "cellWorldSize": 2.1,
+  "hullRadius": 0.4,
+  "silhouetteShare": 0.326,
+  "laneOffset": 1.6,
+  "topMargin": 1.5,
+  "tellSeconds": 0.9,
+  "attackGap": 3.0,
+  "actionSeconds": 0.6,
+  "hazardCount": 3,
+  "shotInterval": 0.55,
+  "shotSpread": 0,
+  "shotCount": 0,
+  "engageSeconds": 42,
+  "lore": "A freight-yard rivet press, bolted to lift fans because the buttress feet will not tighten themselves. It stamps the lanes one after another in a fixed order and always leaves one free. Count the cream glyphs and keep to the lane with none.",
+  "script": {
+    "tempo": 0.8,
+    "exitTell": 1.4,
+    "lastExit": "",
+    "note": "presser: snaps lane to lane high on the board and stamps three lane strikes in a fixed order (one lane never struck). Phase 2: four stamps; last heart: the stamps land in pairs.",
+    "entrance": {
+      "kind": "dash",
+      "seconds": 1.4,
+      "amp": 1.4
+    },
+    "phase1": {
+      "speed": 1.0,
+      "gap": 1.0,
+      "set": [
+        {
+          "key": "hazardCount",
+          "value": 3
+        },
+        {
+          "key": "shotInterval",
+          "value": 0.55
+        },
+        {
+          "key": "shotSpread",
+          "value": 0
+        }
+      ],
+      "loop": [
+        {
+          "wait": 1.6,
+          "move": "L",
+          "attack": ""
+        },
+        {
+          "wait": 1.4,
+          "move": "R",
+          "attack": ""
+        },
+        {
+          "wait": 1.4,
+          "move": "C",
+          "attack": ""
+        }
+      ]
+    },
+    "phase2": {
+      "speed": 1.1,
+      "gap": 0.9,
+      "set": [
+        {
+          "key": "hazardCount",
+          "value": 4
+        },
+        {
+          "key": "shotInterval",
+          "value": 0.5
+        },
+        {
+          "key": "shotSpread",
+          "value": 0
+        }
+      ],
+      "loop": [
+        {
+          "wait": 1.6,
+          "move": "R",
+          "attack": ""
+        },
+        {
+          "wait": 1.4,
+          "move": "L",
+          "attack": ""
+        },
+        {
+          "wait": 1.4,
+          "move": "C",
+          "attack": ""
+        }
+      ]
+    },
+    "last": {
+      "speed": 1.2,
+      "gap": 0.8,
+      "set": [
+        {
+          "key": "hazardCount",
+          "value": 4
+        },
+        {
+          "key": "shotInterval",
+          "value": 0.6
+        },
+        {
+          "key": "shotSpread",
+          "value": 1
+        }
+      ],
+      "loop": [
+        {
+          "wait": 1.5,
+          "move": "L",
+          "attack": ""
+        },
+        {
+          "wait": 1.3,
+          "move": "R",
+          "attack": ""
+        },
+        {
+          "wait": 1.3,
+          "move": "C",
+          "attack": ""
+        }
+      ]
+    },
+    "variants": []
+  },
+  "muzzles": [
+    {
+      "name": "press",
+      "x": 96,
+      "y": 38,
+      "dir": -1.0
+    },
+    {
+      "name": "ramUL",
+      "x": 74,
+      "y": 82,
+      "dir": -1.0
+    },
+    {
+      "name": "ramUR",
+      "x": 118,
+      "y": 82,
+      "dir": -1.0
+    },
+    {
+      "name": "ramLL",
+      "x": 72,
+      "y": 126,
+      "dir": -1.0
+    },
+    {
+      "name": "ramLR",
+      "x": 120,
+      "y": 126,
+      "dir": -1.0
+    }
+  ],
+  "nozzles": [
+    {
+      "name": "a",
+      "x": 85,
+      "y": 133,
+      "dir": -1.0,
+      "offsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        1,
+        -5,
+        -2,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "b",
+      "x": 106,
+      "y": 133,
+      "dir": -1.0,
+      "offsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5,
+        -2,
+        -7,
+        1,
+        0,
+        -3
+      ]
+    }
+  ]
+}

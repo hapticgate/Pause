@@ -439,6 +439,21 @@ public static class AttackBudgetScenarios
                 }
                 continue;
             }
+            var arc = hz as AttackArcSpan;
+            if (arc != null)
+            {
+                // Spire's arc span: the arc burns between the posts (a thin segment, live from the end of the tell), the posts stay on as plain obstacles
+                bool tellA = arc.State == AttackHazard.Phase.Tell;
+                float arcIn = tellA ? arc.TellLeft : 0f;
+                float arcFor = tellA ? arc.LiveSeconds : Mathf.Max(0f, arc.LiveSeconds - arc.Age);
+                if (!arc.Cut)
+                {
+                    into.Add(Hz.Segment(baseId, arc.PostA, arc.PostB, arc.Spec.hitHalf, arcIn, arcFor));
+                    into.Add(Hz.Circle(baseId + 1, arc.PostA, arc.Spec.postRadius, arcIn, arcFor + arc.Spec.postSeconds));
+                    into.Add(Hz.Circle(baseId + 2, arc.PostB, arc.Spec.postRadius, arcIn, arcFor + arc.Spec.postSeconds));
+                }
+                continue;
+            }
             if (strike != null)
             {
                 AttackStrike.Column(strike.Spec, strike.LaneX, strike.ImpactY, out Vector2 foot, out Vector2 top);
@@ -623,7 +638,7 @@ public static class AttackBudgetScenarios
         public bool Attacked => ship != null && (ship.Attacks > 0 || EliteSystem.ShotsIfAny != null && EliteSystem.ShotsIfAny.Launched > 0);
         public bool Telling => ship != null && ship.Telling && !Rams;
         // one attack per roll: once the first is over, no second is begun; done when its shots are gone too
-        public bool Done => ship != null && ship.Attacks >= 1 && ship.State != EliteState.Attack && ActiveRosterShots() == 0 && t > 1f;
+        public bool Done => ship != null && ship.Attacks >= 1 && ship.State != EliteState.Attack && ActiveRosterShots() == 0 && AttackHazard.ActiveCount == 0 && t > 1f;   // (a themed hazard outlives the action that armed it: Spire's ring, band, span)
         bool Rams => def.attack == "lance_dash" || def.attack == "claw_dive" || def.attack == "ice_run" || def.attack == "leaf_dive" || def.attack == "leaf_swoop";
         float tellLeft;
 

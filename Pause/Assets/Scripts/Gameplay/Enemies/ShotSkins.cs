@@ -54,8 +54,8 @@ public sealed class ShotSkin
 public static class ShotSkins
 {
     // every world has its own row
-    public const int Worlds = 7;   // space, frost, verdant, ember, tide, storm, desert (EnemyRoster.WorldKeys)
-    public static readonly string[] WorldKeys = { "space", "frost", "verdant", "ember", "tide", "storm", "desert" };
+    public const int Worlds = 8;   // space, frost, verdant, ember, tide, storm, desert, spire (EnemyRoster.WorldKeys)
+    public static readonly string[] WorldKeys = { "space", "frost", "verdant", "ember", "tide", "storm", "desert", "spire" };
 
     // What each world's painted shots atlas covers. An empty cell of a sheet is transparent -- never a skin -- so a kind outside its
     // world's list keeps the procedural shot. null: the whole sheet (Verdant's 16 cells; its sigC is the pod husk, not an orb).
@@ -69,6 +69,7 @@ public static class ShotSkins
         new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Shard, EliteShots.Kind.Orb },                          // tide: water bolt, nautilus pearl, foam mine
         new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Orb },                                                  // storm: arc bolt, static ball
         new[] { EliteShots.Kind.Bolt, EliteShots.Kind.Shard, EliteShots.Kind.Orb },                          // desert: heat lance, glass shard, sand canister
+        new EliteShots.Kind[0],                                                                               // spire: the procedural pointed shots in its cobalt cue (no painted shots atlas)
     };
     public const float OrbDrawScale = 1.15f;   // a painted orb is drawn 1.15 x its size (its hit radius .4 x size is unchanged)
     public static bool Covered(int world, EliteShots.Kind kind)
@@ -80,7 +81,7 @@ public static class ShotSkins
     }
     // The worlds whose shots atlas paints its landed pool (cells 8 / 9): Verdant's own, Ember's kiln pool, Tide's tide pool,
     // Storm's static cloud (the Anvil Cloud's landed glob) and Desert's quicksand. The pool's hit radius is unchanged.
-    public static readonly bool[] PoolWorlds = { false, false, true, true, true, true, true };
+    public static readonly bool[] PoolWorlds = { false, false, true, true, true, true, true, false };
     static bool CoversPool(int world) => world >= 0 && world < PoolWorlds.Length && PoolWorlds[world];
 
     static readonly ShotSkin[] procedural = new ShotSkin[Worlds * 16];

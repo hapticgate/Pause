@@ -245,7 +245,12 @@ public class EliteDirector : MonoBehaviour
                 var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
             }
         }
-        return deck[deck.Count - 1];
+        // a climb world's band carries only some of the docks: the elite whose home this ground has comes first (the rest keep their place in the deck)
+        int top = deck.Count - 1;
+        if (!LandingSites.CarriesHome(deck[top].launchFrom))
+            for (int i = top - 1; i >= 0; i--)
+                if (LandingSites.CarriesHome(deck[i].launchFrom)) { var swap = deck[top]; deck[top] = deck[i]; deck[i] = swap; break; }
+        return deck[top];
     }
 
     // One elite for the low pass's dogfight: the world's next def, off the board at `from`, on it at `to` in `lead` seconds.

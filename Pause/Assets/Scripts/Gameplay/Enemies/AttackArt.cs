@@ -60,7 +60,7 @@ public static class AttackArt
     // The themed rail-mine beam atlases (<w>_attack_minebeam.png, the mineflame layout) per world index: Frost, Verdant, Tide, Storm.
     // (Ember's is its mineflame; Space keeps its laser kit.) Storm (5) has no ShotSkins key yet, so its folder is named here.
     public const string MineBeamFile = "minebeam";
-    public static readonly string[] MineBeamKeys = { null, "frost", "verdant", null, "tide", "storm", "desert" };
+    public static readonly string[] MineBeamKeys = { null, "frost", "verdant", null, "tide", "storm", "desert", null };
     public static bool HasMineBeam(int world) => world >= 0 && world < MineBeamKeys.Length && MineBeamKeys[world] != null;
 
     static readonly Dictionary<string, Texture2D> atlases = new Dictionary<string, Texture2D>();
@@ -275,7 +275,7 @@ public static class AttackArt
     // The splash a painted column stands on (Tide's sea lightning): row 1's last cell (x 640, y 384, 128 x 128), pivoted at its
     // FOOT so AttackStrike draws it from the impact line up and tiles the body on from its top (ColumnTip). Only the worlds in
     // StrikeFootWorlds ship one; the cell is empty on the others (Storm). The hit rectangle is the column's, unchanged.
-    public static readonly bool[] StrikeFootWorlds = { false, false, false, false, true, false, false };
+    public static readonly bool[] StrikeFootWorlds = { false, false, false, false, true, false, false, true };   // (Tide: its splash; Spire: the driven rivet point)
     public static Sprite StrikeFoot(int world)
     {
         if (world < 0 || world >= StrikeFootWorlds.Length || !StrikeFootWorlds[world]) return null;

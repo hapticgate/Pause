@@ -192,7 +192,8 @@ public static class EliteAttacks
                                             "surf_dash", "depth_charge", "net_cast", "thunder_strike", "pearl_curtain",
                                             "lance_pass", "coal_strafe", "scrap_dive", "ember_veil", "kiln_dump", "fire_mortar",
                                             "worm_churn", "quicksand_row", "glass_fan", "lens_beams", "boulder_roll", "dust_wall",
-                                            "static_field", "flare_drop", "rod_strikes", "cable_rake", "hail_wall" };
+                                            "static_field", "flare_drop", "rod_strikes", "cable_rake", "hail_wall",
+                                            "toll", "steam_vent", "gust_band", "arc_span", "rivet_stamp" };
 
     public static EliteAttack Create(string id)
     {
@@ -256,6 +257,11 @@ public static class EliteAttacks
             case "ember_veil": return new EmberVeilAttack();
             case "kiln_dump": return new KilnDumpAttack();
             case "fire_mortar": return new FireMortarAttack();
+            case "toll": return new TollAttack();
+            case "steam_vent": return new SteamVentAttack();
+            case "gust_band": return new GustBandAttack();
+            case "arc_span": return new ArcSpanAttack();
+            case "rivet_stamp": return new RivetStampAttack();
             default: return new LanceDashAttack();
         }
     }

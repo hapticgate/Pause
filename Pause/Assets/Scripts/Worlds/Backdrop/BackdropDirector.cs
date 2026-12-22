@@ -46,6 +46,10 @@ public abstract class BackdropDirector
     // seconds: bring one in if this world can (Space's docks). True: one is on screen or entering.
     public virtual bool BringHome(string launchFrom) { return false; }
 
+    // Does the ground on screen carry a dock of one of the kinds in `launchFrom`? (A climb world's bands each carry their own docks: the
+    // elite director deals the elite whose home this band has first.) Every other world: yes.
+    public virtual bool CarriesHome(string launchFrom) { return true; }
+
     // THE GROUND, for anything that stands on it from outside the director (the altitude change's ground cannons): the world's
     // planner (its mask, its keep-outs, every claimed footprint) -- null for a world without one (Space) -- and the world's own
     // further checks a planner does not hold (live props' keep-out boxes, plume columns, palls). A spot is free for a footprint

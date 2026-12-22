@@ -726,11 +726,11 @@ public class RailMineLaserHitbox : MonoBehaviour
 // Ember amber / orange-white, Tide aqua-white, Storm electric white-violet, Desert sun-white.
 public static class MineCue
 {
-    //                                       space  frost verdant ember  tide  storm desert
-    public static readonly float[] Hue = { 318f, 195f, 135f, 32f, 188f, 258f, 45f };
-    public static readonly float[] SatCap = { .70f, .40f, .55f, .85f, .38f, .38f, .35f };
-    public static readonly float[] ValueMin = { .85f, .90f, .88f, .92f, .90f, .92f, .92f };
-    public const int Worlds = 7;
+    //                                       space  frost verdant ember  tide  storm desert spire
+    public static readonly float[] Hue = { 318f, 195f, 135f, 32f, 188f, 258f, 45f, 220f };
+    public static readonly float[] SatCap = { .70f, .40f, .55f, .85f, .38f, .38f, .35f, .45f };
+    public static readonly float[] ValueMin = { .85f, .90f, .88f, .92f, .90f, .92f, .92f, .92f };
+    public const int Worlds = 8;
 
     public static int Slot(int world) => Mathf.Clamp(world, 0, Worlds - 1);
 

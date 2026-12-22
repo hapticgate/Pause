@@ -1,0 +1,1183 @@
+fileFormatVersion: 2
+guid: 67947a146fbbd459fa7730896e1d0f54
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2818079087337483501
+    second: spire_elite_gale_vane_death_0
+  - first:
+      213: -5847405406570982961
+    second: spire_elite_gale_vane_death_1
+  - first:
+      213: -8840868539856719264
+    second: spire_elite_gale_vane_death_2
+  - first:
+      213: -1844292210173104445
+    second: spire_elite_gale_vane_death_3
+  - first:
+      213: 6822792050570332798
+    second: spire_elite_gale_vane_death_4
+  - first:
+      213: 381748038104004991
+    second: spire_elite_gale_vane_death_5
+  - first:
+      213: 32401782988485101
+    second: spire_elite_gale_vane_death_6
+  - first:
+      213: -5326678336964428389
+    second: spire_elite_gale_vane_death_7
+  - first:
+      213: 4462383815683299393
+    second: spire_elite_gale_vane_death_8
+  - first:
+      213: -5476793403771921881
+    second: spire_elite_gale_vane_death_9
+  - first:
+      213: -3847357254199664837
+    second: spire_elite_gale_vane_death_10
+  - first:
+      213: -3278983311870933132
+    second: spire_elite_gale_vane_death_11
+  - first:
+      213: 4996745117959789304
+    second: spire_elite_gale_vane_death_12
+  - first:
+      213: -8697385434496623339
+    second: spire_elite_gale_vane_death_13
+  - first:
+      213: -6309345285305710675
+    second: spire_elite_gale_vane_death_14
+  - first:
+      213: -8050035090593871851
+    second: spire_elite_gale_vane_death_15
+  - first:
+      213: 178352748700346044
+    second: spire_elite_gale_vane_death_16
+  - first:
+      213: 1934989152401283570
+    second: spire_elite_gale_vane_death_17
+  - first:
+      213: -6331969001443528744
+    second: spire_elite_gale_vane_death_18
+  - first:
+      213: 4327340299382069532
+    second: spire_elite_gale_vane_death_19
+  - first:
+      213: -9145758049704317969
+    second: spire_elite_gale_vane_death_20
+  - first:
+      213: 5324988371040891744
+    second: spire_elite_gale_vane_death_21
+  - first:
+      213: 4985042371017994342
+    second: spire_elite_gale_vane_death_22
+  - first:
+      213: -8256235029191076939
+    second: spire_elite_gale_vane_death_23
+  - first:
+      213: -8653343335215916993
+    second: spire_elite_gale_vane_death_24
+  - first:
+      213: -2203453256981481799
+    second: spire_elite_gale_vane_death_25
+  - first:
+      213: -5949822005474957819
+    second: spire_elite_gale_vane_death_26
+  - first:
+      213: 4359602240306695716
+    second: spire_elite_gale_vane_death_27
+  - first:
+      213: 8444294475171348261
+    second: spire_elite_gale_vane_death_28
+  - first:
+      213: 454839673264761422
+    second: spire_elite_gale_vane_death_29
+  - first:
+      213: 4740746452975456074
+    second: spire_elite_gale_vane_death_30
+  - first:
+      213: -2667683666235156198
+    second: spire_elite_gale_vane_death_31
+  - first:
+      213: 4299491627433457517
+    second: spire_elite_gale_vane_death_32
+  - first:
+      213: 2732048273762820913
+    second: spire_elite_gale_vane_death_33
+  - first:
+      213: 416457722617184185
+    second: spire_elite_gale_vane_death_34
+  - first:
+      213: -8403919486672537927
+    second: spire_elite_gale_vane_death_35
+  - first:
+      213: -3190026434801848575
+    second: spire_elite_gale_vane_death_36
+  - first:
+      213: 6215976334169792655
+    second: spire_elite_gale_vane_death_37
+  - first:
+      213: 7719685056089039127
+    second: spire_elite_gale_vane_death_38
+  - first:
+      213: -4041890315422135670
+    second: spire_elite_gale_vane_death_39
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_0
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 37
+        width: 119
+        height: 121
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dec25b5cff3db1720800000000000000
+      internalID: 2818079087337483501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_1
+      rect:
+        serializedVersion: 2
+        x: 228
+        y: 35
+        width: 119
+        height: 123
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc153ab73c7d9dea0800000000000000
+      internalID: -5847405406570982961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_2
+      rect:
+        serializedVersion: 2
+        x: 455
+        y: 123
+        width: 13
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 062f9e767ecee4580800000000000000
+      internalID: -8840868539856719264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_3
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 146
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ceac9e9102c766e0800000000000000
+      internalID: -1844292210173104445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_4
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 137
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7a8a96a83d6fae50800000000000000
+      internalID: 6822792050570332798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_5
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 127
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7934ec61dd3c4500800000000000000
+      internalID: 381748038104004991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_6
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 105
+        width: 18
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de13e1dff3d137000800000000000000
+      internalID: 32401782988485101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_7
+      rect:
+        serializedVersion: 2
+        x: 444
+        y: 127
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9d77744646d316b0800000000000000
+      internalID: -5326678336964428389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_8
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 126
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 148514900729ded30800000000000000
+      internalID: 4462383815683299393
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_9
+      rect:
+        serializedVersion: 2
+        x: 511
+        y: 127
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72ad8f3aa658ef3b0800000000000000
+      internalID: -5476793403771921881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_10
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 102
+        width: 13
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3f186326f07b9ac0800000000000000
+      internalID: -3847357254199664837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_11
+      rect:
+        serializedVersion: 2
+        x: 446
+        y: 116
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 477cf77fc06be72d0800000000000000
+      internalID: -3278983311870933132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_12
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 104
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fa192df531085540800000000000000
+      internalID: 4996745117959789304
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_13
+      rect:
+        serializedVersion: 2
+        x: 497
+        y: 106
+        width: 20
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51d1c2e270eac4780800000000000000
+      internalID: -8697385434496623339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_14
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 114
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da7411034e3b078a0800000000000000
+      internalID: -6309345285305710675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_15
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 102
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51809bb6cb7884090800000000000000
+      internalID: -8050035090593871851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_16
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 104
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb6aff641e2a97200800000000000000
+      internalID: 178352748700346044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_17
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 93
+        width: 15
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f9dc11d1667ada10800000000000000
+      internalID: 1934989152401283570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_18
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 97
+        width: 26
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8df6c2ccdb35028a0800000000000000
+      internalID: -6331969001443528744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_19
+      rect:
+        serializedVersion: 2
+        x: 441
+        y: 91
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1996e6331dcd0c30800000000000000
+      internalID: 4327340299382069532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_20
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 87
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: feb64b5928db31180800000000000000
+      internalID: -9145758049704317969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_21
+      rect:
+        serializedVersion: 2
+        x: 505
+        y: 75
+        width: 16
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0637af0e5b826e940800000000000000
+      internalID: 5324988371040891744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_22
+      rect:
+        serializedVersion: 2
+        x: 519
+        y: 87
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6607cc2ef9d6e2540800000000000000
+      internalID: 4985042371017994342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_23
+      rect:
+        serializedVersion: 2
+        x: 426
+        y: 66
+        width: 23
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b3ddeefbf5fb6d80800000000000000
+      internalID: -8256235029191076939
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_24
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 80
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3816f0851629e780800000000000000
+      internalID: -8653343335215916993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_25
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 71
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b6f07aefe2cb61e0800000000000000
+      internalID: -2203453256981481799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_26
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 74
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 506ecd6d86cfd6da0800000000000000
+      internalID: -5949822005474957819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_27
+      rect:
+        serializedVersion: 2
+        x: 452
+        y: 67
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42e4a7fa32b608c30800000000000000
+      internalID: 4359602240306695716
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_28
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 57
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52fb16bd519203570800000000000000
+      internalID: 8444294475171348261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_29
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 55
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4a63b2e54aef4600800000000000000
+      internalID: 454839673264761422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_30
+      rect:
+        serializedVersion: 2
+        x: 497
+        y: 64
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4f8bcb08c38ac140800000000000000
+      internalID: 4740746452975456074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_31
+      rect:
+        serializedVersion: 2
+        x: 507
+        y: 62
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1911fce6db7afad0800000000000000
+      internalID: -2667683666235156198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_32
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 69
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d67ffeffadcdaab30800000000000000
+      internalID: 4299491627433457517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_33
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 54
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1332ad21e6f2ae520800000000000000
+      internalID: 2732048273762820913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_34
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 53
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bfb09c971e87c500800000000000000
+      internalID: 416457722617184185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_35
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 58
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b676e3b0c74f5b80800000000000000
+      internalID: -8403919486672537927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_36
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 41
+        width: 10
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10fa789ebdfbab3d0800000000000000
+      internalID: -3190026434801848575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_37
+      rect:
+        serializedVersion: 2
+        x: 505
+        y: 55
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f80ec62da85934650800000000000000
+      internalID: 6215976334169792655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_38
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 52
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 711241a68a4d12b60800000000000000
+      internalID: 7719685056089039127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_gale_vane_death_39
+      rect:
+        serializedVersion: 2
+        x: 461
+        y: 43
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8a0c284c2258e7c0800000000000000
+      internalID: -4041890315422135670
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      spire_elite_gale_vane_death_0: 2818079087337483501
+      spire_elite_gale_vane_death_1: -5847405406570982961
+      spire_elite_gale_vane_death_10: -3847357254199664837
+      spire_elite_gale_vane_death_11: -3278983311870933132
+      spire_elite_gale_vane_death_12: 4996745117959789304
+      spire_elite_gale_vane_death_13: -8697385434496623339
+      spire_elite_gale_vane_death_14: -6309345285305710675
+      spire_elite_gale_vane_death_15: -8050035090593871851
+      spire_elite_gale_vane_death_16: 178352748700346044
+      spire_elite_gale_vane_death_17: 1934989152401283570
+      spire_elite_gale_vane_death_18: -6331969001443528744
+      spire_elite_gale_vane_death_19: 4327340299382069532
+      spire_elite_gale_vane_death_2: -8840868539856719264
+      spire_elite_gale_vane_death_20: -9145758049704317969
+      spire_elite_gale_vane_death_21: 5324988371040891744
+      spire_elite_gale_vane_death_22: 4985042371017994342
+      spire_elite_gale_vane_death_23: -8256235029191076939
+      spire_elite_gale_vane_death_24: -8653343335215916993
+      spire_elite_gale_vane_death_25: -2203453256981481799
+      spire_elite_gale_vane_death_26: -5949822005474957819
+      spire_elite_gale_vane_death_27: 4359602240306695716
+      spire_elite_gale_vane_death_28: 8444294475171348261
+      spire_elite_gale_vane_death_29: 454839673264761422
+      spire_elite_gale_vane_death_3: -1844292210173104445
+      spire_elite_gale_vane_death_30: 4740746452975456074
+      spire_elite_gale_vane_death_31: -2667683666235156198
+      spire_elite_gale_vane_death_32: 4299491627433457517
+      spire_elite_gale_vane_death_33: 2732048273762820913
+      spire_elite_gale_vane_death_34: 416457722617184185
+      spire_elite_gale_vane_death_35: -8403919486672537927
+      spire_elite_gale_vane_death_36: -3190026434801848575
+      spire_elite_gale_vane_death_37: 6215976334169792655
+      spire_elite_gale_vane_death_38: 7719685056089039127
+      spire_elite_gale_vane_death_39: -4041890315422135670
+      spire_elite_gale_vane_death_4: 6822792050570332798
+      spire_elite_gale_vane_death_5: 381748038104004991
+      spire_elite_gale_vane_death_6: 32401782988485101
+      spire_elite_gale_vane_death_7: -5326678336964428389
+      spire_elite_gale_vane_death_8: 4462383815683299393
+      spire_elite_gale_vane_death_9: -5476793403771921881
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

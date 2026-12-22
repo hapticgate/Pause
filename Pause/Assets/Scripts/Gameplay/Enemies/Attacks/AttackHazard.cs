@@ -110,6 +110,17 @@ public abstract class AttackHazard : MonoBehaviour, IHostileZone, IAttackStep, I
         if (buffers == null) buffers = new Vector2[AttackShape.MaxPolys * 9][];
     }
 
+    // A second hit body of this hazard (a post, a stake): a trigger tagged like every hostile hitbox, marked as this hazard's so a shield spends
+    // the pulse and a ram destroys nothing. The caller adds its own target component.
+    protected GameObject BuildAuxHitbox(string name, Transform parent)
+    {
+        var go = new GameObject(name);
+        go.tag = "Enimey";
+        go.transform.SetParent(parent, false);
+        go.AddComponent<AttackHazardHitbox>().hazard = this;
+        return go;
+    }
+
     protected void Register()
     {
         BuildHitbox();

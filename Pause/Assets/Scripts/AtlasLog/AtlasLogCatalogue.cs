@@ -663,6 +663,7 @@ public static class AtlasLogCatalogue
         foreach (var elite in EliteCatalog.All)
         {
             var e = elite;
+            if (e.WorldIndex > WorldManager.LastLiveWorld) continue;   // (a world the loop cannot reach is not listed: Spire's five wait for it)
             enemies.Add(new AtlasLogEntry(e.codexId, e.displayName, AtlasLogCategory.Enemies,
                                        () => EliteArt.Frame(e, e.cells.Flight0), EliteLore(e), new[] { AtlasLog.Normalise(e.key) }));
         }

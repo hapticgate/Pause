@@ -187,7 +187,7 @@ public static class EliteTest
             var frames = EliteArt.Frames(d);
             Check(d.key + ": strip loads as 7 cells, enough for its cell map", frames != null && frames.Length >= EliteArt.FrameCount && frames[0] != null && frames.Length >= d.cells.Count);
             Check(d.key + ": a known brain and attack", System.Array.IndexOf(EliteBrains.Ids, d.brain) >= 0 && System.Array.IndexOf(EliteAttacks.Ids, d.attack) >= 0);
-            Check(d.key + ": hearts: 2 (Space, Frost, Tide, Ember, Verdant, Desert and Storm: 5 armoured / 3 not)", d.hearts == (d.world == "space" || d.world == "frost" || d.world == "tide" || d.world == "ember" || d.world == "verdant" || d.world == "desert" || d.world == "storm" ? (d.armored ? 5 : 3) : 2));
+            Check(d.key + ": hearts: 2 (Space, Frost, Tide, Ember, Verdant, Desert, Storm and Spire: 5 armoured / 3 not)", d.hearts == (d.world == "space" || d.world == "frost" || d.world == "tide" || d.world == "ember" || d.world == "verdant" || d.world == "desert" || d.world == "storm" || d.world == "spire" ? (d.armored ? 5 : 3) : 2));
             Check(d.key + ": hearts are the player's own heart colour (ShipLivesIndicator.HeartTint)", d.HeartColor == ShipLivesIndicator.HeartTint);
             Check(d.key + ": shots are not the player's red", HueGap(d.ShotColor, PlayerRed) > 30f && HueGap(d.ShotCore, PlayerRed) > 30f &&
                   HueGap(d.ShotColor, AkiraPalette.Red) > 30f);
@@ -230,6 +230,13 @@ public static class EliteTest
         Check("Storm has its five elites: Skyhook Harrier, Refinery Tender, Rod Dancer, Anvil Cloud, Static Bastion (" + storm.Count + ")",
               storm.Count == 5 && stormKeys.Contains("storm_elite_skyhook_harrier") && stormKeys.Contains("storm_elite_refinery_tender") &&
               stormKeys.Contains("storm_elite_rod_dancer") && stormKeys.Contains("storm_elite_anvil_cloud") && stormKeys.Contains("storm_elite_static_bastion"));
+        var spire = new List<EliteDef>();
+        EliteCatalog.ForWorld(7, spire);
+        var spireKeys = new HashSet<string>();
+        foreach (var d in spire) spireKeys.Add(d.key);
+        Check("5 Spire elites: Carillon, Steam Kettle, Gale Vane, Arc Rigger, Rivet Press (" + spire.Count + ")",
+              spire.Count == 5 && spireKeys.Contains("spire_elite_carillon") && spireKeys.Contains("spire_elite_steam_kettle") && spireKeys.Contains("spire_elite_gale_vane") &&
+              spireKeys.Contains("spire_elite_arc_rigger") && spireKeys.Contains("spire_elite_rivet_press"));
         Check("the elite heart is the player's heart art (shared, untinted)", Resources.Load<Sprite>(EliteHearts.SpritePath) != null);
     }
 
@@ -1343,6 +1350,7 @@ public static class EliteTest
     {
         foreach (var d in EliteCatalog.All)
         {
+            if (d.WorldIndex > WorldManager.LastLiveWorld) continue;   // (a world the loop cannot reach is not listed: Spire's five wait for it)
             var entry = global::AtlasLog.Find(d.codexId);
             Check(d.key + ": an atlas log entry in Enemies", entry != null && entry.category == AtlasLogCategory.Enemies && entry.Sprite != null);
             var anim = AtlasLogAnimations.For(entry);
@@ -1383,7 +1391,8 @@ public static class EliteTest
             Check(e.id + ": locked card is a readable flat silhouette (" + r.opaque + "/" + r.covered + " px, " + r.colours + " colour)",
                   panel.CardName(i).text == "???" && r.rendered && r.opaque >= 200 && r.colours == 1 && inkOk);
         }
-        int shown = EliteCatalog.All.Length;
+        int shown = 0;
+        foreach (var d in EliteCatalog.All) if (d.WorldIndex <= WorldManager.LastLiveWorld) shown++;
         Check("rendered every elite's locked card (" + tested + ")", tested == shown);
     }
 }

@@ -154,5 +154,18 @@
  "circles": [],
  "riders": [],
  "props": [],
- "sites": []
+ "sites": [
+  {
+   "kind": "yardlift",
+   "x": 74,
+   "y": 3905,
+   "scale": 0.8
+  },
+  {
+   "kind": "tanklid",
+   "x": 687,
+   "y": 1647,
+   "scale": 0.34
+  }
+ ]
 }

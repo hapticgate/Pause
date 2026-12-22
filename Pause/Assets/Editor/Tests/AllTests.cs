@@ -40,7 +40,7 @@ public static class AllTests
     // cleans up after itself through TestHarness.Sandbox.
     static readonly HashSet<string> TimingPinned = new HashSet<string>
     {
-        "EliteTest", "EliteBankTest", "EnemyAnimTest", "EliteFoundationTest", "EliteScriptTest", "EliteEvasionTest", "SpaceEliteTest", "FrostEliteTest", "TideEliteTest", "EmberEliteTest", "VerdantEliteTest", "StormEliteTest", "DesertEliteTest",
+        "EliteTest", "EliteBankTest", "EnemyAnimTest", "EliteFoundationTest", "EliteScriptTest", "EliteEvasionTest", "SpaceEliteTest", "FrostEliteTest", "TideEliteTest", "EmberEliteTest", "VerdantEliteTest", "StormEliteTest", "DesertEliteTest", "SpireEliteTest",
     };
 
     static readonly (string name, Func<int> execute)[] Suites =
@@ -435,10 +435,12 @@ public static class AllTests
         ("StormEliteTest", StormEliteTest.Execute),
         ("StormDockTest", StormDockTest.Execute),
         ("DesertEliteTest", DesertEliteTest.Execute),
+        ("SpireEliteTest", SpireEliteTest.Execute),
         ("DesertDockTest", DesertDockTest.Execute),
         ("DesertFramingTest", DesertFramingTest.Execute),
         ("TideSoundTest", TideSoundTest.Execute),
         ("StormSoundTest", StormSoundTest.Execute),
+        ("AttackAudioTest", AttackAudioTest.Execute),
         ("DesertSoundTest", DesertSoundTest.Execute),
         ("OutOfPausesFlashTest", OutOfPausesFlashTest.Execute),
         ("DesertRosterTest", DesertRosterTest.Execute),
@@ -501,6 +503,7 @@ public static class AllTests
         ("ClimbPassTest", ClimbPassTest.Execute),
         ("SpireBandsTest", SpireBandsTest.Execute),
         ("SpireAliveTest", SpireAliveTest.Execute),
+        ("SpireDockTest", SpireDockTest.Execute),
         ("SpireClimbOrderTest", SpireClimbOrderTest.Execute),
         ("BossTwinTest", BossTwinTest.Execute),
         ("AltitudeAirCloudsTest", AltitudeAirCloudsTest.Execute),
