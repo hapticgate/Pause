@@ -1,13 +1,15 @@
 # Codex prompt templates for a new world
 
-Reusable, parametrised versions of the prompts that produced Frost, Verdant and
-Ember (the originals are in the coordinator's scratchpad; the structure and numbers
+Reusable, parametrised versions of the prompts that produced the shipped worlds
+(the originals are in the coordinator's scratchpad; the structure and numbers
 below are copied from the ones that worked). Fill the `<...>` slots, keep the numbers.
+**Who makes what:** backdrop grounds and skies = Codex only (image generation needed: probe first); props placed on a backdrop, animations and loops = PixelLab;
+enemy/boss/UI stills = Codex, Retro Diffusion or PixelLab per the art-via-APIs rule. Code may tint, align, composite and measure art, never draw it.
 
-Launch with `scripts/run_codex.sh <job> <prompt.md> [ref-image ...]` (the refs become `-i` flags; one worktree
-`codex-<job>`, branch `art/<job>`, `codex exec -C <wt> -s workspace-write -c
-model_reasoning_effort='"high"'`). Max 2 jobs at once; Codex cannot be messaged
-mid-run. After each job: run the verifier named in the template, open the images,
+Launch with `scripts/run_codex.sh <job> <prompt.md> [ref-image ...]` (the refs become `-i` flags; one jj workspace
+`ws-codex-<job>` on fresh master@origin, `codex exec -C <ws> -s workspace-write -m gpt-5.6-luna -c
+model_reasoning_effort='"high"'`, absolute `-i` paths, the prompt on stdin via `-`; a hand-run `codex exec` without a prompt on stdin needs `< /dev/null`). One Codex job at a time; Codex cannot be messaged
+mid-run; image generation has its own cap (probe, wait for `resets_at`). After each job: run the verifier named in the template, open the images,
 write the critique, commit on the job's branch.
 
 ## Slots (define once per world, paste into every prompt)
@@ -18,7 +20,7 @@ write the critique, commit on the job's branch.
 | `<LOOK>` | 2-4 sentences of what the world is and looks like from above | molten volcanic forge world: black basalt, glowing lava rivers, brass refineries... |
 | `<PALETTE>` | the dark base + electric hue + accents, in words *and* hexes | basalt/brass/amber: black basalt, amber-gold lava, white-gold furnace light, a few magenta heat lamps |
 | `<NO>` | what this world must NOT contain | no green, no ice, no cyan; never the player's red |
-| `<HUE_RULE>` | hue constraints | every hue at least 22 degrees from the player's red #FF3E4E; plus the pickup hues (cyan 178, green 82, violet 259, amber 37) and hostile pink (312-326) kept clear of large areas |
+| `<HUE_RULE>` | hue constraints | every hue at least 22 degrees from the player's red #FF3E4E; plus the pickup hues (cyan 178, green 82, violet 259, amber 37) and the world's cue colour kept clear of large areas (pink exists only in Space) |
 | `<GROUND>` | what the ship flies over | lava rivers, forge city plate maze, ash ridges, obsidian night volcano |
 | `<TIME_SETS>` | the 4 variants, with the night one declared | v1 caldera fields, v2 forge city, v3 ash plains and ember rivers, v4 obsidian NIGHT volcano |
 | `<ENEMY_THEME>` | the cast's materials | scorched iron, obsidian, molten orange, brass |
@@ -56,93 +58,97 @@ Finish with a short summary, the measured numbers, and your honest caveats (what
 (`ice`, `frost`, `forest`, `lava`, `ember`, `icebreaker`...). `prompt_ember_death.md` shipped with
 "Ember = icebreaker steel + glacier ice + cyan" copied from the Frost prompt.
 
-## 1. Planet + planetfall + lift-off (J1) -- `Art/Worlds/<World>/descent~/`
+## 1. Planet rotation sheet + planetfall + lift-off (J1) -- `Art/Worlds/<World>/descent~/`
 
-References (`-i`): `Backgrounds/Resources/Worlds/{Frost,Verdant,Ember}/Planetfall/*_planet.png`,
-`*_planet_limb.png`, `*_entry_fx.png`, and each world's `descent*/manifest.json` (read-only).
+References (`-i`, absolute paths): `Backgrounds/Resources/Worlds/Dock/{frost,desert,spire}_rot_bare.png` (the rotation look),
+`Backgrounds/Resources/Worlds/{Frost,Desert,Spire}/Planetfall/*` (limb, decks, entry fire), and each world's `descent*/manifest.json` (read-only).
+The entry fire is NOT a Codex job: recolour/edit an existing world's 12-cell strip with PixelLab (Spire's icy-white strip came from Frost's format).
 
 ```
 <preamble, OUTPUT FOLDER = ./Pause/Assets/Art/Worlds/<World>/descent~/>
-CONTEXT: worlds are visited in order Space -> Frost -> Verdant -> Ember -> <WORLD>. Between planets the ship LIFTS OFF
+CONTEXT: worlds are visited in order Space -> Frost -> Verdant -> Ember -> Tide -> Storm -> Desert -> Spire -> <WORLD>. Between planets the ship LIFTS OFF
 through the clouds, flies a calm stretch of space, and then a new planet appears and the ship dives through its
-atmosphere (planetfall). The SAME art plays the dive onto the planet and, later, the lift-off from it backwards.
-Approved sets exist for Frost, Verdant and Ember (references): the user loved them. Make the matching <WORLD> set:
-seven files with the SAME roles, sizes, cell grids and registration rules, named <w>_planet.png, <w>_planet_limb.png,
-<w>_cloud_deck.png, <w>_cloud_deck_dark.png, <w>_entry_fx.png, <w>_breakthrough.png, <w>_entry_streaks.png,
-+ manifest.json with the same pivot data as theirs (planet centre/radius MEASURED on the actual pixels, limb apex and
-edge heights, entry-fx opening centre/size per frame, frame counts) + preview.png/preview.gif.
-LOOK: <LOOK>. Planet: spherical shading, soft pixel-dithered terminator, a distinctive SILHOUETTE different from
-Frost's ring city, Verdant's vine ring and Ember's brass radiator ring (<RING_OR_FEATURE>), readable at small size.
+atmosphere (planetfall). The SAME planet plays everywhere it is shown (dock, flight, planetfall, lift-off, kill cam).
+LOOK: <LOOK>. STORY: <one sentence>. Spherical shading, soft pixel-dithered terminator, a distinctive SILHOUETTE different from
+every other world's (<RING_OR_FEATURE>), readable at small size.
 Files:
-1) <w>_planet.png 1024x1024 RGBA: the planet from orbit on transparent; disc fully inside with >= 24 px margin;
-   thin luminous atmosphere rim in <RIM_COLOUR>; day/night terminator; city/industry lights on the night side.
-   (Also deliver a 4096 master in descent~/masters/ -- not shipped.)
+1) <w>_rot_bare.png 4096x4096 RGBA: ONE full turn of the planet in 16 views, a 4x4 atlas of 1024 px frames (frame 1 top-left, row-major),
+   the same planet from the same height in every frame, disc ~.91 of the frame width, centred, on transparent, thin atmosphere rim in <RIM_COLOUR>.
+   The game wraps these frames on a sphere (PlanetSpin) and clips outside the disc: paint everything on the face as surface (it turns with the
+   sphere); nothing outside the rim (anything there slides round the rim and reads as an overlay); a TALL landmark (<TOWER>) is a separate clean
+   sprite on the spin axis, delivered as its own layer, never painted onto the face. Also <w>_rot_far.png 1024x1024: the same 16 views at 256 px.
 2) <w>_planet_limb.png 2048x1024: the close-approach curved horizon filling the lower ~65%; layered atmosphere band
    along the curve; detail below (<GROUND>); transparent above; horizon y = 355 at the centre column, ~720 at the side edges.
 3) <w>_cloud_deck.png + <w>_cloud_deck_dark.png 2048x1024: high cloud tops seen from above (<CLOUD_LOOK>);
    SEAMLESSLY tileable on both axes (wrap edges identical); the dark variant is the deeper layer.
-4) <w>_entry_fx.png 3072x1024 = 6 loop frames of 512x1024: an atmospheric-entry plasma SHROUD trailing below the ship
-   position, which is the cell's (256, ~338): leave a clean round opening about 146 px wide x 165 tall there (flood-fill
-   it per frame; its centre x may wander a few px). Fierce and WIDE like Frost's (white-hot core, <HEAT_COLOURS> edge
-   flames, shed sparks), flickering strongly -- NOT a thin ribbon. No plasma clipped at the cell sides.
+4) <w>_entry_fx.png 6144x1024 = 12 loop cells of 512x1024, the SAME format and loop as Frost's strip (PixelLab edit/recolour of it, not a new fireball):
+   hull pivot (256, 338), hull fit ~147 px, NO opening cut in the plasma, fierce and WIDE (white-hot core, <HEAT_COLOURS> edge flames, shed sparks),
+   flickering strongly, NOT a thin ribbon, nothing clipped at the cell sides. Tune the heat/flash colour to the cloud-break hand-off (no colour pop).
+   Delete the old strip in the same commit that installs the new one.
 5) <w>_breakthrough.png 5120x1024 = 5 frames of 1024x1024: the burst as the ship breaks out of the clouds
    (<BURST_LOOK>), frame 0 small and sharp, frame 4 nearly full-cell and thinning.
 6) <w>_entry_streaks.png 1024x2048, tileable vertically: dense layered speed lines / ribbons (<STREAK_COLOURS>).
 The cloud colour and brightness must CONTINUE into the world's backdrop ceiling (cloud banks painted later): say in the
 manifest what the ceiling should match.
-VERIFY: sizes, RGBA, tile seams (both axes for decks, vertical for streaks), frame borders clear, opening geometry per
-entry frame, planet disc fitted by 360 rays (record centre/radius), margins >= 18 px, hue rules.
+VERIFY: sizes, RGBA, tile seams (both axes for decks, vertical for streaks), 12 non-empty entry cells, 16 non-empty rotation frames,
+hue rules. Compare the rotation gif with Frost's.
 ```
 
-Local check: `scripts/verify_planetfall_art.py <dir> <w>` (prints the `PlanetfallDef` numbers).
+Local check: `scripts/verify_planetfall_art.py <Planetfall dir> <w> --dock <Dock dir>` (prints the `PlanetfallDef` numbers).
 
-## 2a. Backdrop run A -- the 4 ground sets (J2) -- `Art/Worlds/<World>/backdrop_v3~/`
+## 2a. Backdrop story + plan (coordinator + user, NO painting yet) -- `Art/Worlds/<World>/backdrop_story_vN~/`
 
-Refs: `Backgrounds/Resources/Worlds/Ember/Backdrop3/v1..v4/*.png` (the look to match: **mid layers**),
-`.../Verdant/Backdrop3/v1/*.png`, `<w>` planetfall `limb`/`cloud_deck`.
+The tile recipe (four seamless 512x1024 layers, "A over B") is retired: Spire's tiles built that way were rejected as wallpaper, stitched by squares, three cameras at once
+(`reviews/spire-backdrop-review.md`). Shipped worlds use authored **story loops**: one 896x4096 ground per set (~2 screens), sky 896x1792.
 
-```
-<preamble>
-DELIVERABLES: FOUR full ground sets, each four seamless 512x1024 RGBA PNGs (seamless on BOTH axes: verify by wrapping),
-named exactly v1/{sky,far,mid,flow}.png ... v4/... The game picks one set at random per landing. They must read as
-clearly DIFFERENT PLACES at a glance (different dominant shapes), not recolours:
- <TIME_SETS with one line each: the dominant shapes, what 'flow' shows, and which set is the NIGHT side>
-Roles: sky = the deepest hazy ground plane (lowest contrast, NOT a night sky), far = distant ground, mid = nearer and
-most detailed (still low enough contrast that bullets and enemies read on top), flow = a scrolling strip layer with
-transparency (0.5%-25% opaque, never a fully opaque texel) so the layers beneath show through.
-BRIGHTNESS: p90 of HSV value of opaque pixels between 0.40 and 0.50 for the day sets, between 0.32 and 0.42 for the
-night set; far ~0.05 below mid, sky ~0.05 below far (depth); only SMALL very bright accents; moderate contrast between
-neighbouring features; no big white areas. THE TARGET LOOK IS THE MID LAYER OF THE EMBER REFERENCE: dark base, hot
-glowing accents, dense detail, high contrast. Sky and far must be built from the SAME material language as mid
-(not flat haze: Ember's first sky/far were flat tan and had to be redone), just progressively hazier.
-Do not bake smoke, steam or animated-looking effects into tiles (separate layers); static lights are fine.
-Also write manifest.json (per file: size, role, variant, notes, measured p90, wrap-edge difference) and
-preview_variants.png: the four variants as columns (sky/far/mid/flow at 1x) plus a phone-portrait 1080x2400 composite per
-variant (sky+far+mid(+flow) stacked the way the game draws them).
-VERIFY: sizes, RGBA, wrap seams (edge columns/rows identical), p90 ranges, opacity (flow fraction), hue rules.
-```
+Per ground set write `story.md` (model: `Art/Worlds/Ember/backdrop_story_v1~/story.md`) with the headings **The place / Who is there / What happened / Terrain logic**
+(HIGH, LOW, open ground, flows: water and lava only run downhill) **/ Key features and how they connect / The loop** (it closes on one named feature, e.g. a lake across the seam)
+**/ What is NOT there / Scale and light** (camera straight down, no horizon, one sun from the upper left; a roof is 14-24 px, a big shed 40-70 on the 896 loop; same pixel size as the other worlds).
+Then a layout sketch `plan.png`. Show both to the user and **paint only after he approves** ("write up a proper story for each backdrop with a plan first before drawing them").
+Several sets must be clearly different places; declare the night set; keep ~50-75% open ground; no calm river-like centre channel with busy edges; geography runs the whole loop.
+A climb world also states how each band shows the one below it (smaller and hazier through gaps), never a side view of the tower.
 
-Local check: `scripts/verify_backdrop_tiles.py <backdrop_v3~> [--forbid-hue a b ...]`.
+## 2b. Backdrop painting (Codex ONLY, image generation) -- same folder
 
-### 2a-redo -- contrast redo of weak layers (use when sky/far are flat or one set is dull)
-
-```
-<preamble, with: "The ground sets live (staged, Unity-ignored) in ./Pause/Assets/Art/Worlds/<World>/backdrop_v3~/ ...">
-USER FEEDBACK (verbatim): "<quote>". REDO exactly these files so they match the mid layers' contrast and drama:
-<list>. Save the current versions first to src~/originals_v1/<variant>_<layer>.png. Do NOT touch <files that were good>.
-Requirements: sky/far still hazier/lower-contrast than mid (depth) but built from the SAME dark-base + hot-accent language,
-not tan haze; <the dull set> re-imagined as <richer description>, still clearly different from the others; seamless both
-axes; p90 bands as above; untouched files byte-identical. Update manifest.json with a 'redo' section and write
-preview_variants_v2.png with before/after for the changed layers.
-```
-
-## 2b. Backdrop run B -- pieces (J3) -- same folder
+Refs (absolute paths): the world's approved `plan.png`, the neighbour sections' finished bands, and 2-3 shipped mids for pixel size and finish
+(`Ember/Backdrop3/v1/mid.png`, `Tide/Backdrop3/v1/mid.png`, `Desert/Backdrop3/v4/mid.png`). Pipeline: `Art/Worlds/src~/story_sketch/paint.py` -> `stitch.py` -> `finish.py` / `pixel_finish.py` -> `install.py`.
 
 ```
 <preamble>
-Keep the world, palette, viewpoint and pixel style of the ground sets already in ./Pause/Assets/Art/Worlds/<World>/backdrop_v3~/
-{v1..v4}/*.png. Reference for the atlas conventions: Ember's / Verdant's landmarks, pipes, fires, weather, sites atlases.
-USER FEEDBACK to honour: LOTS of pipes, smoke and fire/life (<WORLD-appropriate equivalents>); bring contrast and drama.
+You are painting section <k> of 4 of ground set v<N> "<NAME>" of <WORLD>, strictly over story.md and plan.png (layout, features, scale).
+Camera: straight down, no horizon, one sun from the upper left. Crisp hard-edged pixel clusters on a 4 px grid, the same pixel size as the reference tiles,
+per-material tonal ramps on a dark base, NO photoreal or painterly blur, no space imagery, nothing that looks pasted on: every structure has its footprint,
+shadow and approach on the ground. Light and scale are the same in every section.
+The first <n> rows of this section are the FINISHED bottom band of section <k-1> (and the last rows the top band of section <k+1> when given): continue them
+exactly, never redraw them, so the overlap already agrees before any seam is cut.
+Do not bake smoke, steam or animated-looking effects into the ground (loops are separate layers); static lights are fine.
+Write manifest.json (what each region is, measured p90) and preview.png at 1080x2520 phone framing.
+VERIFY: size, opacity, p90 of HSV value in the world's band, hue rules, edge band equal to the supplied neighbour band.
+```
+
+Then stitch (min-error seam + multi-band blend; **never join separately generated pictures by cutting or blending, never a pixel-dither cross-fade**), finish to the world's palette on the 4 px grid and install.
+Local check: `scripts/verify_backdrop_tiles.py <Backdrop3 dir> [--variants N] [--forbid-hue a b ...]` (size, wrap, stitch lines, p90), then open every join at 1:1: **features must line up across a join**
+(Anchor Ward's lava canal jumped 14 px at a bridge). Fix a bad join by re-running that section with its neighbour's band in context, a deterministic row shift using only existing pixels (original kept), or covering the join with a whole prop.
+Re-run only the sections that fail; leave good ones byte-identical.
+
+### 2b-redo -- repaint of a weak section or set
+
+```
+<preamble>
+USER FEEDBACK (verbatim): "<quote>". REPAINT exactly <set / section>, over the same story.md and plan.png, with its neighbours' finished bands as context.
+Save the current version first to src~/originals_v1/. Do NOT touch <files that were good> (byte-identical). Requirements as 2b; sky/far stay hazier than mid
+but painted in the same material language (never flat haze); the ground still reads as one place. Write preview_before_after.png.
+```
+
+## 2c. Props, weather and sites (props = PixelLab; weather/sites/docks atlases = Codex or PixelLab) -- same folder
+
+Props placed on a backdrop (a bridge, tower, gondola, lamp, machine) may be PixelLab, generated at the **backdrop's own pixel size, light and palette**, with a clean outline-free ground contact (roots, shadow, feathered base), and they
+must belong to the set's story (a stone U-bridge over the canal seam is the model: reuse the tile's own drawn bridge or a standalone prop, baked into the tile). Never on water, never floating, never pasted on.
+
+```
+<preamble>
+Keep the world, palette, viewpoint and pixel style of the ground sets already in ./Pause/Assets/Art/Worlds/<World>/backdrop_story_v*~/ and Backdrop3/v*/mid.png. Reference for the atlas conventions: Tide's / Ember's atlases.
+Story first: every piece must belong to its set's story.md; lots of life (<WORLD-appropriate equivalents>); bring contrast and drama.
 Atlas conventions EXACTLY: 1024x1024 RGBA PNG atlases of 256x256 cells, JSON {"sprites":[{"n":name,"x","y","w","h"}]}
 with y measured FROM THE BOTTOM (Unity rects); each piece centred with >= 14 px clear margin; transparent; crisp
 neon pixel art; nearest-neighbour; NO blur. Each ground-standing piece carries only a SMALL feathered base (not a big
@@ -159,25 +165,29 @@ DELIVER FIVE atlases + JSONs:
    cloud_wisp_00..03, mist_00..02, <gust>_00..02, <pall>_00..01, <particles>_00.
 5) sites 12 (ground launch sites for elite ships, closed/open pairs, dark with strong shape and small bright lights,
    emergence point at the cell centre): <5 site kinds as _closed/_open pairs> + lights_off, lights_on.
-Append a "run_b" section to manifest.json: per piece the atlas, name, role (Landmark/Pipe/Feature/Cloud/Atmosphere/Site),
+Append a "pieces" section to manifest.json: per piece the atlas, name, role (Landmark/Pipe/Feature/Cloud/Atmosphere/Site),
 nominal emitter/pipe-end points, size hint, notes. Write preview_b.png (contact sheet + a phone mock composing pieces on
 v1/mid and v2/mid).
 VERIFY: dimensions/RGBA, every rect inside the image and non-overlapping, margins >= 14, p90 rules, no space imagery,
 no hue violations.
 ```
 
-Local check: `verify_backdrop_tiles.py <dir> --atlas-margin 14` (atlas part).
+Local check: `verify_backdrop_tiles.py <Backdrop3 dir> --atlas-margin 14 --strict-margin` (atlas part).
 
-## 2c. Backdrop run C -- animated loops (J5) -- same folder
+## 2d. Alive loops (PixelLab animate-with-text on real tile crops) -- same folder
+
+**Every loop must make sense where it sits.** Before generating, mark every loop on an annotated placement map of the set with its story reason: water falls only where painted water meets an
+edge, smoke only from painted stacks, beacons only on mast/antenna tips and blinking as one system, wakes only behind moving vessels, movers follow painted cables. Anchor on the
+painted emitter pixel (measured, separate ax/ay), give loops of one system a shared clock (group/phase), leave static things static, and vet with in-game frames and gifs.
 
 ```
 <preamble>
-Study runs A and B in this folder. USER FEEDBACK: more pipes, smoke and fire; keep the high-contrast dark look.
-Atlas conventions as run B (1024x1024, 256 cells, JSON y from the bottom), names <loop>_00.._NN. EVERY loop SEAMLESS
+Study the set's story.md, its mid tile and the annotated placement map. USER FEEDBACK: the world must feel alive (other worlds show 5-49 live loops on screen; a ground with 0 reads dead).
+Atlas conventions as 2c (256 cells, JSON y from the bottom) or per-set `life.png` / `alive.json` spots, names <loop>_00.._NN. EVERY loop SEAMLESS
 (last frame flows into first), frames genuinely DIFFERENT, pieces centred with >= 6 px margin, GROUND-ATTACHED loops
 anchored at the BOTTOM-CENTRE of the cell (x=128, y~236 from the top; the plume/flame base of EVERY frame on that point,
-no sideways offset, no base wobble -- state it in the manifest). Image generation for the painted key frames, art-directed
-in-betweens.
+no sideways offset, no base wobble -- state it in the manifest). Animate real crops of the tile so scale and light match; no motion
+on anything that should be static (a ship's stern that wiggled was rejected).
 READABILITY: smoke/steam <= ~70% alpha at densest, never hiding enemies/bullets; flames small-to-medium, bright, dark
 outlines; lights small and crisp. Embers/spores/rain particles CLEARLY visible: 2-4 px bright specks with trails.
 LESSON (must apply): blinking lights need a MEASURED brightest/darkest frame brightness ratio >= 4.0 (lamp OFF, igniting,
@@ -187,7 +197,7 @@ DELIVER (8-frame loops unless said): 1) smoke: smoke_a (thick dark stack smoke w
 column) 2) <fire-loops>: flare_00..07, fountain/vent_00..07 3) eruption/column: erupt_a (HUGE billowing column), erupt_b
 (thin ribbon leaning with the wind) 4) leaks (4-frame loops): steam_vent, pipe_drip, <particles>_rain, <surface>_bubble
 5) lights (4-frame loops): beacon_<colourA>, beacon_<colourB>, window_lights, strobe_white.
-Append "run_c" to manifest.json: per loop frames, recommended fps, anchor, intended use (which pieces), draw alpha.
+Append "loops" to manifest.json: per loop frames, recommended fps, anchor, the painted emitter it sits on and its story reason, group/phase, draw alpha.
 Write preview_c.png (every loop's frames, with per-frame brightness sums for the blinkers) and preview_c.gif (600x1300
 mock with everything playing in place).
 VERIFY: dimensions, RGBA, rects, margins, seamlessness (frame N->0 difference comparable to adjacent), frames differ, blink
@@ -315,7 +325,7 @@ with room for the aura.
    and smoke must taper off naturally inside the cell (a hard rectangular cut was a user complaint). The death cells may use
    up to ~90% of the cell only at the fireball peak.
 2) <Key>_shots.png 1024x128 = 8 cells of 128: bolt 0-1, shard 2-3, lane telegraph 4, beam 5-6, muzzle charge 7 -- in <flash colour
-   family>, NEVER red; the game draws hostile shots in hostile pink with a rim, so keep them bright and chunky.
+   family>, NEVER red; the game draws hostile shots in the world's cue colour (pink only in Space), so keep them bright and chunky.
 3) <Key>_card.png 1024x288: the intro name card, "<NAME>" and "<TITLE>" in the world's neon, dark panel, readable.
 Style: neon pixel art, rugged industrial, 1 px outline, rim light; <materials>; NOT cartoonish.
 VERIFY: sizes, RGBA, 20 non-empty cells, per-cell alpha-24 border margin table, registration (centroid per idle cell).
@@ -373,7 +383,7 @@ DELIVERABLES for EACH: <w>_elite_<name>.png = a 1344x192 RGBA flight strip of SE
 Also <name>_concept.png (one hero painting), a combined manifest_new_elites.md (cell table; approximate pixel positions at the hover
 cell of engine nozzles and weapon muzzles, x from the left, y from the top; extra cells), contact_sheet.png (all strips stacked at 2x,
 plus one existing elite for comparison) and preview.gif cycling cells 3,4,3,5.
-Shot/heart colours are NOT drawn in the hull: hearts and shots will be wired in code (hostile pink); do not put the player's red anywhere.
+Shot/heart colours are NOT drawn in the hull: hearts and shots will be wired in code (the world's cue colour); do not put the player's red anywhere.
 Optional extra strips <key>_parked.png / _liftoff.png / _death.png (any number of square cells) -- ask first.
 VERIFY: strip size, RGBA, margins >= 16, hover/bank scale and centroid numbers, distinct silhouettes (report bbox sizes).
 ```
@@ -446,9 +456,9 @@ a filled slot sheet per world, the verification list). For a new world fill a ne
 | `<w>_attack_ring.png` | 1024x128 (ring bars, gap markers, muzzle glyph) | if it has a blast ring |
 | `<w>_attack_lash.png` | 1024x128 (link, tip, root, dash) | if it has a whip |
 
-Hard rules (copy into every prompt; they are the reason this section exists): every projectile >= 30% pink-family (312-326) or white-hot in its opaque pixels, a pink-white core/edge on every strip,
-the world's material only as the secondary colour, pointed shapes (a pearl/bubble gets a spiked pink rim), never red, never a saturated pickup hue (178 / 82 / 259 / 37), nothing within
-4 px of a cell border, nearest-neighbour only, authored at 64 px and upscaled x2. Verifier: `scripts/verify_attack_art.py <dir> <World>` (to be written in the implementation plan, phase 0b).
+Hard rules (copy into every prompt; they are the reason this section exists): every projectile >= 30% the world's cue colour (`WorldCue`; pink 312-326 only for Space) or white-hot in its opaque pixels, a cue-coloured core/edge on every strip, and ZERO pink or pale-pink pixels outside Space,
+the world's material only as the secondary colour, pointed shapes (a pearl/bubble gets a spiked cue-colour rim), never red, never a saturated pickup hue (178 / 82 / 259 / 37), nothing within
+4 px of a cell border, nearest-neighbour only, authored at 64 px and upscaled x2. Verifier: `scripts/verify_attack_art.py <files> --world <w> --sheet out.png --backdrops <mid tile>` (non-Space worlds are held to zero pink pixels).
 Pre-launch lint: the other worlds' nouns must not appear in the prompt.
 
 ## What to look at when you critique (copy into your reply to the user)
@@ -459,5 +469,5 @@ Pre-launch lint: the other worlds' nouns must not appear in the prompt.
 - **Enemies:** tones/boundaries numbers, anchor/scale drift, margins, stand-out on each tile, rocks that move, the weakest strip.
 - **Deaths:** body continuity, readable at game scale, forbidden colours.
 - **Boss:** stage 3-4 dramatic? smoke bold? clipped cells? attacks readable (tell before shot)?
-- **Attack art:** pink first, material second at 40 px over a bright and a dark tile? five shapes of one world distinct, none atom-like (round, smooth, calm)? frames flicker?
+- **Attack art:** cue colour first, material second at 40 px over a bright and a dark tile? five shapes of one world distinct, none atom-like (round, smooth, calm)? frames flicker?
 - **Sounds:** table PASS; "most need ear-tuning: ...".
