@@ -6,6 +6,7 @@ using UnityEngine;
 //   2  a friendly-fire kill (EliteShip.FriendlyKill, FriendlyFire.Hit) drops half of it, in quarters rounded UP, for an
 //      ordinary enemy, a rock and a mine, over many seeded rolls
 //   3  the pilot's score is untouched by a friendly-fire kill; an elite's own friendly-fire reward is covered in EliteTest
+//   3b an elite lured into a crash / rail pays the full dust; hostile fire (FriendlyFire) pays half
 //   4  an elite scuttling its own props (FriendlyKill(go, false)) pays no dust at all
 public static class FriendlyFireDustTest
 {
@@ -30,6 +31,9 @@ public static class FriendlyFireDustTest
         go.tag = tag;
         return go;
     }
+
+    // the half the game pays: quarters rounded up (DustDrops.Scale on a cluster of that worth)
+    static int HalfOf(int quarters) { return DustDrops.Scale(new DustDrops.Cluster { q1 = quarters }, ScoreRules.FriendlyFireDustShare).Quarters; }
 
     enum How { Pilot, Drone, FriendlyKill, FriendlyHit, Scuttle }
 
@@ -75,6 +79,21 @@ public static class FriendlyFireDustTest
 
             var fr = DustDrops.Scale(new DustDrops.Cluster { q1 = 6, q2 = 6 }, .5f);   // 18 quarters of fractions -> 9, still only fractions
             Check("a cluster of fractions halves into fractions, never whole stars (" + fr.q1 + "/" + fr.q2 + "/" + fr.q3 + ")", fr.Quarters == 9 && fr.ones + fr.twos + fr.threes + fr.fours + fr.fives == 0);
+
+            // an ELITE: baited into a crash or a rail (its own body met the hazard) pays the full dust cluster; hostile fire pays half
+            int eliteFull = -1, eliteFf = -1, eliteRail = -1;
+            foreach (var cause in new[] { EliteDamage.Crash, EliteDamage.Rail, EliteDamage.FriendlyFire })
+            {
+                EliteSystem.Clear();
+                DustDrops.Roll = Seeded(7); DustDrops.BeginRun();
+                var el = EliteShip.CreateInPlay(BaseEliteDefs.For("gunship"), new Vector2(0f, 1f));
+                el.ForceDie(cause);
+                int got = DustDrops.Clusters == 0 ? 0 : DustDrops.Last.Quarters;
+                if (cause == EliteDamage.Crash) eliteFull = got; else if (cause == EliteDamage.Rail) eliteRail = got; else eliteFf = got;
+            }
+            Check("an elite lured into a crash or a rail pays the full dust (" + eliteFull + " / " + eliteRail + " quarters); hostile fire pays half of it (" + eliteFf + ")",
+                  eliteFull > 0 && eliteRail == eliteFull && eliteFf == HalfOf(eliteFull));
+            EliteSystem.Clear();
 
             foreach (var kind in new[] { ("enemyShip", "Enimey"), ("rock", "Astr"), ("mine", "Enimey") })
             {
