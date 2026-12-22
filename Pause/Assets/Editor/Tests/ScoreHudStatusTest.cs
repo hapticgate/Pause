@@ -176,7 +176,7 @@ public static class ScoreHudStatusTest
         {
             score.pauseCounter = pausesWas;
             DroneSquad.BeginRun();
-            ScoreHud.FlyingSource = () => WorldManager.Flying;
+            ScoreHud.FlyingSource = () => ScoreHud.FingerDown;
             ScoreHud.FadeBlocked = () => startMenu.youAreInTutorial || buttonClicks.playerDied || DeathCrash.Running;
             collisionDetection.MAXLIFE = maxWas;
             collisionDetection.lifeCounter = lifeWas;
@@ -331,10 +331,37 @@ public static class ScoreHudStatusTest
             Check("full whatever the finger, in the tutorial (pure)", ScoreHud.BoardTarget(true, true, false) == 1f && ScoreHud.BoardTarget(true, false, false) == ScoreHud.FlyingAlpha &&
                   ScoreHud.BoardTarget(false, false, false) == 1f && ScoreHud.BoardTarget(true, false, true) == 1f);
 
+            // OUT OF PAUSES: the world keeps running after a lift (WorldManager.Flying stays true), but the board still comes back
+            ScoreHud.FlyingSource = flyingWas;
+            ScoreHud.FadeBlocked = () => false;
+            int pausesWas = score.pauseCounter;
+            score.pauseCounter = 0;
+            bool down = true;
+            TouchInput.PressedOverride = () => down;
+            try
+            {
+                run(.3f, 3, false);
+                Check("0 pauses, finger down: the board fades to " + ScoreHud.FlyingAlpha, Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha));
+                down = false;
+                bool worldRuns = WorldManager.Flying;
+                run(.2f, 3, false);
+                Check("0 pauses, finger LIFTED (the world still runs: " + worldRuns + "): the board is back at full opacity", worldRuns && g.alpha == 1f);
+                down = true;
+                run(.3f, 3, false);
+                Check("0 pauses, finger down again: it dims again", Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha));
+                down = false;
+                run(.2f, 3, false);
+                Check("0 pauses, lifted again: full again", g.alpha == 1f);
+            }
+            finally { TouchInput.PressedOverride = null; score.pauseCounter = pausesWas; }
+
             // unscaled: a PAUSE stops scaled time, so the fade runs on the frame's real time
             float scaleWas = Time.timeScale;
             Time.timeScale = 0f;
+            ScoreHud.FlyingSource = () => flying;
             ScoreHud.FadeBlocked = () => false;
+            flying = false;
+            run(ScoreHud.NoticeSeconds + .1f, 3, true);   // (the lamp is lit from here: its one notice has passed)
             flying = true;
             run(.3f, 3, true);
             bool fadedFrozen = Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha);

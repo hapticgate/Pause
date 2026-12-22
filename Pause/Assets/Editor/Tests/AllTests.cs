@@ -394,6 +394,7 @@ public static class AllTests
         ("RunUiPresentationTest", RunUiPresentationTest.Execute),
         ("ShotRowFirstFrameTest", ShotRowFirstFrameTest.Execute),
         ("DroneHudFadeTest", DroneHudFadeTest.Execute),
+        ("PauseDronePanelTest", PauseDronePanelTest.Execute),
         ("AfterburnerNowTest", AfterburnerNowTest.Execute),
         ("SpeedCarryTest", SpeedCarryTest.Execute),
         ("HealEarlyHelpTest", HealEarlyHelpTest.Execute),

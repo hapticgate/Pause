@@ -71,12 +71,28 @@ public static class DroneHudFadeTest
                 for (int i = 0; i < 60; i++) { run(step); full &= strip.GroupAlpha == 1f; }
                 Check("flying: the board fades to " + ScoreHud.FlyingAlpha + " (" + hud.BoardGroup.alpha.ToString("0.00") + ") and the drone strip stays at full every frame",
                       Mathf.Approximately(hud.BoardGroup.alpha, ScoreHud.FlyingAlpha) && full);
+                // FINGER DOWN through the strip's own Update: it comes back to full every frame, whatever dimmed it
+                bool finger = true;
+                TouchInput.PressedOverride = () => finger;
+                strip.ForceAlphaForTest(.2f);
+                strip.SendMessage("Update");
+                Check("finger down: a strip somehow dimmed is back at full on its next frame", strip.GroupAlpha == 1f);
+                ScoreHud.FlyingSource = flyingWas;   // the game's own rule: the finger
+                bool allFull = true;
+                for (int i = 0; i < 60; i++) { t += step; hud.TickBoardFade(t, step, 3, false); strip.SendMessage("Update"); allFull &= strip.GroupAlpha == 1f; }
+                Check("finger down (the game's own flying rule): the board fades to " + ScoreHud.FlyingAlpha + " (" + hud.BoardGroup.alpha.ToString("0.00") + ") and the drone strip stays at alpha 1 every frame",
+                      Mathf.Approximately(hud.BoardGroup.alpha, ScoreHud.FlyingAlpha) && allFull);
+                finger = false;
+                for (int i = 0; i < 20; i++) { t += step; hud.TickBoardFade(t, step, 3, false); strip.SendMessage("Update"); }
+                Check("finger lifted: board full, strip full", hud.BoardGroup.alpha == 1f && strip.GroupAlpha == 1f);
+                TouchInput.PressedOverride = null;
                 string src = System.IO.File.ReadAllText("Assets/Scripts/UI/ShotAtomHud.cs");
                 Check("the strip's code reads no board alpha and has no fade", !src.Contains("BoardAlpha") && !src.Contains("FlyingAlpha"));
             }
         }
         finally
         {
+            TouchInput.PressedOverride = null;
             ScoreHud.FlyingSource = flyingWas;
             ScoreHud.FadeBlocked = blockedWas;
             startMenu.youAreInTutorial = tutWas; buttonClicks.playerDied = diedWas;
