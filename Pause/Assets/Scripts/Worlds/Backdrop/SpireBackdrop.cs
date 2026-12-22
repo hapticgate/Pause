@@ -74,4 +74,6 @@ public static class ClimbRoster
 // set.Variant (the band) and keeps every piece on the mid tile.
 public sealed class SpireDirector : DesertDirector
 {
+    // Spire's ground sets pin more loops than Desert's (v3: 21 lamps and fields, v5: 20 rod tips, drums and arcs), see DesertAlive.cs.
+    protected override int SpotLimit { get { return DesertAliveTuning.SpireSpotPool; } }
 }

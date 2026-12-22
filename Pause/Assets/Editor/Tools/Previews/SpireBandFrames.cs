@@ -16,7 +16,11 @@ using UnityEngine;
 public static class SpireBandFrames
 {
     const float Dt = 1f / 30f;
-    const int W = 1080, SpireWorld = 7;
+    const int SpireWorld = 7;
+    // The frame width: 1080 (the phone) by default; SPIRE_FRAMES_W=948 with SPIRE_FRAMES_H=1048 is the Galaxy Z Flip 7 cover screen.
+    static readonly int W = int.TryParse(System.Environment.GetEnvironmentVariable("SPIRE_FRAMES_W"), out int envW) && envW > 0 ? envW : 1080;
+    // SPIRE_FRAMES_BURST=1: after each 10 s and 40 s still, a 2 s burst (20 frames, 10 a second: burst-<band>-<10s|40s>-NN.png) for the GIFs of the alive loops.
+    static readonly bool Burst = System.Environment.GetEnvironmentVariable("SPIRE_FRAMES_BURST") == "1";
     // The frame height: the phone camera (gameS1) at 1080 x 2400 by default; SPIRE_FRAMES_H=2520 is the Galaxy Z Flip 7 main screen.
     static readonly int H = int.TryParse(System.Environment.GetEnvironmentVariable("SPIRE_FRAMES_H"), out int envH) && envH > 0 ? envH : 2400;
     static string dir;
@@ -130,20 +134,34 @@ public static class SpireBandFrames
         Setup();
         // the roots: 2 s, 10 s, 40 s in
         Step(2f); Capture("roots-02s.png");
-        Step(8f); Capture("roots-10s.png");
-        Step(30f); Capture("roots-40s.png");
+        Step(8f); Capture("roots-10s.png"); BurstOf("roots-10s");
+        Step(30f - BurstSpent); Capture("roots-40s.png"); BurstOf("roots-40s");
         // gate 1
         Step(ClimbTuning.Gate1At - ClimbTuning.WarnSeconds - clock);
         Punch("climb1");
         Step(2f); Capture("cloudcity-02s.png");
-        Step(8f); Capture("cloudcity-10s.png");
-        Step(30f); Capture("cloudcity-40s.png");
+        Step(8f); Capture("cloudcity-10s.png"); BurstOf("cloudcity-10s");
+        Step(30f - BurstSpent); Capture("cloudcity-40s.png"); BurstOf("cloudcity-40s");
         // gate 2
         Step(ClimbTuning.Gate2At - ClimbTuning.WarnSeconds - clock);
         Punch("climb2");
         Step(2f); Capture("crown-02s.png");
-        Step(8f); Capture("crown-10s.png");
-        Step(30f); Capture("crown-40s.png");
+        Step(8f); Capture("crown-10s.png"); BurstOf("crown-10s");
+        Step(30f - BurstSpent); Capture("crown-40s.png"); BurstOf("crown-40s");
+    }
+
+    // The loops of the band's director on screen right now (pinned loops + movers), logged beside each burst so the review can pick the busiest.
+    static float BurstSpent;   // (seconds a burst took: the next still is still 40 s after its band opened)
+    static void BurstOf(string name)
+    {
+        if (!Burst || trace != null) return;
+        BurstSpent = name.EndsWith("10s") ? 2f : 0f;
+        var d = wb.Current != null ? wb.Current.Director as SpireDirector : null;
+        int live = 0;
+        if (d != null && d.AliveSpots != null) foreach (var p in d.AliveSpots.items) if (p.active) live++;
+        if (d != null && d.AliveMovers != null) foreach (var p in d.AliveMovers.items) if (p.active) live++;
+        Debug.Log("[SPIREFRAMES] " + name + ": " + live + " alive loops on screen, set v" + (wb.Current != null ? wb.Current.Variant : -1));
+        for (int i = 0; i < 20; i++) { Capture("burst-" + name + "-" + i.ToString("00") + ".png"); Step(.1f); }
     }
 
     // the warning, the punch (nine frames across it) and the settle

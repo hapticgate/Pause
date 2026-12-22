@@ -20,13 +20,20 @@ public static class DesertAliveTuning
     public const string File = "alive", Atlas = "life", Bird = "vulture";   // (the atlas is a texture + manifest pair: it cannot share the data's name)
     public const float TileW = 896f, TileH = 4096f;
     public const int SpotPool = 16, BirdPool = 8, RiderPool = 6;
+    public const int SpireSpotPool = 48, MoverPool = 4;   // (Spire's ground sets pin up to 21 loops a set: v3 lamps, v5 rod tips and drums)
     public const float BirdFps = 6f;
 
-    [System.Serializable] public class Spot { public string loop; public float x, y, w, alpha, r; }
+    // fps: the loop's own rate (0: DesertAmbientCatalog.FpsOf, 8 by default). group / phase (Spire): the spots of one group are ONE
+    // system on one clock, so they blink together or chase in order: a frame is (clock + phase) * fps, phase in seconds (no group: the
+    // old scattered i * 3 frames).
+    [System.Serializable] public class Spot { public string loop, name; public float x, y, w, alpha, r, fps; public string group; public float phase; }   // (name: the spot's own id, Spire's loops share micro-loops)
+    // A sprite that TRAVELS a measured line (a gondola on its painted cable): from (x0, y0) to (x1, y1) in tile texels and back, speed
+    // texels a second; (dx, dy) is the sprite centre's offset from the line point (the cabin hangs below the cable). Its own frames loop at fps.
+    [System.Serializable] public class Mover { public string loop, group; public float x0, y0, x1, y1, speed, w, alpha, fps, dx, dy, phase; }
     [System.Serializable] public class Circle { public float x, y, r, w, period; public int n; }
     [System.Serializable] public class Rider { public string kind, loop; public float dx, dy, w, alpha; public float[] tint; }
     [System.Serializable] public class Placed { public string kind; public float x, y; }
-    [System.Serializable] public class Data { public Spot[] spots = new Spot[0]; public Circle[] circles = new Circle[0]; public Rider[] riders = new Rider[0]; public Placed[] props = new Placed[0]; public Placed[] sites = new Placed[0]; }
+    [System.Serializable] public class Data { public Spot[] spots = new Spot[0]; public Circle[] circles = new Circle[0]; public Rider[] riders = new Rider[0]; public Placed[] props = new Placed[0]; public Placed[] sites = new Placed[0]; public Mover[] movers = new Mover[0]; }
 
     public static Data Load(string folder)
     {
@@ -38,17 +45,31 @@ public static class DesertAliveTuning
         if (d.riders == null) d.riders = new Rider[0];
         if (d.props == null) d.props = new Placed[0];
         if (d.sites == null) d.sites = new Placed[0];
+        if (d.movers == null) d.movers = new Mover[0];
         return d;
+    }
+
+    // Where a mover is `seconds` after it set off: ping-pong along its line (texel x, y of the line point; no offset).
+    public static void MoverAt(Mover m, float seconds, out float x, out float y)
+    {
+        float dx = m.x1 - m.x0, dy = m.y1 - m.y0, len = Mathf.Sqrt(dx * dx + dy * dy);
+        if (len < 1e-3f || m.speed <= 0f) { x = m.x0; y = m.y0; return; }
+        float t = Mathf.Repeat((seconds + m.phase) * m.speed, 2f * len);
+        float u = (t < len ? t : 2f * len - t) / len;
+        x = m.x0 + dx * u; y = m.y0 + dy * u;
     }
 }
 
 public partial class DesertDirector
 {
     DesertAliveTuning.Data alive = new DesertAliveTuning.Data();
-    BackdropPool spotPool, birdPool, riderPool;
-    BackdropPiece[] spotPieces = new BackdropPiece[0], birdPieces = new BackdropPiece[0], riderPieces = new BackdropPiece[0];
-    Sprite[][] spotFrames = new Sprite[0][], riderFrames = new Sprite[0][];
-    float[] spotFps = new float[0], riderFps = new float[0];
+    BackdropPool spotPool, birdPool, riderPool, moverPool;
+    BackdropPiece[] spotPieces = new BackdropPiece[0], birdPieces = new BackdropPiece[0], riderPieces = new BackdropPiece[0], moverPieces = new BackdropPiece[0];
+    Sprite[][] spotFrames = new Sprite[0][], riderFrames = new Sprite[0][], moverFrames = new Sprite[0][];
+    float[] spotFps = new float[0], riderFps = new float[0], moverFps = new float[0];
+
+    // How many pinned loops a layout may carry (Spire's sets pin up to 21: lamps, rod tips, drums).
+    protected virtual int SpotLimit { get { return DesertAliveTuning.SpotPool; } }
     int[] riderKind = new int[0];
     Sprite[] birdFrames = new Sprite[0];
 
@@ -56,15 +77,19 @@ public partial class DesertDirector
     public BackdropPool AliveSpots => spotPool;
     public BackdropPool AliveBirds => birdPool;
     public BackdropPool AliveRiders => riderPool;
+    public BackdropPool AliveMovers => moverPool;
     // the pinned loops whose frames are missing from their atlas (tests: 0)
-    public int AliveSpotsWithoutArt { get { int n = 0; foreach (var f in spotFrames) if (f == null || f.Length == 0) n++; return n; } }
+    public int AliveSpotsWithoutArt { get { int n = 0; foreach (var f in spotFrames) if (f == null || f.Length == 0) n++; foreach (var f in moverFrames) if (f == null || f.Length == 0) n++; return n; } }   // (movers count too)
 
     void BuildAlive()
     {
         alive = DesertAliveTuning.Load(BackdropCatalog.TileFolder(set.Spec.world, set.Variant));
-        int ns = Mathf.Min(alive.spots.Length, DesertAliveTuning.SpotPool);
+        int ns = Mathf.Min(alive.spots.Length, SpotLimit);
         spotFrames = new Sprite[ns][]; spotFps = new float[ns]; spotPieces = new BackdropPiece[ns];
-        for (int i = 0; i < ns; i++) { spotFrames[i] = LoopFrames(alive.spots[i].loop); spotFps[i] = DesertAmbientCatalog.FpsOf(alive.spots[i].loop); }
+        for (int i = 0; i < ns; i++) { spotFrames[i] = LoopFrames(alive.spots[i].loop); spotFps[i] = alive.spots[i].fps > 0f ? alive.spots[i].fps : DesertAmbientCatalog.FpsOf(alive.spots[i].loop); }
+        int nm = Mathf.Min(alive.movers.Length, DesertAliveTuning.MoverPool);
+        moverFrames = new Sprite[nm][]; moverFps = new float[nm]; moverPieces = new BackdropPiece[nm];
+        for (int i = 0; i < nm; i++) { moverFrames[i] = LoopFrames(alive.movers[i].loop); moverFps[i] = alive.movers[i].fps > 0f ? alive.movers[i].fps : DesertAmbientCatalog.FpsOf(alive.movers[i].loop); }
         int nr = alive.riders.Length;
         riderFrames = new Sprite[nr][]; riderFps = new float[nr]; riderKind = new int[nr];
         for (int i = 0; i < nr; i++)
@@ -79,6 +104,7 @@ public partial class DesertDirector
         if (nb > 0) birdFrames = set.VariantAtlas(DesertAliveTuning.Atlas).Frames(DesertAliveTuning.Bird);
         if (birdFrames.Length == 0) nb = 0;
         if (ns > 0) { spotPool = Pool("ground", ns, false, -2); Grade(spotPool, "ground", 1f, 0f); spotPieces = Take(spotPool, ns); }
+        if (nm > 0) { moverPool = Pool("ground", nm, false, -1); Grade(moverPool, "ground", 1f, 0f); moverPieces = Take(moverPool, nm); }
         if (nr > 0) { riderPool = Pool("ground", DesertAliveTuning.RiderPool, false, -1); Grade(riderPool, "ground", 1f, 0f); riderPieces = Take(riderPool, DesertAliveTuning.RiderPool); }
         if (nb > 0) { birdPool = Pool("ground", nb, false, 4); Grade(birdPool, "ground", 1f, 0f); birdPieces = Take(birdPool, nb); }
     }
@@ -167,8 +193,17 @@ public partial class DesertDirector
             var s = alive.spots[i]; var fr = spotFrames[i];
             float x; double gy;
             TexelGround(s.x, s.y, planner.Travel, out x, out gy);
-            Sprite f = fr.Length > 0 ? fr[(int)(clock * spotFps[i] + i * 3) % fr.Length] : null;
+            Sprite f = fr.Length > 0 ? fr[SpotFrame(s, clock, spotFps[i], i, fr.Length)] : null;
             ShowAt(spotPieces[i], f, x, planner.Y(gy), s.w * k, new Color(1f, 1f, 1f, s.alpha));
+        }
+        for (int i = 0; i < moverPieces.Length; i++)
+        {
+            var m = alive.movers[i]; var fr = moverFrames[i];
+            float mx, my, x; double gy;
+            DesertAliveTuning.MoverAt(m, clock, out mx, out my);
+            TexelGround(mx + m.dx, my + m.dy, planner.Travel, out x, out gy);
+            Sprite f = fr.Length > 0 ? fr[Mathf.Max(0, Mathf.FloorToInt((clock + m.phase) * moverFps[i])) % fr.Length] : null;
+            ShowAt(moverPieces[i], f, x, planner.Y(gy), m.w * k, new Color(1f, 1f, 1f, m.alpha));
         }
         int b = 0;
         foreach (var c in alive.circles)
@@ -201,6 +236,15 @@ public partial class DesertDirector
                 }
             }
         for (; r < riderPieces.Length; r++) if (riderPieces[r] != null && riderPieces[r].active) riderPieces[r].Show(false);
+    }
+
+    // A spot's frame: a grouped spot is one system's lamp (every spot of the group on the same clock + its own phase in seconds), an
+    // ungrouped one (Desert) keeps the old scatter of three frames a spot.
+    public static int SpotFrame(DesertAliveTuning.Spot s, float clock, float fps, int index, int frames)
+    {
+        if (frames <= 0) return 0;
+        if (!string.IsNullOrEmpty(s.group)) return Mathf.Max(0, Mathf.FloorToInt((clock + s.phase) * fps)) % frames;
+        return (int)(clock * fps + index * 3) % frames;
     }
 
     // Does the box (x, gy, rx, ry) meet a pinned spot's keep-out?
