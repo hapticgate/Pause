@@ -71,7 +71,6 @@ public class DroneForms : MonoBehaviour
     readonly SpriteRenderer[] laneSr = new SpriteRenderer[Cap];
     readonly SpriteRenderer[] beamSr = new SpriteRenderer[Cap];
     readonly SpriteRenderer[] badgeSr = new SpriteRenderer[Cap];
-    readonly SpriteRenderer[] auraSr = new SpriteRenderer[Cap];   // the type's own colour, a ring round the drone
     readonly SpriteRenderer[] reachSr = new SpriteRenderer[Cap];
 
     // ---- squad-wide ----
@@ -290,12 +289,12 @@ public class DroneForms : MonoBehaviour
     {
         for (int k = 0; k < 2; k++) { Hide(bladeSr[s, k]); Hide(plateSr[s, k]); }
         Hide(orbSr[s]); Hide(burstSr[s]); Hide(coilSr[s]); Hide(coilSr2[s]); Hide(laneSr[s]); Hide(beamSr[s]); Hide(reachSr[s]);
-        if (type[s] == DroneType.None) { Hide(badgeSr[s]); Hide(auraSr[s]); }
+        if (type[s] == DroneType.None) { Hide(badgeSr[s]); }
     }
 
     void HideAll()
     {
-        for (int s = 0; s < Cap; s++) { HideSlot(s); Hide(badgeSr[s]); Hide(auraSr[s]); }
+        for (int s = 0; s < Cap; s++) { HideSlot(s); Hide(badgeSr[s]); }
         for (int i = 0; i < heldSr.Length; i++) Hide(heldSr[i]);
         RosterAttacks.HideAll();
         DroneMines.Draw(); DroneMissiles.Draw();
@@ -962,7 +961,6 @@ public class DroneForms : MonoBehaviour
 
     void Badge(int s, DroneType t)
     {
-        Aura(s, t);
         var sprite = DroneWave2Art.Badge(t);
         var sr = badgeSr[s];
         if (sprite == null || OutOfFlow(s)) { Hide(sr); return; }
@@ -976,23 +974,6 @@ public class DroneForms : MonoBehaviour
         sr.transform.localScale = Vector3.one * 1.9f;
         float blink = 1f;
         sr.color = new Color(1f, 1f, 1f, blink);
-    }
-
-    // Every wave-2 drone in the flow wears a ring in its type's colour (the skinned drone art reads the same for every type;
-    // the ring, the badge and what the form draws tell them apart). A nova is its own orb.
-    void Aura(int s, DroneType t)
-    {
-        var sr = auraSr[s];
-        if (OutOfFlow(s) || t == DroneType.NovaPulse || !DroneTypes.IsWave2(t)) { Hide(sr); return; }
-        if (sr == null) auraSr[s] = sr = Sr("aura", DroneWave2Art.Halo, OrbOrder);
-        if (!sr.enabled) sr.enabled = true;
-        var body = battery != null ? battery.DroneRenderer(s) : null;
-        float size = body != null ? Mathf.Max(body.bounds.size.x, body.bounds.size.y) : .4f;
-        sr.transform.position = Body(s);
-        sr.transform.localScale = Vector3.one * (size * 1.45f / .5f);   // (the halo is 32 px = .5 units)
-        Color c = Color.Lerp(DroneWave2Art.BodyColour(t), Color.white, .15f);
-        c.a = .95f;
-        sr.color = c;
     }
 
     // ================= the finger: a pause starts / ends =================

@@ -397,6 +397,7 @@ public static class AllTests
         ("ShipDamageTest", ShipDamageTest.Execute),
         ("HealDroneTest", HealDroneTest.Execute),
         ("DroneArtTest", DroneArtTest.Execute),
+        ("DroneHaloTest", DroneHaloTest.Execute),
         ("ShipLivesIndicatorTest", ShipLivesIndicatorTest.Execute),
         ("ShipLivesTest", ShipLivesTest.Execute),
         ("ShipNozzlesTest", ShipNozzlesTest.Execute),

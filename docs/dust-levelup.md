@@ -297,7 +297,7 @@ only while another drone in the squad is still a gun.
 Card icons are ONE art set (`DroneTypes.IconPath`): a drone is its 1.5 sprite (`Resources/PickDrones/<key>_L1..L7`, the level shown by `DroneTypes.ArtLevel`), a fusion its evolution sprite (`PickDrones/<key>`), a module its square chip (`Resources/PickChips/<key>`, `<key>_locked` while undiscovered); `DronePicks/<key>` is only the stand-in for an art-less key. The ships' favourite upgrades are still not built.
 
 **Every type looks its own** (`DroneLooks` + `DroneLookFx`, one row per `DroneType`; a new type adds its row with
-`DroneLooks.Set`). The drone wears its card's ring colour (body tint, a soft aura, the notch arc, the card icon as its
+`DroneLooks.Set`). The drone wears its card's ring colour (body tint, the notch arc, the card icon as its
 badge), and its bullets are crisp pixel bolts with the colours baked in:
 
 | Type | Bolt | Extra cue |
@@ -319,7 +319,7 @@ badge), and its bullets are crisp pixel bolts with the colours baked in:
 | Deadeye | big gold dart | gold reticle; the first shot at a new target is the crit star |
 | Hyperdrive | gold comet | white-hot bolts near the top of the ramp |
 
-A Mastery (level 6) bolt is drawn x1.22 with a glowing trim, the drone's aura and notches turn gold under a gold star
+A Mastery (level 6) bolt is drawn x1.22 with a glowing trim, the drone's notches turn gold under a gold star
 (5 of 5 notches; the strip shows 5 gold pips, the star and "M"). With the flag off none of this is used.
 
 
