@@ -253,6 +253,7 @@ public static class FriendlyFireCoverageTest
             ("surf wave", () => AttackWave.Arm(WaveSpec.Surf(4), new Vector2(0f, 3f), new Vector2(0f, -3f), 1f, null)),
             ("vine lash", () => AttackLash.Arm(LashSpec.Standard(2), new Vector2(0f, 3f), new Vector2(0f, -2.5f), 1f, null)),
             ("rolling log", () => AttackLog.Arm(LogSpec.Standard(2), new Vector2(-2f, 3f), new Vector2(.5f, 1f), 1f, 1.2f, null)),
+            ("arc span", () => AttackArcSpan.Arm(ArcSpec.Standard(7), new Vector2(-1f, 2.4f), new Vector2(1f, 2.4f), new Vector2(-.9f, -1.5f), new Vector2(.9f, -1.5f), 1f, null)),
         };
         foreach (var (name, make) in made)
         {
@@ -503,7 +504,7 @@ public static class FriendlyFireCoverageTest
         var asm = typeof(FriendlyFire).Assembly;
 
         // 1. every AttackHazard subclass is covered by a family test above
-        var covered = new HashSet<string> { "AttackBlast", "AttackStrike", "AttackJet", "AttackWave", "AttackLash", "AttackLog" };
+        var covered = new HashSet<string> { "AttackBlast", "AttackStrike", "AttackJet", "AttackWave", "AttackLash", "AttackLog", "AttackArcSpan" };
         var hazards = asm.GetTypes().Where(t => typeof(AttackHazard).IsAssignableFrom(t) && !t.IsAbstract).Select(t => t.Name).ToList();
         var uncovered = hazards.Where(n => !covered.Contains(n)).ToList();
         Check("every AttackHazard subclass (" + string.Join(", ", hazards) + ") has a later-arrival friendly-fire test here" +

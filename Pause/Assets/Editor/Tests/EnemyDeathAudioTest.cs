@@ -25,7 +25,13 @@ public static class EnemyDeathAudioTest
     // Variants a key resolves: an approved key its single own clip, anything else its shared category's clips.
     static int Expected(string key, string cat) { return EnemyDeathAudio.HasOwn(key) ? 1 : Count(cat); }
 
-    // Every key a death can use: the shared table plus all rock keys.
+    // Spire's five elites are machines with their own authored cues (Resources/Audio/EnemyDeath/<key>_0..2.wav, no screams, no shared category).
+    public static readonly string[] SpireKeys =
+    {
+        "spire_elite_carillon", "spire_elite_steam_kettle", "spire_elite_gale_vane", "spire_elite_arc_rigger", "spire_elite_rivet_press",
+    };
+
+    // Every key a death can use: the shared table, all rock keys and Spire's elites.
     static string[] allKeys;
     public static string[] AllKeys
     {
@@ -36,6 +42,7 @@ public static class EnemyDeathAudioTest
                 var l = new System.Collections.Generic.List<string>();
                 foreach (var r in EnemyDeathAudio.SharedTable) l.Add(r[0]);
                 foreach (var d in EnemyRoster.All) if (d.role == EnemyRole.Rock) l.Add(d.key);
+                l.AddRange(SpireKeys);
                 allKeys = l.ToArray();
             }
             return allKeys;
@@ -59,6 +66,7 @@ public static class EnemyDeathAudioTest
             EnemyDeathAudio.ClearCache();
             Resolution();
             OwnClips();
+            SpireElites();
             Table();
             Pitch();
             NoRepeats();
@@ -123,6 +131,7 @@ public static class EnemyDeathAudioTest
         {
             elites++;
             string cat = EnemyDeathAudio.CategoryOf(e.key);
+            if (cat == "" && System.Array.IndexOf(SpireKeys, e.key) >= 0) { if (EnemyDeathAudio.Variants(e.key) != 3) missing.Add(e.key); continue; }   // Spire: own authored cue, 3 variants
             if (cat == "" || EnemyDeathAudio.Variants(e.key) != Expected(e.key, cat)) missing.Add(e.key);
         }
         Check("every roster enemy (" + enemies + ", " + rocks + " rocks) and elite (" + elites + ") has death clips" + (missing.Count > 0 ? " (missing: " + string.Join(", ", missing) + ")" : ""), missing.Count == 0 && enemies > 60 && elites >= 25);
@@ -198,6 +207,25 @@ public static class EnemyDeathAudioTest
             bool played = EnemyDeathAudio.PlayAuthored(id, .68f);
             Check(id + " (unapproved) still plays its shared " + cat + " clip",
                   !EnemyDeathAudio.HasOwn(id) && cat != "" && played && EnemyDeathAudio.LastClip != null && EnemyDeathAudio.LastClip.name.StartsWith(EnemyDeathAudio.SharedPrefix + cat + "_"));
+        }
+        EnemyDeathAudio.ResetVoices();
+    }
+
+    // Spire's five elite deaths: 3 authored mono variants each (1.0-1.5 s), no shared category, no scream files, and they play.
+    static void SpireElites()
+    {
+        foreach (var k in SpireKeys)
+        {
+            bool ok = EnemyDeathAudio.CategoryOf(k) == "" && !EnemyDeathAudio.HasOwn(k) && EnemyDeathAudio.Variants(k) == 3;
+            for (int v = 0; v < 3; v++)
+            {
+                var c = Resources.Load<AudioClip>(EnemyDeathAudio.ResourceFolder + k + "_" + v);
+                ok &= c != null && c.channels == 1 && c.length >= 1.0f && c.length <= 1.5f + .01f && c.frequency == 44100;
+            }
+            ok &= Resources.Load<AudioClip>(EnemyDeathAudio.ResourceFolder + k + "_scream_0") == null;
+            EnemyDeathAudio.ResetVoices(); clock += 2.0;
+            ok &= EnemyDeathAudio.PlayAuthored(k, .68f) && EnemyDeathAudio.LastKey == k && EnemyDeathAudio.LastClip != null && EnemyDeathAudio.LastClip.name.StartsWith(k + "_");
+            Check(k + " has 3 own mono 44.1 kHz clips of 1.0-1.5 s, no scream, and plays them", ok);
         }
         EnemyDeathAudio.ResetVoices();
     }
@@ -323,7 +351,7 @@ public static class EnemyDeathAudioTest
     static void Import()
     {
         var guids = AssetDatabase.FindAssets("t:AudioClip", new[] { EnemyDeathAudioImporter.Folder.TrimEnd('/') });
-        bool ok = guids.Length == 8 + 92 + 42 + 6 + 10;   // 8 shared clips + 92 own death clips + the 14 rocks' 42 cues + the 6 wet / crack layer clips (storm_crack_, tide_wet_) + 10 boss hurt blows -- recount if rocks change
+        bool ok = guids.Length == 8 + 92 + 42 + 6 + 10 + 15;   // 8 shared clips + 92 own death clips + the 14 rocks' 42 cues + the 6 wet / crack layer clips (storm_crack_, tide_wet_) + 10 boss hurt blows + Spire's 5 elites x 3 -- recount if rocks change
         string bad = "";
         foreach (var g in guids)
         {

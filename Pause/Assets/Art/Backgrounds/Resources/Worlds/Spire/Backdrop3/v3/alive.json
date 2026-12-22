@@ -319,5 +319,12 @@
  "circles": [],
  "riders": [],
  "props": [],
- "sites": []
+ "sites": [
+  {
+   "kind": "deckhangar",
+   "x": 230,
+   "y": 1247,
+   "scale": 0.62
+  }
+ ]
 }

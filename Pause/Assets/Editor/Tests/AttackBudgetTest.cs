@@ -182,6 +182,12 @@ public static class AttackBudgetTest
         { "elite:verdant_elite_thornlash", "elite:verdant_elite_resin_warden" },       // vine_lash: a whip sweep, its swept area drawn from the first frame of the tell. Measured 0.0 % (0/2000), standing still 78.0 %
         { "elite:verdant_elite_sporebloom", "elite:verdant_elite_resin_warden" },      // spore_burst: pods that burst into rings of six spores, the rings drawn first. Measured 1.0 % (20/2000), standing still 100 %
         { "elite:verdant_elite_leafblade", "elite:verdant_elite_resin_warden" },       // leaf_dive: a drawn dive lane, then a crescent along a drawn row. Measured 0.0 % (0/2000), standing still 68.2 %
+        // the five Spire elites (SpireElites.cs): each held to the same pinned elite baseline (the Resin Warden's 1.0 %: limit 3.2 %). Measured at 2000 rolls (Sweep -only spire_elite_):
+        { "elite:spire_elite_carillon", "elite:verdant_elite_resin_warden" },        // toll: a ring blast with a crack that walks S / SW / SE. 0.2 % (3/2000), standing still 7.3 %
+        { "elite:spire_elite_steam_kettle", "elite:verdant_elite_resin_warden" },    // steam_vent: twin steam cones, a 1.6 u corridor between. 1.4 % (28/2000), standing still 37.2 %
+        { "elite:spire_elite_gale_vane", "elite:verdant_elite_resin_warden" },       // gust_band: a wind band, its 2.0 u gap a lane further each cast. 2.5 % (50/2000), standing still 79.9 %
+        { "elite:spire_elite_arc_rigger", "elite:verdant_elite_resin_warden" },      // arc_span: two shootable posts and an arc over the pilot's lane, a lane free each side. 1.3 % (26/2000), standing still 73.9 %
+        { "elite:spire_elite_rivet_press", "elite:verdant_elite_resin_warden" },     // rivet_stamp: three lane strikes in a fixed order, one lane never struck. 0.6 % (11/2000), standing still 37.5 %
         // plan phase 1g: the NEW attacks of the bosses' themed tables (BossThemed), fought through BossEncounter with BossDef.themedAttacks on.
         // Each is held to the attack of its boss that joins the rotation in the same phase (same slot in the fight).
         { "themed:boss_frost_icicle_drop", "boss:Frost:glare beams" },

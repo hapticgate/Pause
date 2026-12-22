@@ -26,7 +26,7 @@ public static class NoPinkOutsideSpaceTest
 
     public static void Run() { TestHarness.Exit(Execute()); }
 
-    static readonly string[] Worlds = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert" };
+    static readonly string[] Worlds = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert", "Spire" };
     public const float MaxPaintedPinkShare = .01f;
 
     public static int Execute()

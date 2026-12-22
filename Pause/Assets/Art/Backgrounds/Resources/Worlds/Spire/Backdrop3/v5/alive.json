@@ -304,5 +304,12 @@
  "circles": [],
  "riders": [],
  "props": [],
- "sites": []
+ "sites": [
+  {
+   "kind": "drumbay",
+   "x": 243,
+   "y": 1203,
+   "scale": 0.5
+  }
+ ]
 }

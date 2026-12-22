@@ -1,0 +1,1365 @@
+fileFormatVersion: 2
+guid: 144df5af48ab5429682da12fabc820e1
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2406333956374065914
+    second: spire_elite_rivet_press_death_0
+  - first:
+      213: -4310984990512792341
+    second: spire_elite_rivet_press_death_1
+  - first:
+      213: 149651274877783141
+    second: spire_elite_rivet_press_death_2
+  - first:
+      213: -306998732889131213
+    second: spire_elite_rivet_press_death_3
+  - first:
+      213: 6109540380510978981
+    second: spire_elite_rivet_press_death_4
+  - first:
+      213: 1992591593168760155
+    second: spire_elite_rivet_press_death_5
+  - first:
+      213: -3349659866166977863
+    second: spire_elite_rivet_press_death_6
+  - first:
+      213: -3733855433092781965
+    second: spire_elite_rivet_press_death_7
+  - first:
+      213: 2658169912341196811
+    second: spire_elite_rivet_press_death_8
+  - first:
+      213: -4630209940858022461
+    second: spire_elite_rivet_press_death_9
+  - first:
+      213: 1626157357724297262
+    second: spire_elite_rivet_press_death_10
+  - first:
+      213: 3117714810424557752
+    second: spire_elite_rivet_press_death_11
+  - first:
+      213: -5753801752383684430
+    second: spire_elite_rivet_press_death_12
+  - first:
+      213: 8816946179694327244
+    second: spire_elite_rivet_press_death_13
+  - first:
+      213: 440478838724560493
+    second: spire_elite_rivet_press_death_14
+  - first:
+      213: 1768376394898525263
+    second: spire_elite_rivet_press_death_15
+  - first:
+      213: 9015001442168158711
+    second: spire_elite_rivet_press_death_16
+  - first:
+      213: 7664916687633202598
+    second: spire_elite_rivet_press_death_17
+  - first:
+      213: 7687047479412549349
+    second: spire_elite_rivet_press_death_18
+  - first:
+      213: 7655763983664025216
+    second: spire_elite_rivet_press_death_19
+  - first:
+      213: -5911372795836791759
+    second: spire_elite_rivet_press_death_20
+  - first:
+      213: 8760947275346888650
+    second: spire_elite_rivet_press_death_21
+  - first:
+      213: 6299935064994770249
+    second: spire_elite_rivet_press_death_22
+  - first:
+      213: -4067500410950877568
+    second: spire_elite_rivet_press_death_23
+  - first:
+      213: -8777657544113125702
+    second: spire_elite_rivet_press_death_24
+  - first:
+      213: -3238616374184498564
+    second: spire_elite_rivet_press_death_25
+  - first:
+      213: 5971411248968137926
+    second: spire_elite_rivet_press_death_26
+  - first:
+      213: 7914528953394488724
+    second: spire_elite_rivet_press_death_27
+  - first:
+      213: 3011808930416720868
+    second: spire_elite_rivet_press_death_28
+  - first:
+      213: -3089187821047658184
+    second: spire_elite_rivet_press_death_29
+  - first:
+      213: 2155679124692846736
+    second: spire_elite_rivet_press_death_30
+  - first:
+      213: -8952907597823875490
+    second: spire_elite_rivet_press_death_31
+  - first:
+      213: 6855748749609724181
+    second: spire_elite_rivet_press_death_32
+  - first:
+      213: -4545646663259129090
+    second: spire_elite_rivet_press_death_33
+  - first:
+      213: -144984301061849566
+    second: spire_elite_rivet_press_death_34
+  - first:
+      213: -7914210094714458759
+    second: spire_elite_rivet_press_death_35
+  - first:
+      213: -9089390765898004307
+    second: spire_elite_rivet_press_death_36
+  - first:
+      213: 4527449525606082818
+    second: spire_elite_rivet_press_death_37
+  - first:
+      213: 927288763149040839
+    second: spire_elite_rivet_press_death_38
+  - first:
+      213: -5900214497257832221
+    second: spire_elite_rivet_press_death_39
+  - first:
+      213: -2622264125726805037
+    second: spire_elite_rivet_press_death_40
+  - first:
+      213: -5570508203987526443
+    second: spire_elite_rivet_press_death_41
+  - first:
+      213: -4396130412114539057
+    second: spire_elite_rivet_press_death_42
+  - first:
+      213: 2574427449956804921
+    second: spire_elite_rivet_press_death_43
+  - first:
+      213: 5526902825629619362
+    second: spire_elite_rivet_press_death_44
+  - first:
+      213: -165948920692876576
+    second: spire_elite_rivet_press_death_45
+  - first:
+      213: -6674046425491904198
+    second: spire_elite_rivet_press_death_46
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_0
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 34
+        width: 121
+        height: 123
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60d0d57140cfa9ed0800000000000000
+      internalID: -2406333956374065914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_1
+      rect:
+        serializedVersion: 2
+        x: 227
+        y: 33
+        width: 121
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: becb170edfd4c24c0800000000000000
+      internalID: -4310984990512792341
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_2
+      rect:
+        serializedVersion: 2
+        x: 429
+        y: 140
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56c4647aa0ba31200800000000000000
+      internalID: 149651274877783141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_3
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 148
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 337f5ab67425dbbf0800000000000000
+      internalID: -306998732889131213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_4
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 131
+        width: 14
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a303493b9279c450800000000000000
+      internalID: 6109540380510978981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_5
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 134
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5de04d2f7b17ab10800000000000000
+      internalID: 1992591593168760155
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_6
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 145
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ba1cb6591e9381d0800000000000000
+      internalID: -3349659866166977863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_7
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 134
+        width: 24
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 378a7d3344eae2cc0800000000000000
+      internalID: -3733855433092781965
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_8
+      rect:
+        serializedVersion: 2
+        x: 519
+        y: 148
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b007ab1a377b3e420800000000000000
+      internalID: 2658169912341196811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_9
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 143
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c5dca737903ebfb0800000000000000
+      internalID: -4630209940858022461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_10
+      rect:
+        serializedVersion: 2
+        x: 421
+        y: 131
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e286b084085419610800000000000000
+      internalID: 1626157357724297262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_11
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 120
+        width: 22
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b0845a0a19544b20800000000000000
+      internalID: 3117714810424557752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_12
+      rect:
+        serializedVersion: 2
+        x: 475
+        y: 117
+        width: 19
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b086298ac36620b0800000000000000
+      internalID: -5753801752383684430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_13
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 131
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc5fa6416d51c5a70800000000000000
+      internalID: 8816946179694327244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_14
+      rect:
+        serializedVersion: 2
+        x: 502
+        y: 117
+        width: 24
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6601498b25ec1600800000000000000
+      internalID: 440478838724560493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_15
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 133
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4ccc1f36f88a8810800000000000000
+      internalID: 1768376394898525263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_16
+      rect:
+        serializedVersion: 2
+        x: 420
+        y: 99
+        width: 33
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f931125c08bb1d70800000000000000
+      internalID: 9015001442168158711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_17
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 120
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ad375fed114f5a60800000000000000
+      internalID: 7664916687633202598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_18
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 122
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e662fd64f0edaa60800000000000000
+      internalID: 7687047479412549349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_19
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 114
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08e068af7ccbe3a60800000000000000
+      internalID: 7655763983664025216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_20
+      rect:
+        serializedVersion: 2
+        x: 461
+        y: 106
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1348d3113c596fda0800000000000000
+      internalID: -5911372795836791759
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_21
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 105
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac74af22123259970800000000000000
+      internalID: 8760947275346888650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_22
+      rect:
+        serializedVersion: 2
+        x: 515
+        y: 112
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94d6a09209ddd6750800000000000000
+      internalID: 6299935064994770249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_23
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 95
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08e74814de55d87c0800000000000000
+      internalID: -4067500410950877568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_24
+      rect:
+        serializedVersion: 2
+        x: 412
+        y: 99
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab60c1b38fe7f2680800000000000000
+      internalID: -8777657544113125702
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_25
+      rect:
+        serializedVersion: 2
+        x: 426
+        y: 82
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7a28fc019f1e03d0800000000000000
+      internalID: -3238616374184498564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_26
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 94
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6cc748e94e6bed250800000000000000
+      internalID: 5971411248968137926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_27
+      rect:
+        serializedVersion: 2
+        x: 501
+        y: 95
+        width: 19
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4956f9f662e06dd60800000000000000
+      internalID: 7914528953394488724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_28
+      rect:
+        serializedVersion: 2
+        x: 420
+        y: 62
+        width: 23
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4eb76d4d3481cc920800000000000000
+      internalID: 3011808930416720868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_29
+      rect:
+        serializedVersion: 2
+        x: 444
+        y: 80
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 839cdf14b000125d0800000000000000
+      internalID: -3089187821047658184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_30
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 72
+        width: 16
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 098ca0d1eb28aed10800000000000000
+      internalID: 2155679124692846736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_31
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 77
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e56efcc69f1e0c380800000000000000
+      internalID: -8952907597823875490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_32
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 71
+        width: 36
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 519e0d91a23842f50800000000000000
+      internalID: 6855748749609724181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_33
+      rect:
+        serializedVersion: 2
+        x: 436
+        y: 53
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efafff1917e9ae0c0800000000000000
+      internalID: -4545646663259129090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_34
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 66
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22e333ddb89ecfdf0800000000000000
+      internalID: -144984301061849566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_35
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 32
+        width: 30
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97debb2a9d31b2290800000000000000
+      internalID: -7914210094714458759
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_36
+      rect:
+        serializedVersion: 2
+        x: 484
+        y: 62
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da80fed814ffbd180800000000000000
+      internalID: -9089390765898004307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_37
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 54
+        width: 26
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 209e2482b5bb4de30800000000000000
+      internalID: 4527449525606082818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_38
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 65
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ccb5b397346edc00800000000000000
+      internalID: 927288763149040839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_39
+      rect:
+        serializedVersion: 2
+        x: 530
+        y: 58
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e04658ec2a3e1ea0800000000000000
+      internalID: -5900214497257832221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_40
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 49
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d3bdc6cba8db9bd0800000000000000
+      internalID: -2622264125726805037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_41
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 40
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5dc9ce26d4491b2b0800000000000000
+      internalID: -5570508203987526443
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_42
+      rect:
+        serializedVersion: 2
+        x: 446
+        y: 40
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fcd0f9f8eaecdf2c0800000000000000
+      internalID: -4396130412114539057
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_43
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 45
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 939a0b630243ab320800000000000000
+      internalID: 2574427449956804921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_44
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 45
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a491cd46d083bc40800000000000000
+      internalID: 5526902825629619362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_45
+      rect:
+        serializedVersion: 2
+        x: 501
+        y: 33
+        width: 14
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0eadd3bf55e62bdf0800000000000000
+      internalID: -165948920692876576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_rivet_press_death_46
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 44
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a39e61af2260163a0800000000000000
+      internalID: -6674046425491904198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      spire_elite_rivet_press_death_0: -2406333956374065914
+      spire_elite_rivet_press_death_1: -4310984990512792341
+      spire_elite_rivet_press_death_10: 1626157357724297262
+      spire_elite_rivet_press_death_11: 3117714810424557752
+      spire_elite_rivet_press_death_12: -5753801752383684430
+      spire_elite_rivet_press_death_13: 8816946179694327244
+      spire_elite_rivet_press_death_14: 440478838724560493
+      spire_elite_rivet_press_death_15: 1768376394898525263
+      spire_elite_rivet_press_death_16: 9015001442168158711
+      spire_elite_rivet_press_death_17: 7664916687633202598
+      spire_elite_rivet_press_death_18: 7687047479412549349
+      spire_elite_rivet_press_death_19: 7655763983664025216
+      spire_elite_rivet_press_death_2: 149651274877783141
+      spire_elite_rivet_press_death_20: -5911372795836791759
+      spire_elite_rivet_press_death_21: 8760947275346888650
+      spire_elite_rivet_press_death_22: 6299935064994770249
+      spire_elite_rivet_press_death_23: -4067500410950877568
+      spire_elite_rivet_press_death_24: -8777657544113125702
+      spire_elite_rivet_press_death_25: -3238616374184498564
+      spire_elite_rivet_press_death_26: 5971411248968137926
+      spire_elite_rivet_press_death_27: 7914528953394488724
+      spire_elite_rivet_press_death_28: 3011808930416720868
+      spire_elite_rivet_press_death_29: -3089187821047658184
+      spire_elite_rivet_press_death_3: -306998732889131213
+      spire_elite_rivet_press_death_30: 2155679124692846736
+      spire_elite_rivet_press_death_31: -8952907597823875490
+      spire_elite_rivet_press_death_32: 6855748749609724181
+      spire_elite_rivet_press_death_33: -4545646663259129090
+      spire_elite_rivet_press_death_34: -144984301061849566
+      spire_elite_rivet_press_death_35: -7914210094714458759
+      spire_elite_rivet_press_death_36: -9089390765898004307
+      spire_elite_rivet_press_death_37: 4527449525606082818
+      spire_elite_rivet_press_death_38: 927288763149040839
+      spire_elite_rivet_press_death_39: -5900214497257832221
+      spire_elite_rivet_press_death_4: 6109540380510978981
+      spire_elite_rivet_press_death_40: -2622264125726805037
+      spire_elite_rivet_press_death_41: -5570508203987526443
+      spire_elite_rivet_press_death_42: -4396130412114539057
+      spire_elite_rivet_press_death_43: 2574427449956804921
+      spire_elite_rivet_press_death_44: 5526902825629619362
+      spire_elite_rivet_press_death_45: -165948920692876576
+      spire_elite_rivet_press_death_46: -6674046425491904198
+      spire_elite_rivet_press_death_5: 1992591593168760155
+      spire_elite_rivet_press_death_6: -3349659866166977863
+      spire_elite_rivet_press_death_7: -3733855433092781965
+      spire_elite_rivet_press_death_8: 2658169912341196811
+      spire_elite_rivet_press_death_9: -4630209940858022461
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

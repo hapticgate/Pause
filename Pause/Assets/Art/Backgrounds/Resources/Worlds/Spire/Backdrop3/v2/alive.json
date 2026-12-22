@@ -169,7 +169,14 @@
  "circles": [],
  "riders": [],
  "props": [],
- "sites": [],
+ "sites": [
+  {
+   "kind": "hubcradle",
+   "x": 445,
+   "y": 4090,
+   "scale": 1
+  }
+ ],
  "movers": [
   {
    "loop": "v2_gondola",

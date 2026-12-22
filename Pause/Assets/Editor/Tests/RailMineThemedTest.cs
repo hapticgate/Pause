@@ -29,7 +29,7 @@ public static class RailMineThemedTest
 
     const float Dt = 1f / 60f;
     const int W = 540, H = 960;
-    static readonly string[] Keys = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert" };
+    static readonly string[] Keys = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert", "Spire" };
     const float MaxPinkShare = .01f;   // NO PINK on a rail mine
     const float MinCueShare = .03f;    // ... and the world's own cue colours are there instead
 

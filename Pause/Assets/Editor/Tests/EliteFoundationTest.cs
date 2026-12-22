@@ -153,7 +153,7 @@ public static class EliteFoundationTest
         Check("Orbit Reaver: 3 hearts", Space("orbit_reaver").hearts == 3 && !Space("orbit_reaver").armored);
         Check("Rift Lancer: 3 hearts", Space("rift_lancer").hearts == 3 && !Space("rift_lancer").armored);
         foreach (var d in EliteCatalog.All)
-            if (d.world != "space" && d.world != "frost" && d.world != "tide" && d.world != "ember" && d.world != "verdant" && d.world != "desert" && d.world != "storm") Check(d.key + ": other worlds keep two hearts", d.hearts == 2);
+            if (d.world != "space" && d.world != "frost" && d.world != "tide" && d.world != "ember" && d.world != "verdant" && d.world != "desert" && d.world != "storm" && d.world != "spire") Check(d.key + ": other worlds keep two hearts", d.hearts == 2);
         // five hearts lay out cleanly: shown, orbiting, never on top of each other
         foreach (var name in new[] { "eventide_bastion", "singularity_hauler" })
         {
@@ -308,6 +308,7 @@ public static class EliteFoundationTest
             e.TakeHit(EliteDamage.Crash, e.Position + Vector2.left * .3f);
             if (!Alive(e)) { Check(d.key + ": survives a hit", false); continue; }
             if (!e.Damaged) { Check(d.key + ": its armour soaked the hit (no heart, nothing to show)", e.Hearts == d.hearts); EliteSystem.Clear(); Fresh(.05f); continue; }
+            e.AttackCooldown = 999f;   // (a quick scripted elite -- Spire's Gale Vane, Rivet Press, Arc Rigger -- would otherwise start its next wind-up inside the 2 s sample)
             var plume = e.HullTransform.Find("Plume0").GetComponent<SpriteRenderer>();
             var glow = e.HullTransform.Find("Glow0").GetComponent<SpriteRenderer>();
             if (d.cells.HasDamagedLoop)

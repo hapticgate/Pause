@@ -1,0 +1,1443 @@
+fileFormatVersion: 2
+guid: a52428f30cd404b1da94dd15eb36ab85
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5103299712743654576
+    second: spire_elite_steam_kettle_death_0
+  - first:
+      213: -4276266471277998808
+    second: spire_elite_steam_kettle_death_1
+  - first:
+      213: -4781169273453619765
+    second: spire_elite_steam_kettle_death_2
+  - first:
+      213: -5116072358831879972
+    second: spire_elite_steam_kettle_death_3
+  - first:
+      213: 4585873923891102893
+    second: spire_elite_steam_kettle_death_4
+  - first:
+      213: 3889209051809339023
+    second: spire_elite_steam_kettle_death_5
+  - first:
+      213: -4965349321569203034
+    second: spire_elite_steam_kettle_death_6
+  - first:
+      213: -7810394173188043644
+    second: spire_elite_steam_kettle_death_7
+  - first:
+      213: -5155349349779928008
+    second: spire_elite_steam_kettle_death_8
+  - first:
+      213: 1058351467560890186
+    second: spire_elite_steam_kettle_death_9
+  - first:
+      213: -8253151937908408851
+    second: spire_elite_steam_kettle_death_10
+  - first:
+      213: -1256794188128931387
+    second: spire_elite_steam_kettle_death_11
+  - first:
+      213: -1274363197819382158
+    second: spire_elite_steam_kettle_death_12
+  - first:
+      213: -1451789063733097860
+    second: spire_elite_steam_kettle_death_13
+  - first:
+      213: -2072658852638989833
+    second: spire_elite_steam_kettle_death_14
+  - first:
+      213: 364881006065925704
+    second: spire_elite_steam_kettle_death_15
+  - first:
+      213: -4447473648059204656
+    second: spire_elite_steam_kettle_death_16
+  - first:
+      213: 8109145705722525160
+    second: spire_elite_steam_kettle_death_17
+  - first:
+      213: 2101990209743039063
+    second: spire_elite_steam_kettle_death_18
+  - first:
+      213: -655990091491338009
+    second: spire_elite_steam_kettle_death_19
+  - first:
+      213: 7409745819619410624
+    second: spire_elite_steam_kettle_death_20
+  - first:
+      213: 9020022971176944865
+    second: spire_elite_steam_kettle_death_21
+  - first:
+      213: 1473152550561686957
+    second: spire_elite_steam_kettle_death_22
+  - first:
+      213: -6954701665207942846
+    second: spire_elite_steam_kettle_death_23
+  - first:
+      213: -2078028400189543410
+    second: spire_elite_steam_kettle_death_24
+  - first:
+      213: -6913542968282296992
+    second: spire_elite_steam_kettle_death_25
+  - first:
+      213: -8543776402399159421
+    second: spire_elite_steam_kettle_death_26
+  - first:
+      213: 4223198229853965447
+    second: spire_elite_steam_kettle_death_27
+  - first:
+      213: 3306201125093861165
+    second: spire_elite_steam_kettle_death_28
+  - first:
+      213: -1803884972001709853
+    second: spire_elite_steam_kettle_death_29
+  - first:
+      213: 7608329751494976470
+    second: spire_elite_steam_kettle_death_30
+  - first:
+      213: 3919443292267150088
+    second: spire_elite_steam_kettle_death_31
+  - first:
+      213: -1840900987000953279
+    second: spire_elite_steam_kettle_death_32
+  - first:
+      213: 4872535842197356875
+    second: spire_elite_steam_kettle_death_33
+  - first:
+      213: -5139364514978902692
+    second: spire_elite_steam_kettle_death_34
+  - first:
+      213: 151549621989164596
+    second: spire_elite_steam_kettle_death_35
+  - first:
+      213: -5873275764308403090
+    second: spire_elite_steam_kettle_death_36
+  - first:
+      213: 7135751916624608675
+    second: spire_elite_steam_kettle_death_37
+  - first:
+      213: 5262935617847885233
+    second: spire_elite_steam_kettle_death_38
+  - first:
+      213: 8953515083058073563
+    second: spire_elite_steam_kettle_death_39
+  - first:
+      213: 941940090657385690
+    second: spire_elite_steam_kettle_death_40
+  - first:
+      213: -8309676962310576937
+    second: spire_elite_steam_kettle_death_41
+  - first:
+      213: 4258477105545838609
+    second: spire_elite_steam_kettle_death_42
+  - first:
+      213: 3649981195853140997
+    second: spire_elite_steam_kettle_death_43
+  - first:
+      213: 2419531274187820240
+    second: spire_elite_steam_kettle_death_44
+  - first:
+      213: -1124553320952150247
+    second: spire_elite_steam_kettle_death_45
+  - first:
+      213: 8333213826861245254
+    second: spire_elite_steam_kettle_death_46
+  - first:
+      213: -5592912442298287291
+    second: spire_elite_steam_kettle_death_47
+  - first:
+      213: 8095038688368229124
+    second: spire_elite_steam_kettle_death_48
+  - first:
+      213: 502432913556312331
+    second: spire_elite_steam_kettle_death_49
+  - first:
+      213: 831414648309873847
+    second: spire_elite_steam_kettle_death_50
+  - first:
+      213: 5952247657890759429
+    second: spire_elite_steam_kettle_death_51
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_0
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 43
+        width: 126
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05bbf8f13ff6d29b0800000000000000
+      internalID: -5103299712743654576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_1
+      rect:
+        serializedVersion: 2
+        x: 225
+        y: 43
+        width: 127
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82dcf8e0d46a7a4c0800000000000000
+      internalID: -4276266471277998808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_2
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 125
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc5d8c4a0efd5adb0800000000000000
+      internalID: -4781169273453619765
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_3
+      rect:
+        serializedVersion: 2
+        x: 441
+        y: 118
+        width: 16
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd881a6bb4f0009b0800000000000000
+      internalID: -5116072358831879972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_4
+      rect:
+        serializedVersion: 2
+        x: 445
+        y: 138
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da4814a690c44af30800000000000000
+      internalID: 4585873923891102893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_5
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 127
+        width: 16
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f865456d60f39f530800000000000000
+      internalID: 3889209051809339023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_6
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 138
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ac042e7919871bb0800000000000000
+      internalID: -4965349321569203034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_7
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 126
+        width: 30
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48c885771e7eb9390800000000000000
+      internalID: -7810394173188043644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_8
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 125
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83c8351a4158478b0800000000000000
+      internalID: -5155349349779928008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_9
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 98
+        width: 22
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4fea776d0500be00800000000000000
+      internalID: 1058351467560890186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_10
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 121
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ded74af1a0ae67d80800000000000000
+      internalID: -8253151937908408851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_11
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 119
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c1bccc3858fe8ee0800000000000000
+      internalID: -1256794188128931387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_12
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 121
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27615276c6d805ee0800000000000000
+      internalID: -1274363197819382158
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_13
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 118
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7a4467d9853adbe0800000000000000
+      internalID: -1451789063733097860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_14
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 110
+        width: 16
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f162e341cf6c33e0800000000000000
+      internalID: -2072658852638989833
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_15
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 116
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84eb8df7751501500800000000000000
+      internalID: 364881006065925704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_16
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 121
+        width: 14
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0db3583e7466742c0800000000000000
+      internalID: -4447473648059204656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_17
+      rect:
+        serializedVersion: 2
+        x: 513
+        y: 98
+        width: 20
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e5b9752e09798070800000000000000
+      internalID: 8109145705722525160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_18
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 113
+        width: 14
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75a251d75f4cb2d10800000000000000
+      internalID: 2101990209743039063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_19
+      rect:
+        serializedVersion: 2
+        x: 451
+        y: 106
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e89b74cc7475e6f0800000000000000
+      internalID: -655990091491338009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_20
+      rect:
+        serializedVersion: 2
+        x: 537
+        y: 105
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c2c95e7094b4d660800000000000000
+      internalID: 7409745819619410624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_21
+      rect:
+        serializedVersion: 2
+        x: 407
+        y: 98
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e48dd62a1f8d2d70800000000000000
+      internalID: 9020022971176944865
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_22
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 87
+        width: 24
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da5a03c8070b17410800000000000000
+      internalID: 1473152550561686957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_23
+      rect:
+        serializedVersion: 2
+        x: 502
+        y: 98
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 241867edeafeb7f90800000000000000
+      internalID: -6954701665207942846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_24
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 103
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0c678d0e2c5923e0800000000000000
+      internalID: -2078028400189543410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_25
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 89
+        width: 29
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06d4224cc492e00a0800000000000000
+      internalID: -6913542968282296992
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_26
+      rect:
+        serializedVersion: 2
+        x: 407
+        y: 76
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38b12aef0a86e6980800000000000000
+      internalID: -8543776402399159421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_27
+      rect:
+        serializedVersion: 2
+        x: 424
+        y: 81
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78c01822a60db9a30800000000000000
+      internalID: 4223198229853965447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_28
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 79
+        width: 19
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d276731086cf1ed20800000000000000
+      internalID: 3306201125093861165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_29
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 81
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e03c24ec2057f6e0800000000000000
+      internalID: -1803884972001709853
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_30
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 86
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d3e4eb2997369960800000000000000
+      internalID: 7608329751494976470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_31
+      rect:
+        serializedVersion: 2
+        x: 537
+        y: 76
+        width: 15
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80bfed088e8a46630800000000000000
+      internalID: 3919443292267150088
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_32
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 65
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 146642b4e4ec376e0800000000000000
+      internalID: -1840900987000953279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_33
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 62
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b41488d5889be9340800000000000000
+      internalID: 4872535842197356875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_34
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 77
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5d4f61043f4da8b0800000000000000
+      internalID: -5139364514978902692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_35
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 65
+        width: 17
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 436428804996a1200800000000000000
+      internalID: 151549621989164596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_36
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 64
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6c9c707fceed7ea0800000000000000
+      internalID: -5873275764308403090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_37
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 53
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3adf8b3bf88470360800000000000000
+      internalID: 7135751916624608675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_38
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 58
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bdf2996f04b90940800000000000000
+      internalID: 5262935617847885233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_39
+      rect:
+        serializedVersion: 2
+        x: 492
+        y: 61
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdf47c0c786414c70800000000000000
+      internalID: 8953515083058073563
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_40
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 52
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: adc25579581721d00800000000000000
+      internalID: 941940090657385690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_41
+      rect:
+        serializedVersion: 2
+        x: 532
+        y: 64
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d42b3f44d81eac80800000000000000
+      internalID: -8309676962310576937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_42
+      rect:
+        serializedVersion: 2
+        x: 421
+        y: 41
+        width: 21
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11081387d56291b30800000000000000
+      internalID: 4258477105545838609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_43
+      rect:
+        serializedVersion: 2
+        x: 445
+        y: 49
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5049ea72f8657a230800000000000000
+      internalID: 3649981195853140997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_44
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 41
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dcc9e8efd6e39120800000000000000
+      internalID: 2419531274187820240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_45
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 49
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91749a576b8c460f0800000000000000
+      internalID: -1124553320952150247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_46
+      rect:
+        serializedVersion: 2
+        x: 491
+        y: 46
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 643207303d585a370800000000000000
+      internalID: 8333213826861245254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_47
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 54
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54bb2f824cbf162b0800000000000000
+      internalID: -5592912442298287291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_48
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 41
+        width: 21
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40b7b373cca575070800000000000000
+      internalID: 8095038688368229124
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_49
+      rect:
+        serializedVersion: 2
+        x: 444
+        y: 33
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b011df7a21009f600800000000000000
+      internalID: 502432913556312331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_50
+      rect:
+        serializedVersion: 2
+        x: 476
+        y: 29
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7bcf095b737c98b00800000000000000
+      internalID: 831414648309873847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_steam_kettle_death_51
+      rect:
+        serializedVersion: 2
+        x: 499
+        y: 32
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 503cabf55b1aa9250800000000000000
+      internalID: 5952247657890759429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -76,7 +76,7 @@ public static class DesertTuning
     {
         return piece != null && (piece.StartsWith("worm_burrow") || piece.StartsWith("crawler_bay") || piece.StartsWith("glass_pad") || piece.StartsWith("buried_silo") ||
                piece.StartsWith("ruin_dock") || piece.StartsWith("buriedbunker") || piece.StartsWith("crawlerhangar") || piece.StartsWith("mirrorsilo") ||
-               piece.StartsWith("canyondock"));
+               piece.StartsWith("canyondock") || SpireDockTuning.IsDock(piece));
     }
 
     // (no landmarks, pipes or ground features: only the sites are placed by rule)
@@ -114,6 +114,8 @@ public static class DesertTuning
     public static bool HasLaunchStrip(int kind) { return kind >= FirstLaunchSite && kind < SiteNames.Length; }
     // drawn width of a site, as a share of the usual SiteMin..SiteMax
     public static readonly float[] SiteWidthK = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
+    // The same, as the table a director reads (Spire's own is SpireDockTuning.Table; DesertDirector.Docks)
+    public static readonly DockTable Table = new DockTable { names = SiteNames, closed = SiteClosed, open = SiteOpen, kinds = SiteKinds, weights = SiteWeights, pads = SitePads, widthK = SiteWidthK, firstLaunch = FirstLaunchSite };
     // The tell: the site stays closed through its first share (the ship's own small blinking launch light, EliteShip.LaunchTell, is the
     // tell), then the doors open (2); the lift-off has them still opening (3 for its first share), then fully open (4, held until the elite
     // is clear); then they close for LaunchCloseSeconds (5) and the site is closed again. No flash, flare, halo, ring or lightning.
@@ -261,6 +263,8 @@ public static class DesertTuning
 public partial class DesertDirector : PlanetDirector
 {
     BackdropPool sites, mist, wisps, ceiling, gusts, grit, wanderers;
+    // The elite docks this director deals (Desert's four strips + five old sites; Spire overrides with its own five)
+    protected virtual DockTable Docks { get { return DesertTuning.Table; } }
     BackdropAtlas siteArt, dockArt, weather;
     readonly SpriteRenderer[] mists = new SpriteRenderer[3];
     readonly float[] mistA = new float[3];
@@ -335,11 +339,11 @@ public partial class DesertDirector : PlanetDirector
         ambient = new AmbientEmitters(set, DesertAmbientCatalog.Table) { Wind = DesertTuning.Wind };
         planner = new GroundPlanner(set, "mid", GroundMask.Load(set.Spec.world, set.Variant), 64);
 
-        siteClosed = siteArt.GetSprites(DesertTuning.SiteClosed);
-        dockTints = DockGrade.Tints(set.Spec.world, set.Variant, DesertTuning.SiteClosed);
-        siteOpen = siteArt.GetSprites(DesertTuning.SiteOpen);
+        siteClosed = siteArt.GetSprites(Docks.closed);
+        dockTints = DockGrade.Tints(set.Spec.world, set.Variant, Docks.closed);
+        siteOpen = siteArt.GetSprites(Docks.open);
         // the launch-strip sites take their idle / open cells (and all six) from the docks atlas; without it they are simply never spawned
-        siteLaunch = BindLaunchFrames(dockArt, DesertTuning.SiteNames, DesertTuning.FirstLaunchSite, DesertTuning.LaunchCells,
+        siteLaunch = BindLaunchFrames(dockArt, Docks.names, Docks.firstLaunch, DesertTuning.LaunchCells,
                                       DesertTuning.LaunchIdle, DesertTuning.LaunchOpen, siteClosed, siteOpen);
         banks = weather.Frames("cloud_bank");
         wispArt = weather.Frames("cloud_wisp");
@@ -980,24 +984,24 @@ public partial class DesertDirector : PlanetDirector
         if (kind < 0)
         {
             int total = 0;
-            foreach (int w in DesertTuning.SiteWeights) total += w;
+            foreach (int w in Docks.weights) total += w;
             int r = rng.Next(total);
-            for (kind = 0; kind < DesertTuning.SiteWeights.Length - 1; kind++)
+            for (kind = 0; kind < Docks.weights.Length - 1; kind++)
             {
-                r -= DesertTuning.SiteWeights[kind];
+                r -= Docks.weights[kind];
                 if (r < 0) break;
             }
         }
         var closed = siteClosed[kind];
         if (closed == null || siteOpen[kind] == null) return false;
-        float size = Rand(DesertTuning.SiteMin, DesertTuning.SiteMax) * DesertTuning.SiteWidthK[kind];
+        float size = Rand(DesertTuning.SiteMin, DesertTuning.SiteMax) * Docks.widthK[kind];
         double lo = float.IsNaN(y) ? planner.Travel + HalfH + DesertTuning.SpawnAbove : planner.GroundY(y) - .3f;
         double hi = lo + (float.IsNaN(y) ? DesertTuning.SpawnBand : .6f);
         float x; double gy;
-        if (!planner.Find(DesertTuning.Rule(DesertTuning.SiteClosed[kind]), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy) &&
+        if (!planner.Find(DesertTuning.Rule(Docks.closed[kind]), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy) &&
             !planner.Find(DesertTuning.DockRelaxed, size, XMin(size), XMax(size), lo, hi, rng, out x, out gy) &&
             (DockGrade.Strict || !planner.Find(new PieceRule(GroundClass.Any, 0f), size, XMin(size), XMax(size), lo, hi, rng, out x, out gy))) return false;   // sand / flats / built ground, never the cliffs
-        var p = Put(sites, siteLaunch[kind] != null ? dockArt : siteArt, DesertTuning.SiteClosed[kind], size, x, gy, false);   // (doors face the viewer: never mirrored)
+        var p = Put(sites, siteLaunch[kind] != null ? dockArt : siteArt, Docks.closed[kind], size, x, gy, false);   // (doors face the viewer: never mirrored)
         if (p == null) return false;
         p.dockTint = dockTints[kind];
         Tinted(p, 1f);
@@ -1069,7 +1073,7 @@ public partial class DesertDirector : PlanetDirector
         sr.sprite = f;
         if (ambient.PlumeMaterial != null) sr.sharedMaterial = ambient.PlumeMaterial;   // (the dust wears the ambient plumes' own grade)
         Bounds b = p.sr.sprite.bounds;
-        Vector3 pad = p.root.TransformPoint(new Vector3(b.center.x + DesertTuning.SitePads[p.kind].x * b.size.x, b.center.y + DesertTuning.SitePads[p.kind].y * b.size.y, 0f));
+        Vector3 pad = p.root.TransformPoint(new Vector3(b.center.x + Docks.pads[p.kind].x * b.size.x, b.center.y + Docks.pads[p.kind].y * b.size.y, 0f));
         float siteW = b.size.x * p.root.lossyScale.x;
         float world = siteW * DesertTuning.MistWidthShare / Mathf.Max(.01f, f.bounds.size.x);   // world scale of the puff sprite
         var t = sr.transform;
@@ -1116,18 +1120,18 @@ public partial class DesertDirector : PlanetDirector
         {
             var p = sites.items[i];
             if (!p.active || p.sr.sprite == null) continue;
-            if (p.size < DesertTuning.SiteMinSize) continue;
+            if (p.size < (Docks.minSize >= 0f ? Docks.minSize : DesertTuning.SiteMinSize)) continue;
             if (p.y < -HalfH * .15f || p.y > HalfH - p.size * .3f) continue;
             if (Mathf.Abs(p.x) > HalfW - .25f) continue;
             Bounds b = p.sr.sprite.bounds;
             into.Add(new LandingSite
             {
                 anchor = p.root,
-                local = new Vector3(b.center.x + DesertTuning.SitePads[p.kind].x * b.size.x, b.center.y + DesertTuning.SitePads[p.kind].y * b.size.y, 0f),   // the cell centre (the strip sites: their pad pixel)
+                local = new Vector3(b.center.x + Docks.pads[p.kind].x * b.size.x, b.center.y + Docks.pads[p.kind].y * b.size.y, 0f),   // the cell centre (the strip sites: their pad pixel)
                 scale = Mathf.Clamp(p.size * DesertTuning.EmergeScalePerUnit, DesertTuning.EmergeScaleMin, DesertTuning.EmergeScaleMax),
                 order = p.sr.sortingOrder + 2,
                 id = DesertTuning.SiteIdBase + i,
-                kind = DesertTuning.SiteKinds[p.kind],
+                kind = Docks.kinds[p.kind],
                 emerge = true,
             });
         }
@@ -1140,20 +1144,20 @@ public partial class DesertDirector : PlanetDirector
     public override bool BringHome(string launchFrom)
     {
         if (sites == null || !planner.Ready || string.IsNullOrEmpty(launchFrom)) return false;
-        var want = new List<int>(DesertTuning.SiteKinds.Length);   // (a rare call: one per elite)
+        var want = new List<int>(Docks.kinds.Length);   // (a rare call: one per elite)
         bool mine = false;      // (one of the kinds it names is a dock of this world, even if none can be placed here)
         foreach (string part in launchFrom.Split(','))
         {
             var k = LandingSite.KindOf(part.Trim());
             if (k == null) continue;
-            for (int t = 0; t < DesertTuning.SiteKinds.Length; t++)
+            for (int t = 0; t < Docks.kinds.Length; t++)
             {
-                if (DesertTuning.SiteKinds[t] == k.Value) mine = true;
-                if (DesertTuning.SiteKinds[t] == k.Value && siteClosed[t] != null && siteOpen[t] != null && !want.Contains(t)) want.Add(t);
+                if (Docks.kinds[t] == k.Value) mine = true;
+                if (Docks.kinds[t] == k.Value && siteClosed[t] != null && siteOpen[t] != null && !want.Contains(t)) want.Add(t);
             }
         }
         if (want.Count == 0 && mine && DockGrade.Strict)     // (none of the kinds it names has a dock here: any dock will do)
-            for (int t = 0; t < DesertTuning.SiteKinds.Length; t++)
+            for (int t = 0; t < Docks.kinds.Length; t++)
                 if (siteClosed[t] != null && siteOpen[t] != null) want.Add(t);
         if (want.Count == 0) return false;
         for (int i = 0; i < sites.items.Count; i++)

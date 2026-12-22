@@ -1,0 +1,255 @@
+{
+  "key": "spire_elite_arc_rigger",
+  "codexId": "elite_spire_arc_rigger",
+  "world": "spire",
+  "launchFrom": "drumbay",
+  "cells": {
+    "flight": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "tell": 4,
+    "action": 5,
+    "hit": 6,
+    "bankLeft": 7,
+    "bankRight": 8,
+    "damaged": 9
+  },
+  "cellPixels": 192,
+  "noseDeg": 90,
+  "turnsToFace": false,
+  "maxBank": 3,
+  "heartColor": "#FFFFFF",
+  "shotColor": "#8FB0FF",
+  "shotCore": "#EAF2FF",
+  "engineColor": "#BFD8FF",
+  "heartSize": 0.18,
+  "heartOrbit": 0.53,
+  "heartStyle": "Halo",
+  "exhaustShip": 3,
+  "exhaustScale": 0,
+  "glowScale": 0.08,
+  "speed": 2.2,
+  "accel": 4.0,
+  "turnRate": 120,
+  "aggression": 0.5,
+  "avoidance": 0.5,
+  "lookAhead": 0.4,
+  "perception": 2.2,
+  "followLag": 0.25,
+  "hazardSeconds": 0.4,
+  "hazardSize": 1.7,
+  "displayName": "Arc Rigger",
+  "role": "rigging barge",
+  "brain": "rigger",
+  "attack": "arc_span",
+  "armored": false,
+  "hearts": 3,
+  "cellWorldSize": 2.35,
+  "hullRadius": 0.35,
+  "silhouetteShare": 0.3979,
+  "laneOffset": 1.5,
+  "topMargin": 1.7,
+  "tellSeconds": 0.9,
+  "attackGap": 3.2,
+  "actionSeconds": 1.0,
+  "hazardCount": 1,
+  "shotCount": 0,
+  "engageSeconds": 48,
+  "lore": "The Conductor Gallery strings its rods and capacitor drums together, and the riggers' barge never stopped stringing. It plants two pylon posts and runs a cobalt arc between them. Shoot a post and the arc dies.",
+  "script": {
+    "tempo": 1.1,
+    "exitTell": 1.4,
+    "lastExit": "",
+    "note": "rigger: hangs high and drifts L, C, R; one span off a rail per cast (alternating rails), two short spans from phase 2. Shooting a post cuts the arc.",
+    "entrance": {
+      "kind": "overshoot",
+      "seconds": 1.5,
+      "amp": 1.5
+    },
+    "phase1": {
+      "speed": 1.0,
+      "gap": 1.0,
+      "set": [
+        {
+          "key": "hazardCount",
+          "value": 1
+        },
+        {
+          "key": "hazardSize",
+          "value": 1.7
+        }
+      ],
+      "loop": [
+        {
+          "wait": 1.8,
+          "move": "L",
+          "attack": ""
+        },
+        {
+          "wait": 1.0,
+          "move": "C",
+          "attack": "-"
+        },
+        {
+          "wait": 1.8,
+          "move": "R",
+          "attack": ""
+        },
+        {
+          "wait": 1.0,
+          "move": "C",
+          "attack": "-"
+        }
+      ]
+    },
+    "phase2": {
+      "speed": 1.1,
+      "gap": 0.9,
+      "set": [
+        {
+          "key": "hazardCount",
+          "value": 2
+        },
+        {
+          "key": "hazardSize",
+          "value": 1.4
+        }
+      ],
+      "loop": [
+        {
+          "wait": 2.0,
+          "move": "L",
+          "attack": ""
+        },
+        {
+          "wait": 1.0,
+          "move": "C",
+          "attack": "-"
+        },
+        {
+          "wait": 2.0,
+          "move": "R",
+          "attack": ""
+        },
+        {
+          "wait": 1.0,
+          "move": "C",
+          "attack": "-"
+        }
+      ]
+    },
+    "last": {
+      "speed": 1.2,
+      "gap": 0.8,
+      "set": [
+        {
+          "key": "hazardCount",
+          "value": 2
+        },
+        {
+          "key": "hazardSize",
+          "value": 1.4
+        }
+      ],
+      "loop": [
+        {
+          "wait": 1.6,
+          "move": "L",
+          "attack": ""
+        },
+        {
+          "wait": 1.4,
+          "move": "R",
+          "attack": ""
+        },
+        {
+          "wait": 1.4,
+          "move": "C",
+          "attack": ""
+        }
+      ]
+    },
+    "variants": []
+  },
+  "muzzles": [
+    {
+      "name": "rig",
+      "x": 108,
+      "y": 108,
+      "dir": -1.0
+    },
+    {
+      "name": "launcherL",
+      "x": 77,
+      "y": 46,
+      "dir": -1.0
+    },
+    {
+      "name": "launcherR",
+      "x": 114,
+      "y": 46,
+      "dir": -1.0
+    }
+  ],
+  "nozzles": [
+    {
+      "name": "a",
+      "x": 82,
+      "y": 140,
+      "dir": -1.0,
+      "offsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        12,
+        4,
+        -10,
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "b",
+      "x": 110,
+      "y": 140,
+      "dir": -1.0,
+      "offsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        10,
+        -1,
+        -12,
+        4,
+        0,
+        0
+      ]
+    }
+  ]
+}

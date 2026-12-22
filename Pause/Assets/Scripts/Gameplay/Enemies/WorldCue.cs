@@ -8,18 +8,18 @@ using UnityEngine;
 //   Space   hot pink (the only pink left)       Verdant  bright green-white (jade, clear of repair-green 82)
 //   Frost   icy white-cyan                      Tide     aqua-white
 //   Ember   amber / orange-white                Storm    electric white-violet (pale: clear of the capacitor violet)
-//   Desert  sun-white / gold
+//   Desert  sun-white / gold                    Spire    cobalt + ice-white (clear of Frost 195, Storm 258 and the pickup hues 178 / 82 / 259 / 37; never pink)
 //
 // The hue / saturation cap / minimum value of the pale end are THE SAME numbers as MineCue and
 // Art/Attacks/MineBeams~/recolor_nopink.py; the body is that hue a little more saturated. Shots stay pointed,
 // stepped and flickering, so the atoms (round, smooth, breathing) are never confused with them.
 public static class WorldCue
 {
-    //                                         space  frost verdant ember  tide  storm desert
-    public static readonly float[] Hue      = { 318f, 195f, 135f, 32f, 188f, 258f, 45f };
-    public static readonly float[] BodySat  = { .70f, .45f, .60f, .85f, .45f, .38f, .33f };   // (Storm / Desert follow their pale elite families: Desert S <= .33 never amber)
-    public static readonly float[] BodyVal  = { 1f,   1f,   1f,   1f,   1f,   1f,   1f };
-    public const int Worlds = 7;
+    //                                         space  frost verdant ember  tide  storm desert spire
+    public static readonly float[] Hue      = { 318f, 195f, 135f, 32f, 188f, 258f, 45f, 220f };
+    public static readonly float[] BodySat  = { .70f, .45f, .60f, .85f, .45f, .38f, .33f, .55f };   // (Storm / Desert follow their pale elite families: Desert S <= .33 never amber)
+    public static readonly float[] BodyVal  = { 1f,   1f,   1f,   1f,   1f,   1f,   1f,   1f };
+    public const int Worlds = 8;
 
     public static int Slot(int world) => Mathf.Clamp(world, 0, Worlds - 1);
     public static bool IsSpace(int world) => world <= 0;

@@ -1,0 +1,1218 @@
+fileFormatVersion: 2
+guid: f04d313b5f4564282947ec5b52044527
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 919247442841793370
+    second: spire_elite_carillon_death_0
+  - first:
+      213: -3251258541504283921
+    second: spire_elite_carillon_death_1
+  - first:
+      213: 3718736420571632027
+    second: spire_elite_carillon_death_2
+  - first:
+      213: 8004151270960795863
+    second: spire_elite_carillon_death_3
+  - first:
+      213: -1716175118943576626
+    second: spire_elite_carillon_death_4
+  - first:
+      213: -1843348043262719414
+    second: spire_elite_carillon_death_5
+  - first:
+      213: -6117665800181957855
+    second: spire_elite_carillon_death_6
+  - first:
+      213: -57113740603344760
+    second: spire_elite_carillon_death_7
+  - first:
+      213: -5631776875021330282
+    second: spire_elite_carillon_death_8
+  - first:
+      213: -1782647524436210295
+    second: spire_elite_carillon_death_9
+  - first:
+      213: -742731374706739513
+    second: spire_elite_carillon_death_10
+  - first:
+      213: -4150970161573710947
+    second: spire_elite_carillon_death_11
+  - first:
+      213: -9014603322799964631
+    second: spire_elite_carillon_death_12
+  - first:
+      213: 6194506698018577165
+    second: spire_elite_carillon_death_13
+  - first:
+      213: -7389680903168840750
+    second: spire_elite_carillon_death_14
+  - first:
+      213: 129974013211509161
+    second: spire_elite_carillon_death_15
+  - first:
+      213: -8079820237673825316
+    second: spire_elite_carillon_death_16
+  - first:
+      213: -6710670869397971438
+    second: spire_elite_carillon_death_17
+  - first:
+      213: 8648254674270930449
+    second: spire_elite_carillon_death_18
+  - first:
+      213: -8608503603054717480
+    second: spire_elite_carillon_death_19
+  - first:
+      213: -2450086883886049276
+    second: spire_elite_carillon_death_20
+  - first:
+      213: 5721324034173167912
+    second: spire_elite_carillon_death_21
+  - first:
+      213: -3395488563654423047
+    second: spire_elite_carillon_death_22
+  - first:
+      213: 8178583955994579422
+    second: spire_elite_carillon_death_23
+  - first:
+      213: 8423575779210587091
+    second: spire_elite_carillon_death_24
+  - first:
+      213: -1040532885802364527
+    second: spire_elite_carillon_death_25
+  - first:
+      213: -3900788132572647445
+    second: spire_elite_carillon_death_26
+  - first:
+      213: 1841250921398053067
+    second: spire_elite_carillon_death_27
+  - first:
+      213: 1363893322767528105
+    second: spire_elite_carillon_death_28
+  - first:
+      213: 3930498722130486206
+    second: spire_elite_carillon_death_29
+  - first:
+      213: 7453208523747352026
+    second: spire_elite_carillon_death_30
+  - first:
+      213: 7731817854070154312
+    second: spire_elite_carillon_death_31
+  - first:
+      213: 2615426121661561446
+    second: spire_elite_carillon_death_32
+  - first:
+      213: 8929170186750365467
+    second: spire_elite_carillon_death_33
+  - first:
+      213: -431985119396119207
+    second: spire_elite_carillon_death_34
+  - first:
+      213: 7719132798673874424
+    second: spire_elite_carillon_death_35
+  - first:
+      213: -7418444057185239545
+    second: spire_elite_carillon_death_36
+  - first:
+      213: -2062802564671744967
+    second: spire_elite_carillon_death_37
+  - first:
+      213: 8398126234571841697
+    second: spire_elite_carillon_death_38
+  - first:
+      213: 6737581985708615402
+    second: spire_elite_carillon_death_39
+  - first:
+      213: -4871234796812973505
+    second: spire_elite_carillon_death_40
+  - first:
+      213: 8852850166284524679
+    second: spire_elite_carillon_death_41
+  - first:
+      213: 500256914946683662
+    second: spire_elite_carillon_death_42
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_0
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 32
+        width: 111
+        height: 127
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a53754bcda2d1cc00800000000000000
+      internalID: 919247442841793370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_1
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 39
+        width: 111
+        height: 120
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: feabea8159531e2d0800000000000000
+      internalID: -3251258541504283921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_2
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 134
+        width: 22
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b91da71621b9b9330800000000000000
+      internalID: 3718736420571632027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_3
+      rect:
+        serializedVersion: 2
+        x: 467
+        y: 135
+        width: 16
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d01c125c25741f60800000000000000
+      internalID: 8004151270960795863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_4
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 155
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ecd110f62dbee28e0800000000000000
+      internalID: -1716175118943576626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_5
+      rect:
+        serializedVersion: 2
+        x: 422
+        y: 136
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4a0aeb98bc1b66e0800000000000000
+      internalID: -1843348043262719414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_6
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 143
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12b39951e5fa91ba0800000000000000
+      internalID: -6117665800181957855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_7
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 139
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8883b830b57153ff0800000000000000
+      internalID: -57113740603344760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_8
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 131
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 698181645c8e7d1b0800000000000000
+      internalID: -5631776875021330282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_9
+      rect:
+        serializedVersion: 2
+        x: 420
+        y: 113
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98d004a7583c247e0800000000000000
+      internalID: -1782647524436210295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_10
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 116
+        width: 18
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c63117ffb941b5f0800000000000000
+      internalID: -742731374706739513
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_11
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 107
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d93372e71aac466c0800000000000000
+      internalID: -4150970161573710947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_12
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 111
+        width: 27
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92eb3711a02b5e280800000000000000
+      internalID: -9014603322799964631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_13
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 110
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0bdc2e950f47f550800000000000000
+      internalID: 6194506698018577165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_14
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 119
+        width: 19
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2db222bee54927990800000000000000
+      internalID: -7389680903168840750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_15
+      rect:
+        serializedVersion: 2
+        x: 511
+        y: 112
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a101872da2cdc100800000000000000
+      internalID: 129974013211509161
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_16
+      rect:
+        serializedVersion: 2
+        x: 409
+        y: 112
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdb70747d46bedf80800000000000000
+      internalID: -8079820237673825316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_17
+      rect:
+        serializedVersion: 2
+        x: 424
+        y: 98
+        width: 27
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21ed8f02668eed2a0800000000000000
+      internalID: -6710670869397971438
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_18
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 98
+        width: 50
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 116c70b4ec5c40870800000000000000
+      internalID: 8648254674270930449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_19
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 89
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d5d0443593788880800000000000000
+      internalID: -8608503603054717480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_20
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 104
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 408d021d5fa8ffdd0800000000000000
+      internalID: -2450086883886049276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_21
+      rect:
+        serializedVersion: 2
+        x: 415
+        y: 70
+        width: 36
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 829ebcd65e9366f40800000000000000
+      internalID: 5721324034173167912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_22
+      rect:
+        serializedVersion: 2
+        x: 426
+        y: 95
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fd0a74342dc0e0d0800000000000000
+      internalID: -3395488563654423047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_23
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 94
+        width: 13
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed114c6a6ca208170800000000000000
+      internalID: 8178583955994579422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_24
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 87
+        width: 15
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3db6e6a8a8d86e470800000000000000
+      internalID: 8423575779210587091
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_25
+      rect:
+        serializedVersion: 2
+        x: 509
+        y: 65
+        width: 34
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19153a47ad84f81f0800000000000000
+      internalID: -1040532885802364527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_26
+      rect:
+        serializedVersion: 2
+        x: 530
+        y: 91
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: befa2f55cdd9dd9c0800000000000000
+      internalID: -3900788132572647445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_27
+      rect:
+        serializedVersion: 2
+        x: 545
+        y: 92
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc8aa4825ff6d8910800000000000000
+      internalID: 1841250921398053067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_28
+      rect:
+        serializedVersion: 2
+        x: 452
+        y: 71
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a0f51730c58de210800000000000000
+      internalID: 1363893322767528105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_29
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 83
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb3e6ba53cfeb8630800000000000000
+      internalID: 3930498722130486206
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_30
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 69
+        width: 21
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: adddfded9ad1f6760800000000000000
+      internalID: 7453208523747352026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_31
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 63
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 844efd39f5fec4b60800000000000000
+      internalID: 7731817854070154312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_32
+      rect:
+        serializedVersion: 2
+        x: 429
+        y: 50
+        width: 23
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66a3ae5533cdb4420800000000000000
+      internalID: 2615426121661561446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_33
+      rect:
+        serializedVersion: 2
+        x: 467
+        y: 69
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1f8340e9f8caeb70800000000000000
+      internalID: 8929170186750365467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_34
+      rect:
+        serializedVersion: 2
+        x: 473
+        y: 61
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95db32a92d7410af0800000000000000
+      internalID: -431985119396119207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_35
+      rect:
+        serializedVersion: 2
+        x: 505
+        y: 52
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fde507f16edf1b60800000000000000
+      internalID: 7719132798673874424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_36
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 52
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70ebd514f646c0990800000000000000
+      internalID: -7418444057185239545
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_37
+      rect:
+        serializedVersion: 2
+        x: 422
+        y: 36
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 934d9f22ff37f53e0800000000000000
+      internalID: -2062802564671744967
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_38
+      rect:
+        serializedVersion: 2
+        x: 452
+        y: 35
+        width: 24
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a02b8ea0532c8470800000000000000
+      internalID: 8398126234571841697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_39
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 24
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae6ab376e13b08d50800000000000000
+      internalID: 6737581985708615402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_40
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 40
+        width: 21
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3ac07ed2c5e56cb0800000000000000
+      internalID: -4871234796812973505
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_41
+      rect:
+        serializedVersion: 2
+        x: 501
+        y: 31
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78c95236254abda70800000000000000
+      internalID: 8852850166284524679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_death_42
+      rect:
+        serializedVersion: 2
+        x: 526
+        y: 38
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0374df730541f600800000000000000
+      internalID: 500256914946683662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

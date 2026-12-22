@@ -13,12 +13,13 @@ using UnityEngine;
 // (a station's hangar, a planet's surface, an asteroid's hollow): hidden while parked -- only one small light blinks at the dock
 // in the launch tell (EliteLaunchTell) -- it flies out without a flash and fades in as it rises (EliteShip).
 //
-// Every world's ground sites (FrostDirector, VerdantDirector, TideDirector, DesertDirector, ...) are emerge sites too, each its
+// Every world's ground sites (FrostDirector, VerdantDirector, TideDirector, DesertDirector, SpireDirector, ...) are emerge sites too, each its
 // own kind, drawn shut until the launch tell opens them. Each world also has four launch-strip sites with a 6-cell strip (docks
 // atlas; the world's Tuning.SiteKinds -- Frost's FrostTuning.SiteKinds, Tide/Ember/Desert/Storm's SiteKinds 5-8): Frost Rig,
 // Silo, Cave, Icebreaker; Tide TideCarrierPad, TideLighthouseSilo, TideSubPen, TideWreckHull; Ember CrucibleSilo, MoatBunker,
 // BrassGantry (not Space's "gantry"), KilnMouth; Desert DesertBuriedBunker, DesertCrawlerHangar, DesertMirrorSilo,
-// DesertCanyonDock; Storm StormAirshipDock, StormRodSilo, StormSkyhookCradle, StormRefineryBay. Their doors open through the launch
+// DesertCanyonDock; Storm StormAirshipDock, StormRodSilo, StormSkyhookCradle, StormRefineryBay; Spire (its own five, SpireDockTuning: hubcradle, tanklid,
+// deckhangar, drumbay, yardlift, one or two per climb band). Their doors open through the launch
 // tell -- a small blinking lamp, no flash -- like Space's docks do (Desert and Storm with dust / vapour in the open bay).
 // Verdant's sites include Hatch, shared with Frost's silo hatch.
 //
@@ -33,7 +34,8 @@ public enum LandingKind { Ground, Station, Planet, Asteroid, Hangar, RigBay, Pad
                          Gantry, Carrier, Gate, Derelict,
                          Rig, Silo, Cave, Icebreaker,
                          DesertBuriedBunker, DesertCrawlerHangar, DesertMirrorSilo, DesertCanyonDock,
-                         StormAirshipDock, StormRodSilo, StormSkyhookCradle, StormRefineryBay }
+                         StormAirshipDock, StormRodSilo, StormSkyhookCradle, StormRefineryBay,
+                         SpireHubCradle, SpireTankLid, SpireDeckHangar, SpireDrumBay, SpireYardLift }
 
 public struct LandingSite
 {
@@ -106,6 +108,11 @@ public struct LandingSite
             case "rodsilo": return LandingKind.StormRodSilo;
             case "skyhookcradle": return LandingKind.StormSkyhookCradle;
             case "refinerybay": return LandingKind.StormRefineryBay;
+            case "hubcradle": return LandingKind.SpireHubCradle;
+            case "tanklid": return LandingKind.SpireTankLid;
+            case "deckhangar": return LandingKind.SpireDeckHangar;
+            case "drumbay": return LandingKind.SpireDrumBay;
+            case "yardlift": return LandingKind.SpireYardLift;
             case "station": return LandingKind.Station;
             case "planet": return LandingKind.Planet;
             case "asteroid": return LandingKind.Asteroid;
@@ -179,6 +186,17 @@ public static class LandingSites
         var set = wb != null ? wb.Current : null;
         if (set == null || set.Director == null || !set.Complete) return false;
         return set.Director.BringHome(launchFrom);
+    }
+
+    // Does the backdrop on screen carry a dock of one of `launchFrom`'s kinds (BackdropDirector.CarriesHome)? True for any world but a climb
+    // world's bands, with a fixed Override list or nothing built.
+    public static bool CarriesHome(string launchFrom)
+    {
+        if (Override != null || string.IsNullOrEmpty(launchFrom)) return true;
+        var wb = WorldBackdrop.Instance;
+        var set = wb != null ? wb.Current : null;
+        if (set == null || set.Director == null || !set.Complete) return true;
+        return set.Director.CarriesHome(launchFrom);
     }
 
     // Requests made (tests).

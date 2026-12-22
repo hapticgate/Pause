@@ -93,7 +93,8 @@ public static class EliteBrains
                                             "surfer", "abyss", "netter", "stormray", "pearler",
                                             "sniper", "swooper", "fortress", "wrecker",
                                             "burrower", "caravan", "glint", "lenspost", "flanker", "bulwark",
-                                            "stoker", "strafer", "scavenger", "ashling", "kiln", "furnace" };
+                                            "stoker", "strafer", "scavenger", "ashling", "kiln", "furnace",
+                                            "belfry", "boiler", "windvane", "rigger", "presser" };
 
     public static EliteBrain Create(string id)
     {
@@ -154,6 +155,11 @@ public static class EliteBrains
             case "ashling": return new AshlingBrain();
             case "kiln": return new KilnBrain();
             case "furnace": return new FurnaceBrain();
+            case "belfry": return new BelfryBrain();
+            case "boiler": return new BoilerBrain();
+            case "windvane": return new WindvaneBrain();
+            case "rigger": return new RiggerBrain();
+            case "presser": return new PresserBrain();
             default: return new InterceptorBrain();
         }
     }

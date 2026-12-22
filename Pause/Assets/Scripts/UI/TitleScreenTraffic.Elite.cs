@@ -129,12 +129,12 @@ public partial class TitleScreenTraffic
         // is picked (PickNextElite), so they never all sit in memory at once
         var all = EliteCatalog.All;
         int n = 0, maxNoz = 0;
-        for (int i = 0; i < all.Length; i++) if (all[i] != null) n++;
+        for (int i = 0; i < all.Length; i++) if (all[i] != null && all[i].WorldIndex <= WorldManager.LastLiveWorld) n++;   // (a world the loop cannot reach stays off the title screen)
         eliteDefs = new EliteDef[n];
         n = 0;
         for (int i = 0; i < all.Length; i++)
         {
-            if (all[i] == null) continue;
+            if (all[i] == null || all[i].WorldIndex > WorldManager.LastLiveWorld) continue;
             eliteDefs[n++] = all[i];
             maxNoz = Mathf.Max(maxNoz, all[i].nozzles.Length);
         }

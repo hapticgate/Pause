@@ -1,0 +1,57 @@
+{
+ "hubcradle": {
+  "lamp": [
+   96,
+   40
+  ],
+  "pad": [
+   0.0,
+   0.005
+  ],
+  "source": "hub_cradle"
+ },
+ "tanklid": {
+  "lamp": [
+   136,
+   52
+  ],
+  "pad": [
+   -0.025,
+   0.005
+  ],
+  "source": "tank_lid"
+ },
+ "deckhangar": {
+  "lamp": [
+   44,
+   44
+  ],
+  "pad": [
+   0.0,
+   0.016
+  ],
+  "source": "deck_hangar"
+ },
+ "drumbay": {
+  "lamp": [
+   96,
+   26
+  ],
+  "pad": [
+   0.0,
+   0.0
+  ],
+  "source": "drum_bay"
+ },
+ "yardlift": {
+  "lamp": [
+   95,
+   35
+  ],
+  "pad": [
+   0.0,
+   0.005
+  ],
+  "source": "yard_lift"
+ }
+}

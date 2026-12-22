@@ -1,0 +1,230 @@
+{
+  "key": "spire_elite_gale_vane",
+  "codexId": "elite_spire_gale_vane",
+  "world": "spire",
+  "launchFrom": "deckhangar",
+  "cells": {
+    "flight": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "tell": 4,
+    "action": 5,
+    "hit": 6,
+    "bankLeft": 7,
+    "bankRight": 8,
+    "damaged": 9
+  },
+  "cellPixels": 192,
+  "noseDeg": 90,
+  "turnsToFace": false,
+  "maxBank": 3,
+  "heartColor": "#FFFFFF",
+  "shotColor": "#8FB0FF",
+  "shotCore": "#EAF2FF",
+  "engineColor": "#BFD8FF",
+  "heartSize": 0.18,
+  "heartOrbit": 0.53,
+  "heartStyle": "Halo",
+  "exhaustShip": 3,
+  "exhaustScale": 0,
+  "glowScale": 0.08,
+  "speed": 2.4,
+  "accel": 4.0,
+  "turnRate": 120,
+  "aggression": 0.5,
+  "avoidance": 0.5,
+  "lookAhead": 0.4,
+  "perception": 2.2,
+  "followLag": 0.25,
+  "hazardSeconds": 0.4,
+  "hazardSize": 2.0,
+  "displayName": "Gale Vane",
+  "role": "weathervane sweeper",
+  "brain": "windvane",
+  "attack": "gust_band",
+  "armored": false,
+  "hearts": 3,
+  "cellWorldSize": 2.2,
+  "hullRadius": 0.38,
+  "silhouetteShare": 0.4047,
+  "laneOffset": 1.5,
+  "topMargin": 1.5,
+  "tellSeconds": 0.9,
+  "attackGap": 3.0,
+  "actionSeconds": 0.5,
+  "hazardCount": 1,
+  "shotCount": 0,
+  "engageSeconds": 42,
+  "lore": "The tower makes its own wind, and the vane tenders flew small sail-craft to read it. This one carries the compass arrow and pushes the gale wherever the arrow points. Watch the dotted band and sit in its gap.",
+  "script": {
+    "tempo": 0.8,
+    "exitTell": 1.4,
+    "lastExit": "",
+    "note": "windvane: long passes rail to rail on an upper then a lower row; a band of wind falls across the lane, its gap one lane further each cast. Phase 2: two bands with lined-up gaps; last heart: the second band's gap one lane over.",
+    "entrance": {
+      "kind": "swirl",
+      "seconds": 1.5,
+      "amp": 1.6
+    },
+    "phase1": {
+      "speed": 1.0,
+      "gap": 1.0,
+      "set": [
+        {
+          "key": "hazardCount",
+          "value": 1
+        },
+        {
+          "key": "shotCount",
+          "value": 0
+        }
+      ],
+      "loop": [
+        {
+          "wait": 1.6,
+          "move": "up",
+          "attack": ""
+        },
+        {
+          "wait": 1.5,
+          "move": "low",
+          "attack": ""
+        }
+      ]
+    },
+    "phase2": {
+      "speed": 1.1,
+      "gap": 0.9,
+      "set": [
+        {
+          "key": "hazardCount",
+          "value": 2
+        },
+        {
+          "key": "shotCount",
+          "value": 0
+        }
+      ],
+      "loop": [
+        {
+          "wait": 1.8,
+          "move": "up",
+          "attack": ""
+        },
+        {
+          "wait": 1.7,
+          "move": "low",
+          "attack": ""
+        }
+      ]
+    },
+    "last": {
+      "speed": 1.2,
+      "gap": 0.8,
+      "set": [
+        {
+          "key": "hazardCount",
+          "value": 2
+        },
+        {
+          "key": "shotCount",
+          "value": 1
+        }
+      ],
+      "loop": [
+        {
+          "wait": 1.6,
+          "move": "up",
+          "attack": ""
+        },
+        {
+          "wait": 1.6,
+          "move": "low",
+          "attack": ""
+        }
+      ]
+    },
+    "variants": []
+  },
+  "muzzles": [
+    {
+      "name": "vane",
+      "x": 96,
+      "y": 37,
+      "dir": -1.0
+    },
+    {
+      "name": "sailL",
+      "x": 61,
+      "y": 58,
+      "dir": -1.0
+    },
+    {
+      "name": "sailR",
+      "x": 131,
+      "y": 58,
+      "dir": -1.0
+    }
+  ],
+  "nozzles": [
+    {
+      "name": "a",
+      "x": 80,
+      "y": 131,
+      "dir": -1.0,
+      "offsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        2,
+        -4,
+        -3,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "b",
+      "x": 112,
+      "y": 131,
+      "dir": -1.0,
+      "offsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        -3,
+        -7,
+        2,
+        0,
+        0
+      ]
+    }
+  ]
+}

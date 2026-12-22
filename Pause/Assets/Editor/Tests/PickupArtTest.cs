@@ -89,7 +89,7 @@ public static class PickupArtTest
             Check("atlas log has an entry for pickup kind " + kind, kinds.Contains(kind));
         int missing = 0;
         foreach (var def in EnemyRoster.All) if (def.world <= WorldManager.LastLiveWorld && AtlasLog.Find(def.codexId) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for roster " + def.key); }
-        foreach (var d in EliteCatalog.All) if (AtlasLog.Find(d.codexId) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for elite " + d.key); }
+        foreach (var d in EliteCatalog.All) if (d.WorldIndex <= WorldManager.LastLiveWorld && AtlasLog.Find(d.codexId) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for elite " + d.key); }
         foreach (var b in BossCatalog.All) if (b.WorldIndex <= WorldManager.LastLiveWorld && AtlasLog.Find(b.id) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for boss " + b.id); }
         foreach (var r in SpaceHazardRockTypes.All) if (AtlasLog.Find(r.AtlasLogId) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for rock " + r.key); }
         foreach (int ship in ShipId.All) if (AtlasLog.Find(AtlasLogCatalogue.ShipPrefix + ShipId.KeyOf(ship)) == null) { missing++; Debug.Log("[PICKART] no atlas log entry for ship " + ship); }

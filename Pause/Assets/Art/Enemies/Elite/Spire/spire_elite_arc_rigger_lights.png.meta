@@ -1,0 +1,585 @@
+fileFormatVersion: 2
+guid: 8beec0d75907945a69b2015964ca3e83
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8079074744610424632
+    second: spire_elite_arc_rigger_lights_0
+  - first:
+      213: 1214446772569628405
+    second: spire_elite_arc_rigger_lights_1
+  - first:
+      213: -2699718903923447632
+    second: spire_elite_arc_rigger_lights_2
+  - first:
+      213: -1955153889443919603
+    second: spire_elite_arc_rigger_lights_3
+  - first:
+      213: -8134835258268234359
+    second: spire_elite_arc_rigger_lights_4
+  - first:
+      213: -7542864986334780122
+    second: spire_elite_arc_rigger_lights_5
+  - first:
+      213: -8000528941920898229
+    second: spire_elite_arc_rigger_lights_6
+  - first:
+      213: -3081926094379876050
+    second: spire_elite_arc_rigger_lights_7
+  - first:
+      213: 992072849724598231
+    second: spire_elite_arc_rigger_lights_8
+  - first:
+      213: -5721373025636919639
+    second: spire_elite_arc_rigger_lights_9
+  - first:
+      213: -8713180310320134774
+    second: spire_elite_arc_rigger_lights_10
+  - first:
+      213: -9195440451846358945
+    second: spire_elite_arc_rigger_lights_11
+  - first:
+      213: 6924000066417943371
+    second: spire_elite_arc_rigger_lights_12
+  - first:
+      213: -1733473070447288445
+    second: spire_elite_arc_rigger_lights_13
+  - first:
+      213: -5272279197234311807
+    second: spire_elite_arc_rigger_lights_14
+  - first:
+      213: -1086636341426886083
+    second: spire_elite_arc_rigger_lights_15
+  - first:
+      213: -4190702868792574568
+    second: spire_elite_arc_rigger_lights_16
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_0
+      rect:
+        serializedVersion: 2
+        x: 1022
+        y: 125
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 837855aeca3ae1070800000000000000
+      internalID: 8079074744610424632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_1
+      rect:
+        serializedVersion: 2
+        x: 1031
+        y: 122
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fed1adb7e49ad010800000000000000
+      internalID: 1214446772569628405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_2
+      rect:
+        serializedVersion: 2
+        x: 1064
+        y: 125
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b86c3ae5fba88ad0800000000000000
+      internalID: -2699718903923447632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_3
+      rect:
+        serializedVersion: 2
+        x: 1068
+        y: 122
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d09c87a75e5edd4e0800000000000000
+      internalID: -1955153889443919603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_4
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 79
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98d499cce624b1f80800000000000000
+      internalID: -8134835258268234359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_5
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 78
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 625a8cc324c525790800000000000000
+      internalID: -7542864986334780122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_6
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 80
+        width: 17
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b43b291e05968f090800000000000000
+      internalID: -8000528941920898229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_7
+      rect:
+        serializedVersion: 2
+        x: 674
+        y: 81
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e210b70cb8cca35d0800000000000000
+      internalID: -3081926094379876050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_8
+      rect:
+        serializedVersion: 2
+        x: 829
+        y: 35
+        width: 71
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d7e427200d84cd00800000000000000
+      internalID: 992072849724598231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_9
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 53
+        width: 13
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a6d86bdb899990b0800000000000000
+      internalID: -5721373025636919639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_10
+      rect:
+        serializedVersion: 2
+        x: 1006
+        y: 68
+        width: 23
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a85c0731ca0941780800000000000000
+      internalID: -8713180310320134774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_11
+      rect:
+        serializedVersion: 2
+        x: 1057
+        y: 75
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f58b07ae0ab336080800000000000000
+      internalID: -9195440451846358945
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_12
+      rect:
+        serializedVersion: 2
+        x: 1075
+        y: 68
+        width: 30
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b436f9f106df61060800000000000000
+      internalID: 6924000066417943371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_13
+      rect:
+        serializedVersion: 2
+        x: 1250
+        y: 81
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38f98404d6771f7e0800000000000000
+      internalID: -1733473070447288445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_14
+      rect:
+        serializedVersion: 2
+        x: 1446
+        y: 78
+        width: 18
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18dca2cf00a15d6b0800000000000000
+      internalID: -5272279197234311807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_15
+      rect:
+        serializedVersion: 2
+        x: 1628
+        y: 75
+        width: 17
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3a6835310e7be0f0800000000000000
+      internalID: -1086636341426886083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_arc_rigger_lights_16
+      rect:
+        serializedVersion: 2
+        x: 1826
+        y: 79
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89d7862b1f1a7d5c0800000000000000
+      internalID: -4190702868792574568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      spire_elite_arc_rigger_lights_0: 8079074744610424632
+      spire_elite_arc_rigger_lights_1: 1214446772569628405
+      spire_elite_arc_rigger_lights_10: -8713180310320134774
+      spire_elite_arc_rigger_lights_11: -9195440451846358945
+      spire_elite_arc_rigger_lights_12: 6924000066417943371
+      spire_elite_arc_rigger_lights_13: -1733473070447288445
+      spire_elite_arc_rigger_lights_14: -5272279197234311807
+      spire_elite_arc_rigger_lights_15: -1086636341426886083
+      spire_elite_arc_rigger_lights_16: -4190702868792574568
+      spire_elite_arc_rigger_lights_2: -2699718903923447632
+      spire_elite_arc_rigger_lights_3: -1955153889443919603
+      spire_elite_arc_rigger_lights_4: -8134835258268234359
+      spire_elite_arc_rigger_lights_5: -7542864986334780122
+      spire_elite_arc_rigger_lights_6: -8000528941920898229
+      spire_elite_arc_rigger_lights_7: -3081926094379876050
+      spire_elite_arc_rigger_lights_8: 992072849724598231
+      spire_elite_arc_rigger_lights_9: -5721373025636919639
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

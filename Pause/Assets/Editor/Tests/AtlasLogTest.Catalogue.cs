@@ -304,6 +304,7 @@ public static partial class AtlasLogTest
         Check("elites pay 100 points and 15 star dust by default", ScoreRules.EliteDown == 100 && Mathf.Approximately(ScoreRules.EliteDownDust, 15f));
         foreach (var d in EliteCatalog.All)
         {
+            if (d.WorldIndex > WorldManager.LastLiveWorld) continue;   // (a world the loop cannot reach is not listed)
             var e = AtlasLog.Find(d.codexId);
             Check("inventory: elite " + d.key + " -> " + d.codexId,
                   e != null && e.name == d.displayName && !e.secret && e.category == AtlasLogCategory.Enemies &&
@@ -532,6 +533,7 @@ public static partial class AtlasLogTest
             }
             foreach (var d in EliteCatalog.All)
             {
+                if (d.WorldIndex > WorldManager.LastLiveWorld) continue;
                 var go = new GameObject(d.key);
                 temp.Add(go);
                 Hook(d.codexId, "elite " + d.key + " joining", () => AtlasLog.Discover(go), toasts);

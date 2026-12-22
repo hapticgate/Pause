@@ -1,0 +1,1018 @@
+fileFormatVersion: 2
+guid: 8cff09bbf02e343e69f87690b1f7a955
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2988327477350643212
+    second: spire_elite_carillon_lights_0
+  - first:
+      213: -5796984624508464683
+    second: spire_elite_carillon_lights_1
+  - first:
+      213: 4005864916025842180
+    second: spire_elite_carillon_lights_2
+  - first:
+      213: -7113089312138834947
+    second: spire_elite_carillon_lights_3
+  - first:
+      213: 859914181825030627
+    second: spire_elite_carillon_lights_4
+  - first:
+      213: 7747062445954205601
+    second: spire_elite_carillon_lights_5
+  - first:
+      213: 7706214944544526185
+    second: spire_elite_carillon_lights_6
+  - first:
+      213: -3185213288351634324
+    second: spire_elite_carillon_lights_7
+  - first:
+      213: -3842052964446860030
+    second: spire_elite_carillon_lights_8
+  - first:
+      213: -532984539460802204
+    second: spire_elite_carillon_lights_9
+  - first:
+      213: 2268453344810465887
+    second: spire_elite_carillon_lights_10
+  - first:
+      213: 6265396530512469231
+    second: spire_elite_carillon_lights_11
+  - first:
+      213: -3384442448247379594
+    second: spire_elite_carillon_lights_12
+  - first:
+      213: -1646166339505279547
+    second: spire_elite_carillon_lights_13
+  - first:
+      213: 1044315748977489755
+    second: spire_elite_carillon_lights_14
+  - first:
+      213: 9083144316480925120
+    second: spire_elite_carillon_lights_15
+  - first:
+      213: -6096335773347945455
+    second: spire_elite_carillon_lights_16
+  - first:
+      213: 452849173438256064
+    second: spire_elite_carillon_lights_17
+  - first:
+      213: 6015583816203450686
+    second: spire_elite_carillon_lights_18
+  - first:
+      213: -2464264667480019198
+    second: spire_elite_carillon_lights_19
+  - first:
+      213: 6687636487186761733
+    second: spire_elite_carillon_lights_20
+  - first:
+      213: -1862827098591023035
+    second: spire_elite_carillon_lights_21
+  - first:
+      213: 3636997784340013212
+    second: spire_elite_carillon_lights_22
+  - first:
+      213: -7329926665429892202
+    second: spire_elite_carillon_lights_23
+  - first:
+      213: 129805522027191251
+    second: spire_elite_carillon_lights_24
+  - first:
+      213: -8123093152233958025
+    second: spire_elite_carillon_lights_25
+  - first:
+      213: 8371806798268546074
+    second: spire_elite_carillon_lights_26
+  - first:
+      213: 1817732540331057578
+    second: spire_elite_carillon_lights_27
+  - first:
+      213: -6537990736747917492
+    second: spire_elite_carillon_lights_28
+  - first:
+      213: -3797639264953451764
+    second: spire_elite_carillon_lights_29
+  - first:
+      213: -6963779896575221578
+    second: spire_elite_carillon_lights_30
+  - first:
+      213: -7777997528698649261
+    second: spire_elite_carillon_lights_31
+  - first:
+      213: 4101944882526533154
+    second: spire_elite_carillon_lights_32
+  - first:
+      213: -5886184362475239072
+    second: spire_elite_carillon_lights_33
+  - first:
+      213: 8910490225453055289
+    second: spire_elite_carillon_lights_34
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_0
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 99
+        width: 19
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f9c9fffdf35786d0800000000000000
+      internalID: -2988327477350643212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_1
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 100
+        width: 22
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d195cf9239fc8fa0800000000000000
+      internalID: -5796984624508464683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_2
+      rect:
+        serializedVersion: 2
+        x: 262
+        y: 99
+        width: 19
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40a9be9cae0b79730800000000000000
+      internalID: 4005864916025842180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_3
+      rect:
+        serializedVersion: 2
+        x: 280
+        y: 100
+        width: 22
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfb465615fa394d90800000000000000
+      internalID: -7113089312138834947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_4
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 99
+        width: 19
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e9600174670feb00800000000000000
+      internalID: 859914181825030627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_5
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 100
+        width: 22
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a78ed7bf38138b60800000000000000
+      internalID: 7747062445954205601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_6
+      rect:
+        serializedVersion: 2
+        x: 646
+        y: 99
+        width: 19
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96f026ca9a9f1fa60800000000000000
+      internalID: 7706214944544526185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_7
+      rect:
+        serializedVersion: 2
+        x: 664
+        y: 100
+        width: 22
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6c62f5e369dbc3d0800000000000000
+      internalID: -3185213288351634324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_8
+      rect:
+        serializedVersion: 2
+        x: 1009
+        y: 31
+        width: 434
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20d88e55f294eaac0800000000000000
+      internalID: -3842052964446860030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_9
+      rect:
+        serializedVersion: 2
+        x: 1431
+        y: 109
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 469e9ae92657a98f0800000000000000
+      internalID: -532984539460802204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_10
+      rect:
+        serializedVersion: 2
+        x: 1436
+        y: 103
+        width: 16
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5a79fe5c4a2b7f10800000000000000
+      internalID: 2268453344810465887
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_11
+      rect:
+        serializedVersion: 2
+        x: 1613
+        y: 101
+        width: 22
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fec1922f2f823f650800000000000000
+      internalID: 6265396530512469231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_12
+      rect:
+        serializedVersion: 2
+        x: 1634
+        y: 108
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 679267d568b0801d0800000000000000
+      internalID: -3384442448247379594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_13
+      rect:
+        serializedVersion: 2
+        x: 1639
+        y: 98
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5cd259c9f64a729e0800000000000000
+      internalID: -1646166339505279547
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_14
+      rect:
+        serializedVersion: 2
+        x: 1798
+        y: 99
+        width: 19
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b57362304a72e7e00800000000000000
+      internalID: 1044315748977489755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_15
+      rect:
+        serializedVersion: 2
+        x: 1816
+        y: 100
+        width: 22
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0cd247b91afcd0e70800000000000000
+      internalID: 9083144316480925120
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_16
+      rect:
+        serializedVersion: 2
+        x: 77
+        y: 32
+        width: 35
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 114e616f9e6756ba0800000000000000
+      internalID: -6096335773347945455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_17
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 93
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c3dd978ce7d84600800000000000000
+      internalID: 452849173438256064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_18
+      rect:
+        serializedVersion: 2
+        x: 83
+        y: 88
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e393561eb95ab7350800000000000000
+      internalID: 6015583816203450686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_19
+      rect:
+        serializedVersion: 2
+        x: 270
+        y: 32
+        width: 36
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20fae46575c2dcdd0800000000000000
+      internalID: -2464264667480019198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_20
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 93
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50845b5d3f14fcc50800000000000000
+      internalID: 6687636487186761733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_21
+      rect:
+        serializedVersion: 2
+        x: 275
+        y: 88
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 540b28e9f98e526e0800000000000000
+      internalID: -1862827098591023035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_22
+      rect:
+        serializedVersion: 2
+        x: 461
+        y: 32
+        width: 35
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9028781736397230800000000000000
+      internalID: 3636997784340013212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_23
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 93
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 693436d888ed64a90800000000000000
+      internalID: -7329926665429892202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_24
+      rect:
+        serializedVersion: 2
+        x: 467
+        y: 88
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3db905e3f692dc100800000000000000
+      internalID: 129805522027191251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_25
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 93
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 775dfa7e0d9f44f80800000000000000
+      internalID: -8123093152233958025
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_26
+      rect:
+        serializedVersion: 2
+        x: 659
+        y: 88
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1c3ff26de1ae2470800000000000000
+      internalID: 8371806798268546074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_27
+      rect:
+        serializedVersion: 2
+        x: 660
+        y: 32
+        width: 191
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa1e91b5d12e93910800000000000000
+      internalID: 1817732540331057578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_28
+      rect:
+        serializedVersion: 2
+        x: 1440
+        y: 37
+        width: 25
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4f885f80146445a0800000000000000
+      internalID: -6537990736747917492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_29
+      rect:
+        serializedVersion: 2
+        x: 1604
+        y: 33
+        width: 33
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0bbf5395331c4bc0800000000000000
+      internalID: -3797639264953451764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_30
+      rect:
+        serializedVersion: 2
+        x: 1618
+        y: 91
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b0a0aa641fab5f90800000000000000
+      internalID: -6963779896575221578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_31
+      rect:
+        serializedVersion: 2
+        x: 1635
+        y: 86
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3550d0e05700f0490800000000000000
+      internalID: -7777997528698649261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_32
+      rect:
+        serializedVersion: 2
+        x: 1809
+        y: 93
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 226b93b33290de830800000000000000
+      internalID: 4101944882526533154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_33
+      rect:
+        serializedVersion: 2
+        x: 1811
+        y: 88
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06944383282105ea0800000000000000
+      internalID: -5886184362475239072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: spire_elite_carillon_lights_34
+      rect:
+        serializedVersion: 2
+        x: 1816
+        y: 85
+        width: 22
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93d38b676ab68ab70800000000000000
+      internalID: 8910490225453055289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

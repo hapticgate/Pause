@@ -12,7 +12,7 @@ using UnityEngine;
 // AttackHazard.Ignite and EliteShot call Play; the world's backdrop / ambience sounds are not here.
 public static class AttackAudio
 {
-    public static readonly string[] WorldFolders = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert" };
+    public static readonly string[] WorldFolders = { "Space", "Frost", "Verdant", "Ember", "Tide", "Storm", "Desert", "Spire" };
     public const string ResourceFolder = "Audio/Attack/";
     public const int MaxVariants = 6, MaxVoices = 4;
     public static float Volume = .7f;            // base gain of a cue
@@ -46,6 +46,8 @@ public static class AttackAudio
             case "arc": case "arc bolt": case "chain lightning": case "ion bolt": return "arc";      // Storm: lightning arcs and ion bolts
             case "gust": case "gust wave": return "gust";                                            // Storm: a wind gust wave
             case "hail": case "hail volley": return "hail";                                          // Storm: hail pellets
+            case "cold blast": case "blast": return "blast";                                         // Spire: the Carillon's toll (a world with no "blast" clips stays silent)
+            case "arc span": return "arc";                                                           // Spire: the Arc Rigger's span (Storm's own "arc" labels are above)
             default: return "";
         }
     }
