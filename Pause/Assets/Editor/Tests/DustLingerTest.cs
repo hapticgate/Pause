@@ -293,30 +293,20 @@ public static class DustLingerTest
             Vector2 at = DustPour.Offset(l, t);
             y += at.y - applied.y; applied = at;
             if (y < bottom) return t;
-            if (linger && DustLinger.Expired(l, t)) return t;
         }
         return t;
     }
 
     static void Linger()
     {
-        Check("the numbers: the scroll's share eases 1 -> " + DustLinger.DriftShare + " (time constant " + DustLinger.DragSeconds + " s), " + DustLinger.LingerSeconds + " s on the board after landing, the last " +
-              DustLinger.BlinkSeconds + " s blinking",
+        Check("the numbers: the scroll's share eases 1 -> " + DustLinger.DriftShare + " (time constant " + DustLinger.DragSeconds + " s), no clock on screen, a heap trimmed past " + DustLinger.MaxLingering + " (older than " + DustLinger.CullFloorSeconds + " s)",
               DustLinger.Drift(0f) == 1f && DustLinger.Drift(DustLinger.DragSeconds) < .55f && Mathf.Abs(DustLinger.Drift(1.5f) - DustLinger.DriftShare) < .01f &&
-              DustLinger.Drift(.1f) > DustLinger.Drift(.2f) && DustLinger.LingerSeconds >= 14f && DustLinger.MaxFallPerSecond <= .25f && DustLinger.BlinkSeconds >= 1f && DustLinger.BlinkSeconds < DustLinger.LingerSeconds);
+              DustLinger.Drift(.1f) > DustLinger.Drift(.2f) && DustLinger.MaxFallPerSecond <= .25f && DustLinger.MaxLingering >= 300);
         var l = DustPour.Roll(DustPour.Body.Enemy, DustDrops.Weight(1), 3, 12, Seeded(5));
-        float life = DustLinger.Life(l);
-        int toggles = 0;
-        bool last = true, steadyBefore = true;
-        for (float t = 0f; t < life + .2f; t += 1f / 60f)
-        {
-            bool v = DustLinger.Visible(l, t);
-            if (t < life - DustLinger.BlinkSeconds - .01f) steadyBefore &= v;
-            if (v != last) toggles++;
-            last = v;
-        }
-        Check("drawn steadily until its last " + DustLinger.BlinkSeconds + " s, then it blinks (" + toggles + " flips, quicker at the very end), then gone at " + life.ToString("0.00") + " s",
-              steadyBefore && toggles >= 12 && !DustLinger.Visible(l, life) && DustLinger.Expired(l, life) && !DustLinger.Expired(l, life - .01f));
+        Check("gone only fully past the bottom of the view: " + DustLinger.BelowSlack + " u under it, not before",
+              !DustLinger.PastBottom(-5.9f, -5f) && !DustLinger.PastBottom(-5f - DustLinger.BelowSlack + .01f, -5f) && DustLinger.PastBottom(-5f - DustLinger.BelowSlack - .01f, -5f));
+        Check("a heap is trimmed only past the cap and only the old ones",
+              !DustLinger.Trim(DustLinger.MaxLingering, 99f) && DustLinger.Trim(DustLinger.MaxLingering + 1, DustLinger.CullFloorSeconds) && !DustLinger.Trim(DustLinger.MaxLingering + 1, DustLinger.CullFloorSeconds - 1f));
 
         // how long a piece stays catchable, before and after: a kill in the middle of a 16:9 view (half height 6.6)
         string table = "";
@@ -326,7 +316,7 @@ public static class DustLingerTest
             float was = OnScreen(l, 0f, -6.6f, speed, false), now = OnScreen(l, 0f, -6.6f, speed, true);
             float wasHigh = OnScreen(l, 3f, -6.6f, speed, false), nowHigh = OnScreen(l, 3f, -6.6f, speed, true);
             table += "speed " + speed.ToString("0.00") + ": mid " + was.ToString("0.0") + " -> " + now.ToString("0.0") + " s, high " + wasHigh.ToString("0.0") + " -> " + nowHigh.ToString("0.0") + " s; ";
-            longer &= now >= 2f * was && nowHigh >= 2f * wasHigh && now <= life + .01f;
+            longer &= now >= 2f * was && nowHigh >= 2f * wasHigh;
         }
         Debug.Log("[DUSTLINGER] ON SCREEN " + table);
         Check("a poured piece stays at least twice as long within reach (old -> new): " + table, longer);
@@ -357,18 +347,22 @@ public static class DustLingerTest
         for (int i = 0; i < 600; i++) piece.Step(dt);
         Check("held by the magnet (its mover off) it does not age or blink (10 s held)", piece.Age == ageHeld && piece.Lingering && art.enabled && go.activeSelf);
         mover.enabled = true;
-        bool blinked = false, alwaysCatchable = true, gone = false;
-        int steps = 0;
-        while (steps < 1200)
+        // NO EXPIRY ON SCREEN: the board stands still (speed 0), 60 s pass (4x the old linger), it is still there, drawn, catchable
+        bool alwaysDrawn = true, alwaysCatchable = true, stillHere = true;
+        for (int i = 0; i < 3600; i++)
         {
-            steps++;
-            if (!piece.Step(dt)) { gone = true; break; }
-            blinked |= !art.enabled;
+            mover.Step(dt, 0f, 10f, -50f);
+            stillHere &= piece.Step(dt);
+            alwaysDrawn &= art.enabled;
             alwaysCatchable &= body.enabled;
         }
+        Check("60 s on the screen: it never blinks, never expires, stays catchable", stillHere && alwaysDrawn && alwaysCatchable && piece.Lingering && go.activeSelf && DustPourPiece.LingeringCount >= 1);
+        // fully past the bottom of the view: back to its pool, not destroyed
+        go.transform.position = new Vector3(0f, CameraFit.ViewBottom - DustLinger.BelowSlack - .5f, 0f);
+        bool gone = !piece.Step(dt);
         PrefabPool.Flush();
-        Check("its last seconds it blinks, catchable all along, then it goes BACK TO ITS POOL (" + PrefabPool.FreeCount(key) + " idle), not destroyed",
-              gone && blinked && alwaysCatchable && !piece.Lingering && PrefabPool.FreeCount(key) == 1 && go != null);
+        Check("fully past the bottom it goes BACK TO ITS POOL (" + PrefabPool.FreeCount(key) + " idle), not destroyed",
+              gone && !piece.Lingering && PrefabPool.FreeCount(key) == 1 && go != null);
         var again = PrefabPool.Get(key, build, Vector3.zero, Quaternion.identity);
         var againPiece = again.GetComponent<DustPourPiece>();
         Check("reused, it starts clean: drawn, not lingering, the full scroll until it pours again",
@@ -396,23 +390,13 @@ public static class DustLingerTest
         var elite = DustDrops.Elite();
         float mean = 0f;
         for (int i = 0; i < DustDropTuning.ClusterChance.Length; i++) mean += DustDropTuning.ClusterChance[i] * (DustDropTuning.ClusterMin + i);
-        // the longest a shower piece lives: its pour (the slowest a 3 flies) and the linger
-        float life = .9f + DustLinger.LingerSeconds;
-        float shower = PeakKillsPerSecond * mean * life;
-        var mix = DustDropTuning.EnemyMix;
-        int bitsAlive = Mathf.CeilToInt(boss.q1 + elite.q1 + shower * mix[0]);
-        int onesAlive = Mathf.CeilToInt(boss.ones + elite.ones + shower * mix[3]);
-        int threesAlive = Mathf.CeilToInt(boss.threes + shower * mix[DustDropTuning.MixThree]);
-        int twosAlive = Mathf.CeilToInt(boss.twos + elite.twos + shower * mix[4]), foursAlive = Mathf.CeilToInt(boss.fours + elite.fours + shower * mix[6]);
-        int fivesAlive = boss.fives + elite.fives;
-        int total = boss.Pieces + elite.Pieces + Mathf.CeilToInt(shower);
-        Debug.Log("[DUSTLINGER] ALIVE at worst: " + Mathf.CeilToInt(shower) + " shower pieces (" + PeakKillsPerSecond + " kills/s x " + mean.ToString("0.00") + " x " + life.ToString("0.0") + " s) + a capped boss burst (" +
-                  boss.Pieces + ") + an elite (" + elite.Pieces + ") = " + total + "; 0.25s " + bitsAlive + ", 1s " + onesAlive + ", 3s " + threesAlive + ", 5s " + fivesAlive);
-        Check("the prewarmed pools cover the longer-lived dust with no build: " + bitsAlive + " of the commonest fraction (pool " + spawnGoodStuff.DustPrewarmBit + "), " + onesAlive + " ones (" + spawnGoodStuff.DustPrewarmSmall +
-              "), " + threesAlive + " threes (" + spawnGoodStuff.DustPrewarmMedium + "), " + fivesAlive + " fives (" + spawnGoodStuff.DustPrewarmLarge + ")",
-              twosAlive <= spawnGoodStuff.DustPrewarmTwo && foursAlive <= spawnGoodStuff.DustPrewarmFour && bitsAlive <= spawnGoodStuff.DustPrewarmBit && onesAlive <= spawnGoodStuff.DustPrewarmSmall && threesAlive <= spawnGoodStuff.DustPrewarmMedium && fivesAlive <= spawnGoodStuff.DustPrewarmLarge);
-        Check("... the caps keep them all when they come back (" + spawnGoodStuff.DustCapBit + " / " + spawnGoodStuff.DustCapSmall + ")",
-              spawnGoodStuff.DustCapBit >= spawnGoodStuff.DustPrewarmBit && spawnGoodStuff.DustCapSmall >= spawnGoodStuff.DustPrewarmSmall && spawnGoodStuff.DustCapBit <= PrefabPool.MaxCap);
+        // landed pieces never expire on screen, so the heap is bounded by DustLinger.MaxLingering (the oldest are trimmed past it); a boss's burst and an elite's are part of it
+        int total = boss.Pieces + elite.Pieces + DustLinger.MaxLingering;
+        int sumPrewarm = spawnGoodStuff.DustPrewarmBit + spawnGoodStuff.DustPrewarmSmall + spawnGoodStuff.DustPrewarmMedium + spawnGoodStuff.DustPrewarmLarge + spawnGoodStuff.DustPrewarmTwo + spawnGoodStuff.DustPrewarmFour;
+        int sumCap = spawnGoodStuff.DustCapBit + spawnGoodStuff.DustCapSmall + spawnGoodStuff.DustCapMedium + spawnGoodStuff.DustCapLarge + spawnGoodStuff.DustCapTwo + spawnGoodStuff.DustCapFour;
+        Debug.Log("[DUSTLINGER] ALIVE at worst: " + DustLinger.MaxLingering + " on the board (a heap past it is trimmed) + a fresh boss burst (" + boss.Pieces + ") + an elite (" + elite.Pieces + ") = " + total);
+        Check("the pools' idle stock (" + sumPrewarm + ") and caps (" + sumCap + ") hold the whole bounded heap (" + DustLinger.MaxLingering + "), so recycled dust is kept, not rebuilt",
+              DustLinger.MaxLingering <= sumPrewarm && DustLinger.MaxLingering <= sumCap && spawnGoodStuff.DustCapBit <= PrefabPool.MaxCap);
         Check("the magnet's tracking list starts big enough for all of it and the atoms (" + total + " + 40 <= " + MagnetPull.StartGoodies + "): no growth, no allocation",
               total + 40 <= MagnetPull.StartGoodies);
     }
@@ -523,7 +507,6 @@ public static class DustLingerTest
                 float share = linger ? DustLinger.Drift(t) : 1f;
                 ys[i] -= speed * 30f * share * dt;
                 if (!DustPour.Out(p.l, t)) continue;
-                if (linger && DustLinger.Expired(p.l, t)) { caughtAt[i] = 999f; continue; }
                 Vector3 pos = p.death + (Vector3)DustPour.Offset(p.l, t) + Vector3.up * ys[i];
                 if (DustPour.Settled(p.l, t) || !DustPour.Airborne(p.l, t))
                     if ((pos - shipAt).sqrMagnitude < CatchRadius * CatchRadius)
@@ -541,7 +524,6 @@ public static class DustLingerTest
             if (caughtAt[i] >= 0f) continue;
             var p = pieces[i];
             if (!DustPour.Out(p.l, at)) continue;
-            if (linger && !DustLinger.Visible(p.l, at)) continue;
             Vector3 pos = p.death + (Vector3)DustPour.Offset(p.l, at) + Vector3.up * ys[i];
             if (pos.y < view.yMin - .3f) continue;
             var go = p.quarters < 4 ? Bit(p.quarters, pos) : Dust(DustDrops.SizeOf(p.quarters), pos);

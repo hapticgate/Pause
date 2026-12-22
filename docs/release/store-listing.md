@@ -200,7 +200,7 @@ NEW IN 2.0.0
 • Level up mid-run: pick 1 of 3 drone or module cards.
 • 18 drones, 19 modules, 20 evolutions, 100 fusions.
 • Enemies get health bars.
-• Bigger star dust, pulled in by your ship.
+• Bigger star dust that follows your ship until you gather it.
 • Level-ups end with a shield burst. Speed carries into the next world.
 • Season 3: fresh leaderboards and a star dust refund.
 ```
@@ -231,7 +231,7 @@ DRONES
 
 STAR DUST
 • Star dust is 25% bigger and drops in sizes from a quarter piece to 5, with +N numbers as you catch it.
-• Dropped star dust lingers 10 seconds longer, and your ship pulls in star dust that drifts close. Scavenger, Tractor and Salvage Fleet reach further.
+• Dropped star dust lingers 10 seconds longer, and star dust that drifts close latches on and follows your ship until you gather it. Scavenger, Tractor and Salvage Fleet reach further.
 • Kills made by enemy fire, crashes and mine blasts pay half the star dust (elites lured into a crash or the rail pay in full).
 • A maxed-out level-up pays star dust cards.
 

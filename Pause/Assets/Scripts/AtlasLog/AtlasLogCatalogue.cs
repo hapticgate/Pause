@@ -146,7 +146,7 @@ public static class AtlasLogCatalogue
             new AtlasLogEntry("atom_stardust", "Star Dust", AtlasLogCategory.Atoms,
                 () => Pickup(PickupKind.DustSmall, "prefabs/smStar_1"),
                 "Glittering crumbs of collapsed stars, scattered in long trails - most of them small. Scoop them up: " +
-                "+" + ScoreRules.SmallDust + " point each, and dust within a hull and a half of your ship is drawn in on its own " +
+                "+" + ScoreRules.SmallDust + " point each, and dust that drifts within a hull and a half of your ship latches on and follows you, slowly, until it is absorbed " +
                 "(a Scavenger drone, a Tractor module or a Salvage Fleet stretches that reach, up to a limit). Star dust buys " +
                 "new ships and colours, and every crumb shaves a moment off your weapon's charge and feeds your " +
                 "secret power.",

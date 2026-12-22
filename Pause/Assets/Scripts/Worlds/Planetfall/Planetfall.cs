@@ -507,6 +507,7 @@ public class Planetfall : MonoBehaviour
 
     public static void ClearBoard(Camera cam)
     {
+        MagnetPull.Rush();   // the star dust the ship has gathered is hurried in (and collected if need be), never left behind
         clearing.Clear();
         clearing.AddRange(ClearTarget.Live);
         int shipId = ShipId.Equipped();

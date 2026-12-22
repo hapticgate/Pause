@@ -200,12 +200,20 @@ public class ClearTarget : MonoBehaviour, IPoolReset
     // object comes back into play, and when the pull lets it go.
     [System.NonSerialized] public sbyte DustCache = -1;
     [System.NonSerialized] public bool PullLocked;
+    // GATHERED STAR DUST (DustGather): once the ship's reach has latched this piece it follows the hull (its own velocity,
+    // a per-piece seed for its pace and sway, the seconds since it latched) until it is absorbed. Cleared on every acquire.
+    [System.NonSerialized] public bool GatherLatched;
+    [System.NonSerialized] public Vector2 GatherVel;
+    [System.NonSerialized] public float GatherSeed, GatherAge;
 
     void OnEnable()
     {
         PlayfieldSeconds = 0f;
         DustCache = -1;
         PullLocked = false;
+        GatherLatched = false;
+        GatherVel = Vector2.zero;
+        GatherAge = 0f;
         if (!live.Contains(this)) live.Add(this);
         if (!inHazards && !CompareTag(PickupTag)) { hazards.Add(this); inHazards = true; }
     }
