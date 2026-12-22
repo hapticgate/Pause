@@ -219,9 +219,7 @@ public static class DroneModuleLooksTest
             if (r.transform.localPosition.x != 0f) { vents++; ventsLow &= r.transform.localPosition.y < 0f; }
         }
         Check("BURN: two flame vents at the rear (" + vents + " vents of " + bn + " parts)", bn == (DroneModuleLooks.Generated ? 2 : 3) && vents == 2 && ventsLow);
-        bool grav = looks.PartsOf(2, ModuleLook.Gravity, parts) == 1;
-        float ringSize = grav ? parts[0].bounds.size.x : 0f, droneSize = DroneUpgradeMarks.DroneSize(rig.battery.DroneRenderer(2));
-        Check("GRAVITY: a ring round the drone, wider than the notch arc (" + ringSize.ToString("0.00") + " vs " + droneSize.ToString("0.00") + "), under the body", grav && ringSize > Mathf.Max(droneSize, DroneModuleLooks.MinUnits) * 1.4f && parts[0].sortingOrder < rig.battery.DroneRenderer(2).sortingOrder);
+        Check("GRAVITY: no ring round the drone (a ring read as a halo): it has no part at all", looks.PartsOf(2, ModuleLook.Gravity, parts) == 0);
         bool ghosts = looks.PartsOf(3, ModuleLook.Echo, parts) == 2;
         var sr3 = rig.battery.DroneRenderer(3);
         bool ghostArt = ghosts && parts[0].sprite == sr3.sprite && parts[1].sprite == sr3.sprite && parts[0].color.a < .3f && parts[1].color.a < parts[0].color.a && parts[0].sortingOrder < sr3.sortingOrder;

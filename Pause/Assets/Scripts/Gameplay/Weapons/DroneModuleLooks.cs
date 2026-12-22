@@ -5,7 +5,7 @@ using UnityEngine;
 //
 //   FROST     an icy rim (a crystal on each flank) and a frost-blue core spark
 //   BURN      two small flame vents at the rear (a 2-frame flicker) and an ember core spark
-//   GRAVITY   a dark indigo ring round the drone, slowly turning (dashed, so it reads on a black sky)
+//   GRAVITY   (no part: a ring round the drone read as a halo, user "why does all the drones have a halo"; the Gravity drone has its own art)
 //   ECHO      a faint ghost afterimage trail: two pale-violet copies of the drone's own drawing, trailing behind it
 //   PIERCE    a long white needle barrel: it grows with the level
 //   TWIN      a second barrel: two short gold barrels flanking the nose
@@ -139,7 +139,6 @@ public sealed class DroneModuleLooks : MonoBehaviour
     {
         return new[]
         {
-            D(ModuleLook.Gravity, Art.Ring,     0f,    0f,   1.62f, 1.62f, 0f, -3),
             D(ModuleLook.Frost,   Art.FrostRim, -.52f, .02f, .17f, .27f),
             D(ModuleLook.Frost,   Art.FrostRim, .52f,  .02f, .17f, .27f),
             D(ModuleLook.Frost,   Art.FrostCore, 0f,   0f,   .15f, .15f, 0f, 2, core: true),
@@ -164,7 +163,6 @@ public sealed class DroneModuleLooks : MonoBehaviour
     {
         return new[]
         {
-            D(ModuleLook.Gravity, Art.Ring,      0f,    0f,    1.7f, 1.7f, 0f, -3),
             D(ModuleLook.Frost,   Art.FrostRim,  -.56f, .06f,  .38f, .38f, 12f),
             D(ModuleLook.Frost,   Art.FrostRim,  .56f,  .06f,  .38f, .38f, -12f, 1, false, false, true),
             D(ModuleLook.Burn,    Art.BurnVentA, -.26f, -.50f, .36f, .36f),

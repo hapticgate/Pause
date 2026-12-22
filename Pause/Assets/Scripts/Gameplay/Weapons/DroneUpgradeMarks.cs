@@ -35,8 +35,13 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
     // a little bigger than a coin; a MASTERY drone wears a gold star at the bottom of its arc.
     public const float CardBadgeShare = .5f, StarShare = .42f;
     // ... and, since a drone can be drawn only a few pixels big (the Neon Comet's), never smaller than these on screen (world units),
-    // with a soft AURA of its type's colour behind it (its card's colour, a mastery drone's gold) so every drone reads at phone size.
-    public const float MinRingUnits = .36f, MinBadgeUnits = .2f, MinStarUnits = .14f, AuraUnits = .42f, AuraAlpha = .5f;
+    // (NO aura / halo disc behind the drone: user "why does all the drones have a halo around them?"; the drone's own drawing,
+    // its notch arc and its chin badge are the whole cue.)
+    public const float MinRingUnits = .36f, MinBadgeUnits = .2f, MinStarUnits = .14f;
+
+    // The notch arc under a drone read as a dotted halo (user: "why does all the drones have a halo around them?"): off. The level still
+    // shows in the HUD strip and the card badge; flip this to bring the arc back.
+    public const bool ShowNotches = false;
 
     public const string HolderName = "~DroneMarks";
 
@@ -45,7 +50,7 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         public GameObject root;
         public SpriteRenderer ring;
         public SpriteRenderer[] badges;
-        public SpriteRenderer star, aura;
+        public SpriteRenderer star;
         public float flash;          // 1 -> 0 after a catch
         public int notches = -1, notchCount = -1;
         public bool shown;
@@ -135,10 +140,6 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         m.root.transform.SetParent(holder.transform, false);
         m.ring = new GameObject("Notches", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
         m.ring.transform.SetParent(m.root.transform, false);
-        m.aura = new GameObject("Aura", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
-        m.aura.transform.SetParent(m.root.transform, false);
-        m.aura.sprite = AuraSprite();
-        m.aura.gameObject.SetActive(false);
         m.star = new GameObject("Mastery", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
         m.star.transform.SetParent(m.root.transform, false);
         m.star.sprite = DroneLookFx.MasteryStar();
@@ -177,22 +178,13 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         int notches = DroneUpgradeView.Notches(slot), count = DroneUpgradeView.NotchCount;
         if (notches != m.notches || count != m.notchCount) { m.notches = notches; m.notchCount = count; m.ring.sprite = ArcSprite(notches, count); }
         bool mastery = DroneUpgradeView.Mastery(slot);
-        if (m.aura.gameObject.activeSelf != looks) m.aura.gameObject.SetActive(looks);
-        if (looks)
-        {
-            Color ac = DroneUpgradeView.Tint(slot);
-            float breathe = 1f + .08f * Mathf.Sin(Time.time * 4f + slot * 1.3f);
-            float auraSize = Mathf.Max(drawn * 1.7f, AuraUnits) * breathe * (mastery ? 1.15f : 1f);
-            m.aura.transform.localScale = Vector3.one * (auraSize / Mathf.Max(.0001f, m.aura.sprite.bounds.size.x));
-            m.aura.color = new Color(ac.r * lit, ac.g * lit, ac.b * lit, AuraAlpha * Mathf.Lerp(.7f, 1f, lit));
-            m.aura.sortingOrder = sr.sortingOrder - 2;
-        }
         if (m.star.gameObject.activeSelf != mastery) m.star.gameObject.SetActive(mastery);
         float swell = 1f + FlashSwell * m.flash * m.flash;
         m.ring.transform.localScale = Vector3.one * (size * RingShare * swell);
         Color tint = Color.Lerp(DroneUpgradeView.Tint(slot), Color.white, m.flash * .7f);
         m.ring.color = new Color(tint.r * lit, tint.g * lit, tint.b * lit, Mathf.Lerp(RingAlpha, 1f, m.flash));
         m.ring.sortingOrder = sr.sortingOrder - 1;
+        if (m.ring.enabled != ShowNotches) m.ring.enabled = ShowNotches;
         if (mastery)
         {
             float pulse = 1f + .12f * Mathf.Sin(Time.time * 6f + slot);
@@ -301,29 +293,6 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
                 px[y * ArcPixels + x] = p;
             }
         return px;
-    }
-
-    // The aura: a soft pixel disc, white (tinted), brightest in the middle, in hard steps like the game's glows.
-    static Sprite aura;
-    public static Sprite AuraSprite()
-    {
-        if (aura != null) return aura;
-        const int n = 16;
-        var px = new Color32[n * n];
-        float c = (n - 1) * .5f;
-        for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++)
-            {
-                float r = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / (n * .5f);
-                byte a = r < .45f ? (byte)150 : r < .7f ? (byte)95 : r < .92f ? (byte)45 : (byte)0;
-                px[y * n + x] = new Color32(255, 255, 255, a);
-            }
-        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "drone_aura" };
-        tex.SetPixels32(px);
-        tex.Apply(false, true);
-        aura = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n, 0, SpriteMeshType.FullRect);
-        aura.name = tex.name;
-        return aura;
     }
 
     // A drone type's card icon (Resources/DronePicks), looked up once per type and kept.

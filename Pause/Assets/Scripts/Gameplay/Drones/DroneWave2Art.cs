@@ -164,28 +164,6 @@ public static class DroneWave2Art
     // The same, broken into crackling dashes (the Tesla Coil: spun and flickered in code).
     public static Sprite RingDashed { get { if (ringDashed == null) ringDashed = MakeRing(true); return ringDashed; } }
 
-    // ---- every wave-2 drone's own-colour halo: a 3 px ring and a soft fill, 32 px (drawn near 1:1, so it stays crisp) ----
-    static Sprite halo;
-    public static Sprite Halo
-    {
-        get
-        {
-            if (halo != null) return halo;
-            const int S = 32;
-            var px = new Color32[S * S];
-            float c = (S - 1) * .5f;
-            for (int y = 0; y < S; y++)
-                for (int x = 0; x < S; x++)
-                {
-                    float dx = x - c, dy = y - c, r = Mathf.Sqrt(dx * dx + dy * dy);
-                    if (r > 15.5f) continue;
-                    px[y * S + x] = r >= 12.5f ? White : r >= 11.5f ? new Color32(255, 255, 255, 150) : new Color32(255, 255, 255, 84);
-                }
-            halo = Make(px, S, S, new Vector2(.5f, .5f));
-            return halo;
-        }
-    }
-
     static Sprite MakeRing(bool dashed)
     {
         const int S = 64;
