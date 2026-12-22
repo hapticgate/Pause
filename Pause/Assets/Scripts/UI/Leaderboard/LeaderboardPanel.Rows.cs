@@ -373,7 +373,7 @@ public partial class LeaderboardPanel
             float valueWidth = BoostedValueWidth;
             value.sizeDelta = new Vector2(valueWidth, 0f);
             value.anchoredPosition = new Vector2(-ValueInset, 0f);
-            string shown = board.Format(e.value);
+            string shown = board.Format(e.value, e.season);   // (a Season 2 row reads at 7 worlds a pass)
             int valueSize = hasPowerUps ? 26 : 30;
             var valueText = Label(value, shown, valueSize, valueColor, TextAnchor.MiddleRight, 3f, ValueMinSize);
             FitText(valueText, valueSize, ValueMinSize, valueWidth);

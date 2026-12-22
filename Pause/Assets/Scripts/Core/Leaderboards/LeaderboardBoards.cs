@@ -118,6 +118,13 @@ public sealed class LeaderboardBoard
 
     public string Format(long value) { return format != null ? format(value) : value.ToString(); }
 
+    // The value of a row written in `season` (LeaderboardEntry.season; 0 = unknown / this season). Only the worlds count reads a
+    // season: its loop label depends on how many worlds a pass held when the row was written (LeaderboardBoards.WorldsPerLoopFor).
+    public string Format(long value, int season)
+    {
+        return id == LeaderboardBoards.FurthestWorld ? LeaderboardBoards.FormatWorlds(value, season) : Format(value);
+    }
+
     public long Measure(LeaderboardRunStats run) { return measure(run); }
 }
 
@@ -230,24 +237,35 @@ public static class LeaderboardBoards
     }
 
     // Worlds in one full pass: Space, Frost, Verdant, Ember, Tide, Storm, Desert = 7, and Spire = 8 from Season 3, when it
-    // goes live (WorldManager.SpireLive; user 2026-12-20: Spire counts as world 8). Switching to 8 is a deliberate step
-    // taken with the Season 3 board reset: a stored count keeps its meaning inside its season (LeaderboardTest pins it to
-    // the live world count).
-    public static int WorldsPerLoop { get { return WorldManager.SpireFlipped ? 8 : 7; } }
+    // goes live (WorldManager.SpireLive; user 2026-12-20: Spire counts as world 8). The stored number is the raw count of worlds
+    // cleared, so only its LABEL depends on the pass length, and a row keeps the scale of the season that wrote it: Seasons 1 and 2
+    // (shipped players, 7 worlds a pass) always read 7; Season 3 on reads the live chain. Season 0 (no tag: a native board, the
+    // local best) is this season's.
+    public const int LastSevenWorldSeason = 2;
+    public static int WorldsPerLoopFor(int season)
+    {
+        if (season >= 1 && season <= LastSevenWorldSeason) return 7;
+        return WorldManager.SpireFlipped ? 8 : 7;
+    }
+    // This season's pass length (the live game: LoopRules, a run's own loop).
+    public static int WorldsPerLoop { get { return WorldsPerLoopFor(0); } }
 
     // The loop a run that cleared `worlds` worlds is on: with 7 worlds a pass, 1 for 0..7, 2 for 8..14, 3 for 15..21
     // (clearing the 7th still reads LOOP 1); with Spire live 1 for 0..8, 2 for 9..16, 3 for 17..24.
-    public static int LoopOfWorlds(long worlds)
+    public static int LoopOfWorlds(long worlds) { return LoopOfWorlds(worlds, 0); }
+    public static int LoopOfWorlds(long worlds, int season)
     {
-        if (worlds <= WorldsPerLoop) return 1;
-        return (int)((worlds - 1) / WorldsPerLoop) + 1;
+        int per = WorldsPerLoopFor(season);
+        if (worlds <= per) return 1;
+        return (int)((worlds - 1) / per) + 1;
     }
 
     // "LOOP 2 \u00B7 WORLDS 8". WORLD (singular) for exactly 1, WORLDS otherwise.
     public const string WorldsSeparator = " \u00B7 ";
-    public static string FormatWorlds(long worlds)
+    public static string FormatWorlds(long worlds) { return FormatWorlds(worlds, 0); }
+    public static string FormatWorlds(long worlds, int season)
     {
         if (worlds < 0) worlds = 0;
-        return "LOOP " + LoopOfWorlds(worlds) + WorldsSeparator + (worlds == 1 ? "WORLD " : "WORLDS ") + worlds;
+        return "LOOP " + LoopOfWorlds(worlds, season) + WorldsSeparator + (worlds == 1 ? "WORLD " : "WORLDS ") + worlds;
     }
 }

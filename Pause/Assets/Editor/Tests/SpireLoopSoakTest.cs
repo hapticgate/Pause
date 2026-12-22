@@ -7,8 +7,8 @@ using UnityEngine;
 // (WorldManager, Planetfall, Liftoff, Portal, PortalPressure, RunLoop), over
 // three loops, and for a run that began elsewhere (a developer start).
 //
-//   SpireEnabled off (production today): Space -> ... -> Desert -> (lift-off) Space, loop + 1, exactly as before
-//   SpireEnabled on:  Space -> ... -> Desert -> Spire -> (lift-off) Space, loop + 1
+//   SpireEnabled off (the editor / tests default; a release build before 2.0.0): Space -> ... -> Desert -> (lift-off) Space, loop + 1, exactly as before
+//   SpireEnabled on (2.0.0 release default): Space -> ... -> Desert -> Spire -> (lift-off) Space, loop + 1
 //   a run started in world N goes on to Desert, then (lift-off, no portal) to SPACE, and on
 //   through the chain again: the loop always restarts at Space, never at N
 //
@@ -38,8 +38,8 @@ public static class SpireLoopSoakTest
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         bool was = WorldManager.SpireEnabled;
-        Check("the dev default: Spire is on in a development player, off in release builds and in the editor / tests",
-              WorldManager.SpireDefault(false, true, false) && !WorldManager.SpireDefault(false, false, false) && !WorldManager.SpireDefault(true, true, false) && !WorldManager.SpireDefault(true, false, false));
+        Check("the default: Spire is on in a development player and in release builds (2.0.0), off in the editor / tests",
+              WorldManager.SpireDefault(false, true, false) && WorldManager.SpireDefault(false, false, false) == WorldManager.SpireInRelease && !WorldManager.SpireDefault(true, true, false) && !WorldManager.SpireDefault(true, false, false));
         try
         {
             WorldManager.SpireEnabled = false;

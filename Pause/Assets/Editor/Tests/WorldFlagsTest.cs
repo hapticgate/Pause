@@ -102,15 +102,16 @@ public static class WorldFlagsTest
         }
     }
 
-    // The default of the Spire switch (no explicit setting): ON in a PAUSE_DEV player (the dev APK is not a Unity development build, so
-    // Debug.isDebugBuild is false there), ON in a Unity development player, OFF in a release player and in the editor / test runs. A
-    // dev default never moves the shared world count (SpireFlipped reads only an explicit setting). And the atlas log lists the world and
-    // the boss whenever SpireLive.
+    // The default of the Spire switch (no explicit setting): 2.0.0 launches with Spire, so it is ON in a release player (SpireInRelease),
+    // a PAUSE_DEV player and a Unity development player, and OFF only in the editor / test runs. With SpireInRelease false a release
+    // player drops it again while the development players keep it. SpireFlipped (the boards' world count) follows SpireLive. And the atlas
+    // log lists the world and the boss whenever SpireLive.
     static void SpireDevDefault()
     {
         Check("Spire default: ON in a PAUSE_DEV player (isDebugBuild false, as on the dev APK)", WorldManager.SpireDefault(false, false, true));
         Check("Spire default: ON in a Unity development player", WorldManager.SpireDefault(false, true, false));
-        Check("Spire default: OFF in a release player", !WorldManager.SpireDefault(false, false, false));
+        Check("Spire default: a release player follows SpireInRelease, which is ON for 2.0.0 (launches with Spire)", WorldManager.SpireInRelease && WorldManager.SpireDefault(false, false, false));
+        Check("SpireInRelease is the single switch: the dev players keep Spire on whatever it says", WorldManager.SpireDefault(false, true, false) && WorldManager.SpireDefault(false, false, true));
         Check("Spire default: OFF in the editor and test runs, whatever the build flags", !WorldManager.SpireDefault(true, false, true) && !WorldManager.SpireDefault(true, true, true) && !WorldManager.SpireDefault(true, false, false));
         // The getter and the define cannot be exercised in the editor (no PAUSE_DEV), so pin them at source level (as SharedLeaderboardTest does).
         string src = File.ReadAllText("Assets/Scripts/Worlds/WorldManager.cs");
@@ -124,6 +125,7 @@ public static class WorldFlagsTest
         {
             WorldManager.SpireEnabled = true;
             AtlasLogCatalogue.ResetForTests(); AtlasLogMusic.ResetForTests(); AtlasLog.Reload();
+            Check("the boards' world count follows SpireLive (a release build with Spire live counts eight worlds a pass)", WorldManager.SpireFlipped == WorldManager.SpireLive && LeaderboardBoards.WorldsPerLoop == WorldManager.LiveWorldCount);
             Check("SpireLive: the atlas log lists world_spire and the Spire boss", WorldManager.SpireLive && AtlasLog.Find("world_spire") != null && AtlasLog.Find(BossCatalog.AtlasLogPrefix + "spire") != null);
         }
         finally

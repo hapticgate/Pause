@@ -293,6 +293,38 @@ public static partial class LeaderboardTest
                   && LeaderboardBoards.FormatWorlds(16) == "LOOP 2 \u00B7 WORLDS 16" && LeaderboardBoards.FormatWorlds(17) == "LOOP 3 \u00B7 WORLDS 17");
         }
         finally { WorldManager.SpireEnabled = spireWas; }
+        // A row keeps the scale of the season that wrote it: Season 2 (and 1) rows were recorded at 7 worlds a pass and decode exactly as they
+        // did before Spire went live, whatever the live chain is; Season 3 on follows the live chain; season 0 (no tag) is this season's.
+        string S = LeaderboardBoards.WorldsSeparator;
+        int[] sample = { 1, 2, 5, 7, 8, 9, 14, 15, 16, 22 };
+        try
+        {
+            bool same = true;
+            foreach (bool spire in new[] { false, true })
+            {
+                WorldManager.SpireEnabled = spire;
+                foreach (int season in new[] { 1, 2 })
+                    foreach (int n in sample)
+                    {
+                        int expectedLoop = n <= 7 ? 1 : (n - 1) / 7 + 1;   // the Season 2 rule, written out
+                        same &= LeaderboardBoards.LoopOfWorlds(n, season) == expectedLoop
+                             && LeaderboardBoards.FormatWorlds(n, season) == "LOOP " + expectedLoop + S + (n == 1 ? "WORLD " : "WORLDS ") + n;
+                    }
+            }
+            Check("Season 1 and 2 rows decode at 7 worlds a pass (as before Spire), Spire live or not", same);
+            WorldManager.SpireEnabled = true;
+            Check("Season 2 row 8 -> LOOP 2 and 14 -> LOOP 2 even with Spire live; the same counts in Season 3 are LOOP 1 (8) and LOOP 2 (9)",
+                  LeaderboardBoards.FormatWorlds(8, 2) == "LOOP 2" + S + "WORLDS 8" && LeaderboardBoards.FormatWorlds(14, 2) == "LOOP 2" + S + "WORLDS 14"
+                  && LeaderboardBoards.FormatWorlds(8, 3) == "LOOP 1" + S + "WORLDS 8" && LeaderboardBoards.FormatWorlds(9, 3) == "LOOP 2" + S + "WORLDS 9"
+                  && LeaderboardBoards.WorldsPerLoopFor(2) == 7 && LeaderboardBoards.WorldsPerLoopFor(3) == 8 && LeaderboardBoards.WorldsPerLoopFor(0) == 8);
+            Check("the board's own Format reads the row's season (the Worlds column: Season 2 row 8 = LOOP 2, Season 3 row 8 = LOOP 1)",
+                  LeaderboardBoards.WorldsColumn.Format(8, 2) == "LOOP 2" + S + "WORLDS 8" && LeaderboardBoards.WorldsColumn.Format(8, 3) == "LOOP 1" + S + "WORLDS 8"
+                  && LeaderboardBoards.WorldsColumn.Format(8) == LeaderboardBoards.WorldsColumn.Format(8, 0)
+                  && LeaderboardBoards.DustColumn.Format(1250, 2) == LeaderboardBoards.DustColumn.Format(1250));
+            WorldManager.SpireEnabled = false;
+            Check("Spire off: a Season 3 row reads 7 a pass too", LeaderboardBoards.FormatWorlds(8, 3) == "LOOP 2" + S + "WORLDS 8");
+        }
+        finally { WorldManager.SpireEnabled = spireWas; }
     }
 
     // The skin (colour) the ship wore rides in the tag as k<skin>; old tags have none.

@@ -64,7 +64,7 @@ world is not clearing it, so the achievement counters (`OnWorldEntered`, `OnWorl
 never offered (`LeaderboardBoard.minValue` = 1, the store board's lowest score).
 
 The label is derived from the stored number alone (`LeaderboardBoards.FormatWorlds`): `LOOP L · WORLDS N` with
-`L = max(1, ceil(N / W))` (`WorldsPerLoop` W = 7, and 8 once Spire is live from Season 3 (`WorldManager.SpireLive`; user 2026-12-20: Spire counts as world 8), pinned to the live world count by a test so a stored score keeps its meaning inside its season) and the word
+`L = max(1, ceil(N / W))` (`WorldsPerLoop` W = 7, and 8 once Spire is live from Season 3 (`WorldManager.SpireLive`; user 2026-12-20: Spire counts as world 8), pinned to the live world count by a test; a row keeps the scale of the season that wrote it: `LeaderboardBoards.WorldsPerLoopFor(season)` is 7 for Seasons 1 and 2, whatever the live chain, and the live chain for Season 3 on, and the row cell passes the row's season (`LeaderboardBoard.Format(value, season)`). The stored value is the raw count of worlds cleared, so nothing is migrated) and the word
 `WORLD` when N == 1, `WORLDS` otherwise: 1 -> `LOOP 1 · WORLD 1`, 2 -> `LOOP 1 · WORLDS 2`, 5 -> `LOOP 1 · WORLDS 5`,
 7 -> `LOOP 1 · WORLDS 7` (loop 1 complete), 8 -> `LOOP 2 · WORLDS 8`, 14 -> `LOOP 2 · WORLDS 14`, 15 -> `LOOP 3 · WORLDS 15`. With Spire live (W = 8): the Worlds count runs 1..8 on a first pass, 8 -> `LOOP 1 · WORLDS 8` (loop 1 complete), 9 -> `LOOP 2 · WORLDS 9`, 17 -> `LOOP 3 · WORLDS 17`; the store-side `furthest_world` range (retired native board, never created) would be 1..8 if it were ever revived. The panel
 draws the two halves on two lines (no dot glyph needed). Rank is the number itself (higher is better; ties are the store's order).
