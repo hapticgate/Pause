@@ -526,7 +526,6 @@ public sealed class DroneModuleLooks : MonoBehaviour
         Vector3 centre = sr.bounds.center;
         centre.z = sr.transform.position.z;
         m.root.transform.SetPositionAndRotation(centre, sr.transform.rotation);
-        float lit = FloatieBattery.Orbiting(slot) ? DroneOrbit.Lit(slot) : 1f;
         float t = Time.time;
         // which core spark: the first visible core in priority order
         ModuleLook coreOwner = ModuleLook.None;
@@ -612,7 +611,7 @@ public sealed class DroneModuleLooks : MonoBehaviour
                 var b = sprite.bounds.size;
                 tr.localScale = new Vector3((d.flip ? -1f : 1f) * w * size / Mathf.Max(.0001f, b.x), h * size / Mathf.Max(.0001f, b.y), 1f);
             }
-            r.color = new Color(col.r * lit, col.g * lit, col.b * lit, alpha * Mathf.Lerp(.7f, 1f, lit));
+            r.color = new Color(col.r, col.g, col.b, alpha);
             r.sortingOrder = sr.sortingOrder + d.order;
         }
     }

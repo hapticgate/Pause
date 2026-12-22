@@ -47,6 +47,7 @@ public static class BossHealAtomCapTest
     static HealAtomSpawner NewSpawner()
     {
         var sp = new GameObject("~HealSp").AddComponent<HealAtomSpawner>();
+        sp.WorldsThisRun = HealAtomSpawner.EarlyHelpWorlds + 1;   // (the old rules: past the early worlds' help)
         sp.maxPerWorld = 100;
         sp.chance = 1f;
         sp.firstChanceAfter = 0f;

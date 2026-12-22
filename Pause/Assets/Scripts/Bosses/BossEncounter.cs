@@ -77,7 +77,8 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     public bool Landed => landed;
     public float IntroClock => introClock;
     // moveBackGround (ramp) and collisionDetection (atom boost): hands off speed.
-    public static bool SpeedLocked => Instance != null &&
+    public static System.Func<bool> SpeedLockedForTests;   // tests: stand-in for a boss holding the speed
+    public static bool SpeedLocked => SpeedLockedForTests != null ? SpeedLockedForTests() : Instance != null &&
         (Instance.state == Phase.Intro || Instance.state == Phase.Fight || Instance.state == Phase.Outro);
     // enmiesOnBoard: no normal enemy spawns during the encounter.
     public static bool SuspendsSpawning => Running;
@@ -307,6 +308,8 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     {
         state = Phase.Intro;
         introClock = 0f;
+        // (the pilot's own speed: the low pass's stored speed while it holds 20, the hit-ease's target while one runs)
+        SpeedRamp.Carry(AltitudeSpeed.Held ? AltitudeSpeed.Stored : HitSlowdown.Easing ? HitSlowdown.Target + SpeedRamp.Boost : moveBackGround.speed);   // the next world starts at the speed the pilot had right now (SpeedRamp.StartWithCarry)
         SpeedRamp.CancelBoost();   // the boss holds the speed: no limit break through its intro
         preSpeed = moveBackGround.speed;
         freePress = true;
@@ -626,6 +629,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     void Abort()
     {
         state = Phase.Aborted;
+        SpeedRamp.ClearCarried();   // the run is over: nothing carries
         if (shockwave != null) shockwave.Dispose();   // (the death crash owns the board now)
         shockwave = null;
         WorldMusic.EndBoss();   // the player died: back to the world's music

@@ -325,13 +325,14 @@ public static class ShipLivesTest
         PlayerPrefs.DeleteKey(ShipSkins.OwnedKey(comet, 1));
         ShipSkins.Equip(comet, ShipSkins.Stock);
 
-        // The name line stops before the close button; on the line under it
+        // The name line has the card's full width (no close button); on the line under it
         // the colour's name stops before the hearts.
         Check("dock popup: the heart badge and title exist", popup.transform.Find("Panel/Body/Lives") != null && popup.transform.Find("Panel/Body/Title") != null);
         popup.Show(comet, anchor, .3f, true, true, 0f, 1000f);
         popup.ShowSkins(comet, 1, 1000f);
-        Check("dock popup: the title stops before the close button (" + popup.TitleRight.ToString("F0") + " <= " +
-              popup.CloseLeft.ToString("F0") + ")", popup.TitleRight <= popup.CloseLeft + .5f);
+        Check("dock popup: no close button, the title runs the card's width (" + popup.TitleRight.ToString("F0") + ")",
+              popup.transform.Find("Panel/Body/Close") == null && popup.TitleRight >= DockPopup.PanelWidth - 2f * DockPopup.Pad - .5f &&
+              popup.TitleRight <= DockPopup.PanelWidth);
         Check("dock popup: the colour's name stops before the heart badge (" + popup.SkinNameRight.ToString("F0") + " <= " +
               popup.LivesLeft.ToString("F0") + ")", popup.SkinNameText.Length > 0 && popup.SkinNameRight <= popup.LivesLeft + .5f);
         Object.DestroyImmediate(popup.gameObject);

@@ -14,9 +14,7 @@ using UnityEngine;
 // Never faded: the tutorial run (startMenu.youAreInTutorial), a dead pilot and the death crash, and anything that is
 // not the run (the board only exists in gameS1).
 //
-// THE DRONE STRIP (ShotAtomHud, its own canvas under the board) follows the board's alpha exactly: it reads BoardAlpha, the
-// number this class just wrote to the CanvasGroup, so both are faded, noticed, blocked and paused by the same code, constants
-// and timing; it adds only its own short full-opacity flash for a drone catch / level-up (ShotAtomHud), never touching the board.
+// The drone strip (ShotAtomHud) does NOT fade with the board: it stays at full opacity while flying.
 public partial class ScoreHud
 {
     public const float FlyingAlpha = .25f;
@@ -24,15 +22,11 @@ public partial class ScoreHud
     public const float NoticeSeconds = .8f;
 
     CanvasGroup boardGroup;
-    static ScoreHud drivingBoard;   // the board whose group the strip follows (the last to attach or tick)
     float noticeAt = -99f;
     int noticeHeartsFor = int.MinValue;
     bool noticeLitFor;
 
     public CanvasGroup BoardGroup { get { return boardGroup; } }
-
-    // The alpha the board is drawn at right now, read live from its CanvasGroup (1 when there is no live board: the strip never hides on its own).
-    public static float BoardAlpha { get { return drivingBoard != null && drivingBoard.boardGroup != null ? drivingBoard.boardGroup.alpha : 1f; } }
 
     // Is the world running with the pilot flying? (Tests replace it; the game reads WorldManager.Flying.)
     public static System.Func<bool> FlyingSource = () => WorldManager.Flying;
@@ -61,7 +55,6 @@ public partial class ScoreHud
         boardGroup = panel.GetComponent<CanvasGroup>();
         if (boardGroup == null) boardGroup = panel.gameObject.AddComponent<CanvasGroup>();   // (no ??: a missing component is a fake null)
         boardGroup.alpha = 1f;
-        drivingBoard = this;
         noticeAt = -99f;
         noticeHeartsFor = int.MinValue;
         noticeLitFor = false;
@@ -74,7 +67,6 @@ public partial class ScoreHud
     public void TickBoardFade(float now, float dt, int hearts, bool lit)
     {
         if (boardGroup == null) return;
-        drivingBoard = this;
         if (noticeHeartsFor != int.MinValue && hearts != noticeHeartsFor) noticeAt = now;   // a heart lost or gained
         if (lit && !noticeLitFor) noticeAt = now;                                          // ULT READY lit
         noticeHeartsFor = hearts;

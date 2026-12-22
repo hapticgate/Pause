@@ -274,9 +274,6 @@ public static class DockPopupScaleTest
             float pad = popup.ActionButton.targetGraphic.raycastPadding.y;
             float actionH = (action.rect.height - pad - popup.ActionButton.targetGraphic.raycastPadding.w) * unitPt;
             Check("wpp " + wpp + ": action hit height " + actionH.ToString("F1") + " pt >= 48", actionH >= 47.9f);
-            var closeG = popup.CloseButton.targetGraphic;
-            float closeH = (((RectTransform)closeG.transform).rect.height - closeG.raycastPadding.y - closeG.raycastPadding.w) * unitPt;
-            Check("wpp " + wpp + ": close hit " + closeH.ToString("F1") + " pt >= 48", closeH >= 47.9f);
             bool sw = true;
             foreach (var s in popup.swatches)
             {

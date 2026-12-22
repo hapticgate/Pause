@@ -23,7 +23,6 @@ using UnityEngine.UI;
 // panel with its STATUS row), narrows beside the booster column and the Replay / Home pair (or drops below the pair when the room beside
 // it is too narrow), inside the safe area. A catch pulses its line and swells the chip that changed. All graphics ignore raycasts: the
 // pilot can press anywhere to pause.
-[DefaultExecutionOrder(100)]   // after ScoreHud ticks the board's fade, so the strip never lags it by a frame
 public partial class ShotAtomHud : MonoBehaviour
 {
     public const string HostName = "~ShotAtomHud";
@@ -39,11 +38,9 @@ public partial class ShotAtomHud : MonoBehaviour
     public const float MinUnitPx = .3f;        // the height share never shrinks it under this many px a unit (a 9 px line); the width always fits
     public const int SortOrder = 88;           // above the boss warning (85) and PORTAL DANGER (84), under the booster column (89)
     public const int Pips = DroneUpgradeView.MaxNotches > DroneSquad.MaxCoreLevel ? DroneUpgradeView.MaxNotches : DroneSquad.MaxCoreLevel;
-    // The strip's alpha (pure): hidden in the tutorial and once the pilot is dead, else EXACTLY the score board's (ScoreHud.BoardAlpha:
-    // see-through while flying, full when paused, noticed or blocked). One fade for both. While a line is pulsing (a catch, a level-up)
-    // the STRIP alone shows at full so the flash reads; the board is untouched.
-    public static float StripAlpha(bool tutorial, bool died, float boardAlpha, bool flashing = false) { return tutorial || died ? 0f : flashing ? 1f : boardAlpha; }
-    bool Flashing() { for (int i = 0; i < lines.Length; i++) if (lines[i] != null && lines[i].pulse > 0f) return true; return false; }
+    // The strip's alpha (pure): hidden in the tutorial and once the pilot is dead, otherwise ALWAYS full. The drones never fade, flying or
+    // paused (the score board fades; the strip does not).
+    public static float StripAlpha(bool tutorial, bool died) { return tutorial || died ? 0f : 1f; }
 
     public const int MaxLines = DroneSquad.Capacity + 1;   // every drone a limit-broken run can fly, and the shared RAPID line
 
@@ -275,7 +272,7 @@ public partial class ShotAtomHud : MonoBehaviour
     public RectTransform LineRoot(int row) => lines[row] != null ? lines[row].root : null;
     public float GroupAlpha => group != null ? group.alpha : 1f;
     public void BuildForTest() { if (canvas == null) Build(); }
-    public void ApplyFadeForTest() { if (group != null) group.alpha = StripAlpha(startMenu.youAreInTutorial, buttonClicks.playerDied, ScoreHud.BoardAlpha, Flashing()); }
+    public void ApplyFadeForTest() { if (group != null) group.alpha = StripAlpha(startMenu.youAreInTutorial, buttonClicks.playerDied); }
     public void ForceAlphaForTest(float a) { if (group != null) group.alpha = a; }
     public void ClearPulsesForTest() { for (int i = 0; i < lines.Length; i++) if (lines[i] != null) lines[i].pulse = 0f; }
     public int FrameIndex => frame;
@@ -456,7 +453,7 @@ public partial class ShotAtomHud : MonoBehaviour
 
     void Update()
     {
-        if (group != null) group.alpha = StripAlpha(startMenu.youAreInTutorial, buttonClicks.playerDied, ScoreHud.BoardAlpha, Flashing());
+        if (group != null) group.alpha = StripAlpha(startMenu.youAreInTutorial, buttonClicks.playerDied);
         if (startMenu.youAreInTutorial) return;
         if ((FloatieBattery.Current != null || ShotAtoms.OrderCount > 0) && canvas == null) Build();
         if (canvas == null) return;

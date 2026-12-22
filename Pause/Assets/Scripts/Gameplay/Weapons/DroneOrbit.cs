@@ -9,7 +9,7 @@ using UnityEngine;
 //     heading (Sway). Its near half keeps the full radius; seen from in front its far half draws nearer the middle, so round the
 //     back a drone dips in toward the hull (to cos tilt of the radius at the very back).
 //   * DEPTH (Depth: +1 over the front .. -1 under the back) is drawn like a heart's: in front a touch larger and over the hull, behind
-//     smaller (DepthScale), dimmer (Lit) and UNDER the hull and the hearts (FloatieCompanion / UltimateGun swap the sorting order).
+//     smaller (DepthScale, never dimmer) and UNDER the hull and the hearts (FloatieCompanion / UltimateGun swap the sorting order).
 //   * The radius is the hearts' LIVE outer reach plus half a drone (FloatieBattery passes HeartOrbit.OrbitRadius plus a loop and half a
 //     heart), never inside the hull's corner plus a drone; a crowd only widens it as far as even spacing needs (RadiusFor), so the
 //     squad stays a tight shell round the hearts whether there is one drone or ten (5 dock + 5 run, limit break).
@@ -37,7 +37,7 @@ public static class DroneOrbit
     public const float Breathe = .07f;            // each drone drifts in by up to this share of the radius, on its own beat
     public const float Drift = .16f;              // ...and along its path by up to this share of its half gap
     public const float MaxDriftGap = .6f;         // (radians: the half gap the drift is measured on, at most)
-    public const float DepthScale = .14f, DimBack = .35f;   // front a touch larger, back smaller and dimmer (HeartOrbit's look)
+    public const float DepthScale = .14f;   // front a touch larger, back smaller; never dimmer or see-through (a drone draws at full colour all the way round)
     public const float ChordClearance = 1.3f;     // neighbours stay at least this x a drone's size apart over the front
     public const float Air = .25f;                // x a drone's size: the air between a drone and the hull / the hearts (scales with the ship)
     public const float ViewMargin = .05f;
@@ -233,9 +233,8 @@ public static class DroneOrbit
     // How far round toward the viewer member `slot` is: -1 (under the hull, at the back) .. 1 (over its front).
     public static float Depth(int slot) { return slot >= 0 && slot < depth.Length ? depth[slot] : 0f; }
     public static bool Behind(int slot) { return Depth(slot) < 0f; }
-    // Its drawn size and brightness at that depth.
+    // Its drawn size at that depth.
     public static float DepthScaleOf(int slot) { return 1f + DepthScale * Depth(slot); }
-    public static float Lit(int slot) { float z = Depth(slot); return z >= 0f ? 1f : 1f - DimBack * -z; }
 
     // `p` (world, the transform's place) nudged to keep the drawn body `drawn` (its bounds at `p`) inside the view; the offset between
     // the drawing's centre and `p` (a sprite not centred on its pivot, a tilt) is allowed for. Last resort: Fit already keeps the lap in.

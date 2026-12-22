@@ -264,18 +264,6 @@ public class BackButton : MonoBehaviour
         AtlasLogUi.Place(label.rectTransform, new Rect(x + iconW + gap, -rt.sizeDelta.y * .5f, textW, rt.sizeDelta.y));
     }
 
-    // ---- the popup X: the same themed plate, label and press, drawn into `rt` (the popup's own units) ----
-
-    public static void StyleClose(RectTransform rt, Font font, int labelSize)
-    {
-        var plateImg = ThemedButton.NewPlate("Plate", rt, ThemedButton.Neutral);
-        ThemedButton.FitBorder(plateImg, rt.rect.height > 0f ? rt.rect.height : rt.sizeDelta.y);
-        var x = AtlasLogUi.NewText("X", rt, font, "X", labelSize, TagPalette.Neutral, TextAnchor.MiddleCenter);
-        AtlasLogUi.Stretch(x.rectTransform);
-        ThemedButton.StyleLabel(x);
-        CelPress.AddTo(rt.gameObject);
-    }
-
     // ---- the click: a soft noise tick on the effects bus (AudioListener.volume is the effects gain) ----
 
     static AudioClip click;

@@ -157,9 +157,8 @@ public static class DroneUpgradeVisibilityTest
             var sr = rig.battery.DroneRenderer(s);
             shown &= marks.Shown(s) && marks.ShownNotches(s) == DroneSquad.CoreLevel(s);
             var r = marks.Ring(s);
-            float lit = FloatieBattery.Orbiting(s) ? DroneOrbit.Lit(s) : 1f;
             Color want = DroneSquad.Colour(DroneSquad.Mode(s));
-            tinted &= Mathf.Abs(r.color.r - want.r * lit) < .02f && Mathf.Abs(r.color.g - want.g * lit) < .02f && Mathf.Abs(r.color.b - want.b * lit) < .02f;
+            tinted &= Mathf.Abs(r.color.r - want.r) < .02f && Mathf.Abs(r.color.g - want.g) < .02f && Mathf.Abs(r.color.b - want.b) < .02f;
             float size = DroneUpgradeMarks.DroneSize(sr);
             modest &= r.color.a <= DroneUpgradeMarks.RingAlpha + .001f && r.bounds.size.x <= size * 1.4f + .001f;
             under &= r.sortingOrder < 30 && r.sortingOrder < sr.sortingOrder;

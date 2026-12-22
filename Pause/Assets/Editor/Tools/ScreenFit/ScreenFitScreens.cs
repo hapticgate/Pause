@@ -1372,7 +1372,7 @@ public static class ScreenFitScreens
     // The ship card's own floors, on top of the generic ones (7 pt type,
     // 44 pt / 48 dp targets): its stats, prices and weapon line at least
     // PopupSmallPt, the name PopupNamePt, the action's label PopupActionPt;
-    // the action, each swatch and the close button finger-sized; the drawn
+    // the action and each swatch finger-sized; the drawn
     // swatch chips PopupChipGapPt apart; and the card itself beside its ship
     // (not over it), its tail pointing at it.
     // (The card is drawn at DockPopup.PopupScale, so its type floors are the
@@ -1398,7 +1398,6 @@ public static class ScreenFitScreens
         }
         var hits = new List<KeyValuePair<string, Rect>>();
         hits.Add(new KeyValuePair<string, Rect>("action", rig.HitRect(popup.ActionButton)));
-        hits.Add(new KeyValuePair<string, Rect>("close", rig.HitRect(popup.CloseButton)));
         var chips = new List<Rect>();
         if (popup.SkinRowVisible)
             foreach (var w in popup.swatches)

@@ -433,7 +433,7 @@ public static class AltitudeChangeTest
             Check("while it holds: the ramp does not run, a blue atom adds no boost, the level is flown at the stored speed, and the max-speed x2 streak is paused as it is",
                   !wall.Contains("if (!BossEncounter.SpeedLocked && !WorldEntry.Active) speedUp();") && wall.Contains("!AltitudeSpeed.Held") &&
                   ramp.Contains("BossEncounter.SpeedLocked || AltitudeSpeed.Held") && world.Contains("AltitudeSpeed.LevelSpeed(moveBackGround.speed)") &&
-                  !world.Contains("SpeedRamp.Natural") && run.Contains("if (!AltitudeSpeed.Held) ScoreMultiplier.Tick(dt, speed);"));
+                  !world.Contains("SpeedRamp.Natural") && run.Contains("AltitudeSpeed.Held || BossEncounter.SpeedLocked || WorldEntry.Active || SpeedRamp.CarryPending) ScoreMultiplier.Hold(dt);") && run.Contains("else ScoreMultiplier.Tick(dt, speed);"));
         }
         finally { AltitudeSpeed.Enabled = false; Time.timeScale = 1f; }
     }

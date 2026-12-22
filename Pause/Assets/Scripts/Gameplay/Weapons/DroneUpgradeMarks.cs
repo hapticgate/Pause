@@ -15,7 +15,7 @@ using UnityEngine;
 //
 // Modest on purpose (user: "must not hide enemy shots; legible at phone size, never cluttered at 6 drones"): the arc is RingAlpha, the badges
 // BadgeAlpha, both drawn in the drone's own sorting band (the arc under its body, the badges over it, under the hull round the back of the
-// flow), far below every hostile shot (sorting 30+). Round the back of the flow they dim with the drone (DroneOrbit.Lit). Nothing is
+// flow), far below every hostile shot (sorting 30+). They never dim round the back of the flow. Nothing is
 // shown for a dormant / knocked-out drone, while the ship is dead or between worlds, or on the main drone while the ultimate slides it out.
 // Not parented to the drones (they turn to aim; Ninja and UFO spin their whole hull): placed in world space every LateUpdate, after them.
 [DefaultExecutionOrder(500)]
@@ -173,7 +173,6 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         centre.z = sr.transform.position.z;
         m.root.transform.SetPositionAndRotation(centre, Quaternion.identity);
         m.flash = Mathf.Max(0f, m.flash - Mathf.Max(0f, dt) / FlashSeconds);
-        float lit = FloatieBattery.Orbiting(slot) ? DroneOrbit.Lit(slot) : 1f;
 
         int notches = DroneUpgradeView.Notches(slot), count = DroneUpgradeView.NotchCount;
         if (notches != m.notches || count != m.notchCount) { m.notches = notches; m.notchCount = count; m.ring.sprite = ArcSprite(notches, count); }
@@ -182,7 +181,7 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
         float swell = 1f + FlashSwell * m.flash * m.flash;
         m.ring.transform.localScale = Vector3.one * (size * RingShare * swell);
         Color tint = Color.Lerp(DroneUpgradeView.Tint(slot), Color.white, m.flash * .7f);
-        m.ring.color = new Color(tint.r * lit, tint.g * lit, tint.b * lit, Mathf.Lerp(RingAlpha, 1f, m.flash));
+        m.ring.color = new Color(tint.r, tint.g, tint.b, Mathf.Lerp(RingAlpha, 1f, m.flash));
         m.ring.sortingOrder = sr.sortingOrder - 1;
         if (m.ring.enabled != ShowNotches) m.ring.enabled = ShowNotches;
         if (mastery)
@@ -191,7 +190,7 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
             m.star.transform.localPosition = new Vector3(0f, -size * RingShare * .5f * swell, 0f);
             float fit = Mathf.Max(.0001f, m.star.sprite.bounds.size.x);
             m.star.transform.localScale = Vector3.one * (Mathf.Max(size * StarShare, MinStarUnits) * pulse / fit);
-            m.star.color = new Color(DroneLooks.MasteryGold.r * lit, DroneLooks.MasteryGold.g * lit, DroneLooks.MasteryGold.b * lit, 1f);
+            m.star.color = new Color(DroneLooks.MasteryGold.r, DroneLooks.MasteryGold.g, DroneLooks.MasteryGold.b, 1f);
             m.star.sortingOrder = sr.sortingOrder + 1;
         }
 
@@ -228,7 +227,7 @@ public sealed class DroneUpgradeMarks : MonoBehaviour
             b.transform.localPosition = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (size * BadgeRadius * swell);
             float fit = m.fits[i];
             b.transform.localScale = Vector3.one * ((card ? Mathf.Max(size * CardBadgeShare, MinBadgeUnits) : size * BadgeShare) / Mathf.Max(.0001f, fit));
-            b.color = new Color(lit, lit, lit, BadgeAlpha);
+            b.color = new Color(1f, 1f, 1f, BadgeAlpha);
             b.sortingOrder = sr.sortingOrder + 1;
         }
     }

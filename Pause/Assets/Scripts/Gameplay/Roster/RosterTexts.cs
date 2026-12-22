@@ -16,7 +16,7 @@ public static class RosterTexts
             case DroneType.Pinball: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " BALL BOUNCES" : " BALLS BOUNCE") + " OFF THE SCREEN EDGES";
             case DroneType.ArcWelder: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " PLASMA SWIPE" : " PLASMA SWIPES") + " A BEAT, REACH " + RosterAttacks.Radius(t, l).ToString("0.0");
             case DroneType.Plating: return "+" + Pct(Plating(l)) + "% CHANCE TO SHRUG OFF A HIT";
-            case DroneType.Afterburner: return "THE NEXT WORLD STARTS +" + Pct(Afterburner(l)) + "% FASTER";
+            case DroneType.Afterburner: return "+" + Pct(Afterburner(l)) + "% SPEED NOW, AND EACH WORLD START";
             case DroneType.PhaseCoil: return "+" + PhaseSeconds(l).ToString("0.0") + " S SAFE AFTER A HIT OR A PAUSE";
             case DroneType.PauseCell: return "PAUSE ATTACK HITS ELITES, BOSSES +" + Pct(PauseCell(l)) + "%";
             case DroneType.Tractor: return "DUST, PICKUPS DRAWN IN +" + TractorReach(l).ToString("0.0") + " FARTHER";

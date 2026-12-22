@@ -2,7 +2,7 @@ using System.IO;
 using UnityEngine;
 
 // Review frames for the drone strip's fade: the run's HUD (score board + drone strip) while FLYING and while PAUSED, each with the
-// OLD look (strip always full, what master did) and the NEW look (strip follows the board).
+// BEFORE look (the strip faded with the board, what master did) and the AFTER look (the strip stays full).
 //   DRONEFADE_DIR    output folder (default /private/tmp/pause-drone-hud-fade)
 //   DRONEFADE_DEVICES comma list of FitDevice ids (default flip7-1080x2520)
 //   scripts/unity-batch.sh -executeMethod DroneHudFadeCapture.Run
@@ -73,7 +73,7 @@ public static class DroneHudFadeCapture
             strip.ApplyFadeForTest();
             strip.ClearPulsesForTest();   // the staged TWIN catch's flash would show the strip full
             strip.ApplyFadeForTest();
-            if (oldLook) strip.ForceAlphaForTest(1f);
+            if (oldLook && fly) strip.ForceAlphaForTest(ScoreHud.FlyingAlpha);   // BEFORE: the strip faded with the board
         }
         rig.Sync();
     }

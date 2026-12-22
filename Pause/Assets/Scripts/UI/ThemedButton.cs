@@ -4,10 +4,10 @@ using UnityEngine.UI;
 // The game's themed button look, in one place: the cut-corner dp_button plate (DeathPanel/dp_button: an ink rim round a
 // night fill, top-left and bottom-right chamfered) tinted with the button's accent, and a BOLD BONE label with an INK
 // stroke. REPLAY / MENU / SPACE DOCK on Flight Complete, the upgrade / ship / dust offers' BUY and NO THANKS, Season 2's
-// OK and the force-update chip are drawn this way; the shared BACK (BackButton), the popups' corner X
-// (BackButton.StyleClose) and the cold open's SKIP draw through here too.
+// OK and the force-update chip are drawn this way; the shared BACK (BackButton)
+// and the cold open's SKIP draw through here too.
 //
-// The plate is 9-sliced; on a small button (BACK is 52 dp tall, a popup X 28 units) the slice border is scaled with the
+// The plate is 9-sliced; on a small button (BACK is 52 dp tall) the slice border is scaled with the
 // button's height (FitBorder) so its rim and chamfer keep the proportions they have on the 96-unit offer buttons.
 public static class ThemedButton
 {
