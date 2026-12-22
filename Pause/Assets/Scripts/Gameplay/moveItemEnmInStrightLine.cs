@@ -79,7 +79,8 @@ public class moveItemEnmInStrightLine : MonoBehaviour, IMovementFootprint, IPool
         {
             if (!pourChecked) { pourChecked = true; TryGetComponent(out pour); }
             float share = pour != null ? pour.DriftShare : 1f;
-            transform.Translate(new Vector2(0, -1) * worldSpeed * dt * 30 * share);
+            float fall = pour != null ? DustLinger.Fall(worldSpeed * 30f, share, pour.Lingering) : worldSpeed * 30f * share;
+            transform.Translate(new Vector2(0, -1) * fall * dt);
             return true;
         }
 

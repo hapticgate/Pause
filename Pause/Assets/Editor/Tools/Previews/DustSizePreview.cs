@@ -4,15 +4,17 @@ using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
-// Before / after frames for the star dust size boost (PickupArt.StarDustBoost, 1.25x): every in-run dust piece (the 0.25, 0.5,
+// Before / after frames for the star dust size boost (PickupArt.StarDustBoost, 1.375x now, from 1.25x): every in-run dust piece (the 0.25, 0.5,
 // 0.75, 1, 2, 3, 4 and 5 pieces) spawned through the real spawner in gameS1, rendered on a 1080x2520 view. "Before" is the same
-// pieces with the boost taken back out (scale / StarDustBoost), "after" is as the game draws them, and compare.png has before on
+// pieces with the last boost put back (scale / (StarDustBoost / PreviousBoost)), "after" is as the game draws them, and compare.png has before on
 // the left and after on the right in one frame. The drawn width of each piece in screen px is logged ([DUSTSIZE] ...).
 //
 //   scripts/unity-batch.sh -executeMethod DustSizePreview.Run    (writes to $DUSTSIZE_DIR, else Builds/DustSizePreview)
 public static class DustSizePreview
 {
     const int W = 1080, H = 2520;
+    // the boost the build before the Dec 21 "another 10%" ask drew (before = that; after = StarDustBoost now)
+    const float PreviousBoost = 1.25f;
 
     public static void Run()
     {
@@ -66,7 +68,7 @@ public static class DustSizePreview
             }
         }
         for (int i = 0; i < pieces[0].Count; i++)   // before: the boost taken back out (art and trigger together)
-            pieces[0][i].transform.localScale /= PickupArt.StarDustBoost;
+            pieces[0][i].transform.localScale /= PickupArt.StarDustBoost / PreviousBoost;
         Physics2D.SyncTransforms();
         for (int side = 0; side < 2; side++)
             for (int i = 0; i < pieces[side].Count; i++)

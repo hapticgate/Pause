@@ -435,7 +435,7 @@ public static class RailsShipSizeTest
 
     static void StarDust()
     {
-        Check("PickupArt.StarDustScale is 1.5625 (the old 1.25 x the Dec 21 StarDustBoost 1.25)", PickupArt.StarDustBoost == 1.25f && Mathf.Abs(PickupArt.StarDustScale - 1.5625f) < 1e-6f);
+        Check("PickupArt.StarDustScale is 1.71875 (the old 1.25 x the Dec 21 StarDustBoost 1.25 x 1.10)", Mathf.Abs(PickupArt.StarDustBoost - 1.375f) < 1e-6f && Mathf.Abs(PickupArt.StarDustScale - 1.71875f) < 1e-6f);
         var spawner = Object.FindFirstObjectByType<spawnGoodStuff>();
         Check("gameS1 has its pickup spawner", spawner != null);
         if (spawner == null) return;

@@ -332,11 +332,11 @@ public class spawnGoodStuff : MonoBehaviour {
     // and how they are dressed depends on the run (DustPourPiece is only added while RunLevel.Active, read again every run),
     // so a pool kept from a run with the flag off would hand out pieces with no pour. The warm-up is spread instead.
     //
-    // THE LINGER (DustLinger) keeps a poured piece on the board up to ~5 s (it used to scroll off in about one), so more are
+    // THE LINGER (DustLinger) keeps a poured piece on the board up to ~15 s (4.5 s until Dec 21; before that it scrolled off in about one), so more are
     // alive at once: the fraction and 1 pools are deeper by the ordinary shower's longer stay (DustLingerTest sizes them
     // against a capped boss burst, an elite's cluster and two kills a second lingering their full life).
-    public const int DustPrewarmBit = 170, DustPrewarmSmall = 150, DustPrewarmMedium = 48, DustPrewarmLarge = 20;
-    public const int DustCapBit = 260, DustCapSmall = 260, DustCapMedium = 96, DustCapLarge = 48;
+    public const int DustPrewarmBit = 270, DustPrewarmSmall = 150, DustPrewarmMedium = 48, DustPrewarmLarge = 20;
+    public const int DustCapBit = 300, DustCapSmall = 260, DustCapMedium = 96, DustCapLarge = 48;
     public const int DustPrewarmTwo = 36, DustCapTwo = 90, DustPrewarmFour = 18, DustCapFour = 48;   // the 2 and the 4
     public const float DustWarmBudgetMs = 2f;
     public bool DustWarming { get; private set; }

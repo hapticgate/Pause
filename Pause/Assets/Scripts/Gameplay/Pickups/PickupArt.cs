@@ -37,7 +37,9 @@ public static class PickupArt
     // earlier 1.25. Every in-run dust -- the 1/3/5 stars, the code-built fractions and the 2/4 (DustBitPickup, sized from the
     // small star's InGameScale), pours, trails, magnet flights -- is this instance scale, and its trigger box, hence the
     // collect radius, scales with the instance, so reach stays in step with the art.)
-    public const float StarDustBoost = 1.25f;
+    // (Dec 21, again: "make star dust another 10% bigger": StarDustBoost is 1.25 x 1.10, so dust is 1.25 x 1.25 x 1.10 = 1.71875
+    // x its prefab, 1.375 x what the Dec 21 morning build drew.)
+    public const float StarDustBoost = 1.25f * 1.10f;
     public const float StarDustScale = 1.25f * StarDustBoost;
 
     // The small Star Dust (smStar1) is drawn a further SmallStarExtra bigger than StarDustScale (the large Bright Star
