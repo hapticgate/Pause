@@ -289,7 +289,7 @@ public static class DustLingerTest
         {
             t += dt;
             float share = linger ? DustLinger.Drift(t) : 1f;
-            y -= speed * 30f * share * dt;
+            y -= (linger ? DustLinger.Fall(speed * 30f, share, t >= l.Done) : speed * 30f * share) * dt;
             Vector2 at = DustPour.Offset(l, t);
             y += at.y - applied.y; applied = at;
             if (y < bottom) return t;
@@ -303,7 +303,7 @@ public static class DustLingerTest
         Check("the numbers: the scroll's share eases 1 -> " + DustLinger.DriftShare + " (time constant " + DustLinger.DragSeconds + " s), " + DustLinger.LingerSeconds + " s on the board after landing, the last " +
               DustLinger.BlinkSeconds + " s blinking",
               DustLinger.Drift(0f) == 1f && DustLinger.Drift(DustLinger.DragSeconds) < .55f && Mathf.Abs(DustLinger.Drift(1.5f) - DustLinger.DriftShare) < .01f &&
-              DustLinger.Drift(.1f) > DustLinger.Drift(.2f) && DustLinger.LingerSeconds >= 4f && DustLinger.BlinkSeconds >= 1f && DustLinger.BlinkSeconds < DustLinger.LingerSeconds);
+              DustLinger.Drift(.1f) > DustLinger.Drift(.2f) && DustLinger.LingerSeconds >= 14f && DustLinger.MaxFallPerSecond <= .25f && DustLinger.BlinkSeconds >= 1f && DustLinger.BlinkSeconds < DustLinger.LingerSeconds);
         var l = DustPour.Roll(DustPour.Body.Enemy, DustDrops.Weight(1), 3, 12, Seeded(5));
         float life = DustLinger.Life(l);
         int toggles = 0;
@@ -350,7 +350,7 @@ public static class DustLingerTest
         for (int i = 0; i < 60; i++) { mover.Step(dt, speedNow, 10f, -50f); piece.Step(dt); }
         float fell = y0 - go.transform.position.y, full = speedNow * 30f;
         Check("landed, it LINGERS: catchable, drawn, and the board's scroll moves it " + fell.ToString("0.00") + " units a second (the full scroll is " + full.ToString("0.00") + ")",
-              piece.Lingering && !piece.Pouring && body.enabled && art.enabled && fell > 0f && fell < full * (DustLinger.DriftShare + .1f));
+              piece.Lingering && !piece.Pouring && body.enabled && art.enabled && fell > 0f && fell <= DustLinger.MaxFallPerSecond + .02f && fell < full * (DustLinger.DriftShare + .1f));
         // the magnet holds it: it does not age while held
         mover.enabled = false;
         float ageHeld = piece.Age;

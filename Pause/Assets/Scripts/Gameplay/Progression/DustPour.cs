@@ -107,7 +107,10 @@ public static class DustLinger
 {
     public const float DriftShare = .2f;      // x the board's scroll, once the drag has set in
     public const float DragSeconds = .3f;     // the drag's time constant: 1 -> DriftShare
-    public const float LingerSeconds = 4.5f;  // s on the board after it lands
+    public const float LingerSeconds = 14.5f; // s on the board after it lands (4.5 until Dec 21: "the star dust dropped should last 10 seconds longer")
+    // Landed, a piece falls with the board no faster than this (u/s): it hovers, so it stays in view for its whole life at any
+    // board speed instead of drifting off the bottom in a few seconds (it was DriftShare x the scroll, 1 to 2 u/s at speed).
+    public const float MaxFallPerSecond = .25f;
     public const float BlinkSeconds = 1.5f;   // the last part of it: blinking
     public const float BlinkHz = 6f, BlinkFastHz = 12f, BlinkFastSeconds = .5f;   // on/off cycles a second; quicker at the end
 
@@ -116,6 +119,13 @@ public static class DustLinger
     {
         if (age <= 0f) return 1f;
         return DriftShare + (1f - DriftShare) * Mathf.Exp(-age / DragSeconds);
+    }
+
+    // u/s a piece falls at: its share of the board's scroll, and once landed (lingering) no more than MaxFallPerSecond.
+    public static float Fall(float scrollPerSecond, float share, bool landed)
+    {
+        float v = scrollPerSecond * share;
+        return landed ? Mathf.Min(v, MaxFallPerSecond) : v;
     }
 
     // s from the pour's start to gone: the pour, then LingerSeconds.

@@ -89,7 +89,7 @@ public class MagnetPull : MonoBehaviour
     // pull ever see more, the list doubles (once, at that moment -- never an allocation per frame). Each pickup is locked
     // once (ClearTarget.PullLocked) and only when its mover really was switched off; the dead slots (collected,
     // destroyed, back in their pool) are compacted at most once a frame, when the list is full.
-    public const int StartGoodies = 512, StartEnemies = 96;
+    public const int StartGoodies = 704, StartEnemies = 96;
     Behaviour[] goodies = new Behaviour[StartGoodies];
     Behaviour[] enemies = new Behaviour[StartEnemies];
     int goodyCount, enemyCount;

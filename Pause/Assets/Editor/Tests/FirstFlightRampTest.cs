@@ -44,10 +44,12 @@ public static class FirstFlightRampTest
             OnTheBoard();
             CalmArrivalFirst();
             Unchanged();
+            FirstLevelMinesCount();
         }
         finally
         {
             FirstFlightRamp.Reset();
+            FirstLevelMines.ActiveOverride = null;
             PlayerPrefs.DeleteKey(FirstFlightRamp.PrefsKey);
             EnemyThreat.ForceShooting = false;
             SpawnSpace.ClockOverride = null;
@@ -59,6 +61,53 @@ public static class FirstFlightRampTest
         }
         Debug.Log("[RAMP] failures: " + fails);
         return fails;
+    }
+
+    // The run's first level fields about a third of the laser mines (FirstLevelMines): the same seeds flown for a 110 s level
+    // with the first-level rules on and off, mines counted by instance, and never more than MaxAlive at once.
+    static void FirstLevelMinesCount()
+    {
+        int normal = 0, first = 0, peakFirst = 0, firstSeen = 0;
+        const int seeds = 6;
+        EditorSceneLoader.Open("gameS1", OpenSceneMode.Single);
+        EnemyThreat.ForceShooting = true;
+        foreach (bool on in new[] { false, true })
+        {
+            FirstLevelMines.ActiveOverride = on;
+            for (int seed = 0; seed < seeds; seed++)
+            {
+                EnemyDensityProbe.Clear();
+                buttonClicks.playerDied = false;
+                score.pauseCounter = 0;
+                LoopDifficulty.Reset();
+                FirstFlightRamp.Reset();
+                rampClock = 100f;   // (past every first-flight hold)
+                Random.InitState(9100 + seed);
+                var board = EnemyDensityProbe.NewBoard();
+                var ship = new GameObject("~MineShip").transform;
+                var seen = new System.Collections.Generic.HashSet<int>();
+                for (float t = 0f; t < 110f; t += EnemyDensityProbe.Dt)
+                {
+                    float hud = Mathf.Min(SpeedRamp.CapHud, EnemyDensityProbe.ReferenceHudPerSecond * t);
+                    moveBackGround.speed = hud / 100f;
+                    EnemyDensityProbe.Elapsed.SetValue(board, t);
+                    EnemyDensityProbe.StepBoard(board, ship, t, hud * .3f);
+                    var live = Object.FindObjectsByType<RailMineMount>(FindObjectsSortMode.None);
+                    foreach (var m in live) seen.Add(m.GetInstanceID());
+                    if (on) peakFirst = Mathf.Max(peakFirst, live.Length);
+                    if (on && seed == 0 && t > 9f && t < 10f) firstSeen += live.Length;
+                }
+                if (on) first += seen.Count; else normal += seen.Count;
+                Object.DestroyImmediate(ship.gameObject);
+                EnemyDensityProbe.Clear();
+            }
+        }
+        FirstLevelMines.ActiveOverride = null;
+        Debug.Log("[RAMP] laser mines over " + seeds + " levels of 110 s: " + normal + " normally, " + first + " on the run's first level (peak alive " + peakFirst + ")");
+        Check("the run's first level fields at most half the usual laser mines (" + first + " vs " + normal + ")", normal > 0 && first * 2 <= normal);
+        Check("and at least one mine still comes, so the mine hint can show", first >= seeds / 2);
+        Check("never more than " + FirstLevelMines.MaxAlive + " rail mines alive at once on the first level (peak " + peakFirst + ")", peakFirst <= FirstLevelMines.MaxAlive);
+        Check("outside a run (no WorldManager) the first-level rules are off", FirstLevelMines.Active == false && FirstLevelMines.IntervalScaleNow == 1f);
     }
 
     static bool Near(float a, float b, float eps = 1e-4f) { return Mathf.Abs(a - b) <= eps; }

@@ -659,7 +659,8 @@ public class enmiesOnBoard : MonoBehaviour {
     float RollHazard(Vector2 range) { return RollWith(range, true) / HazardScaling.ExtraRateNow; }
 
     // A mine delay: RollHazard, and shorter again by the laser-mine rate (MineScaling: x1 at no power, up to x3 / x4 on a later loop).
-    float RollMine(Vector2 range) { return RollHazard(range) / Mathf.Max(1f, MineScaling.Rate); }
+    // On the run's first level the wait is IntervalScale (x3) longer, so about a third of the mines (FirstLevelMines).
+    float RollMine(Vector2 range, bool spawned = true) { return RollHazard(range) / Mathf.Max(1f, MineScaling.Rate) * (spawned ? FirstLevelMines.IntervalScaleNow : 1f); }
 
     float RollWith(Vector2 range, bool adaptive)
     {
@@ -731,8 +732,9 @@ public class enmiesOnBoard : MonoBehaviour {
         }
         if (mineDelayTimer <= 0)
         {
-            if (phase.mines && FirstFlightRamp.Allows(FirstFlightRamp.Held.Mine)) spawnMine();
-            mineDelayTimer = RollMine(phase.mineInterval);
+            bool mineSpawned = phase.mines && FirstFlightRamp.Allows(FirstFlightRamp.Held.Mine);
+            if (mineSpawned) spawnMine();
+            mineDelayTimer = RollMine(phase.mineInterval, mineSpawned);   // (a held mine's retry is not stretched: the hint's first mine stays on time)
         }
         if (chaserDelayTimer <= 0)
         {
@@ -906,6 +908,13 @@ public class enmiesOnBoard : MonoBehaviour {
 
     bool TrySpawnMine()
     {
+        // the run's first level: never more than FirstLevelMines.MaxAlive laser mines at once, whatever the pilot's power
+        if (FirstLevelMines.Active)
+        {
+            int up = 0;
+            for (int i = 0; i < liveMines.Count; i++) if (liveMines[i] != null) up++;
+            if (up >= FirstLevelMines.MaxAlive) return true;
+        }
         // laser mines scale with the pilot's power (MineScaling): the snapshot is read now, and no more than AliveCap ride at once
         if (HeartTierRun.Live)
         {
@@ -1273,4 +1282,35 @@ public class RailLaneScroller : MonoBehaviour
             if (Application.isPlaying) Destroy(gameObject); else DestroyImmediate(gameObject);
         }
     }
+}
+
+// The first level of a run (the world it began on, first loop: Space for a normal start, the picked world otherwise) is the
+// teaching level, so it fields about a third of the laser mines the later worlds and loops do: every wait between mines is
+// IntervalScale times longer (the first mine still comes at its usual 10 s, so the mine hint still shows) and no more than
+// MaxAlive ride at once. Later worlds and loops are untouched. (user, Dec 21: "in the first level have way less laser mines")
+public static class FirstLevelMines
+{
+    public const float IntervalScale = 3f;
+    public const int MaxAlive = 2;
+
+    // True while the pilot is on the world the run began on, on its first pass (RunLoop 0). No WorldManager (the tutorial,
+    // edit-mode tests): false, so nothing else changes.
+#if UNITY_EDITOR
+    public static bool? ActiveOverride;   // tests and previews only (reset in their finally)
+#endif
+
+    public static bool Active
+    {
+        get
+        {
+#if UNITY_EDITOR
+            if (ActiveOverride.HasValue) return ActiveOverride.Value;
+#endif
+            var run = WorldManager.Instance;
+            // (CurrentIndex, not SpawnWorld: on a space leg between planets SpawnWorld is Space while the run is elsewhere)
+            return run != null && !WorldManager.InSpaceLeg && WorldManager.CurrentIndex == WorldManager.RunStart && RunLoop.Index == 0;
+        }
+    }
+
+    public static float IntervalScaleNow { get { return Active ? IntervalScale : 1f; } }
 }
