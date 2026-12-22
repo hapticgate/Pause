@@ -732,6 +732,7 @@ public partial class AtlasLogPanel : MonoBehaviour
         // Old progress becomes achievements the first time (and derived ones are current).
         AchievementMigration.RunIfNeeded();
         AtlasLog.Reload();
+        KillCamArchive.Settle();   // a replay finished writing since the run ended: LAST STAND's card follows it
         AchievementTracker.RefreshAtlasLog();
         if (achievementsOpen) HideAchievements();
         if (musicOpen) HideMusic();

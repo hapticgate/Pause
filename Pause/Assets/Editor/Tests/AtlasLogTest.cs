@@ -35,6 +35,7 @@ public static partial class AtlasLogTest
         AtlasLog.Reload();
 
         CheckCatalogue();
+        CheckLastStandIcon();
         CheckInventory();
         CheckAnimationCatalogue();
         CheckMirageMineStill();

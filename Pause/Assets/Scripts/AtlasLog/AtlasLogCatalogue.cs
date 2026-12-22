@@ -32,13 +32,17 @@ public sealed class AtlasLogEntry
     // Not even listed (no "???" card, not in the totals) until discovered:
     // the end-of-level bosses.
     public readonly bool secret;
+    // The art changes while the game runs (LAST STAND shows the hull of the latest saved run): resolved on every read, never
+    // cached here, and the animation built from it is re-made when it no longer shows the same drawing.
+    public readonly bool live;
 
     readonly Func<Sprite> resolve;
     Sprite cached;
 
     public AtlasLogEntry(string id, string name, AtlasLogCategory category, Func<Sprite> sprite, string lore,
-                      string[] matches = null, bool round = false, bool secret = false)
+                      string[] matches = null, bool round = false, bool secret = false, bool live = false)
     {
+        this.live = live;
         this.id = id;
         this.name = name;
         this.category = category;
@@ -56,6 +60,7 @@ public sealed class AtlasLogEntry
     {
         get
         {
+            if (live) return resolve != null ? resolve() : null;
             if (cached == null && resolve != null) cached = resolve();
             return cached;
         }
@@ -131,7 +136,8 @@ public static class AtlasLogCatalogue
                 "Pauses run out, so spend them wisely - red atoms bring more."),
             new AtlasLogEntry(KillCamArchive.AtlasLogId, "Last Stand", AtlasLogCategory.Log, LastStandArt,
                 "Every crash replays in slow motion, so you see what got you. The latest run that set a new best " +
-                "score is kept here: watch its final moments again. Each new best replaces it."),
+                "score is kept here: watch its final moments again. Each new best replaces it.",
+                live: true),
 
             // -------------------------------------------------------------- Atoms
             // Art: the pixel pickup's own idle frame (PickupArt), the drawing
@@ -763,13 +769,14 @@ public static class AtlasLogCatalogue
         return prefabPath != null ? Prefab(prefabPath) : null;
     }
 
-    // LAST STAND's card: the wrecked hull of the ship the saved run flew (the equipped one before any).
+    // LAST STAND's card: the intact hull of the ship the saved run flew (the equipped one before any).
     public static Sprite LastStandArt()
     {
         var record = KillCamArchive.Latest;
         int ship = record != null && ShipId.IsValid(record.ship) ? record.ship : ShipId.Equipped();
         // the intact rest frame (damage row 0) of the colour the run was flown in -- not the equipped one, not a damaged row
-        int skin = record == null ? (ShipId.IsValid(ship) ? ShipSkins.Equipped(ship) : ShipSkins.Stock)
+        bool recorded = record != null && ShipId.IsValid(record.ship);   // an unusable record is no record: the equipped ship in its own colour
+        int skin = !recorded ? (ShipId.IsValid(ship) ? ShipSkins.Equipped(ship) : ShipSkins.Stock)
                  : record.skin >= 0 ? record.skin : ShipSkins.Stock;
         var hull = ShipId.IsValid(ship) ? ShipHullArt.Get(ship, skin, 0, 0) : null;
         return hull != null ? hull : Art("cx_blackhole");
