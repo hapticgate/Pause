@@ -82,11 +82,11 @@ public sealed class ColdOpenSim
     public const float CoachSeconds = 2.2f * Pace;      // a near miss's coaching line stays this long
     // THE SLINGSHOT: every PullLoopSeconds a ghost FINGERTIP lands under the
     // ship and PRESSES (PullPressSeconds: the ring tightens, its dot fills), stays down, then DRAGS PullShowPx straight
-    // down over PullDragSeconds at the pace of a pull that fires (110 mock px: ~20 mm on a phone in 0.17 s) on an
+    // down over PullDragSeconds at the pace of a pull that fires (110 mock px: ~20 mm on a phone in 0.16 s) on an
     // elastic band from the ship's wings; the ship stretches back with it; then the band SNAPS (PullSnapSeconds: the
     // ship springs forward and flashes), and the ghost fades. It plays whether the finger is down or not: a lifted
     // finger sees "press, hold, drag down", never a bare ring that asks for a tap.
-    public const float PullLoopSeconds = 1.75f * Pace, PullPressSeconds = .3f * Pace, PullHoldSeconds = .55f * Pace, PullDragSeconds = .17f, PullSnapSeconds = .12f,
+    public const float PullLoopSeconds = 1.75f * Pace, PullPressSeconds = .3f * Pace, PullHoldSeconds = .55f * Pace, PullDragSeconds = .16f, PullSnapSeconds = .12f,
                        PullFadeSeconds = .45f * Pace, PullShowPx = 110f;
     public const float PullShipShare = .4f;       // the ghost ship is pulled back this share of the finger's drag
     // A live band while the real finger is down: it tightens as the finger comes down from where it rested (the anchor

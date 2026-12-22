@@ -51,7 +51,7 @@ public sealed class PullBackDetector
     public const float SpeedWindow = .025f;         // the trailing window the downward speed is measured over
     public const float StrokeStartSpeed = 150f;     // mm/s down: a stroke begins
     public const float StrokeEndSpeed = 75f;        // mm/s down: it is over
-    public const float MinSpikeSpeed = 400f;        // mm/s down: the spike a pull must reach
+    public const float MinSpikeSpeed = 440f;        // mm/s down: the spike a pull must reach (Dec 21 tighten, +10%: was 400)
     public const float MaxRampSeconds = .04f;       // ... within this long of the stroke's start
     public const float MinDistance = 6f;            // mm down since the stroke began (user, 1.3.0: 12 "takes too much effort": a short, fast flick)
     public const float MaxSideRatio = .5f;          // sideways / downward travel (26.6 degrees off straight down)
@@ -70,13 +70,13 @@ public sealed class PullBackDetector
     public const float TugEndSpeed = 25f;           // mm/s down, over that drift: it is over
     public const float TugLookBack = .05f;          // its start: the highest the finger was this long before that
     public const float TugPeakDrop = .95f;          // its speed has peaked once it falls under this share of its best (not a jitter)
-    public const float TugMinPeak = 100f;           // mm/s: a peak under this is no pull
+    public const float TugMinPeak = 110f;           // mm/s: a peak under this is no pull (Dec 21, +10%: was 100)
     public const float TugDistance = 5.5f;          // mm: the whole stroke (twice the way to its peak) at least this
-    public const float TugPaceSeconds = .06f;       // its duration (from its peak) at most TugPaceSeconds +
-    public const float TugPacePerBit = .06f;        // ... TugPacePerBit * log2(distance / 8 mm + 1): a faster pace than an aimed hand's
+    public const float TugPaceSeconds = .0545f;     // its duration (from its peak) at most TugPaceSeconds + (Dec 21: 10% faster, was .06)
+    public const float TugPacePerBit = .0545f;      // ... TugPacePerBit * log2(distance / 8 mm + 1): a faster pace than an aimed hand's (was .06)
     public const float TugLongDistance = 10f;       // or: a longer tug (mm) ...
-    public const float TugLongPeak = 125f;          // ... peaking at least this fast (mm/s) (user, 1.3.0: "slid back slightly slower")
-    public const float TugLongPeakPerMm = 6f;       // ... plus this for each mm over TugLongDistance
+    public const float TugLongPeak = 137.5f;        // (Dec 21, +10%: was 125) ... peaking at least this fast (mm/s) (user, 1.3.0: "slid back slightly slower")
+    public const float TugLongPeakPerMm = 6.6f;     // (was 6) ... plus this for each mm over TugLongDistance
     public const float TugMaxSeconds = .3f;         // a tug still going this long after it began is a drag
     // The steady hand is asked for a little longer and a little steadier: fewer false pulls in the dodge simulation and no
     // pull lost (a step on the TugLong* dial instead costs those pulls first: docs/pullback-ultimate.md).

@@ -196,7 +196,7 @@ public static class PullBackDetectorTest
         // THE USER'S OWN PULLS (1.3.0, a Samsung Flip 7 at 60 fps, [PULLDBG]: "still have to pull too quickly", "slid
         // back slightly slower"): each logged stroke as the hand's stroke that reads back the same distance, end and peak
         // at 60 fps, with the finger turning back up as it ends (it always did: a pull is not held).
-        int fired = 0, kept = 0, wanted = 0, slanted = 0;
+        int fired = 0, kept = 0, wanted = 0, slanted = 0, slowKept = 0, slowOnes = 0;
         string logMissed = "", logWrong = "";
         foreach (var u in DeviceLog)
         {
@@ -208,14 +208,27 @@ public static class PullBackDetectorTest
                     int f = Play(OffsetAll(moves, ph / (4f * 60f)), 60, 300 + seed * 7 + ph);
                     all &= f == 1; none &= f == 0;
                 }
-            if (u.pull) { wanted++; if (all) fired++; else logMissed += " " + u.name; }
+            if (u.pull && (u.name.StartsWith("28.2mm") || u.name.StartsWith("14.6mm/.108"))) { slowOnes++; if (!all) slowKept++; }   // (Dec 21: the two slowest no longer fire)
+            else if (u.pull) { wanted++; if (all) fired++; else logMissed += " " + u.name; }
             else { slanted++; if (none) kept++; else logWrong += " " + u.name; }
         }
         Check("the user's logged straight pulls fire, every phase and seed: " + fired + " of " + wanted + (logMissed.Length > 0 ? " (logMissed:" + logMissed + ")" : ""), fired == wanted);
+        Check("(Dec 21, +10%) the two slowest logged pulls (peaks right at the new bound) are the price of tightening: " + slowKept + " of " + slowOnes + " no longer fire every time", slowKept >= 1 && slowOnes == 2);
         Check("... and the logged slanted strokes (sideways over half of down) never do: " + kept + " of " + slanted + (logWrong.Length > 0 ? " (fired:" + logWrong + ")" : ""), kept == slanted);
         // (a straight 12 mm pull peaking at 150 mm/s, 80 mm/s on average)
-        Check("a relaxed 12 mm pull at the user's pace (0.15 s, a 150 mm/s peak) fires at 60 and 120 fps; 20 mm in 0.18 s (110 mm/s on average) too",
-              Always(new[] { Down(12f, .15f) }, 60) && Always(new[] { Down(12f, .15f) }, 120) && Always(new[] { Down(20f, .18f) }, 60));
+        // (Dec 21, "the pull back is a little too loose": every speed bound +10%, so the 12 mm pull now needs about 0.13 s,
+        // not 0.15, and 20 mm about 0.17 s, not 0.2)
+        Check("a relaxed 12 mm pull (0.13 s, a 173 mm/s peak) fires at 60 and 120 fps; 20 mm in 0.17 s (120 mm/s on average) too",
+              Always(new[] { Down(12f, .13f) }, 60) && Always(new[] { Down(12f, .13f) }, 120) && Always(new[] { Down(20f, .17f) }, 60) && Always(new[] { Down(20f, .17f) }, 120));
+        // THE DEC 21 TIGHTENING: the speed a pull needs is 10% higher (a 20 mm pull must peak at 137.5 + 6.6 x 10 = 203.5 mm/s,
+        // was 185: 0.184 s, was 0.203 s). Just over fires, 5% under it (which fired before) does not, a fast real pull still does.
+        int under = 0;
+        foreach (int hz in new[] { 60, 120 }) for (int s = 0; s < 8; s++) under += Play(new[] { Down(20f, .2f) }, hz, 200 + s);
+        Check("... 20 mm in 0.2 s (peak 188 mm/s, 8% under the new bound of 203, but over the old 185, so it fired before) all but never fires, at 60 and 120 fps (" + under + " of 16)", under <= 2 && 185f < 1.875f * 20f / .2f);
+        Check("... a fast real pull still fires: 30 mm in 0.09 s, 40 mm in 0.1 s, 25 mm in 0.08 s (a 440 mm/s spike)",
+              Always(new[] { Down(30f, .09f) }, 60) && Always(new[] { Down(30f, .09f) }, 120) && Always(new[] { Down(40f, .1f) }, 60) && Always(new[] { Down(25f, .08f) }, 120));
+        Check("the quick bound moved with it: 8 mm in 0.10 s fires, 8 mm in 0.13 s (which fired before) does not",
+              Always(new[] { Down(8f, .1f) }, 60) && Always(new[] { Down(8f, .1f) }, 120) && Never(new[] { Down(8f, .13f) }));
     }
 
     // The [PULLDBG] strokes of the Flip 7 log (logged distance / time to the stroke's end / peak, sideways), as hand
