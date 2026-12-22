@@ -4,9 +4,13 @@ using UnityEngine;
 // can see incoming enemies, and returns to full opacity when paused.
 //
 // One CanvasGroup on the board's panel (the read-out's rows, plate and STATUS row; never the popups, which live on the
-// canvas) takes its alpha down to FlyingAlpha while the world runs (WorldManager.Flying: finger down, or no PAUSES
-// left) over FadeOutSeconds, and back to full when the world stops over FadeInSeconds, on UNSCALED time. It never
-// touches blocksRaycasts or interactable.
+// canvas) takes its alpha down to FlyingAlpha while the pilot's FINGER IS DOWN (FingerDown) over FadeOutSeconds, and
+// back to full the moment the finger lifts over FadeInSeconds, on UNSCALED time. It never touches blocksRaycasts or
+// interactable.
+//
+// It follows the finger, NOT WorldManager.Flying: with no PAUSES left the world keeps running after a lift (Flying stays
+// true), so keying the fade on it left the board see-through for good once the pauses ran out (user: "when the player is
+// out of pauses and lifts the finger, the score board opaqueness should still come back").
 //
 // While faded, a heart lost or gained, or the ULT READY lamp lighting, brings the board back to full for
 // NoticeSeconds, then it fades again.
@@ -28,8 +32,10 @@ public partial class ScoreHud
 
     public CanvasGroup BoardGroup { get { return boardGroup; } }
 
-    // Is the world running with the pilot flying? (Tests replace it; the game reads WorldManager.Flying.)
-    public static System.Func<bool> FlyingSource = () => WorldManager.Flying;
+    // Is the pilot's finger on the screen (flying)? True even with no pauses left. (Tests replace it; the game reads FingerDown.)
+    // (A finger on a pick card or a hint chip, with the world held, is not flying.)
+    public static bool FingerDown { get { return TouchInput.IsPressed && !DronePicks.HoldsWorld && !FirstTimeHints.HoldsWorld; } }
+    public static System.Func<bool> FlyingSource = () => FingerDown;
     // The places the board always stays fully opaque (tests replace it).
     public static System.Func<bool> FadeBlocked = () => startMenu.youAreInTutorial || buttonClicks.playerDied || DeathCrash.Running;
 

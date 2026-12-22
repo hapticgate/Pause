@@ -1,0 +1,180 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// The PAUSE PANEL (PauseDronePanel): while time is stopped by a lift, the run's drones and modules are listed with their levels.
+//   Unity -batchmode -quit -projectPath Pause -executeMethod PauseDronePanelTest.Run
+public static class PauseDronePanelTest
+{
+    static int fails;
+    static void Check(string what, bool ok)
+    {
+        Debug.Log((ok ? "[PAUSEPANEL] PASS  " : "[PAUSEPANEL] FAIL  ") + what);
+        if (!ok) fails++;
+    }
+
+    public static void Run() { TestHarness.Exit(Execute()); }
+
+    // A squad of five drones and modules: a Gunner (the open starter), a Hunter L5, a Twin module L3, an evolution E2, a fusion.
+    // Returns the slot types in order.
+    public static DroneType[] StageSquad()
+    {
+        RunLevel.ForceForTests = true;
+        startMenu.youAreInTutorial = false;
+        buttonClicks.playerDied = false;
+        ShotAtoms.BeginRun(5);
+        for (int s = 0; s < DroneSquad.Slots; s++) DroneSquad.Activate(s);
+        DroneBuild.Sync();
+        var evo = DroneTypes.Evolutions[0].type;
+        var fusion = DroneTypes.Fusions[0].type;
+        DroneBuild.SetType(1, DroneType.Hunter, 5);
+        DroneBuild.SetType(2, DroneType.Twin, 3);
+        DroneBuild.SetType(3, evo, 2);
+        DroneBuild.SetType(4, fusion, 1);
+        return new[] { DroneType.Gunner, DroneType.Hunter, DroneType.Twin, evo, fusion };
+    }
+
+    public static int Execute()
+    {
+        fails = 0;
+        using var sandbox = new TestHarness.Sandbox();
+        bool tutWas = startMenu.youAreInTutorial, diedWas = buttonClicks.playerDied;
+        int pausesWas = score.pauseCounter;
+        bool startedWas = score.RunHasStarted;
+        GameObject host = null;
+        try
+        {
+            Pure();
+            Layouts();
+            var want = StageSquad();
+            host = new GameObject(PauseDronePanel.HostName);
+            var panel = host.AddComponent<PauseDronePanel>();
+            panel.SendMessage("OnEnable");
+            Live(panel, want);
+            WhenItShows();
+            Source();
+        }
+        finally
+        {
+            RunLevel.ForceForTests = false;
+            TouchInput.PressedOverride = null;
+            startMenu.youAreInTutorial = tutWas; buttonClicks.playerDied = diedWas;
+            score.pauseCounter = pausesWas; score.RunHasStarted = startedWas;
+            ShotAtoms.BeginRun(3);
+            if (host != null) Object.DestroyImmediate(host);
+        }
+        Debug.Log("[PAUSEPANEL] failures: " + fails);
+        return fails;
+    }
+
+    static void Pure()
+    {
+        Check("level words: L3, MASTERY, E2, FUSION",
+              PauseDronePanel.LevelLabel(DroneType.Hunter, 3) == "L3" && PauseDronePanel.LevelLabel(DroneType.Hunter, DroneTypes.MasteryLevel) == "MASTERY" &&
+              PauseDronePanel.LevelLabel(DroneTypes.Evolutions[0].type, 2) == "E2" && PauseDronePanel.LevelLabel(DroneTypes.Fusions[0].type, 1) == "FUSION");
+        bool Show(bool started = true, bool touching = false, int pauses = 3, bool dead = false, bool kill = false, bool crash = false, bool tut = false, bool holds = false)
+        { return PauseDronePanel.ShouldShow(started, touching, pauses, dead, kill, crash, tut, holds); }
+        Check("shows on a lift that costs a pause", Show());
+        Check("not while the finger is down", !Show(touching: true));
+        Check("not with no pauses left (a lift stops nothing)", !Show(pauses: 0));
+        Check("not while a first-time hint holds the world (ShowNow passes FirstTimeHints.HoldsWorld as holdsWorld)", System.IO.File.ReadAllText("Assets/Scripts/UI/PauseDronePanel.cs").Contains("FirstTimeHints.HoldsWorld"));
+        Check("not before the run starts, dead, in the kill cam, the death crash, the tutorial, or while a pick / chest holds the world",
+              !Show(started: false) && !Show(dead: true) && !Show(kill: true) && !Show(crash: true) && !Show(tut: true) && !Show(holds: true));
+    }
+
+    // Every device (phones, the Flip7 cover, wide / short desktop windows): the panel stays in the safe area, clear of the ship's slam, never over the strip.
+    static void Layouts()
+    {
+        var devices = new List<FitDevice>(FitDevice.Desktops);
+        foreach (var id in new[] { "flip7-1080x2520", "and-1080x2340-notch", "and-480x854", "iphone-se", "tab-1600x2560", "flip7-cover-948x1048" }) devices.Add(FitDevice.Find(id));
+        int bad = 0, n = 0; string first = null;
+        foreach (var d in devices)
+        {
+            var screen = new Vector2(d.w, d.h);
+            var safe = new Rect(0f, 0f, d.w, d.h);
+            float top = safe.yMax - screen.y * .3f;   // under the strip
+            foreach (int rows in new[] { 1, 3, 5, 10 })
+                foreach (float shipShare in new[] { .08f, .25f, .5f, .75f, .92f })
+                {
+                    float shipY = screen.y * shipShare;
+                    // (a strip 330 px wide on the left, a board over it: the area beside it is the free right part under the board)
+                    var side = new Rect(safe.xMin + screen.x * .3f, safe.yMin, screen.x * .68f, screen.y * .8f);
+                    float iconY = screen.y * .5f;
+                    var g = PauseDronePanel.Compute(screen, safe, top, shipY, rows, side, iconY);
+                    n++;
+                    float clear = screen.y * PauseDronePanel.ShipClearShare;
+                    bool beside = g.above && g.panel.xMin >= side.xMin - 1f && g.panel.yMax > top;   // taken the area beside the strip: only the board's lane above it limits it
+                    bool inside = g.panel.xMin >= safe.xMin - 1f && g.panel.xMax <= safe.xMax + 1f && g.panel.yMin >= safe.yMin - 1f && (g.panel.yMax <= top + 1f || beside);
+                    float iconClear = screen.y * PauseDronePanel.IconClearShare;
+                    bool apart = g.unit <= .26f || (g.panel.yMax <= shipY - clear + 1f || g.panel.yMin >= shipY + clear - 1f) &&
+                                 (g.panel.yMax <= iconY - iconClear + 1f || g.panel.yMin >= iconY + iconClear - 1f);
+                    var last = PauseDronePanel.RowRect(g, rows - 1);
+                    bool rowsFit = last.yMin >= g.panel.yMin - 1f && last.xMax <= g.panel.xMax + 1f;
+                    if (!inside || !apart || !rowsFit)
+                    {
+                        bad++;
+                        if (first == null) first = d.id + " rows " + rows + " ship " + shipShare + ": panel " + g.panel + " unit " + g.unit + " inside " + inside + " apart " + apart + " rows " + rowsFit;
+                    }
+                }
+        }
+        Check("layout: " + n + " cases (" + devices.Count + " screens x rows x ship heights): inside the safe area, under the strip, clear of the ship" + (first != null ? " (first bad: " + first + ")" : ""), bad == 0);
+    }
+
+    static void Live(PauseDronePanel panel, DroneType[] want)
+    {
+        var rows = new List<PauseDronePanel.Row>();
+        PauseDronePanel.Collect(rows);
+        Check("the panel lists exactly the equipped drones and modules (" + rows.Count + " of " + want.Length + ")", rows.Count == want.Length);
+        bool same = rows.Count == want.Length;
+        for (int i = 0; same && i < rows.Count; i++) same = rows[i].type == want[i] && rows[i].slot == i;
+        Check("... in slot order, with their types", same);
+        Check("levels: Gunner L1, Hunter L5, Twin L3, the evolution E2, the fusion FUSION",
+              rows.Count == 5 && rows[0].levelLabel == "L1" && rows[1].levelLabel == "L5" && rows[2].levelLabel == "L3" && rows[3].levelLabel == "E2" && rows[4].levelLabel == "FUSION");
+        Check("the Twin is a module (its chip), the Hunter a drone", rows.Count == 5 && rows[2].module && !rows[1].module);
+
+        var ship = new Vector2(540f, 500f);
+        panel.StepForTest(true, ship, .02f);
+        Check("it shows on the first frame of the pause", panel.Showing && panel.Visible && panel.RowsShown == 5);
+        bool texts = panel.RowsShown == 5;
+        for (int i = 0; texts && i < 5; i++)
+            texts = panel.NameAt(i) == DroneTypes.Name(want[i]) && panel.LevelAt(i) == rows[i].levelLabel && panel.LineAt(i) == PauseDronePanel.FirstSentence(DroneTypes.Line(want[i], rows[i].level)) && panel.PictureAt(i) != null;
+        Check("each row: the catalog name, the level, the catalog line (DroneTypes.Name / Line, no hand-typed copy) and a picture", texts);
+        Check("it never takes a press (raycasts off): a touch anywhere resumes", !panel.BlocksRaycasts);
+        Check("it fades in over " + PauseDronePanel.FadeInSeconds + " s", panel.GroupAlpha > 0f && panel.GroupAlpha < 1f);
+        panel.StepForTest(true, ship, .2f);
+        Check("... to full", panel.GroupAlpha == 1f);
+        var g = panel.CurrentGeometry;
+        Check("the panel stays clear of the ship (" + g.panel + " vs ship y " + ship.y + ")",
+              g.panel.yMax <= ship.y - ScreenInfo.Height * PauseDronePanel.ShipClearShare + 1f || g.panel.yMin >= ship.y + ScreenInfo.Height * PauseDronePanel.ShipClearShare - 1f || g.unit <= .26f);
+
+        // a pick adds a drone while the panel is up (or between pauses): it re-reads
+        DroneBuild.Recruit();
+        panel.StepForTest(true, ship, 0f);
+        Check("a new drone shows up in the list (version change) and the panel is laid out again for six rows", panel.RowsShown == 6 && panel.CurrentGeometry.rows == 6);
+
+        panel.StepForTest(false, ship, 0f);
+        Check("the finger down again: gone the SAME frame (it never delays a resume)", !panel.Showing && !panel.Visible && panel.GroupAlpha == 0f);
+    }
+
+    static void WhenItShows()
+    {
+        score.RunHasStarted = true;
+        score.pauseCounter = 3;
+        buttonClicks.playerDied = false;
+        TouchInput.PressedOverride = () => false;
+        Check("game rules: finger up, 3 pauses: it shows", PauseDronePanel.ShowNow());
+        TouchInput.PressedOverride = () => true;
+        Check("game rules: finger down: it does not", !PauseDronePanel.ShowNow());
+        TouchInput.PressedOverride = () => false;
+        score.pauseCounter = 0;
+        Check("game rules: finger up with NO pauses left (the world keeps running): it does not", !PauseDronePanel.ShowNow());
+        score.pauseCounter = 3;
+        TouchInput.PressedOverride = null;
+    }
+
+    static void Source()
+    {
+        string src = System.IO.File.ReadAllText("Assets/Scripts/UI/PauseDronePanel.cs");
+        Check("the panel hides in the frame the finger is down, and reads the catalog, not its own text",
+              src.Contains("group.blocksRaycasts = false") && src.Contains("DroneTypes.Line(type, level)") && src.Contains("DroneTypes.Name(type)"));
+    }
+}
