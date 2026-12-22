@@ -1,12 +1,12 @@
 # Google Play store listing draft
 
-> **2.0.0 rewrite (audit 2026-12-21).** The 1.0 text of this file (paid app, four worlds, "no ads, no in-app purchases", a pink warning) was a year out of date. This is the 2.0.0 text. It is NOT submitted: the owner pastes it into the consoles. Status of the live listings: Pause is free on both stores, with ads and in-app purchases (Play Console shows "Contains ads" and "In-app purchases"). The store title is "Pause: Arcade Space Shooter".
+> **2.0.0 rewrite (audit 2026-12-21).** The 1.0 text of this file (paid app, four worlds, "no ads, no in-app purchases", a pink warning) was a year out of date. This is the 2.0.0 text. It is NOT submitted: the owner pastes it into the consoles. Status of the live listings: Pause is free on both stores, with ads and in-app purchases (Play Console shows "Contains ads" and "In-app purchases"). The store title is "Pause: Survivors Space Shooter" (renamed 2026-12-22, replaces "Pause: Arcade Space Shooter" on Play and "Pause: Game Space Shooter" on the App Store; ships with 2.0.0).
 
 Package `me.hapticgate.pause`, free with ads and in-app purchases. Default language: English (US). Every figure below is within the Play limit and was checked against the 2.0.0 build: seven live worlds (Space, Frost, Verdant, Ember, Tide, Storm, Desert; **Spire is off in release builds and is not mentioned**), 18 drones, 19 modules, 20 evolutions and 100 fusions (`RosterV3Test`), 69 store achievements, native boards Top Score and Power-Ups plus the shared board.
 
 ## App title (max 30)
 
-`Pause: Arcade Space Shooter` (27 chars)
+`Pause: Survivors Space Shooter` (30 chars)
 
 ## Short description (max 80)
 
@@ -55,10 +55,10 @@ Do not add: Spire, "multiplayer", "no ads", "no in-app purchases", "pay once", a
 
 ## Paste-ready
 
-Title (27 of 30):
+Title (30 of 30):
 
 ```
-Pause: Arcade Space Shooter
+Pause: Survivors Space Shooter
 ```
 
 Short description (73 of 80):
@@ -106,7 +106,7 @@ Made by Sina Serati.
 
 ## App Store listing (iOS, same facts)
 
-Name (max 30): `Pause: Arcade Space Shooter`. Subtitle (max 30): `Seven worlds. Build a squad.` (28). Promotional text (max 170):
+Name (max 30): `Pause: Survivors Space Shooter`. Subtitle (max 30): `Seven worlds. Build a squad.` (28). Promotional text (max 170):
 
 ```
 Season 3 is here: a new roster of 18 drones and 19 modules, 20 evolutions and 100 legendary fusions, and fresh leaderboards. Build your squad. Read the warning. Survive.
