@@ -13,7 +13,7 @@ using UnityEngine;
 //                    fill is 70% opaque (Tools/hud_art_pass.py); drawn 351 x 131
 //                    plus the per-world BoardOuts growth, outside the layout rect
 //   (HudSkins/hud_home and hud_replay, one shared pair for every world: full-colour
-//   PixelLab pixel art, a hangar-bay mouth and a lime orbit ring round a small moon,
+//   PixelLab pixel art, a lime-roofed house with a lit door and a lime orbit ring round a grey moon,
 //   64 px masters in HudSkins/src~ drawn 4x nearest on the 256 px tile, point-filtered,
 //   shown untinted with no halo)
 //   dp_panel         600x900 px, the FLIGHT COMPLETE panel, border 100 px

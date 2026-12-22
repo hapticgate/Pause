@@ -1205,9 +1205,8 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
 
     // The death buttons use the same icon set as the top-right quick actions
     // (PauseQuickActions.ReplayIconPath / HomeIconPath), in the glyph-only
-    // variant: the full quick-action tiles carry their own plate and rim,
-    // which would read as a box inside this panel's button frame. Both are
-    // rendered from Art/UI/Icons/src~ (render.sh / render.sh --glyph).
+    // variant: no plate or rim, which would read as a box inside this panel's
+    // button frame. Both are the shared PixelLab pixel-art pair (HudSkins/src~ masters).
     public const string GlyphSuffix = "_glyph";
 
     static Sprite Load(string name)
