@@ -11,7 +11,7 @@ using System.Collections.Generic;
 // Counters (lifetime, shared between achievements):
 //   kills rocks mines elites stars deaths blinks spent   Add()ed per event
 //   home_kills                                           ships tapped down on the home screen (TitleScreenTraffic)
-//   ships atlas log bosses elite_w0..6                       recounted from owned state
+//   ships atlas log bosses elite_w0..7                       recounted from owned state
 //   best_chain best_loop best_score                      SetAtLeast()
 public static class AchievementCatalog
 {
@@ -59,7 +59,9 @@ public static class AchievementCatalog
         CBosses = "bosses", CHomeKills = "home_kills", CLowDust = "low_dust", CChain = "best_chain", CLoop = "best_loop", CScore = "best_score";
 
     public static string EliteCounter(int world) { return "elite_w" + world; }
-    public const int EliteWorlds = 7;
+    // One per-world elite counter for every world the game defines (EnemyRoster.WorldKeys: Spire, world 8, included), whatever the release
+    // switch says -- an elite of a world the loop cannot reach never dies, so counting it early is harmless. Derived, not a magic number.
+    public static int EliteWorlds { get { return EnemyRoster.WorldKeys.Length; } }
 
     static AchievementDef D(string id, string title, string desc, int pts, AchievementTier tier, AchievementGroup group,
                             string hook, string counter = null, int target = 0, Func<int> dyn = null, int steps = 0,

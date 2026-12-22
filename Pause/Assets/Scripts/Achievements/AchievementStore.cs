@@ -264,6 +264,10 @@ public static class AchievementStore
         var counters = new HashSet<string>();
         foreach (var d in AchievementCatalog.All)
             if (d.counter != null && counters.Add(d.counter)) keys.Add(CounterKey(d.counter));
+        // (every world's elite counter, Spire's elite_w7 too: no achievement reads it, so the catalogue loop above never lists it, yet it must
+        // sync with the other seven and be wiped by ResetAll)
+        for (int w = 0; w < AchievementCatalog.EliteWorlds; w++)
+            if (counters.Add(AchievementCatalog.EliteCounter(w))) keys.Add(CounterKey(AchievementCatalog.EliteCounter(w)));
         for (int w = 0; w < WorldManager.Worlds.Length; w++) keys.Add(BossFlagKey(w));
         foreach (var e in EliteCatalog.All) keys.Add(EliteFlagKey(e.codexId));
         keys.AddRange(LevelUpAchievements.FlagKeys());   // which fusions and Masteries were done (dust level-ups)
