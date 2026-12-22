@@ -66,6 +66,40 @@ public static class DockPlanetTest
     }
 
     // ---- 1 ----
+    // Spire's planet is a plain sphere like Frost's: every frame's silhouette is the clean disc, with the planet body filling
+    // it. (The old tall tower that stuck out past the rim and slid round the outside edge as the planet turned is gone.)
+    static void SpireSilhouette()
+    {
+        foreach (string sheet in new[] { "spire_rot_bare.png", "spire_rot_far.png" })
+        {
+            string path = System.IO.Path.Combine(Application.dataPath, "Art/Backgrounds/Resources/Worlds/Dock/" + sheet);
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            bool loaded = System.IO.File.Exists(path) && ImageConversion.LoadImage(tex, System.IO.File.ReadAllBytes(path), false);
+            var grid = loaded ? FlipbookGrid.Find(tex.width, tex.height, 16) : default(FlipbookGrid.Layout);
+            Check("Spire's " + sheet + " is a 16-frame sheet", loaded && grid.Valid);
+            if (!loaded || !grid.Valid) { Object.DestroyImmediate(tex); continue; }
+            var px = tex.GetPixels32();
+            int w = tex.width, cell = (int)grid.frameW;
+            float discR = cell * PlanetFlipbooks.DiscShare * .5f, area = Mathf.PI * discR * discR;
+            int worstOutside = 0; float leastFilled = 1f;
+            for (int f = 0; f < 16; f++)
+            {
+                int outside = 0, inside = 0, ox = (f % grid.cols) * cell, oy = (grid.rows - 1 - f / grid.cols) * cell;
+                for (int y = 0; y < cell; y++)
+                    for (int x = 0; x < cell; x++)
+                    {
+                        if (px[(oy + y) * w + ox + x].a < 8) continue;
+                        float dx = x + .5f - cell * .5f, dy = y + .5f - cell * .5f, d = Mathf.Sqrt(dx * dx + dy * dy);
+                        if (d > discR + 2f) outside++; else inside++;
+                    }
+                worstOutside = Mathf.Max(worstOutside, outside); leastFilled = Mathf.Min(leastFilled, inside / area);
+            }
+            Object.DestroyImmediate(tex);
+            Check("Spire " + sheet + ": nothing opaque outside the disc (worst " + worstOutside + " px), so no tower sticks out past the rim", worstOutside <= 8);
+            Check("Spire " + sheet + ": every frame's disc is filled by the planet (least " + (leastFilled * 100f).ToString("F1") + "%)", leastFilled >= .97f);
+        }
+    }
+
     static void Art()
     {
         bool spireWas = WorldManager.SpireEnabled;
@@ -91,6 +125,7 @@ public static class DockPlanetTest
             PlanetFlipbooks.Release(w);
         }
         Check("nothing stays loaded after those", PlanetFlipbooks.LoadedCount == 0);
+        SpireSilhouette();
 
         // the layout is read from the size: a strip, a grid or a larger square are all fine
         var strip = FlipbookGrid.Find(8192, 512, 16);

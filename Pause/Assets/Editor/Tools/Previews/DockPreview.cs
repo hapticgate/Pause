@@ -65,6 +65,39 @@ public static class DockPreview
         EditorApplication.Exit(0);
     }
 
+    // Spire's planet in the dock at two moments of its turn, at the phone and the Flip cover sizes:
+    //   DOCK_SPIRE_DIR=<dir> scripts/unity-batch.sh -projectPath Pause -executeMethod DockPreview.RunSpire   (needs a GPU)
+    public static void RunSpire()
+    {
+        string dir = System.Environment.GetEnvironmentVariable("DOCK_SPIRE_DIR");
+        if (string.IsNullOrEmpty(dir)) dir = "Builds/SpirePlanet";
+        Directory.CreateDirectory(dir);
+        bool spireWas = WorldManager.SpireEnabled;
+        WorldManager.SpireEnabled = true;
+        try
+        {
+        using (new TestHarness.Sandbox())
+        {
+            PrepareDestinations();
+            PlayerPrefs.SetInt(WorldManager.PrefsHighestWorld, 7);
+            foreach (var size in new[] { new Vector2Int(1080, 2520), new Vector2Int(948, 1048) })
+            {
+                var s = size;
+                WithDock(s.x, s.y, (dock, mb, rig) =>
+                {
+                    SelectDestination(dock, 7, false);
+                    dock.planet.Tick(3.75f);
+                    SaveFrame(rig, Path.Combine(dir, "dock-" + s.x + "x" + s.y + "-spire-a.png"));
+                    dock.planet.Tick(2.5f);
+                    SaveFrame(rig, Path.Combine(dir, "dock-" + s.x + "x" + s.y + "-spire-b.png"));
+                });
+            }
+        }
+        }
+        finally { WorldManager.SpireEnabled = spireWas; }
+        EditorApplication.Exit(0);
+    }
+
     static void SelectDestination(SpaceDock dock, int world, bool animate)
     {
         PlayerStartWorld.Select(world);
