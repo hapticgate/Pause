@@ -45,10 +45,11 @@ public static class AtlasLogMusic
 
     // Tests that flip WorldManager.SpireEnabled: the list is built again.
     public static void ResetForTests() { all = null; }
+    static int builtVersion = -1;   // WorldManager.SpireVersion when `all` was built (a switch flip after first use rebuilds it)
 
     public static List<AtlasLogTrack> All
     {
-        get { if (all == null) all = Build(); return all; }
+        get { if (all == null || builtVersion != WorldManager.SpireVersion) { builtVersion = WorldManager.SpireVersion; all = Build(); } return all; }
     }
 
     static List<AtlasLogTrack> Build()

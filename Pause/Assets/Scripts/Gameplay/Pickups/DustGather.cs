@@ -27,6 +27,7 @@ public static class DustGather
     public const float SwayAmp = 1.6f;       // u/s sideways at most
     public const float SwayHz = 1.1f;        // sway cycles a second (x .8 .. 1.2 by seed)
     public const float SwayFadeIn = .5f, SwayFadeOver = 2f;   // the sway is nothing within SwayFadeIn of the hull, full SwayFadeOver further out
+    public const float LateralEase = .08f;   // time constant that damps the sideways speed close to the hull (no slingshot past it)
     public const float MaxStep = .05f;       // longest step taken (a hitch never throws a piece)
 
     // THE RUSH (the board is cleared: planetfall, world change): every latched piece flies in this much faster and this much
@@ -69,6 +70,17 @@ public static class DustGather
         }
         float ease = (rush ? RushEaseSeconds : EaseSeconds) * (1f + Spread * (2f * seed - 1f));
         vel += (desired - vel) * (1f - Mathf.Exp(-dt / ease));
+        if (!rush)
+        {
+            // within SwayFadeIn of the hull the sideways speed the sway left in the velocity is damped away quickly (it only eases
+            // out slowly otherwise, and slings a piece past the hull and round it before it settles); the speed toward the hull is untouched
+            float near = 1f - Mathf.Clamp01((dist - SwayFadeIn) / SwayFadeOver);
+            if (near > 0f)
+            {
+                Vector2 side = vel - dir * Vector2.Dot(vel, dir);
+                vel -= side * ((1f - Mathf.Exp(-dt / LateralEase)) * near);
+            }
+        }
         Vector2 step = vel * dt;
         if (Vector2.Dot(step, dir) >= dist) { vel = Vector2.zero; return target; }   // (arrived: never overshoots the hull)
         return pos + step;
