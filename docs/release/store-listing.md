@@ -189,30 +189,32 @@ The text for each release's "What's New" (Google Play: release notes, max 500 ch
 Season 3. Covers everything player-facing merged since 1.4.0 (10041, shipped Dec 9 2026), #631-#703. The 1.5.0 notes below never
 shipped. Eight worlds: Spire is live in release builds (`WorldManager.SpireInRelease`) and is mentioned first in both texts. Runs start with ONE drone (#690), not a pick of three. Each line was checked against
 master and its PR. Version code 10042 is what master holds; 1.4.0 (10041) was the last upload, so 10042 is unused.
-Not yet approved by the owner. If #704 (lured elites pay full star dust) merges before release, the friendly-fire line still holds for
+Refreshed Dec 22 through #722 (Spire roster, elites, no-halo drones, speed carry). Not yet approved by the owner. If #704 (lured elites pay full star dust) merges before release, the friendly-fire line still holds for
 ordinary kills; revisit it for elites.
 
-Google Play (447 of 500 characters):
+Google Play (397 of 500 characters):
 
 ```
 NEW IN 2.0.0
-• A new world: SPIRE. Climb a tower city above the clouds.
-• Level up mid-run: each level-up pauses the game and deals 3 drone or module cards.
-• A new roster: 18 drones, 19 modules, 20 evolutions, 100 fusions.
-• Enemies get health bars. Your pause attack one-shots ordinary enemies.
-• Star dust is bigger and your ship pulls in what drifts close.
-• Season 3: new leaderboards and a star dust refund.
-• The Codex is now the Atlas Log.
+• A new world: SPIRE, a tower city above the clouds, with five elites to hunt.
+• Level up mid-run: pick 1 of 3 drone or module cards.
+• 18 drones, 19 modules, 20 evolutions, 100 fusions.
+• Enemies get health bars.
+• Bigger star dust, pulled in by your ship.
+• Level-ups end with a shield burst. Speed carries into the next world.
+• Season 3: fresh leaderboards and a star dust refund.
 ```
 
-App Store (2890 of 4000 characters):
+App Store (3727 of 4000 characters):
 
 ```
 NEW IN 2.0.0
 
 NEW WORLD: SPIRE
 • The eighth world: a planet-sized tower city above the clouds. Climb from its foundry roots, through floating islands, to the crown.
-• Its own enemies, boss, backdrops and music. It follows Desert in the loop.
+• Its own enemies, boss, backdrops and music, including the flak-lobbing Barrage Balloon, the Lamp Moth, Girder Crab and Pneumatic Courier. It follows Desert in the loop.
+• Five new elites with their own docks and attacks: Carillon, Steam Kettle, Gale Vane, Arc Rigger and Rivet Press.
+• The painted skyline is alive: blinking lamps, waterfalls, furnaces, drums and a gondola on its cable.
 
 LEVEL UP MID-RUN
 • Star dust from kills fills your level bar. Each level-up stops time (PAUSED!) and deals 3 cards, drones and modules. Bad hand? Reroll for a pause and some star dust.
@@ -223,13 +225,14 @@ LEVEL UP MID-RUN
 DRONES
 • 18 drones (every ship brings its own signature drone), 19 modules, 20 evolutions and 100 legendary fusions.
 • A drone at L7 evolves with its module. Two maxed evolutions fuse into a legendary. Cards tell you what each one evolves with.
-• Each drone has its own bolt, colour and hit cue, and modules change how a drone looks.
+• Each drone has its own bolt, colour and hit cue, and modules change how a drone looks. Drones never fade or dim, and the halo rings round them are gone.
+• New preview clips show every drone, module, evolution and fusion.
 • Gold Warden's ultimate is now CROWN OF WARDENS: it chains 2 to 5 ultimates from the ships you own. Buying it needs 7 other ships first.
 
 STAR DUST
 • Star dust is 25% bigger and drops in sizes from a quarter piece to 5, with +N numbers as you catch it.
-• Your ship pulls in star dust that drifts close. Scavenger, Tractor and Salvage Fleet reach further.
-• Kills made by enemy fire, crashes and mine blasts pay half the star dust.
+• Dropped star dust lingers 10 seconds longer, and your ship pulls in star dust that drifts close. Scavenger, Tractor and Salvage Fleet reach further.
+• Kills made by enemy fire, crashes and mine blasts pay half the star dust (elites lured into a crash or the rail pay in full).
 • A maxed-out level-up pays star dust cards.
 
 FIGHTS
@@ -238,6 +241,10 @@ FIGHTS
 • Bosses animate for real: idle, lean, flinch, enrage, and a windup for every attack.
 • Ion Lancer's ultimate clears half the enemy shots on screen.
 • The drone strip fades with the score panel while you fly.
+• Closing a level-up pick gives you a quarter second of safety and a gentle shield burst.
+• Your x2 streak and your speed carry across bosses and into the next world, and Afterburner now kicks in at once.
+• Early on you get a helping hand to heal.
+• The first level has fewer laser mines.
 
 ATLAS LOG
 • The Codex is now the ATLAS LOG.
