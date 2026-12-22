@@ -1,196 +1,130 @@
 # add-world checklist
 
-Tick as you go. `REF` = Ember (the newest finished world); `W` = the new world.
+Tick as you go. `REF` = Spire (the newest finished world, and the climb world) or Desert (the plain case); `W` = the new world.
 Regenerate the live list at any time with
-`.claude/skills/add-world/scripts/world_audit.sh Ember <World>` (section 2 = hard-coded
+`.claude/skills/add-world/scripts/world_audit.sh Spire <World>` (section 2 = hard-coded
 counts, section 5 = reference files that do not mention the new world yet).
 
 ## A. File-by-file touch list (code under `Pause/Assets/Scripts/`)
 
 | File | Change | Phase |
 | --- | --- | --- |
-| `Worlds/WorldManager.cs` | `Worlds[]` entry (`speedRampPerSecond`, `enemyRampScale`, `portalColor`, `musicResource ""`); header comments (chain, "last world") | 9, 10 |
-| `Worlds/WorldPainter.cs` | `RailTextureName`, `RailBounds` (measured on the PNG), `VisibleRailEdges` world list, `EdgeFor` if needed | 9 |
-| `Worlds/Planetfall/PlanetfallDef.cs` | `PlanetfallCatalog.W` + `All` | 10 |
-| `Worlds/Planetfall/LiftoffDef.cs` | `LiftoffCatalog.W` (`autoLoop = true`) + `Defs`; **remove `autoLoop` from the old last world** | 10 |
+| `Worlds/WorldManager.cs` | `Worlds[]` entry (`speedRampPerSecond`, `enemyRampScale`, `portalColor`, `musicResource ""`); the release switch (`<World>Enabled`/`<World>Live`, `LastLiveWorld`); header comments | 9, 10 |
+| `Worlds/WorldPainter.cs` | `RailTextureName`, `RailBounds`, `VisibleRailEdges`, `EdgeFor`/`RailArtWorld` if needed | 9 |
+| `Worlds/PlanetFlipbooks.cs` (+ `Art/Backgrounds/Resources/Worlds/Dock/<w>_rot_bare.png`, `_rot_far.png`) | `Names` entry, the 16-view rotation sheets | 1, 9 |
+| `Worlds/Planetfall/PlanetfallDef.cs` | `PlanetfallCatalog.W` + `All` (12-cell entry fire, hole 147, pivot (256,338)) | 10 |
+| `Worlds/Planetfall/LiftoffDef.cs` | `LiftoffCatalog.W` + `Defs` (no loop flag: `LastLiveWorld` decides) | 10 |
+| `Worlds/PlanetSkip.cs`, `docs/planet-skip.md` | the orbit-slingshot row | 10 |
 | `Worlds/Planetfall/Liftoff.cs`, `Worlds/WorldTransition.cs`, `WorldManager.cs` | comments that name the last world | 10 |
-| `Worlds/Backdrop/BackdropCatalog.cs` | `Spec` for W (layers, rates, tables, cloud knobs) | 11 |
+| `Worlds/Backdrop/BackdropCatalog.cs` | `Spec` for W (layers, rates, tables, cloud knobs, `variantSets` = 4 or 5) | 11 |
 | `Worlds/Backdrop/BackdropSet.cs` | `CreateDirector` case | 9 |
-| `Worlds/Backdrop/<W>Backdrop.cs` | `<W>Tuning`, `<W>Director : PlanetDirector` (clone of `EmberBackdrop.cs`) | 11 |
-| `Worlds/Backdrop/<W>Ambient.cs` | `<W>AmbientCatalog` (loops, bindings from `points.json`) | 11 |
-| `Worlds/Backdrop/LandingSites.cs` | new `LandingKind` values + `KindOf` strings (+ doc comment) | 11, 14 |
-| `Worlds/WorldMusic.cs` | **only when the user supplies a track**: `<W>Track` const, `LoopOutSeconds` | -- |
+| `Worlds/Backdrop/<W>Backdrop.cs`, `<W>Ambient.cs` (or `DesertAlive` data) | `<W>Tuning`, director, loops from `points.json` / `alive.json` | 11 |
+| `Worlds/Backdrop/FrostAmbient.cs` (`BackdropVariants.ShippedWorlds`, shipped masks) | the world and its set count | 9, 11 |
+| `Worlds/Backdrop/LandingSites.cs`, `DockGradeTable.cs` | new `LandingKind` values + `KindOf` strings; dock tint per variant | 11, 14 |
+| `Worlds/Altitude/ClimbPass.cs`, `Worlds/Backdrop/AltitudeChange.cs`, `ClimbBands`, `ClimbRoster` | **climb worlds only**: gates, band sets, roster mix, speed caps | 11 |
+| `Editor/Tools/WorldBackdropImport.cs` | **the world's grounds' import rule** (mid 4096 / sky 2048 on phones, 896/6 px per unit): without it phones shrink them to the 1024 cap | 11 |
+| `Worlds/WorldMusic.cs` | **only when the user supplies a track**: `LoopOutSeconds` | -- |
 | `Gameplay/Enemies/EnemyRoster.cs` | `WorldKeys`, 12 `Def(...)`, explosion kinds | 9, 12 |
-| `Gameplay/Enemies/EnemyBehaviours.cs` | 12 `B("<key>", ...)` (+ `ChaserStyle` decision); each row's attack must be the world's **themed** one (12b) | 12, 12b |
-| `Gameplay/Enemies/ShotSkins.cs`, `AttackArt.cs`, `Attacks/*.cs`, `AttackAudio.cs` | the world's skins per `EliteShots.Kind`, its hazards (jet/wave/blast/strike/lash), beam skin, attack cues | 12b |
-| `Gameplay/Elites/EliteAttacks.cs`, `Art/Resources/Elites/Defs/*.json` | elite `shotKind` skin, new attack id only if the theme needs one | 12b, 14 |
-| `Art/Resources/Attacks/<World>/*.png`, `Audio/Resources/Audio/Attack/<world>/*.wav` | attack art (Codex J12) and cues | 12b |
+| `Gameplay/Enemies/EnemyBehaviours.cs` | 12 `B("<key>", ...)` (+ `ChaserStyle` decision); each row's attack is the world's **themed** one | 12, 12b |
+| `Gameplay/Enemies/WorldCue.cs`, `ShotSkins.cs`, `AttackArt.cs`, `Attacks/*.cs`, `AttackAudio.cs` | the world's cue colour, skins per shot kind, hazards, beam skin, attack cues | 12b |
+| `Gameplay/Elites/EliteAttacks.cs`, `Art/Resources/Elites/Defs/*.json` | elite `shotKind`, new attack id only if the theme needs one | 12b, 14 |
+| `Art/Resources/Attacks/<World>/*.png`, `Audio/Resources/Audio/Attack/<w>/*.wav` | attack art and cues | 12b |
 | `Gameplay/Enemies/EnemyPalette.cs` + `Art/Enemies/src~/palette.env`, `common.py` | colours + `ThemeFor(N)` | 12 |
-| `Gameplay/Enemies/EnemyDensity.cs` | `PilotLoadAtLowSpeed/HighSpeed` entries | 9 |
-| `Gameplay/Enemies/RailMineArt.cs` | second atlas routing, rects/pivots/core offsets for the new rows | 12 |
+| `Gameplay/Enemies/EnemyDensity.cs`, `Gameplay/EnemyHp.cs` | `PilotLoadAt*Speed` entries (add an assertion), `WorldStep` | 9 |
+| `Gameplay/Enemies/RailMineArt.cs` | the world's atlas file (`AtlasPathFor`), rects/pivots/core offsets | 12 |
 | `Gameplay/Weapons/TargetExplosion.cs` | `Kind`, `KindForWorld` (new `Explosions.png` row) or documented reuse | 12 |
 | `Gameplay/Elites/*` | only for genuinely new brains/attacks/shots (`add-elite-ship`) | 14 |
-| `Bosses/BossCatalog.cs` | `BossDef` entry (3 attacks, flash, heart colour, `damageKey/deathKey/smokeStrength`) | 9 (stub), 13 |
+| `Bosses/BossCatalog.cs` | `BossDef` entry (3 attacks + themed pair, flash, heart colour, keys, `smokeStrength`) | 9 (stub), 13 |
 | `Bosses/BossEmitterTable.cs` | **generated** by `Art/BossAttacks/src~/measure_emitters.py` | 13 |
-| `Bosses/BossHearts.cs` | `Body` ellipse case | 13 |
-| `Bosses/BossWarning.cs` | `Accents` entry | 13 |
-| `Bosses/BossAttackFx.cs` + `Art/BossAttacks/src~/build_boss_attack_fx.py` | a row (`Rows`) | 13 |
-| `AtlasLog/AtlasLogCatalogue.cs` | `WorldIds`, world entry | 9, 16 |
-| `Codex/AtlasLogPanel.cs` | `MaxSections` | 9 |
+| `Bosses/BossHearts.cs`, `BossWarning.cs`, `BossAttackFx.cs` (+ `build_boss_attack_fx.py`) | `Body` ellipse, `Accents`, a fx row | 13 |
+| `AtlasLog/AtlasLogCatalogue.cs`, `AtlasLogBackdrops.cs` | `WorldIds`, world entry, `WorldThumbTexture` (sharp ground), backdrop titles, `ThumbUv` windows | 9, 16 |
+| `AtlasLog/AtlasLogPanel.cs` | `MaxSections` (a chip per world plus BOSSES: 9 today, 10 for world 8) | 9 |
+| `UI/HudSkin.cs` + `Art/Resources/HudSkins/<World>/` | board, home/replay panels, flight-complete, death plate | 16 |
 | `Core/DeveloperUnlocks.cs` | F-key | 9 |
-| (automatic, verify only) | `DeveloperOptions`, `LeaderboardBoards.FormatWorld`, `ScoreRules.WorldClearedPoints`, `MenuBackdrop.Candidates`, `Planetfall/Liftoff` renderers, `EnemyDeathAudio`, `PortalPressure`, `LoopRules` | -- |
+| `Core/Leaderboards/LeaderboardBoards.cs` | worlds-per-pass by season (`WorldsPerLoopFor`) | 10, 16 |
+| `Core/WorldArtPreload.cs` | next-world preload | 9 |
+| (automatic, verify only) | `DeveloperOptions`, `ScoreRules.WorldClearedPoints`, `MenuBackdrop.Candidates`, `EnemyDeathAudio`, `PortalPressure`, `LoopRules` | -- |
 
 ## B. Tests and tools that pin the world list (update or extend)
 
 Suites in `Pause/Assets/Editor/Tests/` (register new ones in `AllTests.Suites`):
 
-- Worlds/order/loop: `WorldLogicTest` (`Worlds.Length == 4`, `HighestWorld == 3`, art path), `WorldGatingTest`,
-  `WorldLeakTest` (comments mention Ember->Space; logic iterates), `LoopTest` (`const Ember = 3`, Ember lift-off
-  stands aside), `LiftoffTest`, `OpenPortalTest`, `TransitionChargeTest` (`world == 3`, `LiftoffCatalog.Ember.autoLoop`),
-  `PlanetfallTest`, `ReplayTest` (`Ember = 3`), `DeveloperModeTest` (`SelectWorld(3)`), `SpeedCapTest`
-  (`Worlds[3]`), `DifficultyRetuneTest` (early ramp list `.315/.330/.345/.365`), `DifficultyRebalanceTest`
-  (`Worlds[2] < Worlds[3]`), `WorldPaceTest`, `AccountCloudSaveTest` (no change needed; sanity).
-- Backdrop/art: `WorldBackdropTest` (budget, caps, atlases, palette check, loops), `<W>BackdropTest` (new),
-  `FrostBackdropTest`/`VerdantBackdropTest` (read for shared helpers), `MenuBackdropTest`, `BackdropCellClipTest`,
-  `CloudCoverMeter`, `UnusedAssetGuardTest`, `WorldRailTest`, `RailMatchTest` (world loops), `RailsVettingTest`
-  (`ForWorld(3)`, mine clamps in "all four worlds").
-- Enemies: `EnemyRosterTest`, `EnemyBehaviourTest` (`styles.Count == 4`), `HazardSizeTest` (rock key lists),
-  `EnemyDensityTest`, `EnemyDeathFlipbookTest`, `EnemyDeathAudioTest` (`<W>Keys`, `ScreamingNew`),
-  `RailMineArtTest` (SHA pin), `RailMineLaserTest`, `ExplosionV2Test`, `AtomClarityTest` (`Worlds`),
-  `HostileProjectileTest` (`worlds` x2), `HostileFireTest`, `AtlasLogTest` (`WorldIds`, hazards list, `Discover(Codex.WorldId(3))`).
-- Boss: `BossAttackTest` (`BossCatalog.All[3]`), `BossEncounterTest` (`{ "Space","Frost","Verdant","Ember" }`,
-  Ember loop-portal case), `BossHeartsTest` (`worlds` list, `bold` array), `BossDamageTest` (artKey literals, death strip),
-  `BossIntroTest`, `BossWarningTest`.
-- Elites: `EliteTest` (counts per world), `EliteEvasionTest`, `<W>EliteTest` (new, model `FrostEliteTest`).
-- Tools: `ReadabilitySweep.Worlds`, `Previews/{AtomClarity,BossHearts,Explosion,HostileProjectile,MineLaser}Preview`
-  `Worlds` arrays, `ShipReachRender`, `BossDamagePreview`, `BossWarningPreview`, `ElitePreview`,
-  `LiftoffPreview`/`PlanetfallPreview` (env vars only), a new `<W>BackdropPreview` (clone of `EmberBackdropPreview`).
+- Worlds/order/loop: `WorldLogicTest`, `WorldGatingTest`, `WorldLeakTest`, `WorldFlagsTest` (nothing leaks while the switch is off; art present when on), `<World>LoopSoakTest` (copy `SpireLoopSoakTest`),
+  `LoopTest`, `LiftoffTest`, `OpenPortalTest`, `TransitionChargeTest`, `PlanetfallTest` (pins every world's strip), `WorldPlanetTest`, `DockPlanetTest`, `ReplayTest`, `DeveloperModeTest`, `SpeedCapTest`, `DifficultyRetuneTest`, `DifficultyRebalanceTest`, `WorldPaceTest`.
+- Backdrop/art: `WorldBackdropTest` (budget, caps, atlases, palette), `BackdropSeamTest` (`Worlds` array; `v1..v4`, extend for 5 sets), `<W>BackdropTest`, `TextureCapGuardTest`, `AtlasLogBackdropTest` (`ThumbPixels`, `DiskPin`), `MenuBackdropTest`, `BackdropCellClipTest`, `UnusedAssetGuardTest`, `WorldRailTest`, `RailMatchTest`, `RailsVettingTest`; climb worlds: `ClimbPassTest`, `SpireBandsTest`, `SpireClimbOrderTest`, `SpireAliveTest`-style data/budget tests.
+- Enemies: `EnemyRosterTest`, `EnemyBehaviourTest` (chaser styles, skins), `HazardSizeTest`, `EnemyDensityTest`, `EnemyDeathFlipbookTest`, `EnemyDeathAudioTest`, `RailMineArtTest` (SHA pin), `RailMineLaserTest`, `ExplosionV2Test`, `AtomClarityTest`, `HostileProjectileTest`, `AtlasLogTest`.
+- Attacks: `ShotSkinTest`, `AttackHazardTest`, `AttackFairnessTest`, `AttackBudgetTest` (`ThemedFixtures`), `AttackAudioTest`.
+- Boss: `BossAttackTest`, `BossEncounterTest`, `BossHeartsTest`, `BossDamageTest`, `BossIntroTest`, `BossWarningTest`, `BossLadderBotTest`.
+- Elites: `EliteTest`, `EliteEvasionTest`, `<W>EliteTest` (model `FrostEliteTest`).
+- Meta: `LeaderboardTest` (worlds per pass by season), `AchievementCatalogTest`, `SpaceTeasersTest`.
+- Tools: `ReadabilitySweep.Worlds`, `Previews/*Preview` `Worlds` arrays, `PlanetfallPreview`/`LiftoffPreview`, `SpireBandFrames`, `AtlasLogThumbCapture`, a new `<W>BackdropPreview`.
 
 ## C. Definition of done per phase
 
-**0 Brief** -- user said yes to: name/order/hook, palette (collision check written down), 12 enemies (11 strips + mine), 5-6 elites, boss
-concept + 3 attack parts, difficulty tier, chaser-style decision, sound identity.
+**0 Brief** -- the user said yes to: name/order/story/hook, palette (collision check including the cue colour), 12 enemies, 5-6 elites, boss concept + 3 parts, difficulty tier, chaser-style decision, sound identity, themed attack column.
 
-**1 Planet art** -- 7 files at exact sizes; `verify_planetfall_art.py` PASS; entry plasma is wide, not a thin ribbon; cloud
-decks match the backdrop ceiling; masters kept in `descent~/`; preview sheet + gif opened for the user; committed on `art/<job>`.
+**1 Planet art** -- rotation sheets (16 views, 4x4, spin-axis tower sprite if there is a tall landmark) compared with Frost's gif; 6 planetfall files at exact sizes; the entry fire is the shared 12-cell strip; `verify_planetfall_art.py` PASS; cloud decks match the backdrop ceiling.
 
-**2 Backdrop art** -- A: 4 sets (one night), `verify_backdrop_tiles.py` PASS, sky/far as strong as mid (redo pass done if
-not); B: 5 atlases + JSON, margins >= 14, lots of pipes/smoke/fire sources; C: loops seamless, bases on anchor,
-blink ratios >= 4 / 2.2, particles visible; manifests with measured numbers; user saw the sheets.
+**2 Backdrop art** -- story.md + plan.png **approved by the user before painting**; every set painted by Codex (never PixelLab/RD), 896x4096 mid + sky, `verify_backdrop_tiles.py` PASS (wrap, stitch lines, p90, hue); joins opened at 1:1 and features line up; props sit in the story; alive loops anchored on painted emitters with a stated reason; docks on solid ground with a tint; in-game frames at 2/10/40 s with the phone's import settings and a device screenshot.
 
-**3 Enemy strips** -- 11 strips (+ mine rows) PASS `verify_enemy_strip.py` (idle motion >= 3% per consecutive cell, no chaser special-casing in `FlipbookIdleTicks`) + `audit_cells.py`; stand-out on the world's
-tiles checked on a contact sheet; fix pass done; floating rock present; no off-palette reds.
+**3 Enemy strips** -- 11 strips (+ mine rows) PASS `verify_enemy_strip.py` (idle motion >= 3% per cell, no chaser special-casing) + `audit_cells.py`; stand-out on the world's tiles; fix pass done; floating rock; no off-palette reds; no baked outline.
 
-**4 Deaths** -- (every enemy needs one: triple-tap death in the Codex) 12 strips (mine, big included) PASS `--death`; timing/anchor rules; user saw the preview gif.
+**4 Deaths** -- 12 strips (mine, big included) PASS `--death`; timing/anchor rules.
 
-**5 Rails** -- 725x2170, seamless, visibility ~ Space's; `RailBounds` measured.
+**5 Rails** -- 725x2170, seamless, visibility ~ Space's; `RailBounds` measured (or a deliberate shared rail).
 
-**6 Boss art** -- base atlas (20 cells), shots, card; damage (4 dramatic stages), fx (bold smoke), death (6 cells);
-`verify_boss_art.py` PASS with the WARN list shrinking, not growing; user saw the damage sheet.
+**6 Boss art** -- base atlas (20 cells), shots, card; damage (4 dramatic stages), fx, death (6 cells); rich animation pages; `verify_boss_art.py` PASS.
 
-**7 Elite art** -- 5-6 strips + manifest + concepts; distinct silhouettes; margins >= 16.
+**7 Elite art** -- 5-6 strips + manifest; distinct silhouettes and roles; margins >= 16; damaged burn loops and hull lights; door strips from a registered open drawing.
 
-**8 Sounds** -- (user authors backdrop/ambient/music; never beep/coin; boss damage/death sounds are a known gap for all worlds; `ScreamBorrow` stays empty) WAVs for every roster key + elite (3 variants); screams only for living occupants; `verify_wavs.py` PASS;
-audition WAV + sheet delivered; notes list which cues need ear tuning.
+**8 Sounds** -- WAVs for every roster key + elite (3 variants); screams only for living occupants; `verify_wavs.py` PASS; never beepy; audition WAV + sheet; boss damage/death sounds remain a known gap.
 
-**9 Scaffold** -- compiles; in every list; `world_audit.sh` sections 2 and 5 empty; pinned tests generic or extended;
-`EnemyDensity` entries; ramp numbers validated by `DifficultyRetuneTest`/`WorldPaceTest`.
+**9 Scaffold** -- compiles; in every list; `world_audit.sh` sections 2 and 5 empty; pinned tests generic or extended; `EnemyDensity`/`EnemyHp` entries; ramp numbers validated.
 
-**10 Planetfall/lift-off** -- def numbers measured; old last world's `autoLoop` removed, new one set; tests moved;
-previews opened (descent and lift-off at two device aspect ratios); `WorldTransition.InProgress` clean at the end.
+**10 Planetfall/lift-off/switch** -- def numbers measured; `LastLiveWorld` follows the switch; counts derived from live worlds (boards, dock planets, teasers) follow it; release default pinned by a test; previews opened at two device aspect ratios; `WorldTransition.InProgress` clean at the end.
 
-**11 Backdrop wiring** -- Spec, Tuning, Director, Ambient; masks + points committed; smoke bases within 3 px of
-emitters; clouds: <= ~10% by 10 s, gone by ~14 s; launch sites; all `*BackdropTest` + `WorldBackdropTest` green vs
-control; real-frame previews for all 4 variants at 2/10/40 s.
+**11 Backdrop wiring** -- Spec, Tuning, Director, Ambient; masks + points committed; import rule added; smoke bases within 3 px of emitters; clouds <= ~10% by 10 s; launch sites; all backdrop suites green; real-frame previews for every set.
 
-**12 Roster** -- 12 defs + behaviours + palette + explosion + mine atlas (lit mine rows, shots readable on the dark world); spawn tests green; no wrong-world leaks.
+**12 Roster** -- 12 defs + behaviours + palette + explosion + mine atlas (lit rows, beam not over-clamped); spawn tests green; no wrong-world leaks.
 
-**12b Themed attacks** -- the attack sheet (every unit/elite/mine/boss attack with name, primitive, telegraph, counter, pink cue) approved by the user; no two worlds' same-tier enemies share an attack skin; instant-hit hazards pass `AttackFairnessTest` (tell >= .7 s, preview >= .4 s, safe corridor >= 1.4 u); `AttackBudgetTest` (dodge bot <= 1.15x the old hit rate); pink-cue contract on the art (`ShotSkinTest`, `AtomClarityTest`); the world's shots in `ReadabilitySweep` with no new LOW/WEAK; attack cues material-based (no beeps); user saw the previews.
+**12b Themed attacks** -- attack sheet approved; no two worlds' same-tier enemies share a skin; `verify_attack_art.py` PASS (zero pink outside Space); fairness and budget tests; cue colour on every skin and hazard; attack cues material-based.
 
-**13 Boss** -- catalog, emitters regenerated, hearts ellipse, warning accent, fx row; attack previews show fair telegraphs.
+**13 Boss** -- catalog, emitters regenerated, hearts ellipse, warning accent, fx row; own pattern table; attack previews show fair telegraphs.
 
-**14 Elites** -- each its own brain/attack; muzzles/nozzles measured; sites per kind; `EliteTest` + `<W>EliteTest` green.
+**14 Elites** -- each its own brain/script/attack; muzzles/nozzles measured; sites per kind; `EliteTest` + `<W>EliteTest` green; a fight clip per elite.
 
 **15 Audio** -- keys registered; `EnemyDeathAudioTest` green; user listened.
 
-**16 Meta** -- codex entry uses the real backdrop tile, triple-tap death tested with real pointer events, previews device-like with no mock UI, codex entry/sections/chips fit, menu pool, dev picker, leaderboard range noted for the user, docs updated.
+**16 Meta** -- Atlas Log entry with a sharp-ground world card, titled backdrop cards with per-variant crops, triple-tap tested with real pointer events; HUD skins; menu pool; boards/season decision noted; store texts (What's New leads with the world, Play <= 500 chars); docs updated.
 
-**17 Release** -- full `RunAll` on the integration branch == control + only intended diffs; soak test green;
-`ReadabilitySweep` no new LOW/WEAK; Mac + Android dev builds Succeeded; hygiene below; user go-ahead.
+**17 Release** -- CI green and equal to the control; soak green; `ReadabilitySweep` no new LOW/WEAK; device vet from fresh origin master; user go-ahead.
 
 ## D. World release gate (present this to the user)
 
-- [ ] **RELEASE SWITCH: flip `WorldManager.TideEnabled`'s initial value (`{ get; set; } = false`) to `true`** -- the one
-  constant that puts Tide into the production loop (Space -> Frost -> Verdant -> Ember -> **Tide** -> Space). Until then
-  Ember is `WorldManager.LastLiveWorld`, its lift-off starts the loop (`LiftoffDef.loopsWhileLastLive`) and nothing flies to
-  Tide's planet; Tide exists in `Worlds[]` for the developer picker (F5, Options) and the tests only. Flipping it also
-  makes every test that walks `WorldManager.LiveWorldCount` include Tide, so the "stand-in" checks below turn red until
-  the real art/roster/boss exist (that is the point). Do it last, together with `WorldLogicTest`'s "release switch is off"
-  check (invert it) and `TideLoopSoakTest.ReleaseSwitchIsOffInTheShippedCode`; both suites cover ON and OFF already.
-
-- [ ] World loop plays end to end in the soak test: `... -> prev lift-off -> <W> planetfall -> <W> -> boss -> <W> lift-off -> Space (loop n+1)` and, for a run that began in `<W>`, the loop portal back to `<W>`.
-- [ ] Space continues cleanly after `<W>`: score/hearts/pauses/dust carried, speed = `ArrivalSpeed(loop)`, Space enemies only (no `<W>` leftovers), calm window re-armed, no portal shown.
-- [ ] Previews seen by the user: planet + planetfall + lift-off, 4 backdrop variants (real frames), every enemy (idle + death), elites, boss attacks + damage + death, rails, menu backdrop pool, codex page.
-- [ ] **Themed attacks (Phase 12b)**: every enemy, elite, mine and boss attack matches the world's material (show the attack sheet + previews); pink-cue contract holds on every skin and hazard; attack sounds material-based.
-- [ ] Readability: `ReadabilitySweep` before/after; hearts/shots outlines pass on every variant; lane contrast guard passes.
+- [ ] **RELEASE SWITCH**: one const flips the world into release builds (Spire: `WorldManager.SpireInRelease`; `SpireDefault` is on in release, development and `PAUSE_DEV` players and off in the editor/tests). Flipping it makes every test that walks `LiveWorldCount` include the world, so stand-in checks turn red until the real art/roster/boss exist (that is the point). It must also move the boards' worlds-per-pass (per season) and the store text. Do it last; invert the "release switch is off" checks in `WorldFlagsTest` / the loop soak.
+- [ ] The loop plays end to end in the soak test: `prev lift-off -> <W> planetfall -> <W> -> boss -> <W> lift-off -> portal/loop -> Space (loop n+1)`, and for a run that began in `<W>` the loop portal back.
+- [ ] Space continues cleanly after `<W>`: score/hearts/pauses/dust carried, speed = `ArrivalSpeed(loop)`, Space enemies only, calm window re-armed.
+- [ ] Previews seen by the user: planet rotation + planetfall + lift-off, every backdrop set (real frames, phone import settings), every enemy (idle + death), elites + docks, boss attacks + damage + death, rails, menu pool, Atlas Log pages and cards.
+- [ ] **Themed attacks (Phase 12b)**: every attack matches the world's material in its cue colour; attack sounds material-based.
+- [ ] Readability: `ReadabilitySweep` before/after; lane contrast guard passes.
 - [ ] Audio: authored cues for every key; loudness table PASS; user listened.
-- [ ] Known-failure diff vs plain-master control = none new.
-- [ ] Builds: Mac + Android dev `Succeeded` (no install).
-- [ ] Store-side to-dos listed for the user: leaderboard `furthest_world` range, (Game Center / Play Console), anything the user authors (world music, ambient).
-- [ ] Docs updated: `docs/enemy-behaviours.md`, `docs/art-style.md`, `docs/speed-and-loops.md`, `docs/art-production-queue.md`, `docs/leaderboards.md`.
-- [ ] **Real-device pass only on the user's OK** (dev APK via `BuildScript.BuildAndroidDev`; never install unprompted).
-- [ ] Merge: fast-forward only (`git merge --ff-only integrate/world-<w>` in the clean main checkout), only on the user's explicit go.
+- [ ] CI failures vs the master control: none new.
+- [ ] Builds: Mac + Android dev `Succeeded` from freshly fetched origin master (name the commit); every promised feature is on in the dev build (worlds in the chain, Atlas Log entries). No install unless asked.
+- [ ] Store-side to-dos listed for the user (board limits, anything the user authors: world music, ambient).
+- [ ] Docs updated: `docs/enemy-behaviours.md`, `docs/art-style.md`, `docs/speed-and-loops.md`, `docs/art-production-queue.md`, `docs/leaderboards.md`, `docs/planet-skip.md`, `docs/release/store-listing.md`.
+- [ ] **Real-device pass only on the user's OK**; nothing is sent for review by an agent.
 
 ## E. Hygiene
 
-- One worktree + branch per job; never commit in the main checkout; never touch other sessions' worktrees.
-- Commit messages end with the attribution line given by the session; art commits carry the measured numbers.
-- `.meta` only for new files; no importer rewrites (boss cards, `Backdrop3`, `anim_hires`).
-- Staged art lives in `~` folders until the wiring change moves it (`git mv`); old art is deleted in that same change.
-- Re-run a red suite once; compare to a plain-master control worktree before blaming your branch.
-- Clean up finished worktrees only after their branch is merged and the user has no pending feedback on them.
+- One jj workspace + bookmark + PR per change; never edit the main checkout; never touch other sessions' workspaces.
+- PR bodies and commit messages carry no Claude attribution lines; each PR has CI green (all checks concluded success), a review at level high (or astra) and a `## Review` section.
+- `.meta` only for new files; no importer rewrites.
+- Staged art lives in `~` folders until the wiring change moves it; superseded art is deleted in that same change.
+- Re-run a red suite once; compare with a plain-master run before blaming your branch.
+- Clean up finished workspaces only after their PR is merged and the user has no pending feedback on them.
 
-## F. Tide scaffold status (what is real, what is a stand-in) -- remove a line as its phase lands
+## F. Stand-ins during a build (pattern)
 
-Real (branch `feature/tide-install2`, 2026-10-10): `Worlds[4]` ("Tide", ramp .00385 / enemyRampScale 1.50, mint portal,
-`resourceFolder "Tide"`), the backdrop (`TideBackdrop.cs`, `TideAmbient.cs`, `Backdrop3/`, five `LandingKind.Tide*` sites; run C
-loop atlases still to land: `TideAmbientCatalog.Missing()`), `PlanetfallCatalog.Tide`, `LiftoffCatalog.Tide` (`autoLoop`),
-the loop rewiring, `AtlasLogPanel.MaxSections = 7`, `DeveloperUnlocks` F5, `TideLoopSoakTest`, and since the install:
+A world is added behind its switch long before every piece is real. Keep one `<World>StandIn` class that lists each borrowed piece and where its real art installs (Spire's list: backdrop under Desert's director, Desert's roster and boss, shot rows, planetfall folder, explosion/palette), and remove a line as its phase lands. Typical order of what becomes real: planet + planetfall, ground sets, rail, roster + mine + deaths, boss, elites, attack art, themed attacks, own boss pattern table, alive loops, Atlas Log cards, release flip. Known stand-in traps: borrowed boss tables (keep a copy so the donor world's rotation never changes), borrowed mine rects (re-lay by code so clamps hold), borrowed rails (match the footprint and the matte alpha), a borrowed sound donor (`DeathAlias`).
 
-- **rails**: `Resources/Worlds/Tide/rail_tide_wide_v1.png` (`WorldPainter.RailTextureName`, `RailBounds` 159/499 of 725, `VisibleRailEdges`);
-  `RailMatchTest` holds Tide to Space's footprint and visibility, `RailTransparencyTest` (no leak, no halo), outer darkening shared;
-- **roster**: `EnemyRoster.WorldKeys` has `"tide"` with 12 defs (rocks Brain Coral / Staghorn Spire / Spine Urchin / Kelp Islet
-  (floating), Limpet Mine, Nautilus Bulwark, Remora, Needlefish, Lantern Angler, Hammerhead, Wire Eel, Glow Jelly), behaviours at
-  Ember's budgets (`roster:tide_*` pins in `AttackBudgetTest`), `EnemyPalette.ThemeFor(4)` (barnacle / brass / mint; `palette.env`
-  tokens), `ChaserStyle.Slither` (sinusoidal lunges), `EnemyDensity` entry (Ember's numbers on purpose), idle + death strips,
-  `EnemyDef.frameScale` (the Glow Jelly draws small: 1.17);
-- **mine**: Tide's Limpet Mine is the one row of a SECOND atlas file `Enemies/Mines/rail_mines_neon_tide.png` (1254x314);
-  `RailMineArt.AtlasPathFor(world)` routes, the original atlas is untouched (`RailMineArtTest` pins its SHA-1);
-- **boss damage + death**: `BossDef.damageKey/deathKey = "Tide"` (`Tide_damage`, `Tide_damage_fx`, `Tide_death`), `BossDamageTest` covers
-  Space, Frost, Ember and Tide;
-- **codex**: `world_tide` entry + the TIDE section exist but stay unlisted while `WorldManager.TideEnabled` is false
-  (`Codex.InFutureWorld`); triple-tap death plays the strips for all 12 + the boss strip.
-
-Still stand-ins / TODO (all resolve independently of the release switch except where noted):
-
-| Piece | State | Where | Phase |
-| --- | --- | --- | --- |
-| elites | none for Tide (the six briefed in `world-5-6-briefs.md`) | `add-elite-ship` | 14 |
-| **death sounds** | **TODO list: all 12 roster keys `tide_*` (3 variants each; screams for Remora, Needlefish, Lantern Angler, Hammerhead, Glow Jelly only) + boss damage / death cues. `EnemyDeathAudio` stays silent for `tide_*` (its missing-clip warning is skipped, `EnemyDeathAudioTest` counts them as a known gap); delete both exemptions when the clips land** | Codex sound job, `Audio/Resources/Audio/EnemyDeath/` | 8, 15 |
-| themed attacks | the roster / mine / boss use the GENERIC shots and the mine's laser; jets, waves and strikes in `docs/world-attacks-design.md` are not switched on (the `AttackStrike` / `AttackBlast` cores exist) | `EnemyBehaviours.cs` Tide rows, `ShotSkins.Enable(4)`, `AttackArt` | 12b |
-| explosion kind | Tide enemies burst as **Ice** (`EnemyDef.explosion`, `TargetExplosion.KindForWorld("tide")`, `ThemeFor(4).explosion`); a Water row in `Explosions.png` is still to come | `TargetExplosion.cs` | 12 |
-| codex world entry | text + the backdrop tile only; the entry needs a hand-polished blurb and a world card once the user sees it | `AtlasLogCatalogue.cs` | 16 |
-| `TideTuning.VariantBrightness` | still the darkening curve made for Ember's stand-in hull (value .42); Tide's own hull is lighter (`Barnacle` .56): re-check, the lanes may come back up | `TideBackdrop.cs`, `TideBackdropTest` | 11 |
-| mine laser art / rail-mine laser tests | `RailMineLaserTest` still loops 4 worlds and the original atlas (the Tide mine shows the generic beam) | `RailMineLaser.cs`, `MineLaserArt` | 12b |
-| `BossWarning.Accents`, `BossHearts.Body`, `BossAttackFx` rows | **real** (mint); boss attacks are placeholders on the existing kinds: beak = beam, left cluster = fan, right = lob | each file | 12b, 13 |
-| music | `musicResource ""` | user | -- |
-| leaderboard `furthest_world` store range | still 1-4 in the stores | user: Play Console / Game Center, set 1-5 before the switch ships (`docs/leaderboards.md`) | 17 |
-
-Art notes from the install (not defects the tests flag): the Limpet Mine's dormant eye is dim by design (234 lit mint px; the
-original rows have 500+: `RailMineArtTest` uses a floor of 200 for it); its brass brackets put 7% of the dormant frame inside
-the player's red band (`RailsVettingTest` tracks it like Ember's 42% and Verdant's 14%); the Glow Jelly's strip draws 0.53 u of its
-cell (`frameScale` 1.17 compensates).
-
-Test convention: tests that mean "every world that is live" use `WorldManager.LiveWorldCount` /
-`LastLiveWorld`; the few that mean the whole list (dev picker, `DeveloperUnlocks`, clamps, `EnemyRosterTest`, `EnemyBehaviourTest`,
-`WorldLeakTest`, `BossDamageTest`) use `WorldManager.Worlds.Length` so Tide's real cast is held to the same floors before it is live.
+Test convention: tests that mean "every world that is live" use `WorldManager.LiveWorldCount` / `LastLiveWorld`; the few that mean the whole list (dev picker, `DeveloperUnlocks`, clamps, `EnemyRosterTest`, `EnemyBehaviourTest`, `WorldLeakTest`, `BossDamageTest`) use `WorldManager.Worlds.Length` so the real cast is held to the same floors before it is live.

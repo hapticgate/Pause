@@ -3,7 +3,7 @@
 #
 #   .claude/skills/add-world/scripts/world_audit.sh [REF_WORLD] [NEW_WORLD]
 #
-# REF_WORLD (default Ember) is a finished world whose footprint you are
+# REF_WORLD (default Spire) is a finished world whose footprint you are
 # copying; NEW_WORLD (optional) is the world being added -- with it the report
 # also lists which of the reference's files do NOT mention the new world yet
 # (that is your remaining-work list). Run it from any worktree of the repo
@@ -14,10 +14,10 @@
 #   2  the hard-coded "this many worlds" spots (arrays of four, == 3, Length == 4 ...)
 #   3  art folders that carry the reference world's name
 #   4  Unity-ignored staging folders (~) for the world
-#   (Tide / Storm: pass REF=Tide to see the six-world spots; the release flags are WorldManager.TideEnabled / StormEnabled)
+#   (pass Desert as the first argument to see the plain seven-world spots; WorldManager.SpireEnabled / SpireLive stay in the code on purpose and are not listed)
 #   5  with NEW_WORLD: files that mention REF but not NEW (to do)
 set -u
-REF="${1:-Ember}"
+REF="${1:-Spire}"
 NEW="${2:-}"
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../../.." && pwd)"
@@ -30,7 +30,7 @@ grep -rliE "$REF" --include='*.cs' "$A/Scripts" "$A/Editor" 2>/dev/null | sed "s
 
 echo
 echo "== 2. hard-coded world-count / world-list spots (each must grow with the new world) =="
-grep -rnE '"Space", *"Frost", *"Verdant", *"Ember", *"Tide"|"space", *"frost", *"verdant", *"ember", *"tide"|Verdant, Ember, Tide|Worlds\[4\]|Worlds\[5\]|StormStandIn|StormEnabled|TideEnabled|"Space", *"Frost", *"Verdant", *"Ember"|"space", *"frost", *"verdant", *"ember"|Frost, Verdant, Ember|new\[\] *\{ *"Frost", *"Verdant", *"Ember"|Worlds\.Length *== *[0-9]|PrefsHighestWorld[^;]*== *[0-9]|(Rows|Worlds) *= *4\b|MaxSections *= *5|four worlds|\bfour-world |[Ww]orld[A-Za-z]* *== *3\b|CurrentIndex *== *3|SelectWorld\(3\)|KeyCode\.F4|HighestWorld\)? *== *3|Worlds\[3\]|All\[3\]|\bEmber *= *3|WorldIds *=|WorldKeys *=|PilotLoadAt(Low|High)Speed *=|Accents *=|Rows *= *4' \
+grep -rnE '"Space", *"Frost", *"Verdant", *"Ember", *"Tide"|"space", *"frost", *"verdant", *"ember", *"tide"|Verdant, Ember, Tide|Worlds\[4\]|Worlds\[5\]|StormStandIn|MaxSections *= *9|"Space", *"Frost", *"Verdant", *"Ember"|"space", *"frost", *"verdant", *"ember"|Frost, Verdant, Ember|new\[\] *\{ *"Frost", *"Verdant", *"Ember"|Worlds\.Length *== *[0-9]|PrefsHighestWorld[^;]*== *[0-9]|(Rows|Worlds) *= *4\b|MaxSections *= *5|four worlds|\bfour-world |[Ww]orld[A-Za-z]* *== *3\b|CurrentIndex *== *3|SelectWorld\(3\)|KeyCode\.F4|HighestWorld\)? *== *3|Worlds\[3\]|All\[3\]|\bEmber *= *3|WorldIds *=|WorldKeys *=|PilotLoadAt(Low|High)Speed *=|Accents *=|Rows *= *4' \
     --include='*.cs' "$A/Scripts" "$A/Editor" 2>/dev/null | sed "s#$A/##" | cut -c1-190 | sort
 
 echo
