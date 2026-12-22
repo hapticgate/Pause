@@ -240,6 +240,29 @@ public static class DustReachTest
         }
         Check("a piece closes in without orbiting (min " + best.ToString("0.000") + " u, never backing off)", best <= reach && !overshoot);
 
+        // the same, for every seed (a piece's seed comes from its instance id, so the run above is one of many): from any side, any
+        // pace and sway phase, a piece closes in without slinging past the hull (it never backs off) and arrives within 2 s
+        int slung = 0, late = 0;
+        for (int s = 0; s < 200; s++)
+            for (int a = 0; a < 4; a++)
+                foreach (float d0 in new[] { 1.1f, .8f })
+                {
+                    float seed = s / 200f, ang = a * 1.3f;
+                    Vector2 pos = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * d0, vel = Vector2.zero;
+                    float bestD = 99f; bool back = false; int arrived = -1;
+                    for (int f = 0; f < 240 && arrived < 0; f++)
+                    {
+                        pos = DustGather.Step(ref vel, pos, Vector2.zero, seed, (f + 1) / 60f, 1f / 60f, false);
+                        float dd = pos.magnitude;
+                        if (dd > bestD + .1f) back = true;
+                        bestD = Mathf.Min(bestD, dd);
+                        if (dd < .0001f) arrived = f;
+                    }
+                    if (back) slung++;
+                    if (arrived < 0 || arrived > 120) late++;
+                }
+        Check("for 200 seeds from 4 sides, no piece slings past the hull or backs off, and all arrive within 2 s (" + slung + " slung, " + late + " late of 1600)", slung == 0 && late == 0);
+
         // KEEPS: a latched piece does not age or blink, however long it follows; an unlatched one does
         var piece = Pickup("smStar1", ship.transform.position + new Vector3(0f, 4f, 0f));
         var linger = DustPourPiece.Ensure(piece);
@@ -278,14 +301,48 @@ public static class DustReachTest
         // the real collect needs the ship's collider: a ship with none leaves them latched and tries again; with one it pays them (the end-to-end run is DustGatherPreview)
 
         // cost: nothing allocates stepping a big spill
-        for (int i = 0; i < 150; i++) Pickup("smStar1", ship.transform.position + new Vector3(((i * 7) % 11 - 5) * .12f, ((i * 5) % 9 - 4) * .12f + .4f, 0f));
-        pull.AmbientStep(1f / 60f);
-        long before = System.GC.GetTotalMemory(false);
-        for (int i = 0; i < 60; i++) pull.AmbientStep(1f / 60f);
-        long grown = System.GC.GetTotalMemory(false) - before;
-        Check("stepping 150+ gathering pieces for 60 frames allocates next to nothing (" + grown + " B)", grown < 4096);
+        NoAllocation(ship, pull);
         Object.DestroyImmediate(ship);
         ClearTarget.Live.Clear();
+    }
+
+    // THE COST: 300 pieces (twice the biggest boss pour's worth), one latching frame, 180 frames of following, then a rush to its collect.
+    // Measured with the bytes THIS thread allocated (System.GC.GetAllocatedBytesForCurrentThread): exact and blind to the editor's
+    // other threads and to a collection (GetTotalMemory moves with both, which once read 495 KB on a clean loop). The first
+    // steps are a warm-up (JIT, first-use statics); after them a steady frame allocates nothing at all.
+    static void NoAllocation(GameObject ship, MagnetPull pull)
+    {
+        const int N = 300;
+        foreach (var old in Object.FindObjectsByType<ClearTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(old.gameObject);   // (the rush's leftovers from above)
+        ClearTarget.Live.Clear();
+        MagnetPull.ResetRush();
+        var pieces = new GameObject[N];
+        for (int i = 0; i < N; i++)
+            pieces[i] = Pickup("smStar1", ship.transform.position + new Vector3(((i * 7) % 11 - 5) * .12f, ((i * 5) % 9 - 4) * .12f + .2f + (i % 3) * .1f, 0f));   // (all inside the 1.2 u reach)
+        for (int i = 0; i < 3; i++) pull.AmbientStep(1f / 60f);   // (warm-up)
+        Check("the 300 pieces are latched and following", pieces[0].GetComponent<ClearTarget>().GatherLatched && pull.LatchedLast == N);
+
+        long a0 = System.GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 180; i++) { pull.AmbientStep(1f / 60f); ship.transform.position += new Vector3(Mathf.Sin(i * .1f) * .02f, 0f, 0f); }
+        long follow = System.GC.GetAllocatedBytesForCurrentThread() - a0;
+        Check("following: 300 pieces for 180 frames allocate nothing (" + follow + " B)", follow == 0 && pull.LatchedLast == N);
+
+        MagnetPull.ResetRush();
+        MagnetPull.Rush();
+        long b0 = System.GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 60; i++) pull.AmbientStep(1f / 60f);
+        long rush = System.GC.GetAllocatedBytesForCurrentThread() - b0;
+        Check("the rush: 300 pieces for 60 frames allocate nothing (" + rush + " B)", rush == 0);
+
+        // a fresh spill latching in one frame: the latch itself allocates nothing either
+        foreach (var go in pieces) if (go != null) Object.DestroyImmediate(go);
+        ClearTarget.Live.Clear();
+        MagnetPull.ResetRush();
+        for (int i = 0; i < N; i++) Pickup("smStar1", ship.transform.position + new Vector3(((i * 7) % 11 - 5) * .12f, ((i * 5) % 9 - 4) * .12f + .4f, 0f));
+        long c0 = System.GC.GetAllocatedBytesForCurrentThread();
+        pull.AmbientStep(1f / 60f);
+        long latch = System.GC.GetAllocatedBytesForCurrentThread() - c0;
+        Check("the frame that latches 300 pieces allocates nothing (" + latch + " B)", latch == 0 && pull.LatchedLast == N);
     }
 
     // The range module widens WHAT LATCHES: a piece 3 u out latches with a Tractor, not without.
