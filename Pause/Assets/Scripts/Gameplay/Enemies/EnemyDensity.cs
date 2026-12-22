@@ -63,8 +63,9 @@ public static class EnemyDensity
     {
         world = Mathf.Clamp(world, 0, PilotLoadAtLowSpeed.Length - 1);
         // (x LaneMetrics.Density: a wider lane holds proportionally more pilots; 1 on phones)
-        return Mathf.Lerp(PilotLoadAtLowSpeed[world], PilotLoadAtHighSpeed[world], K(hud)) * LaneMetrics.Density
-               + LoopRules.PilotLoadBonus(RunLoop.Index) + PortalPressure.PilotLoadBonus;
+        // (the run's first level: 35 % fewer pilots at once, FirstLevelHazards; PilotAirspace.TryAdmit still takes a lone pilot, a heavy included)
+        return (Mathf.Lerp(PilotLoadAtLowSpeed[world], PilotLoadAtHighSpeed[world], K(hud)) * LaneMetrics.Density
+                + LoopRules.PilotLoadBonus(RunLoop.Index) + PortalPressure.PilotLoadBonus) * FirstLevelHazards.RateNow;
     }
 
     public static int MaxChasers(float hud)
