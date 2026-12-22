@@ -90,6 +90,9 @@ public class BackdropSet
         public bool withDirector;
         // The Space Dock's Space: no backdrop sun (the dock draws its own, in front of the planet slot).
         public bool noSun;
+        // The home screen's ALIVE backdrop (MenuBackdrop): withDirector, but without the soft cloud shadows over the ground
+        // (their procedural art is a run's cost, and the menu is not to sit under a cloud deck).
+        public bool noCloudShadows;
     }
 
     readonly MenuOptions menu;
@@ -216,7 +219,7 @@ public class BackdropSet
 
     void BuildCover()
     {
-        if (!tilesOnly && Complete) CloudShadows = CloudShadowLayer.TryCreate(this);
+        if (!tilesOnly && Complete && !(menu != null && menu.noCloudShadows)) CloudShadows = CloudShadowLayer.TryCreate(this);
         // Space's sun: a backdrop piece the run's palette pick owns (SpaceSunPick); the menu's Space shows it too, dimmed like its tiles.
         if (Spec.world == "Space" && Complete && !(menu != null && menu.noSun))
         {
