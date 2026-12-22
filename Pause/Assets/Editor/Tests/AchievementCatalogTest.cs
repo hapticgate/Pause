@@ -89,7 +89,10 @@ public static class AchievementCatalogTest
               new[] { "world_frost_reached", "world_verdant_reached", "world_ember_reached", "world_tide_reached", "world_storm_reached", "world_desert_reached",
                       "boss_space", "boss_frost", "boss_verdant", "boss_ember", "boss_tide", "boss_storm", "boss_desert",
                       "elite_space_all", "elite_frost_all", "elite_verdant_all", "elite_ember_all", "elite_tide_all", "elite_storm_all", "elite_desert_all" }
-                .All(id => AchievementCatalog.Find(id) != null) && WorldManager.LiveWorldCount == 7 && AchievementCatalog.EliteWorlds == WorldManager.LiveWorldCount);
+                .All(id => AchievementCatalog.Find(id) != null) && WorldManager.LiveWorldCount == 7 && AchievementCatalog.EliteWorlds == WorldManager.Worlds.Length && AchievementCatalog.EliteWorlds == EnemyRoster.WorldKeys.Length);
+        Check("every elite's world has a per-world counter (EliteWorlds covers Spire, world index 7, even while Spire is not live)",
+              EliteCatalog.All.All(e => e.WorldIndex >= 0 && e.WorldIndex < AchievementCatalog.EliteWorlds) && EliteCatalog.All.Any(e => e.WorldIndex == 7) &&
+              AchievementCatalog.EliteCounter(7) == "elite_w7");
         Check("score thresholds ascend and sit inside what a run scores (ScoreRules: ~6,600 a first pass before the 2x streak)",
               Target("score_10k") < Target("score_50k") && Target("score_50k") < Target("score_150k") && Target("score_150k") < Target("score_1m") && Target("score_1m") == 1000000 && Target("score_10k") == 5000 && Target("score_50k") == 20000 && Target("score_150k") == 80000);
         Check("the Atlas Log is big enough for Cartographer (" + AtlasLog.Entries.Length + " entries)", AtlasLog.Entries.Length > 50);

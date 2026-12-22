@@ -50,6 +50,7 @@ public static class AchievementTrackingTest
             Achievements.ForceReal = true;
             Kills(objs);
             Elites();
+            OldSaveElites();
             Bosses();
             Worlds();
             Pickups();
@@ -161,6 +162,37 @@ public static class AchievementTrackingTest
         foreach (var d in defs.Where(d => d.WorldIndex == 6)) AchievementTracker.OnEliteKilled(d, EliteDamage.PlayerWeapon);
         Check("every Storm and Desert elite completes their sets", U("elite_storm_all") && U("elite_desert_all") && C("elite_w5") == defs.Count(d => d.WorldIndex == 5) &&
               C("elite_w6") == defs.Count(d => d.WorldIndex == 6));
+        var spire = defs.Where(d => d.WorldIndex == 7).ToArray();
+        Check("Spire has elites (world index 7)", spire.Length > 0);
+        if (spire.Length == 0) return;
+        int before = C("elites");
+        AchievementTracker.OnEliteKilled(spire[0], EliteDamage.PlayerWeapon);
+        Check("a Spire elite kill counts toward the elite total and its own per-world counter (elite_w7)", C("elites") == before + 1 && C("elite_w7") == 1);
+        AchievementTracker.OnEliteKilled(spire[0], EliteDamage.PlayerWeapon);
+        Check("the same Spire elite again is not a new one", C("elite_w7") == 1);
+        foreach (var d in spire) AchievementTracker.OnEliteKilled(d, EliteDamage.PlayerWeapon);
+        Check("every Spire elite counts: elite_w7 == " + spire.Length + ", other worlds untouched", C("elite_w7") == spire.Length && C("elite_w6") == defs.Count(d => d.WorldIndex == 6));
+    }
+
+    // An older save: per-world counters for worlds 0..6 and elite flags only up to Desert. Recounting (after a cloud restore) keeps every
+    // stored counter and gives Spire a counter from its flags (none: 0), and a Spire flag later recounts into elite_w7.
+    static void OldSaveElites()
+    {
+        Fresh();
+        var defs = EliteCatalog.All;
+        for (int w = 0; w < 7; w++)
+        {
+            foreach (var d in defs.Where(d => d.WorldIndex == w)) AchievementStore.MarkElite(d.codexId);
+            AchievementStore.SetCounter(AchievementCatalog.EliteCounter(w), defs.Count(d => d.WorldIndex == w) + 3);   // (a stored high-water mark above the flags)
+        }
+        AchievementStore.RecountDerived();
+        bool kept = true;
+        for (int w = 0; w < 7; w++) kept &= C("elite_w" + w) == defs.Count(d => d.WorldIndex == w) + 3;
+        Check("an old save (counters for worlds 0..6) loads unchanged through RecountDerived, Spire starts at 0", kept && C("elite_w7") == 0);
+        var spire = defs.First(d => d.WorldIndex == 7);
+        AchievementStore.MarkElite(spire.codexId);
+        AchievementStore.RecountDerived();
+        Check("a Spire elite flag restored from the cloud recounts into elite_w7", C("elite_w7") == 1);
     }
 
     static void Bosses()
