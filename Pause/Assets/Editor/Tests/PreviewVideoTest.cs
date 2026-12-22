@@ -32,6 +32,7 @@ public static class PreviewVideoTest
             Unlocking();
             Store();
             DronesViewLayout();
+            Enlarge();
         }
         finally
         {
@@ -42,6 +43,118 @@ public static class PreviewVideoTest
         }
         Debug.Log("[PVID] failures: " + fails);
         return fails;
+    }
+
+    // Tapping a mini clip opens it big; any tap outside (or Back) closes it; there is no X; it fits every screen shape.
+    static void Enlarge()
+    {
+        PreviewClips.SetIndex("ult-crimsonhalo-stock=a.mp4");
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var anchor = new GameObject("~pv-anchor2").transform;
+        var popup = DockPopup.Create(null, font, null);
+        popup.safeView = new Rect(-50f, -50f, 100f, 100f);
+        popup.SetDensity(.0132f);
+        popup.Show(4, anchor, .3f, false, false, 3200f, 0f);
+        PreviewEnlarge.ScreenOverride = new Vector2(1080f, 2520f);
+        try
+        {
+            Check("nothing is enlarged before a tap", !PreviewEnlarge.IsOpen);
+            Check("the mini frame is a button (the tap target)", popup.PreviewTapButton != null && popup.PreviewTapButton.interactable);
+            popup.PreviewTapButton.onClick.Invoke();
+            var big = PreviewEnlarge.Current;
+            Check("tapping the mini clip opens the enlarged view", PreviewEnlarge.IsOpen && big != null);
+            popup.TapPreviewFrame();
+            Check("a second tap does not stack a second one", PreviewEnlarge.Current == big);
+            Check("it shows the mini's own picture (no second player)", big.Video != null && !big.Video.enabled && big.Still.gameObject.activeSelf);
+            var tex = new Texture2D(2, 2);
+            popup.PreviewClipView.OnReady(tex);
+            big.Tick(.016f);
+            Check("once the clip plays, the big view shows the same texture", big.Video.enabled && big.Video.texture == tex && !big.Still.gameObject.activeSelf);
+            Check("the only button is the full-screen dim: no X", big.GetComponentsInChildren<Button>(true).Length == 1 && big.DimButton != null);
+            Check("the dim covers the whole screen (nothing underneath is reachable)",
+                  big.DimRect.anchorMin == Vector2.zero && big.DimRect.anchorMax == Vector2.one && big.DimButton.targetGraphic.raycastTarget);
+            Check("the clip graphics never take the tap (it falls to the dim)", !big.Video.raycastTarget && !big.Still.raycastTarget);
+            Check("Back is registered on top", BackNavigator.Top == (object)big);
+            // the open animation settles at full size
+            big.Tick(PreviewEnlarge.OpenSeconds + .05f);
+            Check("it settles at full scale", Mathf.Abs(big.Frame.localScale.x - 1f) < .001f);
+            // layouts
+            var sizes = new[] { new Vector2(1080f, 2520f), new Vector2(948f, 1048f), new Vector2(2520f, 1080f), new Vector2(1080f, 1920f), new Vector2(300f, 300f) };
+            bool fits = true, aspect = true, big_ = true;
+            foreach (var size in sizes)
+            {
+                PreviewEnlarge.ScreenOverride = size;
+                big.Tick(.016f);
+                var f = big.Frame.sizeDelta;
+                fits &= f.x <= size.x && f.y <= size.y && f.x > 0f;
+                aspect &= Mathf.Abs((f.x - 10f) / (f.y - 10f) - PreviewClips.Aspect) < .01f;
+                big_ &= f.y > size.y * .5f || f.x > size.x * .5f;   // a big picture, not a thumbnail
+            }
+            Check("it fits 1080x2520, 948x1048, 2520x1080, 1080x1920 and a tiny window", fits);
+            Check("the clip keeps its aspect on every screen", aspect);
+            Check("and it is big on every screen", big_);
+            PreviewEnlarge.ScreenOverride = new Vector2(1080f, 2520f);
+            big.Tick(.016f);
+            // a tap outside closes it
+            big.DimButton.onClick.Invoke();
+            Check("tapping outside starts the close", big.Closing && !PreviewEnlarge.IsOpen && !BackNavigator.IsRegistered(big));
+            big.Tick(PreviewEnlarge.CloseSeconds + .05f);
+            Check("it is gone and the player is the mini's again", PreviewEnlarge.Current == null && popup.PreviewClipView.Playing);
+            // Back closes it too
+            popup.TapPreviewFrame();
+            Check("it opens again", PreviewEnlarge.IsOpen);
+            Check("Back is the top layer", BackNavigator.Top is PreviewEnlarge && ((PreviewEnlarge)BackNavigator.Top).Closing == false);
+            BackNavigator.Back();
+            Check("a Back press closes it (and nothing else)", PreviewEnlarge.Current != null && PreviewEnlarge.Current.Closing);
+            popup.TapPreviewFrame();
+            Check("a tap during the shrink-out opens a fresh one", PreviewEnlarge.IsOpen && !PreviewEnlarge.Current.Closing);
+            PreviewEnlarge.CloseNow();
+            Check("CloseNow releases it", PreviewEnlarge.Current == null);
+            // hiding the mini's card closes the big view too
+            popup.TapPreviewFrame();
+            popup.Hide();
+            PreviewEnlarge.Current.Tick(.016f);
+            Check("hiding the card takes the big view with it", PreviewEnlarge.Current == null);
+            Check("with no clip shipped it still opens, on the flipbook still",
+                  Reopen(popup, anchor));
+        }
+        finally
+        {
+            PreviewEnlarge.CloseNow();
+            PreviewEnlarge.ScreenOverride = Vector2.zero;
+            PreviewClips.Reload();
+            Object.DestroyImmediate(popup.gameObject);
+            Object.DestroyImmediate(anchor.gameObject);
+        }
+        // the Atlas Log drone card's clip opens it as well
+        var canvasGo = new GameObject("~pv-canvas2", typeof(RectTransform), typeof(Canvas));
+        try
+        {
+            var view = new AtlasLogDronesView((RectTransform)canvasGo.transform, font);
+            view.ApplyLayout(new Rect(-358f, -550f, 716f, 1100f));
+            view.Show();
+            Check("the Atlas Log drone card's clip is a tap target too", view.VideoTap != null);
+            PreviewEnlarge.ScreenOverride = new Vector2(948f, 1048f);
+            Check("its tap button has a raycastable graphic (a real finger reaches it)", view.VideoTap.targetGraphic != null && view.VideoTap.targetGraphic.raycastTarget);
+            view.VideoTap.onClick.Invoke();
+            Check("tapping it opens the enlarged view", PreviewEnlarge.IsOpen);
+        }
+        finally
+        {
+            PreviewEnlarge.CloseNow();
+            PreviewEnlarge.ScreenOverride = Vector2.zero;
+            Object.DestroyImmediate(canvasGo);
+        }
+    }
+
+    static bool Reopen(DockPopup popup, Transform anchor)
+    {
+        PreviewClips.SetIndex("");
+        popup.Show(5, anchor, .3f, false, false, 3200f, 0f);
+        popup.TapPreviewFrame();
+        bool ok = PreviewEnlarge.IsOpen && PreviewEnlarge.Current.Still.gameObject.activeSelf && !PreviewEnlarge.Current.Video.enabled;
+        PreviewEnlarge.CloseNow();
+        return ok;
     }
 
     static void Registry()

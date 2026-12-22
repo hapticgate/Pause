@@ -1245,6 +1245,7 @@ public class SpaceDock : MonoBehaviour
             return;
         }
 
+        if (PreviewEnlarge.Current != null) { pressing = false; return; }   // the enlarged preview owns every tap
         if (SmashBlocking) { pressing = false; return; }   // the limit-break smash holds taps until its freeze ends
         float dt = Time.unscaledDeltaTime;
         TickSlide(dt);

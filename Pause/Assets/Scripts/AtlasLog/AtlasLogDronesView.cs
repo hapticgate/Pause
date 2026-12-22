@@ -97,6 +97,7 @@ public sealed class AtlasLogDronesView
     Text stripCount, stripLine, cardName, cardTag, cardLine;
     Image cardFrame, cardEdge, still;
     PreviewVideoView video;
+    Button videoTap;
     ScrollRect scroll;
     readonly List<Row> rows = new List<Row>();
     readonly List<Image> tabFrames = new List<Image>();
@@ -126,6 +127,7 @@ public sealed class AtlasLogDronesView
     public int Step { get { return step; } }
     public DroneEntry SelectedEntry { get { return selected >= 0 && selected < shown.Count ? shown[selected] : null; } }
     public PreviewVideoView Video { get { return video; } }
+    public Button VideoTap { get { return videoTap; } }
     public Image Still { get { return still; } }
     public Text CardName { get { return cardName; } }
     public Text CardTag { get { return cardTag; } }
@@ -174,6 +176,12 @@ public sealed class AtlasLogDronesView
         still.preserveAspect = true;
         AtlasLogUi.Stretch(still.rectTransform);
         video = PreviewVideoView.Create(videoFrame, "Video", still.gameObject);
+        // a tap on the mini clip opens it enlarged: the ink is the frame's one raycast target (the still and the video ignore taps)
+        ink.raycastTarget = true;
+        videoTap = videoFrame.gameObject.AddComponent<Button>();
+        videoTap.targetGraphic = ink;
+        videoTap.transition = Selectable.Transition.None;
+        videoTap.onClick.AddListener(() => PreviewEnlarge.Open(video, still));
         cardName = Label("Name", card, 34, 16, AtlasLogUi.Title, TextAnchor.MiddleLeft, 2f);
         cardTag = Label("Tag", card, 20, 15, AtlasLogUi.Accent, TextAnchor.MiddleLeft, 1.5f);
         cardLine = Label("Line", card, 20, 15, AtlasLogUi.Body, TextAnchor.UpperLeft, 1.5f);
