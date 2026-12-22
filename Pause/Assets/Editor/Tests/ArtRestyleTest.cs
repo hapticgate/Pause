@@ -153,7 +153,7 @@ public static class ArtRestyleTest
 
     static IEnumerable<string> RestyledUiPngs()
     {
-        foreach (var dir in new[] { "Assets/Art/Resources/QuickActions", "Assets/Art/Resources/QuickActions/Shine",
+        foreach (var dir in new[] { "Assets/Art/Resources/QuickActions",
                                     "Assets/Art/Resources/DeathPanel", "Assets/Art/Resources/Hud",
                                     "Assets/Art/UI/Dock/Resources/Dock", "Assets/Art/Resources/PauseGlow",
                                     "Assets/Art/Resources/PauseGlowFx" })   // Tutorial is its own cyberpunk pixel kit, off the Akira palette
@@ -199,7 +199,7 @@ public static class ArtRestyleTest
             Check(Path.GetFileName(path) + " is flat guide palette (" + fe.ToString("P0") + " exact, " +
                   fb.ToString("P1") + " incl. AA edges)", fe >= .8f && fb >= .99f);
         }
-        Check("restyled UI art was found (" + count + " files)", count >= 59);
+        Check("restyled UI art was found (" + count + " files)", count >= 49);
     }
 
     static void PixelAtomsOnPalette()
@@ -249,8 +249,7 @@ public static class ArtRestyleTest
     static void IconsSquareAndMipFree()
     {
         var files = new List<string>(Directory.GetFiles("Assets/Art/Resources/QuickActions", "*.png"));
-        files.AddRange(Directory.GetFiles("Assets/Art/Resources/QuickActions/Shine", "*.png"));
-        Check("quick-action icons, glyphs and shine frames exist (" + files.Count + ")", files.Count >= 13);
+        Check("quick-action glyphs exist (" + files.Count + ")", files.Count >= 3);
         foreach (var f in files)
         {
             string path = f.Replace('\\', '/');
@@ -259,10 +258,6 @@ public static class ArtRestyleTest
             Check(Path.GetFileName(path) + " is square", tex != null && tex.width == tex.height);
             Check(Path.GetFileName(path) + " has no mipmaps", imp != null && !imp.mipmapEnabled);
         }
-        foreach (var icon in new[] { PauseQuickActions.ReplayIconPath, PauseQuickActions.HomeIconPath })
-            for (int i = 0; i < PauseQuickActions.ShineFrames; i++)
-                Check(PauseQuickActions.ShinePath(icon, i) + " loads",
-                      Resources.Load<Sprite>(PauseQuickActions.ShinePath(icon, i)) != null);
     }
 
     // ------------------------------------------------------------------

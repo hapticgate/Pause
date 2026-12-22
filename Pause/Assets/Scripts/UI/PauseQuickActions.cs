@@ -11,8 +11,8 @@ using UnityEngine.EventSystems;
 // hidden templates. The live copies sit on their own high-sorting canvas, above both gameplay and the death popup, and
 // call buttonClicks directly (see Start).
 //
-// Icons: a matched pair rasterized from SVG sources (Assets/Art/UI/Icons/src~, see render.sh there): square, same plate,
-// same stroke weight, uncompressed and mip-free.
+// Icons: the matched PixelLab pixel-art pair HudSkins/hud_home + hud_replay (64 px masters in HudSkins/src~, drawn 4x
+// nearest on a 256 px tile): square, same lime stroke weight, uncompressed and mip-free, drawn untinted.
 public class PauseQuickActions : MonoBehaviour
 {
     // Reference-resolution units on an 800x1000 ScaleWithScreenSize canvas
@@ -83,6 +83,7 @@ public class PauseQuickActions : MonoBehaviour
         return Mathf.Max(h, ButtonSize * s);
     }
 
+    // Base names only: just the "_glyph" files exist (the shared pixel-art pair); the old plate tiles are deleted.
     public const string ReplayIconPath = "QuickActions/QuickAction_replay";
     public const string HomeIconPath = "QuickActions/QuickAction_home";
 
@@ -284,10 +285,10 @@ public class PauseQuickActions : MonoBehaviour
     public const float GlyphScale = .8f;
     const string GlyphName = "Glyph";
 
-    // The two sprites have different art bounds on their 256 px tiles: the hangar's drawn bottom is row 236,
-    // the orbit ring's 232. The replay glyph is drawn this many canvas units lower so the two drawn
-    // bottoms share one baseline (side by side).
-    public const int HomeArtBottomRow = 236, ReplayArtBottomRow = 232, GlyphTile = 256;
+    // The two sprites have their art bounds on 256 px tiles: the house's drawn bottom is row 232, the orbit ring's
+    // 232 too, so no drop is needed; the replay glyph is still drawn this many canvas units lower (0 today) so the two
+    // drawn bottoms share one baseline (side by side) if a future redraw moves either bottom.
+    public const int HomeArtBottomRow = 232, ReplayArtBottomRow = 232, GlyphTile = 256;
     public const float ReplayGlyphDrop = (HomeArtBottomRow - ReplayArtBottomRow) / (float)GlyphTile * ButtonSize * GlyphScale;
 
     static Image GlyphImage(GameObject go)
@@ -419,15 +420,6 @@ public class PauseQuickActions : MonoBehaviour
 
         // Motion: a cartoon squash-and-pop on press.
         CelPress.AddTo(go);
-    }
-
-    public const int ShineFrames = 4;
-
-    // QuickActions/QuickAction_replay -> QuickActions/Shine/QuickAction_replay_shine_<i>
-    public static string ShinePath(string iconPath, int frame)
-    {
-        int slash = iconPath.LastIndexOf('/');
-        return iconPath.Substring(0, slash) + "/Shine/" + iconPath.Substring(slash + 1) + "_shine_" + frame;
     }
 
     void ApplySafeArea()

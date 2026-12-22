@@ -307,14 +307,14 @@ public static class NextFeatures0907Test
         Object.DestroyImmediate(go);
     }
 
-    // Every quick-action sprite (full tiles and the death panel's glyph-only
-    // variants) stays a square, uncompressed-looking, mip-free Resources
-    // sprite, whatever the art inside it looks like.
+    // Every quick-action glyph (the shared pixel-art home / replay pair; the old
+    // full plate tiles are gone) stays a square, uncompressed-looking, mip-free
+    // Resources sprite, whatever the art inside it looks like.
     static void QuickActionIconFiles()
     {
         foreach (string basePath in new[] { PauseQuickActions.ReplayIconPath, PauseQuickActions.HomeIconPath })
         {
-            foreach (string path in new[] { basePath, basePath + DeathPanelView.GlyphSuffix })
+            foreach (string path in new[] { basePath + DeathPanelView.GlyphSuffix })
             {
                 var sprite = Resources.Load<Sprite>(path);
                 Check(path + " loads as a sprite", sprite != null);

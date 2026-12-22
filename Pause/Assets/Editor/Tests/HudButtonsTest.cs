@@ -41,8 +41,8 @@ public static class HudButtonsTest
     {
         var want = new System.Collections.Generic.Dictionary<string, string>
         {
-            { "Assets/Art/Resources/HudSkins/hud_home.png", "2a8a338754d3365448d48f8187bc90f6" },
-            { "Assets/Art/Resources/HudSkins/hud_replay.png", "d88e89dfd858cd8e77f39bebebeccb77" },
+            { "Assets/Art/Resources/HudSkins/hud_home.png", "20b7ef20197c7b0a6321bfcafcbd2a0a" },
+            { "Assets/Art/Resources/HudSkins/hud_replay.png", "991c57cd8ab19b0d2c0ee1eee4a39beb" },
         };
         foreach (var kv in want)
         {
@@ -145,6 +145,8 @@ public static class HudButtonsTest
         string root = "Assets/Art/Resources/";
         Check("Space fallback home glyph (and the tutorial's HOME) is the new art", Md5(root + PauseQuickActions.HomeIconPath + "_glyph.png") == Md5(root + HudSkin.SharedHomePath + ".png"));
         Check("Space fallback replay glyph is the new art", Md5(root + PauseQuickActions.ReplayIconPath + "_glyph.png") == Md5(root + HudSkin.SharedReplayPath + ".png"));
+        foreach (string gone in new[] { PauseQuickActions.HomeIconPath, PauseQuickActions.ReplayIconPath })
+            Check(gone + ": the retired plate tile and its Shine frames are gone", !File.Exists(root + gone + ".png") && !Directory.Exists(root + "QuickActions/Shine"));
         foreach (string path in new[] { PauseQuickActions.HomeIconPath + "_glyph", PauseQuickActions.ReplayIconPath + "_glyph", HudSkin.SharedHomePath, HudSkin.SharedReplayPath })
         {
             var imp = UnityEditor.AssetImporter.GetAtPath(root + path + ".png") as UnityEditor.TextureImporter;
