@@ -68,13 +68,58 @@ public static class SpeedRamp
     }
 
     // A new scene / run: no boost, the speed untouched.
-    public static void ResetBoost() { boost = boostTarget = 0f; }
+    public static void ResetBoost() { boost = boostTarget = 0f; AfterburnerSync(); }
+
+    // ---- THE SPEED A WORLD ENDS AT IS THE SPEED THE NEXT ONE STARTS AT ----
+    // A boss forces the ship down to FightSpeed (20). When its intro starts, the speed the pilot had (limit-break boost included, never past the
+    // cap) is remembered; the next world's arrival (WorldManager) starts at the HIGHER of that and what the old rules give (the ship's start
+    // speed with the AFTERBURNER module on top), capped at Cap. A new run clears it and starts at the ship's normal start speed. While one is
+    // pending the x2 streak is frozen (RunScore.Tick): the boss, the way out and the arrival never cost it.
+    static float carried = float.NaN;
+    public static bool CarryPending { get { return !float.IsNaN(carried); } }
+    public static float Carried { get { return float.IsNaN(carried) ? 0f : carried; } }
+    public static void Carry(float speed) { if (!CarryPending) carried = Mathf.Clamp(speed, 0f, Cap); }
+    public static void ClearCarried() { carried = float.NaN; }
+    // The arrival speed: max(the carried one, `arrival`) under the cap; the carry is used up.
+    public static float StartWithCarry(float arrival)
+    {
+        float c = Carried;
+        if (CarryPending) c += abPending;   // an AFTERBURNER step picked while the boss held the speed still lands
+        carried = float.NaN;
+        return Mathf.Min(Cap, Mathf.Max(arrival, c));
+    }
+
+    // ---- AFTERBURNER (the module): a pick or level-up raises the flight speed AT ONCE, not just at the next world ----
+    // The step is the module's gain (RosterModules.AfterburnerBonus) of the ship's start speed (the same maths ShipStartSpeed.EquippedSpeed
+    // uses for a world's start); it eases in over AfterburnerEaseSeconds, never past the cap, and waits while a boss / the low pass / an entry
+    // holds the speed. A world's start (SetNatural) and a new run already include the bonus, so they drop what is pending.
+    public const float AfterburnerEaseSeconds = .8f;
+    static float abSeen = float.NaN, abPending, abRate;
+    public static float AfterburnerPending { get { return abPending; } }
+    static void AfterburnerSync() { abSeen = RosterModules.AfterburnerBonus; abPending = 0f; abRate = 0f; }
+    // Pure core (tests drive it): the natural speed after one frame. `bonusNow`: the module's bonus now; `hud`: the ship's start speed (HUD).
+    public static float AfterburnerStep(float natural, float dt, float bonusNow, float hud, bool locked, float cap)
+    {
+        if (float.IsNaN(abSeen)) abSeen = bonusNow;   // (a drop, the chip knocked out, never lowers it: the step is paid once, it cannot be farmed)
+        if (bonusNow > abSeen)
+        {
+            abPending += hud / 100f * (bonusNow - abSeen);
+            abRate = abPending / AfterburnerEaseSeconds;
+            abSeen = bonusNow;
+        }
+        if (locked || abPending <= 0f || dt <= 0f) return natural;
+        float step = Mathf.Min(abPending, abRate * dt);
+        abPending = abPending - step < 1e-6f ? 0f : abPending - step;
+        return Mathf.Min(natural + step, Mathf.Max(natural, cap));
+    }
+    public static void AfterburnerReset() { abSeen = float.NaN; abPending = 0f; abRate = 0f; }
 
     // Sets the natural speed (a run's start, a portal's arrival), never past
     // the cap; a boost in progress rides on top of it.
     public static void SetNatural(float natural)
     {
         boost = Mathf.Min(boost, Mathf.Max(0f, moveBackGround.speed));
+        AfterburnerSync();
         HitSlowdown.Clear();   // a start or arrival speed replaces any hit ease
         moveBackGround.speed = Mathf.Clamp(natural, 0f, Cap) + boost;
     }
@@ -155,6 +200,8 @@ public static class SpeedRamp
         boost = Mathf.Min(boost, Mathf.Max(0f, moveBackGround.speed));
         float natural = moveBackGround.speed - boost;
         float cap = CapOf(max);
+        float abBonus = RosterModules.AfterburnerBonus;   // (the ship's start speed is read only when the module just grew: no per-frame work)
+        natural = AfterburnerStep(natural, dt, abBonus, abBonus > abSeen ? ShipStartSpeed.EquippedHud() : 0f, BossEncounter.SpeedLocked || AltitudeSpeed.Held || WorldEntry.Active, cap);
         if (natural < cap && dt > 0f && ratePerSecond > 0f)
             natural = Mathf.Min(Mathf.Max(natural, SpeedAfter(natural, ratePerSecond, cap, dt)), cap);
         natural = HitSlowdown.Step(natural, dt);   // a hit's eased slowdown (HitSlowdown)

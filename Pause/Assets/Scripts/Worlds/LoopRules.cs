@@ -15,7 +15,8 @@ using UnityEngine;
 // pass. Defaults (loop 0 is the first pass, always x1 / +0):
 //
 //                          loop 1   loop 2   loop 3+
-//   arrival speed (HUD)       4        8       12      speed after a portal (never below the ship's start)
+//   arrival speed (HUD)       -        -        -      (a reference only: a world starts at the higher of the speed the last one ENDED at and the
+//                                                     ship's start speed, SpeedRamp.StartWithCarry; never past the cap)
 //   speed ramp              x1.10    x1.20    x1.30    35 arrives sooner
 //   enemy phase ramp        x1.15    x1.30    x1.45    enmiesOnBoard.phaseRampScale
 //   spawn density           x1.10    x1.20    x1.30    LoopDifficulty.DensityScale (enmiesOnBoard.Roll)

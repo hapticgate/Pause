@@ -363,7 +363,6 @@ public class SpaceDock : MonoBehaviour
         popup.onLimit = TapLimit;
         popup.onBuyLimit = BuyLimit;
         popup.onShortLink = (i, p) => { shortShip = i; ShortPrice = Mathf.CeilToInt(p); };   // (a step it can't afford: GET STAR DUST covers it)
-        popup.onClose = UndoSelection;
         popup.onGetDust = GetDust;
         popup.onNudge = Nudge;
         smash = LimitBreakSmash.Create(transform, popup, cam);
@@ -1315,7 +1314,7 @@ public class SpaceDock : MonoBehaviour
     {
         for (int i = 1; i < bays.Length; i++)
             if (bays[i] != null && bays[i].Contains(world)) { Select(i); return; }
-        Deselect();
+        UndoSelection();   // a tap off every bay (and off the card: its own taps never reach here) closes the card exactly as Back does
     }
 
     void SetRackY(float y)

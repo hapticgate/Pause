@@ -162,6 +162,9 @@ public static class LoopTest
     }
 
     // Level clock out -> the boss, all the way to Done.
+    // A world is entered at the higher of the speed the last one ended at and the ship's start speed (SpeedRamp.StartWithCarry), under the cap.
+    static bool ArrivedAtLeast(float start) { return moveBackGround.speed >= start - 1e-5f && moveBackGround.speed <= SpeedRamp.Cap + 1e-5f; }
+
     static void PlayBoss(WorldManager wm)
     {
         // Fly the rest of the level in one step, at whatever speed it is (a
@@ -313,9 +316,8 @@ public static class LoopTest
         Check("the pressure is over: neutral dials again", !PortalPressure.Active && PortalPressure.DensityScale == 1f &&
               !PortalPressure.EarningsClosed && wm.Stage == WorldManager.LevelStage.Level);
         Check("arrival speed is the ship's fresh-run start (HUD " + Mathf.RoundToInt(moveBackGround.speed * 100f) + "), under the cap",
-              Mathf.Approximately(moveBackGround.speed, WorldManager.ArrivalSpeed(1)) &&
-              Mathf.Approximately(WorldManager.ArrivalSpeed(1), WorldManager.RunStartSpeed(0f)) &&
-              moveBackGround.speed <= SpeedRamp.Cap);
+              ArrivedAtLeast(WorldManager.ArrivalSpeed(1)) &&
+              Mathf.Approximately(WorldManager.ArrivalSpeed(1), WorldManager.RunStartSpeed(0f)));
         Check("Space's level distance restarted in full", Mathf.Approximately(wm.DistanceLeft, wm.WorldDistance) && !wm.PortalIsOpen);
 
         // Space's boss again, then its portal, then Frost.
@@ -451,7 +453,7 @@ public static class LoopTest
                 Check("... + Desert's world bonus only (" + before + " -> " + RunScore.Total + ")",
                       RunScore.Total == before + ScoreRules.WorldClearedPoints(Last, 0));
                 Check("... the ship's start speed, the level distance restarted, every boss again",
-                      Mathf.Approximately(moveBackGround.speed, WorldManager.ArrivalSpeed(1)) &&
+                      ArrivedAtLeast(WorldManager.ArrivalSpeed(1)) &&
                       Mathf.Approximately(wm.DistanceLeft, wm.WorldDistance) && !BossEncounter.DoneInWorld(Last));
                 wm.Tick(5f);
                 Check("... 5 s on: no portal, still loop 2, Space's clock running",
@@ -1068,7 +1070,7 @@ public static class LoopTest
               Mathf.Approximately(bg.maxSpeed, SpeedRamp.Cap) &&
               Mathf.Approximately(enemies.phaseRampScale, space.enemyRampScale * LoopRules.PhaseRampScale(2)) &&
               Mathf.Approximately(LoopDifficulty.DensityScale, LoopRules.DensityScale(2)) &&
-              Mathf.Approximately(moveBackGround.speed, WorldManager.ArrivalSpeed(2)));
+              ArrivedAtLeast(WorldManager.ArrivalSpeed(2)));
         Check("the pressure of the wait is gone on arrival", !PortalPressure.Active && PortalPressure.DensityScale == 1f &&
               PortalPressure.ShipGapScale == 1f);
     }

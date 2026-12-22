@@ -783,10 +783,8 @@ public class FloatieBattery : MonoBehaviour
             // a MASTERY drone breathes a little light
             if (highlight <= 0f && RunLevel.Active && DroneLooks.IsMastery(i)) highlight = .12f + .12f * Mathf.Sin(Time.time * 5f + i);
             Color c = Color.Lerp(colour, Color.white, highlight);
-            // round the back of the flow a drone dims, the way a heart does (DroneOrbit.Lit: 1 over the front)
-            float lit = Orbiting(i) ? DroneOrbit.Lit(i) : 1f;
             if (RosterSprites.Wears(i)) c = Color.Lerp(Color.white, c, .12f);   // the roster art has its own colours
-            sr.color = new Color(c.r * lit, c.g * lit, c.b * lit, c.a * shown);
+            sr.color = new Color(c.r, c.g, c.b, c.a * shown);   // full colour at every angle of the orbit: a drone never dims or fades
             if (RunLevel.Active) RosterSprites.SetCharge(i, 1f - Mathf.Clamp01(timer[i] / Mathf.Max(.05f, Cooldown(i))));
             if (i == 0 && gun != null) gun.DroneTint = sr.color;
         }

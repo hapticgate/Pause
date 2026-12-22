@@ -462,7 +462,7 @@ Thresholds keyed to speed, checked one by one:
 | Boss fight speed (`BossConfig.FightSpeed`) | 20 | unchanged | below every cap |
 | Resume slow-motion (`ResumeSlowMo.MinHudSpeed`) | 15 | unchanged | below every cap |
 | Ship start speeds (`ShipStartSpeed`) | 0-30 | unchanged | the fastest (30) starts at the knee, under the lowest cap (38) |
-| Loop arrival speed | 4 / 8 / 12 | removed: every world starts at the ship's START SPD | n/a |
+| Loop arrival speed | 4 / 8 / 12 | removed: every world starts at the higher of the speed the last world ENDED at (before its boss forced 20) and the ship's START SPD (+ AFTERBURNER) | n/a |
 | Top Speed leaderboard (`docs/leaderboards.md`) | best-ever value | unchanged code | see note |
 | `speed_speedster` (was `achievement_speedster`) | never triggered by code | unchanged | not keyed to a speed in code |
 | `score.topSpeed` (dust trickle, scene value 0.6) | 0.6 | unchanged | under 1% of income; left so the economy does not move |

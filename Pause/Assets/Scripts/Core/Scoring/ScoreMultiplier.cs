@@ -1,14 +1,19 @@
 using System;
 
 // The max-speed streak: hold the speed cap (HUD 35) for StreakSeconds without losing a heart and every point scored from then
-// on is worth Factor times as much, until a heart is lost or the speed drops below the cap. Every number is a named constant
+// on is worth Factor times as much, until a heart is lost or the player's own speed drops below the cap. Every number is a named constant
 // here (nothing else hard-codes 15 or 2).
 //
 // How it runs:
 //   * RunScore.Tick calls Tick(dt, speed) on running frames only, with the world's own dt, so paused time (pause menu,
 //     scripted freezes, the run's entry) never advances or breaks the streak. Runs that do not score never tick.
 //   * "At the cap" is moveBackGround.speed (the natural ramp plus any limit-break boost) >= SpeedRamp.Cap - CapEpsilon. A
-//     world change does not touch the streak; only a real speed change does (a boss holds speed at 20, so it ends the streak).
+//     world change does not touch the streak; only a real speed change does.
+//   * A speed the GAME forces is not the player's: while a boss holds the ship at 20 (BossEncounter.SpeedLocked: drain-in, fight,
+//     outro, and from there until the next world starts: SpeedRamp.CarryPending), the low pass holds it (AltitudeSpeed.Held) or a world
+//     entry runs (WorldEntry.Active), the streak is FROZEN
+//     (RunScore.Tick calls Hold): x2 stays on and keeps multiplying what is scored, a building streak keeps its progress; neither
+//     breaks. Losing a heart still breaks it. Back in normal flight, a speed under the cap breaks it as before.
 //   * collisionDetection calls OnHeartLost when a hit costs a heart (the killing one too). Shielded / cloaked / invulnerable
 //     hits cost nothing and do not break it. Healing does not extend or restore it.
 //   * RunScore.BeginRun resets everything.
@@ -79,6 +84,12 @@ public static class ScoreMultiplier
             active = true;
             startedCount++;
         }
+    }
+
+    // A frame the game forces the speed (see the header): the streak neither builds nor breaks; only the x2 time stat runs.
+    public static void Hold(float dt)
+    {
+        if (dt > 0f && active) secondsIn2x += dt;
     }
 
     public static void OnHeartLost() { Break(); }

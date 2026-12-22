@@ -339,8 +339,8 @@ public static class EnemyThreatTest
                     if (z < 0f) nearest[i] = Mathf.Min(nearest[i], l.magnitude);
                     worstStep = Mathf.Max(worstStep, Vector2.Distance(l, last[i])); last[i] = l;
                     if (Mathf.Abs(l.x) < e.x + size * .5f && Mathf.Abs(l.y) < e.y + size * .5f) over[i]++;
-                    if (z < -.2f) drawn &= DroneOrbit.DepthScaleOf(i) < 1f && DroneOrbit.Lit(i) < 1f;
-                    if (z > .2f) drawn &= DroneOrbit.DepthScaleOf(i) > 1f && Mathf.Approximately(DroneOrbit.Lit(i), 1f);
+                    if (z < -.2f) drawn &= DroneOrbit.DepthScaleOf(i) < 1f;
+                    if (z > .2f) drawn &= DroneOrbit.DepthScaleOf(i) > 1f;
                     for (int j = i + 1; j < n; j++)
                         if (z >= 0f && DroneOrbit.Depth(j) >= 0f) apart &= Vector2.Distance(l, DroneOrbit.Local(j)) >= size - 1e-3f;
                 }

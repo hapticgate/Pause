@@ -193,6 +193,13 @@ public static class BackNavigationTest
         Check("dock: tapping ship 6 selects it and opens its popup",
               dock.Selected == 6 && dock.popup.Visible && dock.bays[6].Powered);
 
+        // no X on the card any more: a tap anywhere off it (here a world point over no bay) closes it
+        Check("dock: the card has no close button", dock.popup.transform.Find("Panel/Body/Close") == null);
+        dock.Tap(new Vector3(9000f, 9000f, 0f));
+        Check("dock: a tap off the card closes it and powers the ship down", dock.Selected == 0 && !dock.popup.Visible && !dock.bays[6].Powered);
+        dock.Tap(dock.bays[6].transform.position);
+        Check("dock: ship 6 opens again", dock.Selected == 6 && dock.popup.Visible);
+
         BackNavigator.Back();
         Check("dock: Back closes the popup", !dock.popup.Visible);
         Check("dock: Back powers ship 6 down and clears the selection", dock.Selected == 0 && !dock.bays[6].Powered);

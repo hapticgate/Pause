@@ -45,15 +45,58 @@ public static class ScoreMultiplierTest
             CueLayout();
             CueAllocatesNothing();
             ShieldedAndHealedDoNotBreak();
+            BossHoldKeepsTheStreak();
         }
         finally
         {
+            BossEncounter.SpeedLockedForTests = null;
             ScoreMultiplier.Reset();
             moveBackGround.speed = 0f;
             buttonClicks.playerDied = false;
         }
         Debug.Log("[X2] failures: " + fails);
         return fails;
+    }
+
+    // A boss holds the ship at 20: the game forced it, so the streak is frozen, not broken.
+    static void BossHoldKeepsTheStreak()
+    {
+        bool locked = false;
+        BossEncounter.SpeedLockedForTests = () => locked;
+        NewRun();
+        Fly(16f, Cap);
+        Check("x2 is on before the boss", ScoreMultiplier.Active);
+        locked = true;
+        Fly(30f, BossConfig.FightSpeed);
+        Check("a boss fight at 20 keeps x2 on", ScoreMultiplier.Active && ScoreMultiplier.Current == 2);
+        Check("... and the boss kill still pays x2", BossPays() == ScoreRules.BossPoints(true, 0f, false, 0, RunScore.Parts.bossCount) * 2);
+        long dust = DustPays();
+        Check("... and a pickup in the fight pays x2 (" + dust + ")", dust == ScoreRules.SmallDust * 2);
+        ScoreMultiplier.OnHeartLost();
+        Check("a heart lost in the boss breaks it as normal", !ScoreMultiplier.Active);
+        locked = false;
+
+        NewRun();
+        locked = false;
+        Fly(10f, Cap);
+        locked = true;
+        Fly(40f, BossConfig.FightSpeed);
+        Check("a streak still building keeps its progress through a boss (" + ScoreMultiplier.Streak.ToString("F1") + " s)", !ScoreMultiplier.Active && Mathf.Abs(ScoreMultiplier.Streak - 10f) < .1f);
+        locked = false;
+        Fly(5.1f, Cap);
+        Check("... and finishes the 15 s after it", ScoreMultiplier.Active);
+
+        locked = false;
+        Fly(1f, BossConfig.FightSpeed);
+        Check("back in normal flight a speed under the cap breaks it again", !ScoreMultiplier.Active);
+        BossEncounter.SpeedLockedForTests = null;
+    }
+
+    static long BossPays()
+    {
+        long before = RunScore.Total;
+        RunScore.OnBoss(true, 0f, false, Vector3.zero);
+        return RunScore.Total - before;
     }
 
     // ---- fixtures ---------------------------------------------------------------

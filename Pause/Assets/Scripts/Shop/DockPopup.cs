@@ -23,7 +23,7 @@ using UnityEngine.UI;
 // and touch targets have the same physical size on every phone:
 //   name 17, status 13 (price 17), skin name / prices / weapon / start speed
 //   12, action label 18; the action button 48 tall, every swatch's touch
-//   slot 53 x 50 with ~15 between the drawn chips, the close button 48 x 48.
+//   slot 53 x 50 with ~15 between the drawn chips, no close button.
 // The card is PanelWidth (300) units wide; on a screen too narrow or short
 // for that (none of the supported phones) the unit shrinks to fit.
 public partial class DockPopup : MonoBehaviour
@@ -54,7 +54,6 @@ public partial class DockPopup : MonoBehaviour
     // Touch targets keep the platform minimum (48 dp / 44 pt) however small
     // the card is drawn: this many canvas units is 48 points at PopupScale.
     public const float HitUnits = 48f / PopupScale;
-    public const float CloseSize = HitUnits;
     // The type sizes (units).
     public const int TitleSize = 17, TitleMinSize = 13, StatusSize = 13, PriceSize = 17, SmallSize = 12, PriceMinSize = 7, ButtonSize = 18;
 
@@ -103,7 +102,6 @@ public partial class DockPopup : MonoBehaviour
     public const string ShopButtonText = "SHOP";
     public System.Action<int, int> onSkin;      // (ship, skin) swatch tapped
     public System.Action<int, int> onBuySkin;   // (ship, skin) BUY on a previewed skin
-    public System.Action onClose;               // the close button
     // GET STAR DUST (DockShopLink): after a short BUY the action button leads to the Shop over the dock.
     public System.Action<int> onGetDust;
     public bool ShortLinkShown { get; private set; }
@@ -149,7 +147,6 @@ public partial class DockPopup : MonoBehaviour
     RectTransform panel, body, tail, dustIcon;
     Text title, skinName, status, message, buttonLabel;
     public Button ActionButton { get; private set; }
-    public Button CloseButton { get; private set; }
     // The ship's lives (ShipLives): a heart and its count, left of the status.
     RectTransform livesBadge;
     Text livesLabel;
@@ -261,14 +258,13 @@ public partial class DockPopup : MonoBehaviour
         body.offsetMax = new Vector2(0f, -PreviewHeight);
         BuildPreview();
 
-        // Line 1: the ship's name, and the close button in the corner.
+        // Line 1: the ship's name, the card's full width (no close button: a tap off the card, or Back, closes it).
         title = Label("Title", body, font, TitleSize, TextAnchor.MiddleLeft, AkiraPalette.Bone);
         title.fontStyle = FontStyle.Bold;
         title.horizontalOverflow = HorizontalWrapMode.Wrap;
         title.verticalOverflow = VerticalWrapMode.Truncate;
         OneSizeText.Apply(title, TitleMinSize, TitleSize);
-        Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(Pad, -Pad), new Vector2(PanelWidth - 2f * Pad - 36f, 24f), new Vector2(0f, 1f));
-        BuildClose();
+        Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(Pad, -Pad), new Vector2(PanelWidth - 2f * Pad, 24f), new Vector2(0f, 1f));
 
         // Line 2: the colour's name on the left; hearts and status / price on the right.
         skinName = Label("SkinName", body, font, SmallSize + 1, TextAnchor.MiddleLeft, AkiraPalette.WithAlpha(AkiraPalette.Cyan, .9f));
@@ -328,37 +324,6 @@ public partial class DockPopup : MonoBehaviour
     }
 
     // The ship preview (the video tabs, the fallback flipbook, the card text) lives in DockPopup.Preview.cs.
-
-    // The card's corner X: closes it (as tapping anywhere off it or Back does).
-    const float CloseInset = 14f;   // the drawn X sits this far in from the card's right edge, clear of its frame
-    void BuildClose()
-    {
-        var rt = Rect("Close", body);
-        // drawn 28 x 28 in the top-right corner; its touch target 48 x 48
-        Place(rt, new Vector2(1f, 1f), new Vector2(-CloseInset, -CloseInset + 2f), new Vector2(28f, 28f), new Vector2(1f, 1f));
-        var hit = rt.gameObject.AddComponent<Image>();
-        hit.color = new Color(0f, 0f, 0f, 0f);
-        hit.raycastTarget = true;
-        // The target grows inward only (left and down): the drawn X sits 8 from
-        // the card's corner, so reaching 8 outward would just touch the card
-        // edge, and the card may sit against the screen edge.
-        float grow = CloseSize - 28f - 8f;
-        hit.raycastPadding = new Vector4(-grow, -grow, -8f, -8f);   // (outward 8: the frame is 6+ away)
-        // drawn as the shared BACK is (BackButton): bone X on the themed cut-corner plate, the same press, click and haptic
-        BackButton.StyleClose(rt, font, 16);
-        CloseButton = rt.gameObject.AddComponent<Button>();
-        CloseButton.targetGraphic = hit;
-        CloseButton.transition = Selectable.Transition.None;
-        CloseButton.onClick.AddListener(CloseClicked);
-    }
-
-    void CloseClicked()
-    {
-        if (!Visible) return;
-        BackButton.Feedback();
-        if (onClose != null) onClose();
-        else Hide();
-    }
 
     // ---- START SPEED line: the colour shown's start speed, under the weapon
     // row, above the action button.
@@ -703,7 +668,6 @@ public partial class DockPopup : MonoBehaviour
     public float TitleRight { get { return title.rectTransform.anchoredPosition.x + title.rectTransform.sizeDelta.x; } }
     public float SkinNameRight { get { return skinName.rectTransform.anchoredPosition.x + skinName.rectTransform.sizeDelta.x; } }
     public float LivesLeft { get { return PanelWidth + livesBadge.anchoredPosition.x - livesBadge.sizeDelta.x; } }
-    public float CloseLeft { get { var rt = (RectTransform)CloseButton.transform; return PanelWidth + rt.anchoredPosition.x - rt.sizeDelta.x; } }
     public string SkinNameText { get { return skinName.text; } }
 
     public void Show(int index, Transform ship, float halfHeight, bool owned, bool equipped,

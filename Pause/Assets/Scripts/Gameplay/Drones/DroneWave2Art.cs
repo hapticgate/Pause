@@ -132,31 +132,36 @@ public static class DroneWave2Art
         }
     }
 
-    // ---- NOVA PULSE: a 15 px orb, white core, pink, violet rim, a dithered halo (it swells with what it soaks) ----
+    // ---- NOVA PULSE: a 15 px orb, white core, peach, violet rim, a crisp edge: no dithered halo, no see-through pixels (it swells with what it soaks) ----
     public static Sprite Orb
     {
         get
         {
             if (orb != null) return orb;
-            const int S = 15;
-            var px = new Color32[S * S];
-            float c = (S - 1) * .5f;
-            for (int y = 0; y < S; y++)
-                for (int x = 0; x < S; x++)
-                {
-                    float dx = x - c, dy = y - c, r = Mathf.Sqrt(dx * dx + dy * dy);
-                    if (r > 7.2f) continue;
-                    Color32 col;
-                    if (r < 1.8f) col = White;
-                    else if (r < 3.6f) col = NovaPink;
-                    else if (r < 5.4f) col = NovaViolet;
-                    else if (((x + y) & 1) == 0) col = new Color32(NovaViolet.r, NovaViolet.g, NovaViolet.b, 150);
-                    else continue;
-                    px[y * S + x] = col;
-                }
-            orb = Make(px, S, S, new Vector2(.5f, .5f));
+            orb = Make(OrbPixels(), OrbSize, OrbSize, new Vector2(.5f, .5f));
             return orb;
         }
+    }
+
+    public const int OrbSize = 15;
+    // The orb's pixels: every one fully opaque or empty (the old dithered halo is a solid violet rim; the orb keeps its size).
+    public static Color32[] OrbPixels()
+    {
+        const int S = OrbSize;
+        var px = new Color32[S * S];
+        float c = (S - 1) * .5f;
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float dx = x - c, dy = y - c, r = Mathf.Sqrt(dx * dx + dy * dy);
+                if (r > 7.2f) continue;
+                Color32 col;
+                if (r < 2.4f) col = White;
+                else if (r < 4.8f) col = NovaPink;
+                else col = NovaViolet;
+                px[y * S + x] = col;
+            }
+        return px;
     }
 
     // A white ring, 2 px thick, 64 px across (tinted: the nova's burst, the coil's field, the magnet's reach, a black hole's rim).

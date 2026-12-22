@@ -187,6 +187,8 @@ public static class RunScore
         shieldedShotsThisShield = 0;
         LowBonusPoints = 0;
         ScoreMultiplier.Reset();
+        SpeedRamp.ClearCarried();
+        SpeedRamp.AfterburnerReset();
         // The loop is part of the run: a new run is always on its first pass.
         RunLoop.Reset();
         return runId;
@@ -243,8 +245,9 @@ public static class RunScore
         if (!Live || dt <= 0f) return;
         // The max-speed streak runs on every live running frame, even while a
         // waiting portal has closed earnings (the pilot is still flying).
-        // (paused as it is while the low pass holds the ship at 20: it neither builds nor breaks there)
-        if (!AltitudeSpeed.Held) ScoreMultiplier.Tick(dt, speed);
+        // (frozen, neither building nor breaking, while the GAME forces the speed: a boss's fight at 20, the low pass at 20, a world entry)
+        if (AltitudeSpeed.Held || BossEncounter.SpeedLocked || WorldEntry.Active || SpeedRamp.CarryPending) ScoreMultiplier.Hold(dt);
+        else ScoreMultiplier.Tick(dt, speed);
         pauseBonusLeft = Mathf.Max(0f, pauseBonusLeft - dt);
         if (Earning)
         {

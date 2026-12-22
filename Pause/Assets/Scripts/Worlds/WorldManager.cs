@@ -378,8 +378,8 @@ public class WorldManager : MonoBehaviour
         return Mathf.Min(s, SpeedRamp.Cap);
     }
 
-    // The natural speed every new world is entered at: exactly what a fresh
-    // run starts with (RunStartSpeed: the selected ship and colour's start,
+    // The natural speed every new world is entered at: at least what a fresh
+    // run starts with (a world is entered at the speed the last one ENDED at when that is higher: SpeedRamp.StartWithCarry) (RunStartSpeed: the selected ship and colour's start,
     // the scene's own start as a floor, never past the cap). `loop` is
     // accepted for the callers' sake and does not matter: a loop is a new
     // world like any other and the loop's difficulty lives in the ramp rate,
@@ -861,7 +861,7 @@ public class WorldManager : MonoBehaviour
         // star dust deliberately carry over. The ramp then climbs again
         // from there at the new world's rate.
         SpeedRamp.ResetBoost();
-        SpeedRamp.SetNatural(ArrivalSpeed(RunLoop.Index));
+        SpeedRamp.SetNatural(SpeedRamp.StartWithCarry(ArrivalSpeed(RunLoop.Index)));   // (the speed the last world ended at, if higher: SpeedRamp.Carry)
         portalOpen = false;
         distanceLeft = WorldDistance;
         levelSeconds = 0f;
