@@ -295,7 +295,8 @@ public static class PilotAirspace
         if (def == null || b == null || AdmissionClosed) return false;
         Prune();
         float hud = EnemyDensity.Hud;
-        if (Load + Weight(def) > EnemyDensity.MaxPilotLoad(hud, def.world) + 1e-4f) return false;
+        // (the first level's cut cap can be under a heavy's weight: an empty sky still takes one pilot)
+        if (Load + Weight(def) > EnemyDensity.MaxPilotLoad(hud, def.world) + 1e-4f && !(Load <= 1e-4f && FirstLevelHazards.RateNow < 1f)) return false;
         float half = ColumnHalf(def, b);
         if (live.Count > 0 && ReservedWidth + 2f * half > MaxReservedShare * 2f * SpawnLane.LaneHalf) return false;
         float limit = Mathf.Max(0f, RailClear - half);

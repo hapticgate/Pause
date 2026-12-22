@@ -1715,6 +1715,9 @@ public static class DustLevelUpTest
         int whole = Mathf.FloorToInt(want);
         return whole + (rng.NextDouble() < want - whole ? 1 : 0);
     }
+    // The model flies the run's first level with the first-level hazard cut (FirstLevelHazards): the shipped rules. Off: the old play.
+    static bool SimFirstLevelCut = true;
+
     static RunSim Simulate(int seed, int worlds)
     {
         var rng = new System.Random(seed);
@@ -1735,15 +1738,17 @@ public static class DustLevelUpTest
             // after: the same kills, spread evenly over the level, each dropping its cluster; a piece is caught or not.
             // A caught piece pays the wallet the pickup's own value (0.5 / 0.75 / 1) and the level its face value.
             var events = new List<KeyValuePair<float, int>>();
-            for (int k = 0; k < kills; k++)
+            // the run's first level fields FirstLevelHazards.Scale of the enemies and rocks (the 'before' side keeps the old play)
+            int killsAfter = w == 0 && SimFirstLevelCut ? Mathf.RoundToInt(kills * FirstLevelHazards.Scale) : kills;
+            for (int k = 0; k < killsAfter; k++)
             {
-                float t = w * levelSeconds + (k + (float)rng.NextDouble()) * levelSeconds / kills;
+                float t = w * levelSeconds + (k + (float)rng.NextDouble()) * levelSeconds / killsAfter;
                 var c = DustDrops.RollEnemy(roll);
                 int got = 0;
                 got += Catch(c, KillCatch, roll, ref sim.after, ref sim.piecesCaught);
                 if (got > 0) events.Add(new KeyValuePair<float, int>(t + 1.5f, got));   // (about 1.5 s to fall to the ship)
             }
-            int hazards = Mathf.RoundToInt(kills * HazardShare);
+            int hazards = Mathf.RoundToInt(killsAfter * HazardShare);
             sim.hazards += hazards;
             for (int k = 0; k < hazards; k++)
             {
@@ -1815,6 +1820,22 @@ public static class DustLevelUpTest
         }
         Debug.Log("[DUSTLEVEL] LEVEL-UP TIMES (mean, the levels at least half the runs reach): " + times);
         Debug.Log("[DUSTLEVEL] first level-up: mean " + first.ToString("0.0") + " s (min " + firstMin.ToString("0.0") + ", max " + firstMax.ToString("0.0") + ", " + inBand + " of " + Runs + " runs within 20 s), " + ups.ToString("0.0") + " level-ups a run");
+        {
+            // BEFORE / AFTER the first-level hazard cut (FirstLevelHazards, x0.65): the first level-up and the level-ups of the first level
+            foreach (bool cut in new[] { false, true })
+            {
+                SimFirstLevelCut = cut;
+                float firstUp = 0f, inFirstLevel = 0f, firstMaxT = 0f;
+                for (int r = 0; r < Runs; r++)
+                {
+                    var s = Simulate(5000 + r, Worlds);
+                    if (s.levelTimes.Count > 0) { firstUp += s.levelTimes[0]; firstMaxT = Mathf.Max(firstMaxT, s.levelTimes[0]); }
+                    foreach (float lt in s.levelTimes) if (lt <= WorldManager.BaselineWorldSeconds) inFirstLevel++;
+                }
+                Debug.Log("[L1HAZ] dust model, first level " + (cut ? "WITH" : "without") + " the x" + FirstLevelHazards.Scale + " hazard cut: first level-up mean " + (firstUp / Runs).ToString("0.0") + " s (slowest " + firstMaxT.ToString("0.0") + " s), level-ups inside the first level " + (inFirstLevel / Runs).ToString("0.0") + " a run");
+            }
+            SimFirstLevelCut = true;
+        }
         Debug.Log("[DUSTLEVEL] PICKUPS a run: " + (pickupsBefore / Runs).ToString("0") + " stars and atoms caught before, " + (piecesCaught / Runs).ToString("0") + " dust pieces caught after (" +
                   (piecesCaught / Runs / (Worlds * WorldManager.BaselineWorldSeconds)).ToString("0.00") + " a second)");
         Check("the take-home per run stays about where it was: " + after.ToString("0") + " against " + before.ToString("0") + " before the feature (x" + ratio.ToString("0.00") + ") and within 15% of the 385 it was before the thicker shower",

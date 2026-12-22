@@ -96,7 +96,8 @@ public class SpaceAsteroidFieldDirector : MonoBehaviour
         untilNext -= dt;
         if (untilNext > 0f) return;
         if (Blocked(world, worldSeconds) != null) { untilNext = 1f; return; }
-        untilNext = SpawnOne() != null ? Next(SpaceAsteroidField.Gap.x, SpaceAsteroidField.Gap.y) : 2f;
+        // (the run's first level: 35 % fewer, so each wait is 1/0.65 longer: FirstLevelHazards)
+        untilNext = SpawnOne() != null ? Next(SpaceAsteroidField.Gap.x, SpaceAsteroidField.Gap.y) / FirstLevelHazards.RateNow : 2f;
     }
 
     // A rock from above the view: a size drawn small-leaning, then one of two patterns -- straight down, or a

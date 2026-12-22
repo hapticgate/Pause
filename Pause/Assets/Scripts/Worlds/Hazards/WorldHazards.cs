@@ -239,7 +239,7 @@ public sealed class WorldHazards : MonoBehaviour
         WeatherWind.Step(dt, windOn, !AnyActive && !sit.bossBusy && !sit.bossRunUp || sit.bossFight && !AnyActive);
 
         if (AnyActive) return;
-        untilNext -= dt;
+        untilNext -= dt * FirstLevelHazards.RateNow;   // (the run's first level: the countdown runs at x0.65, so 35 % fewer events; FirstLevelHazards)
         if (untilNext > 0f) return;
         if (Blocked(sit, worldSeconds, sinceElite) != null) { untilNext = 1f; return; }
         var entry = WorldWeatherTable.ForWorld(world);

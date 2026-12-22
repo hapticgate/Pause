@@ -45,6 +45,7 @@ public static class FirstFlightRampTest
             CalmArrivalFirst();
             Unchanged();
             FirstLevelMinesCount();
+            FirstLevelHazardsCount();
         }
         finally
         {
@@ -108,6 +109,106 @@ public static class FirstFlightRampTest
         Check("and at least one mine still comes, so the mine hint can show", first >= seeds / 2);
         Check("never more than " + FirstLevelMines.MaxAlive + " rail mines alive at once on the first level (peak " + peakFirst + ")", peakFirst <= FirstLevelMines.MaxAlive);
         Check("outside a run (no WorldManager) the first-level rules are off", FirstLevelMines.Active == false && FirstLevelMines.IntervalScaleNow == 1f);
+    }
+
+    // The run's first level fields about 35 % fewer hazards (FirstLevelHazards): the same seeds flown for a 110 s level with the
+    // first-level rules on and off, spawns counted by instance and by kind. Mines are counted apart: they have their own cut
+    // (FirstLevelMines) and must not be cut twice. Also the logged before / after table (a [L1HAZ] line per kind).
+    static void FirstLevelHazardsCount()
+    {
+        Check("the first-level cut is x0.65 and only on the world the run began on, its first pass, off a space leg",
+              FirstLevelHazards.Scale == .65f &&
+              FirstLevelMines.IsFirstLevel(0, 0, 0, false) &&
+              !FirstLevelMines.IsFirstLevel(1, 0, 0, false) && !FirstLevelMines.IsFirstLevel(2, 0, 0, false) &&   // other worlds
+              !FirstLevelMines.IsFirstLevel(0, 0, 1, false) && !FirstLevelMines.IsFirstLevel(0, 0, 2, false) &&   // later loops
+              !FirstLevelMines.IsFirstLevel(0, 0, 0, true) &&                                                     // a space leg
+              FirstLevelMines.IsFirstLevel(3, 3, 0, false) && !FirstLevelMines.IsFirstLevel(0, 3, 0, false));     // a picked start world is its own first level
+        FirstLevelMines.ActiveOverride = false;
+        Check("off the first level the factor is exactly 1", FirstLevelHazards.RateNow == 1f);
+        FirstLevelMines.ActiveOverride = true;
+        Check("on the first level the factor is the scale", FirstLevelHazards.RateNow == FirstLevelHazards.Scale);
+        FirstLevelMines.ActiveOverride = null;
+        Check("outside a run (no WorldManager) the factor is 1", FirstLevelHazards.RateNow == 1f);
+
+        var pilotFrames = new double[2];   // pilots in the airspace, summed over every frame (off, on)
+        var normalKinds = new System.Collections.Generic.SortedDictionary<string, int>();
+        var firstKinds = new System.Collections.Generic.SortedDictionary<string, int>();
+        const int seeds = 40;
+        EditorSceneLoader.Open("gameS1", OpenSceneMode.Single);
+        EnemyThreat.ForceShooting = true;
+        foreach (bool on in new[] { false, true })
+        {
+            FirstLevelMines.ActiveOverride = on;
+            var kinds = on ? firstKinds : normalKinds;
+            for (int seed = 0; seed < seeds; seed++)
+            {
+                EnemyDensityProbe.Clear();
+                buttonClicks.playerDied = false;
+                score.pauseCounter = 0;
+                LoopDifficulty.Reset();
+                FirstFlightRamp.Reset();
+                Random.InitState(9100 + seed);
+                var board = EnemyDensityProbe.NewBoard();
+                var ship = new GameObject("~HazShip").transform;
+                var seen = new System.Collections.Generic.HashSet<int>();
+                for (float t = 0f; t < 110f; t += EnemyDensityProbe.Dt)
+                {
+                    float hud = Mathf.Min(SpeedRamp.CapHud, EnemyDensityProbe.ReferenceHudPerSecond * t);
+                    moveBackGround.speed = hud / 100f;
+                    EnemyDensityProbe.Elapsed.SetValue(board, t);
+                    EnemyDensityProbe.StepBoard(board, ship, t, hud * .3f);
+                    pilotFrames[on ? 1 : 0] += PilotAirspace.Count;
+                    // the pilot shoots down every pilot after 4 s of its fight (a ship that never fires leaves them in the airspace for their
+                    // whole script, which caps them, not the spawn timers)
+                    var pilots = PilotAirspace.Live;
+                    for (int i = pilots.Count - 1; i >= 0; i--)
+                    {
+                        var p = pilots[i];
+                        if (p == null || p.EngagedSeconds < 4f) continue;
+                        p.Teardown();
+                        Object.DestroyImmediate(p.gameObject);
+                    }
+                    var live = SpawnSpace.Live(SpawnLayer.Enemy);
+                    for (int i = 0; i < live.Count; i++)
+                    {
+                        var go = live[i];
+                        if (go == null || !seen.Add(go.GetInstanceID())) continue;
+                        string kind = go.GetComponent<RailMineMount>() != null ? "mine" : go.GetComponent<ChaserEnemy>() != null ? "chaser" : go.name.Replace("(Clone)", "").Trim();
+                        string group = kind.StartsWith("space_rock") ? "rocks" : kind == "mine" || kind == "chaser" ? kind : "pilots";
+                        int g; kinds.TryGetValue("#" + group, out g); kinds["#" + group] = g + 1;
+                        int n; kinds.TryGetValue(kind, out n); kinds[kind] = n + 1;
+                    }
+                }
+                Object.DestroyImmediate(ship.gameObject);
+                EnemyDensityProbe.Clear();
+            }
+        }
+        FirstLevelMines.ActiveOverride = null;
+        int normalAll = 0, firstAll = 0, normalMines = 0, firstMines = 0;
+        foreach (var kv in normalKinds) { if (kv.Key == "mine") normalMines = kv.Value; else if (!kv.Key.StartsWith("#")) normalAll += kv.Value; }
+        foreach (var kv in firstKinds) { if (kv.Key == "mine") firstMines = kv.Value; else if (!kv.Key.StartsWith("#")) firstAll += kv.Value; }
+        int nPilots, fPilots, nRocks, fRocks, nChasers, fChasers;
+        normalKinds.TryGetValue("#pilots", out nPilots); firstKinds.TryGetValue("#pilots", out fPilots);
+        normalKinds.TryGetValue("#rocks", out nRocks); firstKinds.TryGetValue("#rocks", out fRocks);
+        normalKinds.TryGetValue("#chaser", out nChasers); firstKinds.TryGetValue("#chaser", out fChasers);
+        Debug.Log("[L1HAZ] BY GROUP (fighters, heavies, aliens | rocks | chasers): " + nPilots + " -> " + fPilots + " | " + nRocks + " -> " + fRocks + " | " + nChasers + " -> " + fChasers);
+        Debug.Log("[L1HAZ] pilots in the airspace at once (mean over every frame): " + (pilotFrames[0] / (seeds * 110f / EnemyDensityProbe.Dt)).ToString("0.00") + " -> " + (pilotFrames[1] / (seeds * 110f / EnemyDensityProbe.Dt)).ToString("0.00"));
+        Check("pilots (fighters, heavies, aliens) are on the board fewer (mean in the airspace " + (pilotFrames[0] / (seeds * 110f / EnemyDensityProbe.Dt)).ToString("0.00") + " -> " + (pilotFrames[1] / (seeds * 110f / EnemyDensityProbe.Dt)).ToString("0.00") + "; arrivals " + nPilots + " -> " + fPilots + ")",
+              nPilots > 0 && pilotFrames[0] > 0 && pilotFrames[1] <= pilotFrames[0] * .92f);   // (pilots thin least: they are gated by phases, the airspace and the board's threat ceiling, not only by their timers)
+        Check("rocks are cut about a third (" + nRocks + " -> " + fRocks + ")", nRocks > 0 && fRocks <= nRocks * .8f);
+        Check("chasers are cut about a third (" + nChasers + " -> " + fChasers + ")", nChasers > 0 && fChasers <= nChasers * .8f);
+        var keys = new System.Collections.Generic.SortedSet<string>(normalKinds.Keys);
+        keys.UnionWith(firstKinds.Keys);
+        foreach (string k in keys)
+        {
+            if (k.StartsWith("#")) continue;
+            int a, b; normalKinds.TryGetValue(k, out a); firstKinds.TryGetValue(k, out b);
+            Debug.Log("[L1HAZ] " + k + ": " + a + " normally, " + b + " on the first level (" + seeds + " seeds x 110 s)");
+        }
+        float ratio = normalAll > 0 ? firstAll / (float)normalAll : 1f;
+        Debug.Log("[L1HAZ] enemies and rocks (mines apart): " + normalAll + " -> " + firstAll + " (x" + ratio.ToString("0.00") + "); mines " + normalMines + " -> " + firstMines);
+        Check("the first level fields about 35 % fewer enemies and rocks (x" + ratio.ToString("0.00") + ": " + normalAll + " -> " + firstAll + ")", normalAll > 0 && ratio >= .5f && ratio <= .8f);
+        Check("mines are not cut a second time: still the first-level third (" + firstMines + " vs " + normalMines + ") and at least one per level on average", normalMines > 0 && firstMines * 2 <= normalMines && firstMines >= seeds / 2);
     }
 
     static bool Near(float a, float b, float eps = 1e-4f) { return Mathf.Abs(a - b) <= eps; }

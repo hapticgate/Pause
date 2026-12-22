@@ -658,11 +658,19 @@ public class enmiesOnBoard : MonoBehaviour {
     // A rock or mine delay: Roll, shorter by the run's power on top of PowerCreep (HazardScaling: capped, so a dodge line stays).
     float RollHazard(Vector2 range) { return RollWith(range, true) / HazardScaling.ExtraRateNow; }
 
+    // The mine's own roll: the same as RollHazard WITHOUT the first level's hazard cut (FirstLevelHazards), because the first
+    // level's mines already wait IntervalScale (x3) longer (FirstLevelMines): a second cut on top would stack.
+    float RollMineBase(Vector2 range) { return RollCore(range, true, false) / HazardScaling.ExtraRateNow; }
+
     // A mine delay: RollHazard, and shorter again by the laser-mine rate (MineScaling: x1 at no power, up to x3 / x4 on a later loop).
     // On the run's first level the wait is IntervalScale (x3) longer, so about a third of the mines (FirstLevelMines).
-    float RollMine(Vector2 range, bool spawned = true) { return RollHazard(range) / Mathf.Max(1f, MineScaling.Rate) * (spawned ? FirstLevelMines.IntervalScaleNow : 1f); }
+    float RollMine(Vector2 range, bool spawned = true) { return RollMineBase(range) / Mathf.Max(1f, MineScaling.Rate) * (spawned ? FirstLevelMines.IntervalScaleNow : 1f); }
 
-    float RollWith(Vector2 range, bool adaptive)
+    // RollWith keeps its two-argument shape (AdaptiveDifficultyTest reflects on it). RollCore's `firstLevelCut`: the run's first level
+    // fields FirstLevelHazards.Scale of everything the director rolls (rails and mines aside: rails are rides, mines have their own cut).
+    float RollWith(Vector2 range, bool adaptive) { return RollCore(range, adaptive, true); }
+
+    float RollCore(Vector2 range, bool adaptive, bool firstLevelCut)
     {
         // ... and EnemyDensity.RateScale: fewer, smarter enemies, cut harder the faster the board scrolls
         return Random.Range(range.x, range.y) / Mathf.Max(0.1f, DensityMultiplier() * LoopDifficulty.DensityScale * LoopDifficulty.ExtraDensity(RunLoop.Index))
@@ -671,6 +679,7 @@ public class enmiesOnBoard : MonoBehaviour {
                / (adaptive ? AdaptiveDifficulty.EnemyScale : 1f)   // pilot's flow, x0.75..x1.25 (rails stay out: they are rides)
                / (adaptive ? PowerCreep.SpawnScale : 1f)           // shot-atom power creep: up to x1.7 at power 60 (PowerCreep)
                / (adaptive ? FirstFlightRamp.RateScale : 1f)       // the first run's gentle start: x0.4 rising to x1 over 75 s (1 in every other run; rails stay out)
+               / (adaptive && firstLevelCut ? FirstLevelHazards.RateNow : 1f)   // the run's first level: x0.65 of the rocks and enemies (1 everywhere else; rails and mines stay out)
                / LaneMetrics.Density;                              // a wide lane: spawns in proportion to its width (1 on phones)
     }
 
@@ -1308,9 +1317,27 @@ public static class FirstLevelMines
 #endif
             var run = WorldManager.Instance;
             // (CurrentIndex, not SpawnWorld: on a space leg between planets SpawnWorld is Space while the run is elsewhere)
-            return run != null && !WorldManager.InSpaceLeg && WorldManager.CurrentIndex == WorldManager.RunStart && RunLoop.Index == 0;
+            return run != null && IsFirstLevel(WorldManager.CurrentIndex, WorldManager.RunStart, RunLoop.Index, WorldManager.InSpaceLeg);
         }
     }
 
+    // The rule itself (pure, so a test can pin every other world and loop): the world the run began on, its first pass, not on a space leg.
+    public static bool IsFirstLevel(int currentWorld, int runStartWorld, int loop, bool inSpaceLeg)
+    {
+        return !inSpaceLeg && currentWorld == runStartWorld && loop == 0;
+    }
+
     public static float IntervalScaleNow { get { return Active ? IntervalScale : 1f; } }
+}
+
+// The run's first level (the same test as FirstLevelMines: the world the run began on, first loop; Space for a normal start) is
+// also about 35 % lighter on everything else that spawns: every rolled spawn delay (rocks of every size, fighters, heavies,
+// aliens, extras, chasers) is divided by Scale, so there are about 35 % fewer of them. Laser mines already have their own cut
+// (FirstLevelMines) and are not cut again; rails are rides, not hazards; elites, the boss and the level's length are untouched.
+// Later worlds and loops: exactly 1. (user, Dec 22: "make overall hazards on level 1 about 35% less")
+public static class FirstLevelHazards
+{
+    public const float Scale = .65f;
+
+    public static float RateNow { get { return FirstLevelMines.Active ? Scale : 1f; } }
 }
