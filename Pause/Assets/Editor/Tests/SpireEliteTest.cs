@@ -581,19 +581,34 @@ public static class SpireEliteTest
         float tipU = tipSum / frames / 100f;
         Check("... the drawing's measured size matches the constants (" + content + " px long vs " + AttackArt.SpireJetContentPx + ", " + tipU.ToString("0.00") + " u wide vs " + AttackArt.SpireJetTipWidth + ")",
               Mathf.Abs(content - AttackArt.SpireJetContentPx) <= 2 && Mathf.Abs(tipU - AttackArt.SpireJetTipWidth) <= .04f);
-        // the splash cells' own opaque width (Sprite.bounds is the whole 128 px cell): the narrowest of the three, as a share of the cell
-        float tipShare = 1f;
-        for (int c = 3; c < 6; c++)
+        // The plume is drawn alone (no splash sprite on its far end), so its own billow must cover the hit cone: the art is laid with
+        // SteamBillowShare of its length on the hit length and its mean width at 78-92 % on the hit tip's width x DrawFactor. Sampled across
+        // the hit cone (its half width at the art's apex is ~ the nozzle's, at the far end the tip's): the share of it with steam on it.
+        float coverAll = 1f, coverEnd = 1f;
+        for (int c = 0; c < frames; c++)
         {
-            int lo = 999, hi = -1;
-            for (int y = body; y < h; y++)
-                for (int x = 0; x < 128; x++) if (px[y * w + c * 128 + x].a > 24) { if (x < lo) lo = x; if (x > hi) hi = x; }
-            tipShare = Mathf.Min(tipShare, hi < 0 ? 0f : (hi - lo + 1) / 128f);
+            int n = 0, hit = 0, nEnd = 0, hitEnd = 0;
+            float rows = AttackArt.SpireJetContentPx * AttackJet.SteamBillowShare;       // art rows on the hit length
+            var cone = SteamVentAttack.Spec(EnemyRoster.SpireWorld, 0f);
+            for (int y = 6; y < rows; y++)
+            {
+                float k = y / rows;                                                      // 0 at the nozzle, 1 at the hit shape's far edge
+                float halfPx = Mathf.Lerp(cone.baseHalf / cone.tipHalf, 1f, k) * AttackArt.SpireJetTipWidth * AttackArt.PixelsPerUnit * .5f / AttackJet.DrawFactor;   // the hit half width in art pixels (the drawing puts SpireJetTipWidth on the hit tip's width x DrawFactor)
+                for (int s = -10; s <= 10; s++)
+                {
+                    int x = Mathf.Clamp(Mathf.FloorToInt(64f + halfPx * s / 10f), 0, 127);
+                    bool on = px[y * w + c * 128 + x].a > 24;
+                    n++; if (on) hit++;
+                    if (k >= .9f) { nEnd++; if (on) hitEnd++; }
+                }
+            }
+            coverAll = Mathf.Min(coverAll, hit / (float)Mathf.Max(1, n));
+            coverEnd = Mathf.Min(coverEnd, hitEnd / (float)Mathf.Max(1, nEnd));
         }
-        Check("... the splash cells span " + tipShare.ToString("0.00") + " of their width (>= .8, so the splash can be as wide as the plume)", tipShare >= .8f);
+        Check("... every frame's own billow covers the hit cone with no splash sprite: " + coverAll.ToString("0.00") + " of the cone (>= .8), " + coverEnd.ToString("0.00") + " of its last tenth (>= .65; .12 when the art's thin wisps sat there)", coverAll >= .8f && coverEnd >= .65f);
         Object.DestroyImmediate(tex);
 
-        // in play: the live cone cycles through the frames, is not squashed, ends inside the rail, its splash is as wide as its plume
+        // in play: the live cone cycles through the frames, is not squashed, ends inside the rail, and is ONE drawing (no splash sprite; the vent puff under the plume)
         var def = EliteCatalog.Find("spire_elite_steam_kettle");
         foreach (float side in new[] { -1f, 0f, 1f })
         {
@@ -608,13 +623,20 @@ public static class SpireEliteTest
             StepUntil(() => j0.State == AttackHazard.Phase.Live, 2f);
             var seen = new HashSet<Sprite>();
             string where = side < 0 ? "left rail" : side > 0 ? "right rail" : "middle";
-            float worstSquash = 0f, tipRatio = 9f, railPast = 0f;
+            float worstSquash = 0f, railPast = 0f, puffWide = 0f, tellFlare = 0f, reach = 9f;
+            bool tipDrawn = false, puffUnder = true;
+            tellFlare = AttackJet.FlareSize * 1.1f;   // the tell's last, biggest flare (stage 2 of an art jet: PlaceNozzle)
             var fade = new List<float>(); bool fadeEnabled = true;
             for (int k = 0; k < 60 && (j0.State != AttackHazard.Phase.Off); k++)
             {
                 Hold();
                 EliteSystem.Step(Dt);
                 if (j0.State == AttackHazard.Phase.Off) break;
+                foreach (var j in new[] { j0, j1 })
+                {
+                    tipDrawn |= j.TipRenderer.enabled;
+                    if (j.BodyRenderer.enabled && j.NozzleRenderer.enabled) puffUnder &= j.NozzleRenderer.sortingOrder < j.BodyRenderer.sortingOrder;
+                }
                 if (j0.State == AttackHazard.Phase.After) { fade.Add(j0.BodyRenderer.color.a); fadeEnabled &= j0.BodyRenderer.enabled; }
                 var spr = j0.BodyRenderer.sprite;
                 if (spr != null && j0.BodyRenderer.enabled) seen.Add(spr);
@@ -624,11 +646,9 @@ public static class SpireEliteTest
                     {
                         var sc = j.BodyRenderer.transform.localScale;
                         worstSquash = Mathf.Max(worstSquash, Mathf.Max(sc.x / sc.y, sc.y / sc.x));
-                        if (j.TipRenderer.enabled && j.TipRenderer.sprite != null)
-                        {
-                            float drawn = j.TipRenderer.sprite.bounds.size.x * j.TipRenderer.transform.localScale.x;
-                            tipRatio = Mathf.Min(tipRatio, drawn * tipShare / (j.TipHalf * 2f * AttackJet.DrawFactor));
-                        }
+                        if (j.NozzleRenderer.sprite != null) puffWide = Mathf.Max(puffWide, j.NozzleRenderer.sprite.bounds.size.x * j.NozzleRenderer.transform.localScale.x);
+                        // how far the art's billow (SteamBillowShare of its length) reaches along the jet, as a share of the hit length
+                        reach = Mathf.Min(reach, AttackArt.SpireJetContentPx / AttackArt.PixelsPerUnit * AttackJet.SteamBillowShare * sc.y / j.Length);
                         Vector2 end = j.Origin + AttackJet.Dir(j.AimDirection) * j.Length;
                         if (k == 3 && j == j0) Debug.Log("[SPE] info steam at " + where + ": kettle x " + kx.ToString("0.00") + ", rail " + BossRails.DrawnInnerEdge.ToString("0.00") + ", cone ends x " + end.x.ToString("0.00") + " / " + (j1.Origin.x + AttackJet.Dir(j1.AimDirection).x * j1.Length).ToString("0.00") + ", length " + j.Length.ToString("0.00"));
                         railPast = Mathf.Max(railPast, Mathf.Abs(end.x) - BossRails.DrawnInnerEdge);
@@ -636,7 +656,9 @@ public static class SpireEliteTest
                 }
             }
             Check("Steam Kettle at the " + where + ": the live steam plays " + seen.Count + " different frames (>= 7 in .6 s)", seen.Count >= 7);
-            Check("... its plume is not squashed (x:y scale " + worstSquash.ToString("0.00") + " <= 1.6), its splash spans " + tipRatio.ToString("0.00") + " of the plume's width (>= .8)", worstSquash <= 1.6f && tipRatio >= .8f);
+            Check("... its plume is not squashed (x:y scale " + worstSquash.ToString("0.00") + " <= 1.6) and its billow reaches the hit shape's far edge (" + reach.ToString("0.00") + " of the hit length, 1 +- .02)", worstSquash <= 1.6f && Mathf.Abs(reach - 1f) <= .02f);
+            Check("... it is one drawing: no splash sprite on the far end, live or fading (" + (tipDrawn ? "drawn" : "never drawn") + "), and the vent puff sits UNDER the plume (" + puffUnder + "), smaller than the tell's last flare (" + puffWide.ToString("0.00") + " u < " + tellFlare.ToString("0.00") + " u)",
+                  !tipDrawn && puffUnder && puffWide > .1f && puffWide < tellFlare * .8f);
             Check("... no cone's centre line ends more than " + SteamVentAttack.RailSlack.ToString("0.00") + " u past the rail (" + railPast.ToString("0.00") + " u past it)", railPast <= SteamVentAttack.RailSlack + .02f);
             bool falling = fade.Count >= 5 && fade[0] >= .4f && fade[0] <= .65f && fade[fade.Count - 1] < fade[0];
             for (int i = 1; i < fade.Count; i++) if (fade[i] > fade[i - 1] + 1e-4f) falling = false;

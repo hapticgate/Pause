@@ -32,7 +32,7 @@ public struct JetSpec
     public float tipHalf;       // half width at the far end; > baseHalf makes a cone
     public float liveSeconds;   // <= AttackJet.MaxLiveSeconds
     public float sweepDeg;      // the angle the jet turns through while it burns (>= 0); the tip speed is capped
-    public bool steam;          // a steam plume (Spire's Steam Kettle): its far-end splash is drawn as wide as the plume, and it thins out smoothly instead of blinking off
+    public bool steam;          // a steam plume (Spire's Steam Kettle): one sprite from the vent to its own billowing far end (no separate splash), over a small vent puff, and it thins out smoothly instead of blinking off
     public bool centered;       // the sweep is centred on the locked aim (a boss's flame sweep); else it starts there and turns toward the lane's middle
     public float ride;         // share of the board's scroll the jet keeps (0: a pilot's, in world space)
     public int world;
@@ -81,6 +81,10 @@ public sealed class AttackJet : AttackHazard
     public const float FootprintLockSeconds = .45f;   // the nozzle rides its shooter until this long before ignition; the last stretch of the tell shows the exact, still footprint (FR2)
     public const float DrawFactor = 1.2f;      // drawn this much wider than it hits
     public const float FadeSeconds = .2f, SteamFadeSeconds = .25f, SteamLiveFadeSeconds = .15f, SteamFadeFloor = .6f;   // steam: thins over the last .15 s of the burn (to 60 %), then to nothing in .25 s, so no full-strength plume outlives its hitbox
+    // Steam is ONE drawing: the plume's own billow is its far end. The art's full-width billow ends at SteamBillowShare of its length (the
+    // last 12 % are thin wisps), so that share is laid on the hit length: the billow covers the hit shape's far edge and only wisps trail past it.
+    public const float SteamBillowShare = .88f;
+    public const float SteamPuffSize = .8f;    // the vent puff while the steam blows, as a share of FlareSize (drawn UNDER the plume: the column comes out of it)
     public const float BodyFps = 12f;
     public const int PoolSize = 4;
     public const int SortBody = 12, SortFlare = 13;
@@ -164,7 +168,7 @@ public sealed class AttackJet : AttackHazard
     Vector2 origin;
     float aimRad, sweepRad, dirRad, length, baseHalf, tipHalf, liveTotal, fadeFor;
     float bodyLen, bodyTipW, bodyBaseW, bodyTopShift;
-    bool bold, artBody;
+    bool bold, artBody, steamArt;
     int bodyFrames;
     readonly Sprite[] bodySprites = new Sprite[AttackArt.JetFramesMax], nozzleSprites = new Sprite[3], tipSprites = new Sprite[3];
     Transform follow;
@@ -221,11 +225,16 @@ public sealed class AttackJet : AttackHazard
         bodyFrames = artBody ? Mathf.Max(AttackArt.JetFramesMin, AttackArt.JetBodyFrames(s.world)) : AttackHazardArt.JetProceduralFrames;
         for (int i = 0; i < bodyFrames; i++)
             bodySprites[i] = AttackHazardArt.JetBody(s.world, spec.style, i, length, baseHalf, tipHalf, bold, out bodyLen, out bodyTipW, out bodyBaseW);
+        steamArt = spec.steam && artBody;
+        if (steamArt) bodyLen *= SteamBillowShare;
         for (int i = 0; i < 3; i++)
         {
             nozzleSprites[i] = AttackHazardArt.JetNozzle(s.world, spec.style, i, bold);
-            tipSprites[i] = AttackHazardArt.JetTip(s.world, spec.style, i, bold);
+            tipSprites[i] = steamArt ? null : AttackHazardArt.JetTip(s.world, spec.style, i, bold);
         }
+        // steam: the plume is drawn over its vent puff (the column comes out of the puff); every other jet keeps its flare on top
+        body.sortingOrder = steamArt ? SortFlare : SortBody;
+        nozzle.sortingOrder = steamArt ? SortBody : SortFlare;
         BeginTell(tellSeconds, by, s.world);
     }
 
@@ -264,9 +273,20 @@ public sealed class AttackJet : AttackHazard
         var spr = nozzleSprites[Mathf.Clamp(stage, 0, 2)];
         nozzle.sprite = spr;
         nozzle.enabled = on && spr != null;
+        nozzle.flipX = false;
         nozzle.transform.position = new Vector3(origin.x, origin.y, 0f);
         float size = spr != null ? Mathf.Max(.01f, spr.bounds.size.x) : 1f;
         nozzle.transform.localScale = Vector3.one * (FlareSize * (stage == 0 ? .55f : stage == 1 ? .8f : 1f) / size * (artBody ? 1.1f : 1f));
+    }
+
+    // The nozzle while the jet burns. Steam: the pressure is out, so the swollen tell flare drops to a small puff that rolls (mirrored on
+    // stepped frames) under the plume's apex; every other jet keeps its full flare.
+    void PlaceLiveNozzle()
+    {
+        if (!steamArt) { PlaceNozzle(2, true); return; }
+        PlaceNozzle(1, true);
+        nozzle.flipX = (Mathf.FloorToInt(age * 8f) & 1) == 1;
+        nozzle.transform.localScale *= SteamPuffSize;
     }
 
     void DrawBody()
@@ -287,14 +307,15 @@ public sealed class AttackJet : AttackHazard
         tr.position = new Vector3(at.x, at.y, 0f);
         tr.rotation = Quaternion.Euler(0f, 0f, dirRad * Mathf.Rad2Deg + 90f);
         tr.localScale = new Vector3(sx, sy, 1f);
-        // the far end: sparks / splash on three stepped frames
+        // the far end: sparks / splash on three stepped frames (steam has none: its plume ends in its own billow)
+        if (steamArt) { tip.enabled = false; return; }
         var ts = tipSprites[Mathf.Min(2, Mathf.FloorToInt(age * 8f) % 3)];
         tip.sprite = ts;
         tip.enabled = ts != null;
         Vector2 end = origin + u * length;
         tip.transform.position = new Vector3(end.x, end.y, 0f);
         float tsize = ts != null ? Mathf.Max(.01f, ts.bounds.size.x) : 1f;
-        float tipWide = spec.steam ? Mathf.Clamp(tipHalf * 2f * DrawFactor, .5f, 2.6f) : Mathf.Clamp(tipHalf * 2f * 1.3f, .5f, .85f);
+        float tipWide = Mathf.Clamp(tipHalf * 2f * 1.3f, .5f, .85f);
         tip.transform.localScale = Vector3.one * (tipWide / tsize);
     }
 
@@ -340,7 +361,7 @@ public sealed class AttackJet : AttackHazard
     {
         dirRad = StartRad;
         BuildShape(dirRad, false);
-        PlaceNozzle(2, true);
+        PlaceLiveNozzle();
         DrawBody();
     }
 
@@ -350,7 +371,7 @@ public sealed class AttackJet : AttackHazard
         float at = Mathf.Min(age, liveTotal);
         dirRad = DirectionAt(at);
         BuildShape(dirRad, false);
-        PlaceNozzle(2, true);
+        PlaceLiveNozzle();
         DrawBody();
         if (spec.steam) { float a = Mathf.Lerp(1f, SteamFadeFloor, Mathf.Clamp01((age - (liveTotal - SteamLiveFadeSeconds)) / SteamLiveFadeSeconds)); SteamAlpha(a, 1f); }
         return age < liveTotal;
@@ -370,6 +391,7 @@ public sealed class AttackJet : AttackHazard
         {
             // steam thins out: the plume keeps rolling (its frames run on) and fades, no blink
             age += dt;
+            PlaceLiveNozzle();
             DrawBody();
             SteamAlpha(SteamFadeFloor * Mathf.Clamp01(1f - fadeFor / SteamFadeSeconds), SteamFadeFloor * Mathf.Clamp01(1f - fadeFor / (SteamFadeSeconds * .6f)));
             return fadeFor < SteamFadeSeconds;
@@ -386,8 +408,7 @@ public sealed class AttackJet : AttackHazard
     {
         if (body != null) { body.enabled = false; body.color = Color.white; }
         if (tip != null) tip.color = Color.white;
-        if (nozzle != null) nozzle.color = Color.white;
-        if (nozzle != null) nozzle.enabled = false;
+        if (nozzle != null) { nozzle.color = Color.white; nozzle.flipX = false; nozzle.enabled = false; }
         if (tip != null) tip.enabled = false;
         follow = null;
     }
