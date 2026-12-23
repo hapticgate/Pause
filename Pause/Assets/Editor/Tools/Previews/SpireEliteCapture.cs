@@ -14,12 +14,16 @@ using UnityEngine;
 //
 //   <key>-seq-0..7.png      (SPIRE_ELITE_SEQ=1) eight frames across the live hazard: 0.1 s apart from ignition (the steam's live time, then its fade)
 //
-//   SPIRE_ELITE_DIR=<dir> [SPIRE_ELITE_W=1080 SPIRE_ELITE_H=2520] [SPIRE_ELITE_SEQ=1] Unity -batchmode -quit -projectPath Pause -executeMethod SpireEliteCapture.Run
+//   <key>-full-000...png    (SPIRE_ELITE_FULL=1) the whole attack at 15 fps: from the first frame of the tell to .4 s after the last hazard is gone (a GIF)
+//
+//   SPIRE_ELITE_SIZES=1080x2520,948x1048 captures several frame sizes in one run, each into <dir>/<w>x<h>.
+//
+//   SPIRE_ELITE_DIR=<dir> [SPIRE_ELITE_W=1080 SPIRE_ELITE_H=2520] [SPIRE_ELITE_SEQ=1] [SPIRE_ELITE_FULL=1] [SPIRE_ELITE_ONLY=<key part>] Unity -batchmode -quit -projectPath Pause -executeMethod SpireEliteCapture.Run
 public static class SpireEliteCapture
 {
     const float Dt = 1f / 30f;
     static int W = 1080, H = 2520;
-    static bool seq;
+    static bool seq, full;
 
     // (elite key, ground set 1..5, dock name)
     static readonly (string key, int variant, string dock)[] Cast =
@@ -39,7 +43,15 @@ public static class SpireEliteCapture
         if (int.TryParse(System.Environment.GetEnvironmentVariable("SPIRE_ELITE_H"), out int h) && h > 0) H = h;
         string only = System.Environment.GetEnvironmentVariable("SPIRE_ELITE_ONLY");
         seq = System.Environment.GetEnvironmentVariable("SPIRE_ELITE_SEQ") == "1";
-        Directory.CreateDirectory(dir);
+        full = System.Environment.GetEnvironmentVariable("SPIRE_ELITE_FULL") == "1";
+        var sizes = new List<(int w, int h, string dir)>();
+        foreach (var part in (System.Environment.GetEnvironmentVariable("SPIRE_ELITE_SIZES") ?? "").Split(','))
+        {
+            var wh = part.Trim().Split('x');
+            if (wh.Length == 2 && int.TryParse(wh[0], out int sw) && int.TryParse(wh[1], out int sh) && sw > 0 && sh > 0) sizes.Add((sw, sh, Path.Combine(dir, sw + "x" + sh)));
+        }
+        if (sizes.Count == 0) sizes.Add((W, H, dir));
+        foreach (var s in sizes) Directory.CreateDirectory(s.dir);
         int failures = 0;
         bool was = WorldManager.SpireEnabled;
         using (new TestHarness.Sandbox())
@@ -47,8 +59,12 @@ public static class SpireEliteCapture
             try
             {
                 WorldManager.SpireEnabled = true;
-                foreach (var c in Cast)
-                    if (string.IsNullOrEmpty(only) || c.key.Contains(only)) One(dir, c.key, c.variant, c.dock);
+                foreach (var s in sizes)
+                {
+                    W = s.w; H = s.h;
+                    foreach (var c in Cast)
+                        if (string.IsNullOrEmpty(only) || c.key.Contains(only)) One(s.dir, c.key, c.variant, c.dock);
+                }
             }
             catch (System.Exception e) { Debug.LogException(e); failures++; }
             finally
@@ -161,6 +177,27 @@ public static class SpireEliteCapture
         e.SetSeen(ship.transform.position);
         e.ForceAttack();
         bool tellShot = false, liveShot = false;
+        if (full)
+        {
+            // the whole attack, every second step (15 fps): the tell, the live hazard, its fade, then .4 s of clear board
+            int shot = 0, quiet = 0;
+            bool began = false;
+            for (int i = 0; i < 30 * 8 && e != null && quiet < 12; i++)
+            {
+                wb.Step(Dt);
+                EliteSystem.Step(Dt);
+                if (e == null) break;
+                e.AttackCooldown = 99f;
+                bool busy = AttackJet.Pool.ActiveCount > 0 || AttackHazard.LiveThreat > 0 || e.Telling;
+                began |= busy;
+                quiet = began && !busy ? quiet + 1 : 0;
+                if (i % 2 == 0) Capture(cam, Path.Combine(dir, key + "-full-" + (shot++).ToString("000") + ".png"));
+            }
+            Debug.Log("[SPIRE-ELITE] " + key + " v" + variant + ": full attack, " + shot + " frames at 15 fps");
+            EliteSystem.Clear();
+            Object.DestroyImmediate(wb.gameObject);
+            return;
+        }
         for (int i = 0; i < 30 * 8 && e != null; i++)
         {
             wb.Step(Dt);
