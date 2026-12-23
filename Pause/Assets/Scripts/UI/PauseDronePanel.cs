@@ -27,8 +27,11 @@ public class PauseDronePanel : MonoBehaviour
     public const int SortOrder = 87;           // under the drone strip (88) and the quick actions (90); over the slam (85)
     public const float RowUnits = 46f;         // a row's height
     public const float PictureUnits = 38f;
-    public const float PanelWidthUnits = 380f;
-    public const float PadUnits = 8f, GapUnits = 4f;
+    public const float PanelWidthUnits = 396f;
+    public const float PadUnits = 14f, GapUnits = 4f;   // (the pad keeps the rows clear of the world frame's inner edge and corner brackets)
+    public const float FrameBorderUnits = 20f;           // the frame's sliced border, drawn this many canvas units wide (its art reaches ~half of it in)
+    public const float FrameAlpha = .96f;                // (the frame's own dark fill; just short of solid so the world still shows faintly)
+    public const float LineTint = .3f;                   // how far the one-line text leans from muted grey to the world's pale cue colour
     public const float NameFontUnits = 15f, LineFontUnits = 11f;
     public const float FadeInSeconds = .12f;
     public const float ShipClearShare = .14f;  // of the screen's height kept clear above / below the ship (the PAUSED slam and icon)
@@ -37,8 +40,16 @@ public class PauseDronePanel : MonoBehaviour
     public const int MinFont = 7;
     public const int MaxRows = DroneSquad.Capacity;
 
-    public static readonly Color Backing = AkiraPalette.WithAlpha(AkiraPalette.Night0, .84f);
-    public static readonly Color RowBacking = AkiraPalette.WithAlpha(AkiraPalette.Ink, .35f);
+    // THE WORLD'S LOOK: the panel wears the death panel's frame art for the world the run is on (HudSkin.DeathPanel, the FLIGHT COMPLETE
+    // frame, nine-sliced), over the same font and the same text colours as the score board and death panel (Bone names, rarity-coloured
+    // levels). The one-line text leans to the world's pale cue colour (WorldCue.Trace; Space keeps plain muted grey, so no pink anywhere
+    // outside Space). No outlines, no row boxes: the frame's dark inside is the backing.
+    public static readonly Color Backing = new Color(1f, 1f, 1f, FrameAlpha);
+    public static readonly Color RowBacking = new Color(0f, 0f, 0f, 0f);
+    public static Color LineColour(int world)
+    {
+        return WorldCue.IsSpace(world) ? AkiraPalette.Muted : Color.Lerp(AkiraPalette.Muted, WorldCue.Trace(world), LineTint);
+    }
     public static readonly Color Greyed = new Color(.55f, .6f, .65f, .55f);
 
     // ---- what is listed (pure over the run's state) ----
@@ -203,6 +214,7 @@ public class PauseDronePanel : MonoBehaviour
     CanvasGroup group;
     RectTransform panelRt;
     Image panelBacking;
+    int skinWorld = -1;
     Font font;
     readonly RowView[] views = new RowView[MaxRows];
     readonly List<Row> rows = new List<Row>();
@@ -230,6 +242,10 @@ public class PauseDronePanel : MonoBehaviour
     public string LineAt(int i) => views[i] != null && views[i].root.gameObject.activeSelf ? views[i].line.text : null;
     public Sprite PictureAt(int i) => views[i] != null ? views[i].picture.sprite : null;
     public Rect PanelRect => geometry.panel;
+    public Sprite FrameSprite => panelBacking != null ? panelBacking.sprite : null;
+    public int SkinWorld => skinWorld;
+    public Color LineColourAt(int i) => views[i] != null ? views[i].line.color : Color.clear;
+    public float FrameBorderPx => panelBacking != null && panelBacking.sprite != null ? panelBacking.sprite.border.x / (panelBacking.pixelsPerUnit * panelBacking.pixelsPerUnitMultiplier) : 0f;
     public bool Visible => canvas != null && canvas.enabled;
     public void StepForTest(bool show, Vector2 shipScreen, float dt, float iconY = -1f) { Step(show, shipScreen, dt, iconY); }
 
@@ -253,6 +269,7 @@ public class PauseDronePanel : MonoBehaviour
         panelRt = Corner((RectTransform)back.transform);
         panelBacking = back.GetComponent<Image>();
         panelBacking.color = Backing;
+        panelBacking.type = Image.Type.Sliced;
         panelBacking.raycastTarget = false;
         for (int i = 0; i < MaxRows; i++) views[i] = BuildRow(panelRt, i);
         canvas.enabled = false;
@@ -280,7 +297,7 @@ public class PauseDronePanel : MonoBehaviour
 
     Text MakeText(string name, Transform parent, TextAnchor anchor, Color colour)
     {
-        var go = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Outline));
+        var go = new GameObject(name, typeof(RectTransform), typeof(Text));
         go.transform.SetParent(parent, false);
         var t = go.GetComponent<Text>();
         Corner(t.rectTransform);
@@ -291,9 +308,6 @@ public class PauseDronePanel : MonoBehaviour
         t.horizontalOverflow = HorizontalWrapMode.Overflow;
         t.verticalOverflow = VerticalWrapMode.Overflow;
         t.color = colour;
-        var outline = go.GetComponent<Outline>();
-        outline.effectColor = AkiraPalette.WithAlpha(AkiraPalette.Ink, .9f);
-        outline.effectDistance = new Vector2(1f, -1f);
         return t;
     }
 
@@ -342,6 +356,8 @@ public class PauseDronePanel : MonoBehaviour
         if (canvas == null) return;
         bool first = !shown;
         if (first) { shown = true; shownFor = 0f; shownSquad = -1; }
+        int world = HudSkin.CurrentWorld;
+        if (world != skinWorld) { ApplySkin(world); appliedRows = -1; }   // (a new world re-skins and re-lays the frame; nothing per frame otherwise)
         if (first || shownSquad != DroneSquad.Version || shownBuild != DroneBuild.Version || shownShots != ShotAtoms.Version)
         {
             shownSquad = DroneSquad.Version; shownBuild = DroneBuild.Version; shownShots = ShotAtoms.Version;
@@ -357,6 +373,24 @@ public class PauseDronePanel : MonoBehaviour
     Vector2 appliedScreen;
     float appliedShipY, appliedIconY;
     int appliedRows = -1;
+
+    // The frame and text colours of a world (built once per world change).
+    void ApplySkin(int world)
+    {
+        skinWorld = world;
+        panelBacking.sprite = HudSkin.DeathPanel(world);
+        var line = LineColour(world);
+        for (int i = 0; i < MaxRows; i++) views[i].line.color = line;
+    }
+
+    // The sliced border's on-screen width: FrameBorderUnits canvas units at the panel's scale (image ppu = sprite ppu x multiplier / reference ppu).
+    void ScaleFrame(float unit)
+    {
+        var sprite = panelBacking.sprite;
+        if (sprite == null) return;
+        float want = Mathf.Max(1f, FrameBorderUnits * unit);
+        panelBacking.pixelsPerUnitMultiplier = sprite.border.x * canvas.referencePixelsPerUnit / (sprite.pixelsPerUnit * want);
+    }
 
     void Refresh()
     {
@@ -387,6 +421,7 @@ public class PauseDronePanel : MonoBehaviour
         var g = Compute(screen, safe, top, shipScreen.y, rows.Count, SideArea(safe, screen), iconY);
         geometry = g;
         Set(panelRt, new Rect(0f, 0f, 0f, 0f), g.panel);
+        ScaleFrame(g.unit);
         int nameFont = Mathf.Max(MinFont, Mathf.RoundToInt(NameFontUnits * g.unit));
         int lineFont = Mathf.Max(MinFont, Mathf.RoundToInt(LineFontUnits * g.unit));
         float pad = Mathf.Round(PadUnits * g.unit);

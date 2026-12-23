@@ -50,6 +50,7 @@ public static class PauseDronePanelTest
             var panel = host.AddComponent<PauseDronePanel>();
             panel.SendMessage("OnEnable");
             Live(panel, want);
+            Skin(panel);
             WhenItShows();
             Source();
         }
@@ -155,6 +156,60 @@ public static class PauseDronePanelTest
         Check("the finger down again: gone the SAME frame (it never delays a resume)", !panel.Showing && !panel.Visible && panel.GroupAlpha == 0f);
     }
 
+    // THE WORLD'S LOOK: every world (Spire included) has its frame; the panel wears the run's world's, scales its border with the panel,
+    // follows a world change, and tints nothing pink outside Space.
+    static void Skin(PauseDronePanel panel)
+    {
+        int worlds = WorldManager.Worlds.Length;
+        bool all = true; string missing = null;
+        for (int w = 0; w < worlds; w++)
+        {
+            var s = Resources.Load<Sprite>("HudSkins/" + WorldManager.Worlds[w].displayName + "/dp_panel");
+            if (s == null || s.border.x < 1f) { all = false; missing = WorldManager.Worlds[w].displayName; }
+        }
+        Check("every world has its frame art HudSkins/<World>/dp_panel with a sliced border (" + worlds + " worlds)" + (missing != null ? " (missing " + missing + ")" : ""), all);
+        bool pink = false;
+        for (int w = 0; w < WorldCue.Worlds; w++)
+        {
+            var c = PauseDronePanel.LineColour(w);
+            if (w > 0 && WorldCue.IsPink(c)) pink = true;
+            if (c.a < .99f) pink = true;
+        }
+        Check("the line text colour is in every world's palette, and pink in none outside Space", !pink && PauseDronePanel.LineColour(0) == AkiraPalette.Muted);
+        Check("the level colours (rarity) are not pink either",
+              !WorldCue.IsPink(DronePickDeck.RarityColour(PickRarity.Common)) && !WorldCue.IsPink(DronePickDeck.RarityColour(PickRarity.Rare)) &&
+              !WorldCue.IsPink(DronePickDeck.RarityColour(PickRarity.Epic)) && !WorldCue.IsPink(DronePickDeck.RarityColour(PickRarity.Legendary)));
+
+        int was = WorldManager.CurrentIndex;
+        bool spireWas = WorldManager.SpireEnabled;
+        try
+        {
+            WorldManager.SpireEnabled = true;   // (the editor default is off; release has Spire's frame live as world 8)
+            var ship = new Vector2(540f, 500f);
+            bool ok = true; string bad = null;
+            foreach (int w in new[] { 0, 3, 5, 6, 7 })
+            {
+                WorldManager.CurrentIndex = w;
+                panel.StepForTest(false, ship, 0f);
+                panel.StepForTest(true, ship, .3f);
+                int cw = HudSkin.CurrentWorld;
+                bool here = panel.SkinWorld == cw && panel.FrameSprite == HudSkin.DeathPanel(cw) && panel.FrameSprite != null;
+                float want = PauseDronePanel.FrameBorderUnits * panel.CurrentGeometry.unit;
+                bool border = Mathf.Abs(panel.FrameBorderPx - want) < .5f;   // the sliced border is FrameBorderUnits wide at the panel's scale
+                bool tint = panel.RowsShown > 0 && panel.LineColourAt(0) == PauseDronePanel.LineColour(cw);
+                if (!(here && border && tint)) { ok = false; if (bad == null) bad = "world " + w + " skin " + here + " border " + border + " (" + panel.FrameBorderPx + " vs " + want + ") tint " + tint; }
+            }
+            Check("the panel wears the run's world's frame, scales its border with the panel and follows a world change" + (bad != null ? " (" + bad + ")" : ""), ok);
+            Check("the pad keeps rows inside the frame's inner edge (pad >= half the border)", PauseDronePanel.PadUnits >= PauseDronePanel.FrameBorderUnits * .5f);
+        }
+        finally
+        {
+            WorldManager.SpireEnabled = spireWas;
+            WorldManager.CurrentIndex = was;
+            panel.StepForTest(false, new Vector2(540f, 500f), 0f);
+        }
+    }
+
     static void WhenItShows()
     {
         score.RunHasStarted = true;
@@ -176,5 +231,6 @@ public static class PauseDronePanelTest
         string src = System.IO.File.ReadAllText("Assets/Scripts/UI/PauseDronePanel.cs");
         Check("the panel hides in the frame the finger is down, and reads the catalog, not its own text",
               src.Contains("group.blocksRaycasts = false") && src.Contains("DroneTypes.Line(type, level)") && src.Contains("DroneTypes.Name(type)"));
+        Check("no outline components (no outlines or line boxes on the panel)", !src.Contains("typeof(Outline)") && !src.Contains("GetComponent<Outline>"));
     }
 }
