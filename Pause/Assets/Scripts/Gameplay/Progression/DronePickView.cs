@@ -849,7 +849,7 @@ public sealed class DronePickRunner : MonoBehaviour
             // THE BOX IS OPENING: PAUSED! slams over it (the world is already held for free), one sound, then its cards / gift
             if (vaultView != null && vaultView.Shown) vaultView.Hide();
             if (view == null) view = DronePickView.Build();
-            if (!stamping) { stamping = true; ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch); Haptics.Play(Haptics.Pulse.Medium); }
+            if (!stamping) { stamping = true; Haptics.Play(Haptics.Pulse.Medium); }   // (the opening's own sound is ChestOpenAudio: no catch slam over it)
             view.ShowStamp(Time.unscaledTime - DroneChestOpening.StampAt);
         }
         else if (vaultView != null && vaultView.Shown)

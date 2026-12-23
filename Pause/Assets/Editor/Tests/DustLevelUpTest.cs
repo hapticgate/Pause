@@ -831,10 +831,47 @@ public static class DustLevelUpTest
         }
         var cs = DroneChestOpening.ChestStyle; var vs = DroneChestOpening.VaultStyle;
         Check("the whole opening takes " + cs.Total.ToString("0.00") + " s (chest) / " + vs.Total.ToString("0.00") + " s (vault): the vault's is the bigger one (a longer charge, more forks and sparks, a wider ring)",
-              cs.Total >= 1f && cs.Total <= 1.4f && vs.Total >= 1f && vs.Total <= 1.4f && vs.charge > cs.charge && vs.forks > cs.forks && vs.sparks > cs.sparks && vs.ringPx > cs.ringPx);
+              cs.Total >= 1.2f && cs.Total <= 1.8f && vs.Total >= 1.2f && vs.Total <= 1.8f && vs.charge > cs.charge && vs.forks > cs.forks && vs.sparks > cs.sparks && vs.ringPx > cs.ringPx);
         string src = File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneChestOpening.cs");
         Check("a new tap skips it straight to the cards; a crackle on the charge, a boom and a light haptic on the crack",
-              DroneChestOpening.FlashSeconds <= .12f && DroneChestOpening.BloomSeconds <= .1f && src.Contains("bool skip = down && !wasDown && t > SkipAfter;") && src.Contains("IntroAudio.PlayBars();") && src.Contains("collisionDetection.PlayExplosion();") && src.Contains("Haptics.Play(Haptics.Pulse.Light);"));
+              DroneChestOpening.FlashSeconds <= .12f && DroneChestOpening.BloomSeconds <= .1f && src.Contains("Finished(t, style.Total, newPress, buttonClicks.playerDied)") && src.Contains("ChestOpenAudio.Play(") && !src.Contains("IntroAudio.PlayBars") && !src.Contains("collisionDetection.PlayExplosion") && src.Contains("Haptics.Play(Haptics.Pulse.Light);"));
+        On();
+        // THE OPENING IS SEEN (user, 2026-12-22): its full length plays, a tap in the first half second cannot skip it, a later new tap can,
+        // and it hands off to the reward cards (the pick waits on Playing == 0)
+        foreach (var st in new[] { cs, vs })
+        {
+            bool full = true, noEarlySkip = true;
+            for (float t = 0f; t < st.Total - .001f; t += .01f)
+            {
+                bool ends = DroneChestOpening.Finished(t, st.Total, false, false);
+                full &= !ends;                                                              // runs to its end with no input
+                if (t <= .5f) noEarlySkip &= !DroneChestOpening.Finished(t, st.Total, true, false);   // a new press in the first 0.5 s does nothing
+            }
+            Check("the opening (" + st.Total.ToString("0.00") + " s) is not over before its end, a new tap cannot skip it in the first 0.5 s",
+                  full && noEarlySkip && DroneChestOpening.Finished(st.Total, st.Total, false, false) && DroneChestOpening.SkipAfter >= .5f);
+            Check("a deliberate tap after " + DroneChestOpening.SkipAfter.ToString("0.00") + " s skips it; the ship dying ends it", 
+                  DroneChestOpening.Finished(DroneChestOpening.SkipAfter + .02f, st.Total, true, false) && DroneChestOpening.Finished(.1f, st.Total, false, true));
+        }
+        // the nine frames follow the beats: shut through the first of the charge, every frame shown, the last one through the hand-off
+        {
+            DroneChestOpening.ResetForRun();
+            var o = DroneChestOpening.Play(PickSource.EliteChest, Vector3.zero, 1f);
+            bool framesMode = o != null && o.PlaysFrames;
+            bool inOrder = true, seen9 = true; int last = -1; var seen = new bool[DroneChestOpening.BoxFrameCount];
+            if (framesMode)
+            {
+                for (float t = 0f; t <= cs.Total; t += .005f) { int fi = o.FrameIndex(t); inOrder &= fi >= last; last = fi; seen[fi] = true; }
+                foreach (bool b in seen) seen9 &= b;
+                Check("the crate's 9 frames play in order, all seen, frame 0 shut at the start and the last one held at the hand-off",
+                      inOrder && seen9 && o.FrameIndex(0f) == 0 && o.FrameIndex(cs.HandOffAt + .01f) == DroneChestOpening.BoxFrameCount - 1 && o.PopAt(0f) == 1f && Mathf.Approximately(o.PopAt(1f), o.PopPeak) && o.PopPeak >= 1f);
+                Check("the crate swells to about a third of the view's width at its peak (30% chest, 34% vault of its box, the crate body about 78% of that)",
+                      Mathf.Abs(DroneChestOpening.PeakFor(PickSource.EliteChest, DroneChestPickup.ChestUnits, 5.6f) * DroneChestPickup.ChestUnits / 5.6f - .30f) < .005f &&
+                      Mathf.Abs(DroneChestOpening.PeakFor(PickSource.BossVault, DroneChestPickup.VaultUnits, 5.6f) * DroneChestPickup.VaultUnits / 5.6f - .34f) < .005f);
+                Check("the opening holds the world while it plays and hands it back after (the cards come next)", DroneChestOpening.Playing == 1 && DronePicks.HoldsWorld);
+            }
+            if (o != null) { Object.DestroyImmediate(o.gameObject); }
+            DroneChestOpening.ResetForRun();
+        }
         On();
         Check("no opening on screen: nothing held; the pick waits while one plays", DroneChestOpening.Playing == 0 && !DronePicks.HoldsWorld);
     }
