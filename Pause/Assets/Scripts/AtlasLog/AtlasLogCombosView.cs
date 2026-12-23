@@ -23,7 +23,7 @@ public sealed class AtlasLogCombosView
     sealed class Row
     {
         public RectTransform rt;
-        public Image frame, edge;
+        public Image frame, edge, newDot;
         public Image[] glyphs;
         public Text title, line, stats;
         public FusionDef def;
@@ -59,6 +59,7 @@ public sealed class AtlasLogCombosView
     public Text RowStats(int i) { return rows[i].stats; }
     public Image RowGlyph(int i, int g) { return rows[i].glyphs[g]; }
     public RectTransform RowRect(int i) { return rows[i].rt; }
+    public Image RowNewDot(int i) { return rows[i].newDot; }
     readonly AtlasLogGlide glide = new AtlasLogGlide();
     public void Tick() { glide.Tick(content); }
     public void FinishGlide() { glide.Finish(content); }
@@ -153,6 +154,7 @@ public sealed class AtlasLogCombosView
         r.title = Label("Title", r.rt, 28, 14, AtlasLogUi.Body, TextAnchor.MiddleLeft, 2f);
         r.line = Label("Line", r.rt, 18, 10, AtlasLogUi.Body, TextAnchor.MiddleLeft, 1.5f);
         r.stats = Label("Stats", r.rt, 16, 9, AtlasLogUi.Muted, TextAnchor.MiddleLeft, 1.5f);
+        r.newDot = AtlasLogPanel.NewDot(r.rt, new Vector2(-AtlasLogPanel.NewDotInset, -AtlasLogPanel.NewDotInset), true);
         return r;
     }
 
@@ -258,6 +260,18 @@ public sealed class AtlasLogCombosView
 
     public void SetFade(float alpha) { rootGroup.alpha = alpha; }
 
+    // The yellow dot on every found combo whose star dust still waits for COLLECT (the same dot the entry cards wear).
+    public void PaintDots()
+    {
+        if (rows == null) return;
+        for (int i = 0; i < rows.Length; i++) rows[i].newDot.gameObject.SetActive(AtlasLog.IsComboPending(rows[i].def));
+    }
+
+    public void SizeDots(float d)
+    {
+        if (rows != null) foreach (var r in rows) if (r != null && r.newDot != null) r.newDot.rectTransform.sizeDelta = new Vector2(d, d);
+    }
+
     public void Paint()
     {
         if (rows == null || !root.gameObject.activeSelf) return;
@@ -277,6 +291,7 @@ public sealed class AtlasLogCombosView
         }
         stripCount.text = FusionDiscoveryStore.DiscoveredCount + " / " + FusionDiscoveryStore.Total + "  FOUND";
         stripLine.text = IdleLine;
+        PaintDots();
     }
 
     public static string StatsLine(FusionDiscoveryStore.Record rec)

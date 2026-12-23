@@ -23,7 +23,7 @@ public sealed class AtlasLogMusicView
     sealed class Row
     {
         public RectTransform rt;
-        public Image frame, edge, chip;
+        public Image frame, edge, chip, newDot;
         public Text title, sub, chipLabel;
         public Button button;
         public AtlasLogTrack track;
@@ -61,6 +61,7 @@ public sealed class AtlasLogMusicView
     public Text RowSub(int i) { return rows[i].sub; }
     public Text RowChip(int i) { return rows[i].chipLabel; }
     public Image RowEdge(int i) { return rows[i].edge; }
+    public Image RowNewDot(int i) { return rows[i].newDot; }
     public RectTransform RowRect(int i) { return rows[i].rt; }
     public int RowIndexOf(string id)
     {
@@ -170,6 +171,7 @@ public sealed class AtlasLogMusicView
         AtlasLogUi.Stretch(r.chipLabel.rectTransform);
         var o = r.chipLabel.GetComponent<Outline>();
         if (o != null) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }   // (edit-mode builds: the screen-fit tests)
+        r.newDot = AtlasLogPanel.NewDot(r.rt, new Vector2(-AtlasLogPanel.NewDotInset, -AtlasLogPanel.NewDotInset), true);
         return r;
     }
 
@@ -251,6 +253,19 @@ public sealed class AtlasLogMusicView
 
     public void SetFade(float alpha) { rootGroup.alpha = alpha; }
 
+    // The yellow dot on every heard track whose star dust still waits for COLLECT (the same dot the entry cards wear).
+    public void PaintDots()
+    {
+        if (rows == null) return;
+        for (int i = 0; i < rows.Length; i++)
+            rows[i].newDot.gameObject.SetActive(i < shownCount && rows[i].track != null && AtlasLogMusic.IsUnlocked(rows[i].track) && AtlasLog.IsSongPending(rows[i].track.id));
+    }
+
+    public void SizeDots(float d)
+    {
+        if (rows != null) foreach (var r in rows) if (r != null && r.newDot != null) r.newDot.rectTransform.sizeDelta = new Vector2(d, d);
+    }
+
     public void FinishGlide() { glide.Finish(content); }
 
     public void Tick()
@@ -294,6 +309,7 @@ public sealed class AtlasLogMusicView
         stopButton.interactable = now != null;
         stopFrame.color = now != null ? AtlasLogUi.SelectFill : AtlasLogUi.Locked;
         stopLabel.color = now != null ? AtlasLogUi.Body : AtlasLogUi.Muted;
+        PaintDots();
     }
 
     void OnRowClicked(int index)
