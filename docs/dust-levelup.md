@@ -223,13 +223,38 @@ change the `type` column. The Space Dock card shows the starter (icon, name, lin
 | Turtle | Pinball | Ricochet | Ricochet |
 | Paragon | Missile Pod | Missile Pod | Split |
 
-### One type per drone
+### Drones hold one type, modules ride in sockets (2.1)
 
-`DroneBuild`: each drone holds exactly one type, to `DroneTypes.MaxLevel` (L7 since 1.5.0; the Mastery is one more: [three-drone-start.md](three-drone-start.md) has the level ladder). A slot is empty (a dock slot not lit), open (a fresh Gunner:
-a recruit, a drone a fusion freed) or typed. The run's FIRST drone is never open: it is the ship's signature drone,
-typed from the first frame (below). A new type needs an empty or open slot and a type the squad
-does not hold. A full squad only gets level-ups. Room comes back through **Recruit** (to `DroneSquad.RunCap`) or a
-**fusion**. With everything at max and no room, an old-style card (a chest pick) pays star dust and a Legendary offers a Mastery; a LEVEL-UP of a squad that is truly maxed out pays the three dust cards below. A knocked-out drone
+`DroneBuild`: a drone SLOT holds exactly one DRONE type (a form, an evolution or a fusion), to `DroneTypes.MaxLevel` (L7 since 1.5.0; the Mastery is one more: [three-drone-start.md](three-drone-start.md) has the level ladder). A slot is empty (a dock slot not lit), open (a fresh Gunner:
+a recruit) or typed. The run's FIRST drone is never open: it is the ship's signature drone,
+typed from the first frame (below). A new drone type needs an empty or open slot and a type the squad
+does not hold. A full squad only gets drone level-ups. Room comes back through **Recruit** (to `DroneSquad.RunCap`) or a
+**fusion**.
+
+**MODULES ARE NOT DRONES (2.1).** The 8 shot modules (Twin, Pierce, Split, Ricochet, Arc, Big Shot, Crit, Rapid) and the 11 perk modules
+are upgrades for drones: every drone has up to `DroneBuild.Sockets` (3) sockets and a module never takes a drone slot. Rules (`ModuleSocketsTest`):
+
+- SOCKETS GROW WITH THE DRONE'S LEVEL: 1 at L1, a 2nd at L4, a 3rd at L7 (`DroneBuild.SocketLevels`); an evolution or a fusion has all 3. The pause panel shows every
+  socket: a module's chip and level, a dim empty square for an open one, a dim square marked L4 / L7 for one the drone has not unlocked yet.
+- NO MORE THAN SIX DRONES for any ship (`DroneSquad.Capacity`): a Limit Break only starts the run with 4 or 5 of the six, bosses recruit nothing,
+  vaults give modules and level-ups, never drones; a fusion at six merges in place (the second evolution's slot returns as an open drone).
+- SHOT modules may sit on several drones (never twice on one; each copy levels on its own); PERK modules are once per run, afterwards only level-ups are dealt.
+- A NEW module card goes to a RANDOM drone when it is taken (the card says RANDOM DRONE): among the FLYING drones (never a knocked-out one)
+  with a free socket that do not hold it already, the ones with the FEWEST modules; a tie is random (`DroneBuild.ModuleTarget`). A drone whose
+  evolution needs the module counts `DroneBuild.RecipeWeight` (3) times in the tie, so evolutions stay reachable (1 = pure random).
+  No drone with a free socket for it: the module is not dealt as a new card.
+- Modules LEVEL UP L1..L7 (`DroneTypes.MaxLevel`) like drones; every card is +1 level (a new module starts at L1). A level-up card levels the LOWEST
+  copy (a tie is random) and says where: ON DRONE n.
+- A SHOT module changes only the bullets of the drone that holds it (`ShotAtoms` per-drone atom levels; Big Shot and Crit are read per drone).
+  A SQUAD module (Rapid, Overclock, Siphon, Lucky Star, Amplifier, Echo, Time Shard, Plating, Afterburner, Phase Coil, Pause Cell, Tractor) works for the
+  whole squad while a drone that holds it is flying and PAUSES while that drone is knocked out (its modules come back with it); copies do not stack,
+  the best copy on a flying drone counts (`DroneBuild.ActiveLevel`).
+- An EVOLUTION needs the drone at L7 holding its matching module at L7 (the module stays in its socket; `DroneBuild.CanFuse`). Fusions are unchanged
+  (two evolutions at E3, a new slot).
+- When a module lands, the drone flashes (`NotifyUpgrade`) and the module's chip pops onto it (`DroneModuleLooks.PopChip`, thin pixel chip, no outline).
+- The pause panel lists the DRONES, one row each, with their module chips and levels at the row's right; the HUD strip shows the drone, then its two
+  module chips with levels (there is no RAPID line: it is a chip). Nothing about a build is saved (a run's build lives in memory); the Atlas Log keeps
+  per-type discovery levels as before. With everything at max and no room, an old-style card (a chest pick) pays star dust and a Legendary offers a Mastery; a LEVEL-UP of a squad that is truly maxed out pays the three dust cards below. A knocked-out drone
 sits out its 14 s and returns with its type and level.
 
 Built so far (14 types, 2 fusions); the build writes through to `DroneSquad` and `ShotAtoms`, so the guns, the HUD
@@ -335,8 +360,8 @@ CIE-Lab (test: `DroneModuleLooksTest`); a fusion wears its main part's colour.
 
 ## The maxed-out level-up: three star dust cards
 
-When the squad has nothing left to raise -- every armed drone and module at `DroneTypes.MaxLevel` (never hardcoded), no open
-slot a new type could take, no room for a recruit (`DronePickDeck.SquadMaxed`; a ready fusion is not a level and does not
+When the squad has nothing left to raise -- every armed drone and every module at `DroneTypes.MaxLevel` (never hardcoded), no open
+slot a new type could take, no free socket a new module could take, no room for a recruit (`DronePickDeck.SquadMaxed`; a ready fusion is not a level and does not
 count) -- the next level-up opens the PAUSED! popup with THREE star dust cards, 5 to 25 each, and the player takes ONE home
 (`MaxedReward`, `DronePicks.IsDustPick`). Each card is its own roll, weighted toward the low amounts; 25 is the rarest.
 ONE TABLE (`MaxedReward.Tiers`):

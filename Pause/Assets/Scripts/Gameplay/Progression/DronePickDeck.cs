@@ -17,10 +17,12 @@ using UnityEngine;
 //   elite chest (Elite)   0    70      27      3        + at least one of the three is Epic or better
 //   boss vault (Boss)     0     0      90     10
 //
-// ONE TYPE PER DRONE, A FULL SQUAD ONLY LEVELS UP: a new-type card needs an empty or open slot (DroneBuild.HasRoom) and a
-// type the squad does not hold; with no room every card is a level-up for a drone already flying (or Recruit, or a
-// fusion). While there is room, at least one of the three cards is a new type. Everything at the max level and no room: the cards
-// pay star dust, and a Legendary offers a Mastery.
+// ONE DRONE TYPE PER SLOT, A FULL SQUAD ONLY LEVELS UP: a new DRONE card (a form) needs an empty or open slot (DroneBuild.HasRoom) and a
+// type the squad does not hold; with no room every drone card is a level-up for a drone already flying (or Recruit, or a
+// fusion). While there is room, at least one of the three cards is new. MODULES are not drones (they have sockets: DroneBuild.Sockets a
+// drone): a NEW module card goes to a RANDOM flying drone with a free socket (DroneBuild.ModuleTarget: fewest modules first) and is
+// dealt only while one can take it; a module LEVEL-UP card levels the lowest copy (DroneBuild.ModuleLevelTarget) and names the drone.
+// Everything at the max level and no room: the cards pay star dust, and a Legendary offers a Mastery.
 public enum PickRarity { Common = 0, Rare = 1, Epic = 2, Legendary = 3 }
 public enum PickSource { LevelUp = 0, EliteChest = 1, BossVault = 2 }
 // Combo = an EVOLUTION (a drone at L7 + its module); Fusion = two E3 evolutions open a slot for a Legendary; Mastery is retired (never dealt)
@@ -31,7 +33,7 @@ public struct PickCard
     public PickRarity rarity;
     public PickKind kind;
     public DroneType type;        // the type gained or levelled (Combo: the fusion)
-    public int slot;              // the drone it lands on (-1: Recruit, Dust)
+    public int slot;              // the drone it lands on (-1: Recruit, Dust; a NEW module: the drone is drawn when it is taken)
     public int from, to;          // levels (NewType: from 0)
     public DroneType partA, partB;   // Combo: the two drones that merge
     public int otherSlot;            // Combo: the drone freed back to an open Gunner
@@ -114,13 +116,19 @@ public static class DronePickDeck
                 if (DroneBuild.IsTyped(s) && !DroneTypes.IsFusion(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxOf(DroneBuild.TypeOf(s))) return false;
             if (DroneBuild.CanRecruit) return false;
             int room = DroneBuild.OpenSlot();
-            if (room >= 0)
-                foreach (var t in DroneTypes.DealPool)
+            foreach (var t in DroneTypes.DealPool)
+            {
+                if (DroneBuild.IsBanished(t)) continue;
+                if (DroneTypes.IsModule(t))
                 {
-                    if (DroneBuild.Owns(t) || DroneBuild.IsBanished(t)) continue;
-                    if (!DroneWave2.CanDeal(t, room)) continue;
-                    return false;
+                    if (DroneBuild.CanLevelModule(t)) return false;
+                    if (DroneBuild.CanPlaceModule(t) && DroneWave2.CanDeal(t, -1)) return false;
+                    continue;
                 }
+                if (room < 0 || DroneBuild.Owns(t)) continue;
+                if (!DroneWave2.CanDeal(t, room)) continue;
+                return false;
+            }
             return true;
         }
     }
@@ -234,7 +242,7 @@ public static class DronePickDeck
             {
                 if (used.Contains(c.type) || used.Contains(c.a) || !DroneBuild.CanFuse(c, false)) continue;
                 used.Add(c.type); used.Add(c.a);
-                return new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = c.type, slot = DroneBuild.SlotOf(c.a), otherSlot = DroneBuild.SlotOf(c.b),
+                return new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = c.type, slot = DroneBuild.SlotOf(c.a), otherSlot = -1,
                                       partA = c.a, partB = c.b, from = 0, to = 1 };
             }
 
@@ -247,23 +255,41 @@ public static class DronePickDeck
                     var t = DroneBuild.TypeOf(s);
                     options.Add(new PickCard { rarity = DroneTypes.RarityOf(t), kind = PickKind.LevelUp, type = t, slot = s, from = DroneBuild.LevelOf(s), to = DroneBuild.LevelOf(s) + 1 });
                 }
+            // a module that a flying or knocked-out drone holds below the max: the copy it levels is drawn once the card is picked (below)
+            foreach (var t in DroneTypes.DealPool)
+                if (DroneTypes.IsModule(t) && !used.Contains(t) && DroneBuild.CanLevelModule(t))
+                    options.Add(new PickCard { rarity = DroneTypes.RarityOf(t), kind = PickKind.LevelUp, type = t, slot = -1, from = 0, to = 1 });
             if (!recruitUsed && DroneBuild.CanRecruit)
                 options.Add(new PickCard { rarity = PickRarity.Rare, kind = PickKind.Recruit, type = DroneType.Gunner, slot = -1, from = 0, to = 1 });
         }
         // a new item: only with room, only one the squad does not hold
         int room = DroneBuild.OpenSlot();
-        if (room >= 0)
-            foreach (var t in DroneTypes.DealPool)
+        foreach (var t in DroneTypes.DealPool)
+        {
+            if (used.Contains(t) || DroneBuild.IsBanished(t)) continue;
+            if (DroneTypes.IsModule(t))
             {
-                if (used.Contains(t) || DroneBuild.Owns(t) || DroneBuild.IsBanished(t)) continue;
-                if (!DroneWave2.CanDeal(t, room)) continue;   // (a shot module only while the squad keeps a gun)
-                options.Add(new PickCard { rarity = DroneTypes.RarityOf(t), kind = PickKind.NewType, type = t, slot = room, from = 0, to = 1 });
+                // a module: only while a flying drone has a free socket for it (and, for the ones that work on the squad's bullets, a gun flies)
+                if (!DroneBuild.CanPlaceModule(t) || !DroneWave2.CanDeal(t, -1)) continue;
+                options.Add(new PickCard { rarity = DroneTypes.RarityOf(t), kind = PickKind.NewType, type = t, slot = -1, from = 0, to = 1 });
+                continue;
             }
+            if (room < 0 || DroneBuild.Owns(t)) continue;
+            if (!DroneWave2.CanDeal(t, room)) continue;   // (a gun-bound form only while the squad keeps a gun)
+            options.Add(new PickCard { rarity = DroneTypes.RarityOf(t), kind = PickKind.NewType, type = t, slot = room, from = 0, to = 1 });
+        }
 
         if (options.Count == 0)
             return MaxedReward.RollCardOfRarity(rarity, roll);
         var pick = anyRarity ? options[Mathf.Min(options.Count - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * options.Count))] : Choose(rarity, roll);
         if (pick.kind == PickKind.Recruit) recruitUsed = true; else used.Add(pick.type);
+        // a module level-up names its drone now: the lowest copy (a tie is random)
+        if (pick.kind == PickKind.LevelUp && DroneTypes.IsModule(pick.type))
+        {
+            pick.slot = DroneBuild.ModuleLevelTarget(pick.type, roll);
+            pick.from = DroneBuild.ModuleLevelOn(pick.slot, pick.type);
+            pick.to = pick.from + 1;
+        }
         return pick;
     }
 
@@ -299,6 +325,7 @@ public static class DronePickDeck
         public int otherSlot;     // a fusion's freed drone
         public bool overcharged;  // LIMIT BREAK: this pick also gave +1 level to the lowest drone
         public int bonusSlot, bonusLevel;
+        public DroneType bonusType;   // what the overcharge levelled (a drone's type or a module)
     }
 
     // The player took `card`.
@@ -307,9 +334,24 @@ public static class DronePickDeck
         var r = new Result { slot = -1, otherSlot = -1, bonusSlot = -1 };
         switch (card.kind)
         {
-            case PickKind.NewType: r.ok = DroneBuild.SetType(card.slot, card.type, card.to); r.slot = card.slot; break;
+            case PickKind.NewType:
+                if (DroneTypes.IsModule(card.type))
+                {
+                    // THE RANDOM DRONE: a module goes to a flying drone with a free socket, fewest modules first (a tie: random)
+                    int target = card.slot >= 0 && DroneBuild.CanHold(card.slot, card.type) ? card.slot : DroneBuild.ModuleTarget(card.type);
+                    r.ok = target >= 0 && DroneBuild.AddModule(target, card.type, card.to); r.slot = r.ok ? target : -1;
+                    break;
+                }
+                r.ok = DroneBuild.SetType(card.slot, card.type, card.to); r.slot = card.slot; break;
             case PickKind.LevelUp:
-            case PickKind.Mastery: r.ok = DroneBuild.SetLevel(card.slot, card.to); r.slot = card.slot; break;
+            case PickKind.Mastery:
+                if (DroneTypes.IsModule(card.type))
+                {
+                    int copy = card.slot >= 0 && DroneBuild.ModuleLevelOn(card.slot, card.type) > 0 && DroneBuild.ModuleLevelOn(card.slot, card.type) < DroneTypes.MaxLevel ? card.slot : DroneBuild.ModuleLevelTarget(card.type);
+                    r.ok = copy >= 0 && DroneBuild.SetModuleLevel(copy, card.type, DroneBuild.ModuleLevelOn(copy, card.type) + 1); r.slot = r.ok ? copy : -1;
+                    break;
+                }
+                r.ok = DroneBuild.SetLevel(card.slot, card.to); r.slot = card.slot; break;
             case PickKind.Recruit: r.slot = DroneBuild.Recruit(); r.ok = r.slot >= 0; break;
             case PickKind.Combo:
                 foreach (var c in DroneTypes.Evolutions)
@@ -317,7 +359,7 @@ public static class DronePickDeck
                 break;
             case PickKind.Fusion:
                 foreach (var c in DroneTypes.Fusions)
-                    if (c.type == card.type) { r.ok = DroneBuild.FuseLegendary(c, out r.slot); break; }
+                    if (c.type == card.type) { r.ok = DroneBuild.FuseLegendary(c, out r.slot, out r.otherSlot); break; }
                 break;
             case PickKind.Dust:
                 score.AwardStarDust(card.dust);
@@ -330,13 +372,23 @@ public static class DronePickDeck
         int every = ShotAtoms.OverchargeEvery;
         if (every > 0 && card.kind != PickKind.Dust && DroneBuild.Picks % every == 0)
         {
-            int low = -1;
+            // the lowest drone or module copy (a drone first on a tie), one level up
+            int low = -1, lowModule = -1, lowLevel = int.MaxValue;
+            DroneType lowType = DroneType.None;
             for (int s = 0; s < DroneSquad.Slots; s++)
-                if (DroneBuild.IsTyped(s) && DroneTypes.IsDroneOrModule(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxLevel &&
-                    (low < 0 || DroneBuild.LevelOf(s) < DroneBuild.LevelOf(low))) low = s;
-            if (low >= 0 && DroneBuild.SetLevel(low, DroneBuild.LevelOf(low) + 1))
             {
-                r.overcharged = true; r.bonusSlot = low; r.bonusLevel = DroneBuild.LevelOf(low);
+                if (DroneBuild.IsTyped(s) && DroneTypes.IsDroneOrModule(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxLevel && DroneBuild.LevelOf(s) < lowLevel)
+                { low = s; lowModule = -1; lowType = DroneBuild.TypeOf(s); lowLevel = DroneBuild.LevelOf(s); }
+                for (int k = 0; k < DroneBuild.Sockets; k++)
+                {
+                    int ml = DroneBuild.ModuleLevelAt(s, k);
+                    if (ml > 0 && ml < DroneTypes.MaxLevel && ml < lowLevel) { low = s; lowModule = k; lowType = DroneBuild.ModuleAt(s, k); lowLevel = ml; }
+                }
+            }
+            bool lifted = low >= 0 && (lowModule >= 0 ? DroneBuild.SetModuleLevel(low, lowType, lowLevel + 1) : DroneBuild.SetLevel(low, lowLevel + 1));
+            if (lifted)
+            {
+                r.overcharged = true; r.bonusSlot = low; r.bonusLevel = lowLevel + 1; r.bonusType = lowType;
             }
         }
         return r;
@@ -395,7 +447,7 @@ public static class DronePickDeck
     public static PickCard EvolutionCard(int index)
     {
         var c = DroneTypes.ActiveCombos[index];
-        return new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = c.type, slot = DroneBuild.SlotOf(c.a), otherSlot = DroneBuild.SlotOf(c.b), partA = c.a, partB = c.b, from = 0, to = 1 };
+        return new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = c.type, slot = DroneBuild.SlotOf(c.a), otherSlot = -1, partA = c.a, partB = c.b, from = 0, to = 1 };
     }
 
     // ---- what kind of card it is (the popup's DRONE / MODULE label) ----
@@ -470,21 +522,25 @@ public static class DronePickDeck
             case PickKind.Recruit: return "A NEW " + DroneTypes.Name(DroneType.Gunner) + " JOINS: ROOM FOR ONE MORE TYPE";   // (the roster's name for it: PICKET)
             case PickKind.Dust: return "SQUAD MAXED: PAID IN STAR DUST";
             case PickKind.Combo: return DroneTypes.Line(c.type, c.to);   // (the title and the hint carry the recipe: the line is authored to fit two lines on any card)
-            case PickKind.Fusion: return "A NEW SLOT OPENS FOR IT";
+            case PickKind.Fusion: return DroneSquad.Slots >= DroneSquad.Capacity ? "SIX DRONES: IT TAKES ONE SLOT, THE OTHER IS FREED" : "A NEW SLOT OPENS FOR IT";
             default: return DroneTypes.Line(c.type, c.to);
         }
     }
 
-    // "DRONE 2", "DRONES 1 + 3", "SQUAD"
+    public const string RandomDroneWord = "RANDOM DRONE";
+    // "DRONE 2", "ON DRONE 2", "RANDOM DRONE", "NEW SLOT"
     public static string Target(PickCard c)
     {
         switch (c.kind)
         {
             case PickKind.Combo: return "DRONE " + (c.slot + 1);
-            case PickKind.Fusion: return "NEW SLOT";
+            case PickKind.Fusion: return DroneSquad.Slots >= DroneSquad.Capacity ? "MERGES IN PLACE" : "NEW SLOT";
             case PickKind.Recruit: return "DRONE " + (DroneSquad.Slots + 1);
             case PickKind.Dust: return "";
-            default: return "DRONE " + (c.slot + 1);
+            default:
+                // a module is not a drone: a new one goes to a random drone, a level-up names the drone it levels
+                if (DroneTypes.IsModule(c.type)) return c.slot >= 0 ? "ON DRONE " + (c.slot + 1) : RandomDroneWord;
+                return "DRONE " + (c.slot + 1);
         }
     }
 }

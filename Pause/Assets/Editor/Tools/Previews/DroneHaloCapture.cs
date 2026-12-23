@@ -49,8 +49,9 @@ public static class DroneHaloCapture
         DroneSquad.CollectCore(DroneMode.Aimed);
         while (DroneSquad.AddBossDrone() >= 0) { }
         DroneBuild.Sync();
-        var types = new[] { DroneType.Ricochet, DroneType.Split, DroneType.Burn, DroneType.Gravity, DroneType.Hunter, DroneType.Sentry };
+        var types = new[] { DroneType.Gunner, DroneType.Sweeper, DroneType.Burn, DroneType.Gravity, DroneType.Hunter, DroneType.Sentry };
         for (int i = 0; i < types.Length; i++) DroneBuild.SetType(i, types[i], level);
+        DroneBuild.AddModule(0, DroneType.Ricochet, level); DroneBuild.AddModule(1, DroneType.Split, level);   // (modules ride on drones)
         battery.Refresh();
         for (int t = 0; t < 30; t++)
         {

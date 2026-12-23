@@ -69,11 +69,11 @@ public sealed class DroneModuleLooks : MonoBehaviour
             case DroneType.FrostRounds: m |= ModuleLook.Frost; break;
             case DroneType.Burn: m |= ModuleLook.Burn; break;
             case DroneType.Gravity: m |= ModuleLook.Gravity; break;
-            case DroneType.Echo: m |= ModuleLook.Echo; break;
             case DroneType.StormFront: m |= ModuleLook.Arc; break;
             case DroneType.Railgun: m |= ModuleLook.Pierce; break;
             case DroneType.ClusterSwarm: m |= ModuleLook.Split; break;
         }
+        if (DroneWave2.Active && DroneBuild.HoldsModule(slot, DroneType.Echo)) m |= ModuleLook.Echo;   // (ECHO is a module on the drone now)
         if (DroneBuild.CritChance(slot) > 0f) m |= ModuleLook.Crit;
         return m;
     }
@@ -91,6 +91,12 @@ public sealed class DroneModuleLooks : MonoBehaviour
             case ModuleLook.Split: return Mathf.Max(1, ShotAtoms.Level(slot, ShotAtom.Split), fused);
             case ModuleLook.Ricochet: return Mathf.Max(1, ShotAtoms.Level(slot, ShotAtom.Ricochet), fused);
             case ModuleLook.Arc: return Mathf.Max(1, ShotAtoms.Level(slot, ShotAtom.Arc), fused);
+        }
+        if (RunLevel.Active)
+        {
+            // a module's part grows with the module's own level on this drone
+            if (module == ModuleLook.Crit) return Mathf.Max(Mathf.Max(1, DroneBuild.ModuleLevelOn(slot, DroneType.Crit)), fused);
+            if (module == ModuleLook.Echo) return Mathf.Max(1, DroneBuild.ModuleLevelOn(slot, DroneType.Echo));
         }
         if (fused > 0) return fused;
         return RunLevel.Active ? Mathf.Max(1, DroneBuild.LevelOf(slot)) : 1;
@@ -391,6 +397,12 @@ public sealed class DroneModuleLooks : MonoBehaviour
     public const float HistoryStep = .04f;     // s between two remembered poses: the ghosts trail by 3 and 6 of them (.12 s, .24 s)
     public const float GhostBehind = .14f;     // x the drone's size, down its own axis, on top of the lag (so a still drone still shows a trail)
 
+    // THE LAND POP: when a module lands on a drone its chip (the pick card's own square art, no frame of ours) pops onto the drone:
+    // it swells in past its size, holds, then shrinks away. One renderer per drone, built the first time a module lands on it.
+    public const float PopIn = .16f, PopHold = .55f, PopOut = .25f, PopSize = .95f;   // seconds, then x the drone's size
+    public const float PopSeconds = PopIn + PopHold + PopOut;
+    sealed class Pop { public SpriteRenderer chip; public float start = -100f; public DroneType type; }
+    readonly Pop[] pops = new Pop[DroneSquad.Capacity];
     FloatieBattery battery;
     GameObject holder;
     readonly Mark[] marks = new Mark[DroneSquad.Capacity];
@@ -445,13 +457,65 @@ public sealed class DroneModuleLooks : MonoBehaviour
             if (defs[i].module == module && marks[slot].parts[i].gameObject.activeSelf && n < into.Length) into[n++] = marks[slot].parts[i];
         return n;
     }
+    public bool PopActive(int slot) { return slot >= 0 && slot < pops.Length && pops[slot] != null && pops[slot].chip != null && pops[slot].chip.gameObject.activeSelf; }
+    public DroneType PopType(int slot) { return slot >= 0 && slot < pops.Length && pops[slot] != null ? pops[slot].type : DroneType.None; }
     public SpriteRenderer PartAt(int slot, int index) { return Shown(slot) ? marks[slot].parts[index] : null; }
     public static ModuleLook ModuleOfPart(int index) { return defs[index].module; }
 
     void LateUpdate() { Step(Time.deltaTime); }
 
+    // A module landed on drone `slot`: its chip pops onto it (a thin pixel chip, no outline). Unscaled time: the pick holds the world still.
+    public void PopChip(int slot, DroneType module, float now)
+    {
+        if (slot < 0 || slot >= pops.Length || !DroneTypes.IsModule(module)) return;
+        var chip = DroneTypes.Icon(module);
+        if (chip == null) return;
+        var p = pops[slot] ?? (pops[slot] = new Pop());
+        if (p.chip == null)
+        {
+            if (holder == null) holder = new GameObject(HolderName);
+            p.chip = new GameObject("Pop" + (slot + 1), typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+            p.chip.transform.SetParent(holder.transform, false);
+        }
+        p.type = module; p.start = now; p.chip.sprite = chip;
+        p.chip.gameObject.SetActive(true);
+        StepPop(slot, now);
+    }
+    public static void PopOn(int slot, DroneType module)
+    {
+        var c = Current;
+        if (c != null) c.PopChip(slot, module, Time.unscaledTime);
+    }
+    // The pop's scale at `age` seconds (0 = nothing): swells to 1.25 and settles to 1, holds, then shrinks away.
+    public static float PopScale(float age)
+    {
+        if (age < 0f || age >= PopSeconds) return 0f;
+        if (age < PopIn) return Mathf.Lerp(.2f, 1.25f, age / PopIn);
+        if (age < PopIn + PopHold) return Mathf.Lerp(1.25f, 1f, Mathf.Clamp01((age - PopIn) / .12f));
+        return Mathf.Lerp(1f, 0f, (age - PopIn - PopHold) / PopOut);
+    }
+    void StepPop(int slot, float now)
+    {
+        var p = pops[slot];
+        if (p == null || p.chip == null || !p.chip.gameObject.activeSelf) return;
+        var sr = slot < battery.Count ? battery.DroneRenderer(slot) : null;
+        float k = PopScale(now - p.start);
+        if (k <= 0f || sr == null || !sr.enabled || !sr.gameObject.activeInHierarchy) { p.chip.gameObject.SetActive(false); return; }
+        float size = Mathf.Max(DroneUpgradeMarks.DroneSize(sr), MinUnits);
+        Vector3 at = sr.bounds.center; at.z = sr.transform.position.z;
+        var b = p.chip.sprite.bounds.size;
+        var tr = p.chip.transform;
+        tr.position = at + new Vector3(0f, size * .15f, 0f);
+        tr.rotation = Quaternion.identity;
+        float s = PopSize * size * k / Mathf.Max(.0001f, Mathf.Max(b.x, b.y));
+        tr.localScale = new Vector3(s, s, 1f);
+        p.chip.color = new Color(1f, 1f, 1f, Alpha);
+        p.chip.sortingOrder = sr.sortingOrder + 6;
+    }
+
     void Hide()
     {
+        for (int i = 0; i < pops.Length; i++) if (pops[i] != null && pops[i].chip != null) pops[i].chip.gameObject.SetActive(false);
         for (int i = 0; i < marks.Length; i++)
             if (marks[i] != null && marks[i].root != null) { marks[i].root.SetActive(false); marks[i].shown = false; }
     }
@@ -461,8 +525,10 @@ public sealed class DroneModuleLooks : MonoBehaviour
     {
         if (battery == null) { battery = GetComponent<FloatieBattery>(); if (battery == null) return; }
         bool gone = battery.CurrentHold == FloatieBattery.Hold.Dead || battery.CurrentHold == FloatieBattery.Hold.Transition;
+        float popNow = Time.unscaledTime;
         for (int slot = 0; slot < marks.Length; slot++)
         {
+            if (pops[slot] != null) StepPop(slot, popNow);
             var sr = slot < battery.Count ? battery.DroneRenderer(slot) : null;
             bool want = !gone && sr != null && sr.enabled && sr.gameObject.activeInHierarchy && sr.sprite != null &&
                         DroneSquad.IsActive(slot) && !(slot == 0 && battery.MainDroneBusy) &&

@@ -199,6 +199,14 @@ public static class DroneLooks
         return t == DroneType.None ? DroneType.Gunner : t;
     }
 
+    // The look a drone's BOLT, muzzle and hit cues wear: its strongest shot module's (DroneBuild.BoltModule), else its own type's (LookOf).
+    public static DroneType BoltLookOf(int slot)
+    {
+        if (!RunLevel.Active) return DroneType.None;
+        var m = DroneBuild.BoltModule(slot);
+        return m != DroneType.None ? m : LookOf(slot);
+    }
+
     public static bool IsMastery(int slot) { return RunLevel.Active && DroneBuild.IsTyped(slot) && DroneBuild.LevelOf(slot) >= DroneTypes.MasteryLevel; }
 
     // OVERCLOCK / HYPERDRIVE's ramp, 0 (cold: just paused, or neither held) .. 1 (the top).

@@ -55,19 +55,19 @@ public static class EnemyThreatTest
         Check("loop 2, a lost roll: it keeps its bullets", kept);
     }
 
-    // The squad is capped at six (ten after a LIMIT BREAK, ShipLimitBreak): the constants, a saved or forced count above it, and every recruit / offer.
+    // The squad is capped at SIX for every ship, a LIMIT BREAK included (it only starts a run with more of the six): the constants, a saved or forced count above it, and every recruit / offer.
     static void Cap()
     {
-        Check("the squad maximum is 6 (and the colours' starting maximum stays 3); limit broken 5 + 5 = 10",
-              DroneSquad.MaxSlots == 6 && DroneSquad.MaxStartingSlots == 3 && DroneSquad.LimitStartingSlots == 5 && DroneSquad.Capacity == 10);
+        Check("the squad maximum is 6 for every ship (the colours' starting maximum stays 3; limit broken starts with up to 5 of the six)",
+              DroneSquad.MaxSlots == 6 && DroneSquad.MaxStartingSlots == 3 && DroneSquad.LimitStartingSlots == 5 && DroneSquad.Capacity == 6);
         DroneSquad.BeginRun(12);   // a run, save or tool asking for 12 starting slots
         Check("asking for 12 starting slots clamps to the limit-break starting cap", DroneSquad.Slots == DroneSquad.LimitStartingSlots);
         DroneSquad.SetSlots(12);   // (what a restored squad of 12 would do)
-        Check("...whose squad of 12 clamps to 10 slots", DroneSquad.Slots == 10);
+        Check("...whose squad of 12 clamps to 6 slots", DroneSquad.Slots == 6);
         DroneSquad.BeginRun(3);
         DroneSquad.SetSlots(12);
         Check("an unbroken squad of 12 clamps to 6 slots", DroneSquad.Slots == 6);
-        Check("the HUD and loadout sizes follow the capacity", ShotAtomHud.MaxLines == 10 + 1 && ShotAtomTuning.MaxDrones == 10 && FloatieTuning.MaxFloaties == 10);
+        Check("the HUD and loadout sizes follow the capacity", ShotAtomHud.MaxLines == 6 + 1 && ShotAtomTuning.MaxDrones == 6 && FloatieTuning.MaxFloaties == 6);
         Check("no recruit past six: a full squad offers none and keeps its size", DroneSquad.AddBossDrone() == -1 && DroneSquad.Slots == 6);
         DroneSquad.BeginRun(1);
     }

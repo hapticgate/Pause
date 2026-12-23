@@ -251,12 +251,13 @@ public partial class MarketingRunner
 
         while (DroneSquad.Slots < 4 && DroneBuild.CanRecruit && DroneBuild.Recruit() >= 0) { }
         DroneBuild.Sync();
-        DroneType[] parts = { DroneType.Hunter, DroneType.Crit, DroneType.Overclock, DroneType.Rapid };
+        // (two evolutions' parts: a drone at L7 and the module it evolves with at L7 on the same drone)
+        DroneType[][] parts = { new[] { DroneType.Hunter, DroneType.Crit }, new[] { DroneType.NovaPulse, DroneType.Overclock } };
         foreach (var p in parts)
         {
             int s = DroneBuild.OpenSlot();
-            bool ok = s >= 0 && DroneBuild.SetType(s, p, DroneTypes.ComboPartLevel);
-            Debug.Log("[MarketingCapture] fusion part " + p + " slot " + s + " ok " + ok);
+            bool ok = s >= 0 && DroneBuild.SetType(s, p[0], DroneTypes.ComboPartLevel) && DroneBuild.AddModule(s, p[1], DroneTypes.ComboPartLevel);
+            Debug.Log("[MarketingCapture] fusion part " + p[0] + " + " + p[1] + " slot " + s + " ok " + ok);
         }
         yield return Fly(7f);
         yield return Shot(key + "_fusion_squad");

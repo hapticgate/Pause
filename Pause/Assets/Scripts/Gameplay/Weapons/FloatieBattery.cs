@@ -606,7 +606,8 @@ public class FloatieBattery : MonoBehaviour
         float amp = build ? DroneBuild.DamageScale(index) : 1f, bigShot = build ? DroneBuild.SizeScale(index) : 1f, critChance = build ? DroneBuild.CritChance(index) : 0f;
         bool deadeye = build && DroneBuild.DeadeyeFirstShot(index, pick.lockOn);
         // its LOOK (DroneLooks): the type draws the bolt, the muzzle and the hit cues; the sparks take its colour
-        DroneType lookType = build ? DroneLooks.LookOf(index) : DroneType.None;
+        DroneType formType = build ? DroneLooks.LookOf(index) : DroneType.None;
+        DroneType lookType = build ? DroneLooks.BoltLookOf(index) : DroneType.None;   // (the bolt follows the strongest shot module; the aim stays the form's)
         var look = DroneLooks.For(lookType);
         // a type with a registered row (DroneLooks.Set) draws its look; one without (the wave-2 types) draws its own bolt and colour (DroneWave2Art, below)
         bool ownLook = build && DroneLooks.Has(lookType);
@@ -644,7 +645,7 @@ public class FloatieBattery : MonoBehaviour
         if (fired == 0) return false;
         FloatieFx.Spark(celebrationShots[index] > 0 ? FloatieFx.Kind.UpgradeMuzzle : build ? MuzzleKind(look.muzzle) : FloatieFx.Kind.Muzzle, from, heading, shotTint);
         // HUNTER / DEADEYE: the lock-on reticle snaps onto what it fired at
-        if (build && look.reticle && pick.lockOn != null) DroneLookFx.LockOn(pick.lockOn, look.colour, deadeye || lookType == DroneType.Deadeye);
+        if (build && DroneLooks.For(formType).reticle && pick.lockOn != null) DroneLookFx.LockOn(pick.lockOn, DroneLooks.For(formType).colour, deadeye || formType == DroneType.Deadeye);
         if (echoing) return true;
         if (companion != null) companion.Kick();
         LastAngle[index] = angle;

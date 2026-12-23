@@ -70,6 +70,14 @@ public partial class ShipPreviewRunner
         if (!ok) throw new InvalidOperationException("could not put " + t + " on slot " + slot);
     }
 
+    // A module on drone `slot` (its socket).
+    static void Mod(int slot, DroneType m, int level)
+    {
+        bool ok = DroneBuild.AddModule(slot, m, level);
+        Debug.Log("[SHIPPREVIEW] module " + m + " L" + level + " on slot " + slot + " ok " + ok);
+        if (!ok) throw new InvalidOperationException("could not put module " + m + " on slot " + slot);
+    }
+
     static List<RClip> RosterClips(HashSet<string> cats, HashSet<string> only)
     {
         var list = new List<RClip>();
@@ -99,8 +107,8 @@ public partial class ShipPreviewRunner
                 add(new RClip
                 {
                     name = "module-" + TypeKey(module), category = "modules", ship = ShipFor(module), display = DroneTypes.Name(module) + " (on " + DroneTypes.Name(host) + ")",
-                    slots = 2, what = "module " + module + " L4 on " + host + " L4",
-                    setup = () => { Slot(0, host, 4); Slot(1, module, 4); },
+                    slots = 1, what = "module " + module + " L4 on " + host + " L4",
+                    setup = () => { Slot(0, host, 4); Mod(0, module, 4); },
                 });
             }
         if (cats.Contains("evolutions"))
@@ -111,10 +119,10 @@ public partial class ShipPreviewRunner
                     add(new RClip
                     {
                         name = "fusion-" + TypeKey(combo.type) + (evo > 1 ? "-e3" : ""), category = "evolutions", ship = ShipFor(combo.type),
-                        display = DroneTypes.Name(combo.type) + " E" + evo, slots = 2, what = "evolution " + combo.type + " E" + evo + " (" + combo.a + " L7 + " + combo.b + " L4)",
+                        display = DroneTypes.Name(combo.type) + " E" + evo, slots = 1, what = "evolution " + combo.type + " E" + evo + " (" + combo.a + " L7 + " + combo.b + " L7)",
                         setup = () =>
                         {
-                            Slot(0, combo.a, DroneTypes.MaxLevel); Slot(1, combo.b, 4);
+                            Slot(0, combo.a, DroneTypes.MaxLevel); Mod(0, combo.b, DroneTypes.MaxLevel);
                             int cs, ms;
                             if (!DroneBuild.Fuse(combo, out cs, out ms)) throw new InvalidOperationException("evolution " + combo.type + " did not fuse");
                             if (evo > 1 && !DroneBuild.SetLevel(cs, evo)) throw new InvalidOperationException("evolution level " + evo + " refused");

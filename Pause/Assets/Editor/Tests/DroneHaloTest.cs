@@ -47,10 +47,11 @@ public static class DroneHaloTest
         ShotAtoms.BeginRun(6);
         var r = ShotFeelTest.MakeShip(1, 0, 6, true);
         DroneBuild.Sync();
-        var types = new[] { DroneType.Ricochet, DroneType.Split, DroneType.Burn, DroneType.Gravity, DroneType.Hunter, DroneType.Sentry };
+        var types = new[] { DroneType.Gunner, DroneType.Sweeper, DroneType.Burn, DroneType.Gravity, DroneType.Hunter, DroneType.Sentry };
         foreach (int level in new[] { 1, DroneTypes.MaxLevel })
         {
             for (int i = 0; i < types.Length; i++) DroneBuild.SetType(i, types[i], level);
+            DroneBuild.AddModule(0, DroneType.Ricochet, level); DroneBuild.AddModule(1, DroneType.Split, level);   // (modules ride on drones)
             r.battery.Refresh();
             for (int t = 0; t < 30; t++) r.battery.Step(1f / 60f);
             var marks = r.battery.GetComponent<DroneUpgradeMarks>();

@@ -155,25 +155,27 @@ public static class RosterV3Test
         {
             Begin(3);
             DroneBuild.SetType(1, c.a, DroneTypes.MaxLevel - 1);
-            DroneBuild.SetType(2, c.b, 1);
+            DroneBuild.AddModule(1, c.b, DroneTypes.MaxLevel);
             bool notYet = !DroneBuild.CanFuse(c, false);           // the drone is only at L6
             DroneBuild.SetLevel(1, DroneTypes.MaxLevel);
             int a, b;
-            bool ok = notYet && DroneBuild.CanFuse(c, false) && DroneBuild.Fuse(c, out a, out b) && a == 1 && b == 2 && DroneBuild.TypeOf(1) == c.type &&
-                      DroneBuild.TypeOf(2) == c.b && DroneBuild.LevelOf(1) == 1 && DroneBuild.LevelOf(2) == 1 && DroneSquad.Slots == 3;
+            bool ok = notYet && DroneBuild.CanFuse(c, false) && DroneBuild.Fuse(c, out a, out b) && a == 1 && b < 0 && DroneBuild.TypeOf(1) == c.type &&
+                      DroneBuild.ModuleLevelOn(1, c.b) == DroneTypes.MaxLevel && DroneBuild.LevelOf(1) == 1 && DroneSquad.Slots == 3;
             Begin(3);
             DroneBuild.SetType(1, c.a, DroneTypes.MaxLevel);   // without the module: no evolution
+            ok &= !DroneBuild.CanFuse(c, false);
+            DroneBuild.AddModule(1, c.b, DroneTypes.MaxLevel - 1);   // the module at L6: no evolution
             ok &= !DroneBuild.CanFuse(c, false);
             if (!ok && bad == null) bad = c.type.ToString();
             all &= ok;
         }
-        Check("every evolution needs its drone at L7 AND its module; it takes the drone's own slot at E1 and the module stays (no new slot)" + (bad != null ? ": " + bad : ""), all);
+        Check("every evolution needs its drone at L7 AND its module at L7 on the same drone; it takes the drone's own slot at E1 and the module stays in its socket (no new slot)" + (bad != null ? ": " + bad : ""), all);
         var vanguard = FindEvo(DroneType.Gunner, DroneType.Amplifier); var warhead = FindEvo(DroneType.MissilePod, DroneType.Amplifier);
         Check("Vanguard (Picket + Amplifier) and Warhead (Missile Pod + Amplifier) exist", vanguard.type == DroneType.Vanguard && warhead.type == DroneType.Warhead);
         // a ready evolution is dealt on an Epic card
         Begin(3);
         var gat = FindEvo(DroneType.Gunner, DroneType.Rapid);
-        DroneBuild.SetType(1, gat.a, DroneTypes.MaxLevel); DroneBuild.SetType(2, gat.b, 1);
+        DroneBuild.SetType(1, gat.a, DroneTypes.MaxLevel); DroneBuild.AddModule(1, gat.b, DroneTypes.MaxLevel);
         bool dealt = false;
         var roll = Seeded(9);
         for (int i = 0; i < 20 && !dealt; i++) foreach (var c in DronePickDeck.Fill(new[] { PickRarity.Epic, PickRarity.Common, PickRarity.Common }, roll)) dealt |= c.kind == PickKind.Combo && c.type == gat.type;
@@ -191,7 +193,7 @@ public static class RosterV3Test
     {
         Begin(3);
         var c = FindEvo(DroneType.Hunter, DroneType.Crit);
-        DroneBuild.SetType(1, c.a, DroneTypes.MaxLevel); DroneBuild.SetType(2, c.b, 1);
+        DroneBuild.SetType(1, c.a, DroneTypes.MaxLevel); DroneBuild.AddModule(1, c.b, DroneTypes.MaxLevel);
         int a, b; DroneBuild.Fuse(c, out a, out b);
         var roll = Seeded(3);
         bool box = false, level = false;
@@ -215,7 +217,7 @@ public static class RosterV3Test
         // an evolution pair held at E3
         Begin(5);
         var ea = FindEvolution(kept.a); var eb = FindEvolution(kept.b);
-        DroneBuild.SetType(0, ea.a, 7); DroneBuild.SetType(1, ea.b, 1); DroneBuild.SetType(2, eb.a, 7); DroneBuild.SetType(3, eb.b, 1);
+        DroneBuild.SetType(0, ea.a, 7); DroneBuild.AddModule(0, ea.b, 7); DroneBuild.SetType(2, eb.a, 7); DroneBuild.AddModule(2, eb.b, 7);
         int x, y;
         bool both = DroneBuild.Fuse(ea, out x, out y) && DroneBuild.Fuse(eb, out x, out y);
         int sa = DroneBuild.SlotOf(ea.type), sb = DroneBuild.SlotOf(eb.type);
@@ -291,19 +293,22 @@ public static class RosterV3Test
         var gat = FindEvo(DroneType.Gunner, DroneType.Rapid);
         var picket = RosterHints.For(new PickCard { kind = PickKind.LevelUp, type = DroneType.Gunner, slot = 0, from = 1, to = 2 });
         bool drone = picket.text.StartsWith("EVOLVES WITH") && !picket.own && !picket.text.Contains(RosterHints.OwnWord);
-        DroneBuild.SetType(1, DroneType.Rapid, 2);
+        DroneBuild.AddModule(1, DroneType.Rapid, 2);   // (on ANOTHER drone: an evolution needs it on the Picket itself, so the hint does not say YOU OWN IT yet)
+        var elsewhere = RosterHints.For(new PickCard { kind = PickKind.LevelUp, type = DroneType.Gunner, slot = 0, from = 1, to = 2 });
+        bool notOnIt = !elsewhere.own && !elsewhere.text.Contains(RosterHints.OwnWord);
+        DroneBuild.AddModule(0, DroneType.Rapid, 2);
         var owned = RosterHints.For(new PickCard { kind = PickKind.LevelUp, type = DroneType.Gunner, slot = 0, from = 1, to = 2 });
         bool own = owned.own && owned.text.Contains("RAPID") && owned.text.Contains(RosterHints.OwnWord);
         var mod = RosterHints.For(new PickCard { kind = PickKind.LevelUp, type = DroneType.Rapid, slot = 1, from = 2, to = 3 });
         bool module = mod.text.StartsWith("EVOLVES") && mod.text.Contains("PICKET");
         var none = RosterHints.For(new PickCard { kind = PickKind.Dust });
-        Check("hints: a drone card says 'EVOLVES WITH <module>' and 'YOU OWN IT' only when the module flies; a module card says what it evolves; dust has none", drone && own && module && !none.Any);
+        Check("hints: a drone card says 'EVOLVES WITH <module>' and 'YOU OWN IT' only when the module flies; a module card says what it evolves; dust has none", drone && notOnIt && own && module && !none.Any);
         // an evolution at E3 + a partner: '??? FUSION' until the fusion is found, then 'CAN FUSE WITH'
         DroneTypes.Combo pair = default(DroneTypes.Combo);
         foreach (var f in DroneTypes.Fusions) { pair = f; break; }
         Begin(5);
         var ea = FindEvolution(pair.a); var eb = FindEvolution(pair.b);
-        DroneBuild.SetType(0, ea.a, 7); DroneBuild.SetType(1, ea.b, 1); DroneBuild.SetType(2, eb.a, 7); DroneBuild.SetType(3, eb.b, 1);
+        DroneBuild.SetType(0, ea.a, 7); DroneBuild.AddModule(0, ea.b, 7); DroneBuild.SetType(2, eb.a, 7); DroneBuild.AddModule(2, eb.b, 7);
         int x, y; DroneBuild.Fuse(ea, out x, out y); DroneBuild.Fuse(eb, out x, out y);
         DroneBuild.SetLevel(DroneBuild.SlotOf(eb.type), 3);
         DroneDiscoveryStore.Clear();
@@ -322,12 +327,12 @@ public static class RosterV3Test
         RunLevel.ForceForTests = true;
         float p0 = RosterModules.PlatingChance, a0 = RosterModules.AfterburnerBonus, ph0 = RosterModules.PhaseSeconds, t0 = RosterModules.TractorReach;
         float dmg0 = DroneBuild.DamageScale(0);
-        DroneBuild.SetType(0, DroneType.Plating, 3); DroneBuild.SetType(1, DroneType.Afterburner, 3); DroneBuild.SetType(2, DroneType.Amplifier, 3);
+        DroneBuild.AddModule(0, DroneType.Plating, 3); DroneBuild.AddModule(1, DroneType.Afterburner, 3); DroneBuild.AddModule(2, DroneType.Amplifier, 3);
         bool fly = DroneSquad.IsActive(0) && DroneSquad.IsActive(1) && DroneSquad.IsActive(2);
         Check("the new chips act while they are held: Plating shrugs hits, Afterburner lifts the start speed, Amplifier +10% damage a level",
               p0 == 0f && a0 == 0f && RosterModules.PlatingChance > 0f && RosterModules.AfterburnerBonus > 0f && Mathf.Approximately(DroneBuild.DamageScale(0), dmg0 + .3f) && fly);
         Begin(3);
-        DroneBuild.SetType(0, DroneType.PhaseCoil, 4); DroneBuild.SetType(1, DroneType.Tractor, 4); DroneBuild.SetType(2, DroneType.PauseCell, 4);
+        DroneBuild.AddModule(0, DroneType.PhaseCoil, 4); DroneBuild.AddModule(1, DroneType.Tractor, 4); DroneBuild.AddModule(2, DroneType.PauseCell, 4);
         Check("Phase Coil lengthens the i-frames, Tractor widens the pickup reach, Pause Cell strengthens the pause attack",
               RosterModules.PhaseSeconds > ph0 && RosterModules.TractorReach > t0 && PauseAttackTuning.BossHpDamage(100f) > 8.0f && !DroneWave2.IsGun(DroneType.PhaseCoil));
         Check("Big Shot is size and area only now (no damage), the squad's damage comes from Amplifier",
@@ -446,7 +451,7 @@ public static class RosterV3Test
         all.AddRange(ResponsiveLayoutTest.Devices);
         RunLevel.ForceForTests = true;
         Begin(3);
-        DroneBuild.SetType(1, DroneType.Rapid, 2);
+        DroneBuild.AddModule(1, DroneType.Rapid, 2);
         var cards = new[]
         {
             new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Gunner, slot = 0, from = 1, to = 2 },
