@@ -473,6 +473,7 @@ public static class AllTests
         ("TallScreenTest", TallScreenTest.Execute),
         ("TeleportKillTest", TeleportKillTest.Execute),
         ("EnemyHpBarsTest", EnemyHpBarsTest.Execute),
+        ("BossHealthScaleTest", BossHealthScaleTest.Execute),
         ("TitleScreenTrafficTest", TitleScreenTrafficTest.Execute),
         ("TitleScreenCombatTest", TitleScreenCombatTest.Execute),
         ("TitleScreenEliteTest", TitleScreenEliteTest.Execute),
