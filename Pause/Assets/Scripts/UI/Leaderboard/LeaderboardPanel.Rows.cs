@@ -421,10 +421,13 @@ public partial class LeaderboardPanel
     void PowerIcons(RectTransform used, int powerUps, bool mine)
     {
         var names = LeaderboardRunTag.PowerUpIcons(powerUps);
+        // (any icon without art, the Rez's until it is ordered: the whole row reads as text, and nothing is built twice)
+        bool allArt = true;
+        for (int i = 0; i < names.Length; i++) allArt &= ShopIconArt.Get(names[i]) != null;
         for (int i = 0; i < names.Length; i++)
         {
             var sprite = ShopIconArt.Get(names[i]);
-            if (sprite == null)
+            if (!allArt)
             {
                 for (int k = used.childCount - 1; k >= 0; k--) Object.Destroy(used.GetChild(k).gameObject);
                 var usedText = Label(used, LeaderboardRunTag.PowerUpShort(powerUps), StatsSize, mine ? AkiraPalette.Bone : AkiraPalette.Amber,

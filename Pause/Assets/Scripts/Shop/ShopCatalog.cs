@@ -7,7 +7,7 @@ using UnityEngine;
 // A row is never buyable unless its product is Available (Play returned a price and the billing flow is
 // connected), so on iOS, in the editor, or with no price nothing looks buyable: the row reads UNAVAILABLE.
 // The Shop entry is on the home screen on every platform (nothing here is platform-specific).
-public enum ShopRowKind { RemoveAds, Paragon, Pack, DustBooster, HazardClear, HomingAtoms, AtomRush, WatchAd, QuickAd }
+public enum ShopRowKind { RemoveAds, Paragon, Pack, DustBooster, HazardClear, HomingAtoms, AtomRush, WatchAd, QuickAd, Rez }
 
 public enum ShopRowState
 {
@@ -72,7 +72,7 @@ public static class ShopCatalog
     // Play's sheet takes focus would leave two products in flight and a flow error could land on the wrong one.
     public static bool AnyBuying
     {
-        get { return RemoveAdsPurchase.Buying || ParagonPurchase.Buying || SupportPurchase.Buying != null; }
+        get { return RemoveAdsPurchase.Buying || ParagonPurchase.Buying || RezPurchase.Buying || SupportPurchase.Buying != null; }
     }
     public const string RestoreNote = "Bought before? Purchases come back by themselves when the game starts.";
     public const string RestoreNoteIOS = "Bought before, or on a new device? Tap RESTORE PURCHASES.";
@@ -102,6 +102,7 @@ public static class ShopCatalog
             packs,
             new ShopSection("BOOSTERS", BoosterRow(Boosters.Kind.DustMultiplier), BoosterRow(Boosters.Kind.HazardClear),
                             BoosterRow(Boosters.Kind.HomingAtoms), BoosterRow(Boosters.Kind.AtomRush)),
+            new ShopSection("REVIVE", RezRow()),
             FreeDustSection(),
         };
     }
@@ -152,6 +153,20 @@ public static class ShopCatalog
         }
         if (pack.Buying) Set(row, ShopRowState.Buying, BuyingLabel);
         else if (pack.Available) Set(row, ShopRowState.Buyable, pack.Price);
+        else Set(row, ShopRowState.Unavailable, UnavailableLabel);
+        return row;
+    }
+
+    public const string RezTitle = "REZ";
+    public const string RezText = "Crashed? Revive and fly on, in any loop. Runs that use a Rez rank on Power-Ups.";
+
+    // The Rez ($2.99, a repeatable store product; docs/revive-rez.md): one row, the price on its button, the number held in its title.
+    public static ShopRow RezRow()
+    {
+        int held = RezStore.Held;
+        var row = new ShopRow { kind = ShopRowKind.Rez, title = RezTitle + (held > 0 ? "   OWNED " + held : ""), subtitle = RezText, owned = held > 0 };
+        if (RezPurchase.Buying) Set(row, ShopRowState.Buying, BuyingLabel);
+        else if (RezPurchase.Available) Set(row, ShopRowState.Buyable, RezPurchase.Price);
         else Set(row, ShopRowState.Unavailable, UnavailableLabel);
         return row;
     }
@@ -269,7 +284,7 @@ public static class ShopCatalog
     {
         get
         {
-            if (RemoveAdsPurchase.Available || ParagonPurchase.Available) return false;
+            if (RemoveAdsPurchase.Available || ParagonPurchase.Available || RezPurchase.Available) return false;
             foreach (var pack in SupportPurchase.Packs) if (pack.Available) return false;
             return true;
         }
@@ -290,6 +305,7 @@ public static class ShopCatalog
         {
             case ShopRowKind.RemoveAds: return RemoveAdsPurchase.RequestBuy();
             case ShopRowKind.Paragon: return ParagonPurchase.RequestBuy();
+            case ShopRowKind.Rez: return RezPurchase.RequestBuy();
             // the dock's highlighted pack: the offer's BUY (arms the +25% bonus first, DustOfferBonus)
             default: return row.pack != null && (row.focus && DockShopLink.IsFocus(row.pack) ? DockShopLink.BuyFocused() : row.pack.RequestBuy());
         }

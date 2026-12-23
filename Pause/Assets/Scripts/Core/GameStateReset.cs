@@ -42,6 +42,7 @@ public static class GameStateReset
         Time.timeScale = 1f;
         buttonClicks.playerDied = false;
         startMenu.playerDied = false;
+        ReviveOffer.Reset();   // a revive card or the wait for the resume press never outlives its run
         // The practice-run flag must not leak into a real run.
         startMenu.youAreInTutorial = false;
 

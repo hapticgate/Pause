@@ -212,6 +212,7 @@ public static class AllTests
         ("DifficultyRetuneTest", DifficultyRetuneTest.Execute),
         ("PlayerStartWorldTest", PlayerStartWorldTest.Execute),
         ("SoundMuteTest", SoundMuteTest.Execute),
+        ("ReviveRezTest", ReviveRezTest.Execute),
         ("UpgradeOfferTest", UpgradeOfferTest.Execute),
         ("ShipOfferTest", ShipOfferTest.Execute),
         ("DeathHapticsTest", DeathHapticsTest.Execute),

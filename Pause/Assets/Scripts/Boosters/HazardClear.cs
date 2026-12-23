@@ -79,6 +79,22 @@ public static class HazardClear
         if (!Boosters.ConsumeClear()) return false;
         PlayerInvuln.BeginPostHit();   // the same 2 s window a lost heart gives: the hazard that is still there cannot hit again
         UsedThisRun++;
+        Sweep(from, view, bodies, "CLEAR");
+        return true;
+    }
+
+    // A REVIVE (ReviveOffer): the same sweep, free. No charge is spent and UsedThisRun stays put, so a revive never reads as a
+    // Hazard Clear on the leaderboards (the Rez has its own bit, LeaderboardRunTag.PowerRevive).
+    public static void ReviveWipe(Vector3 from)
+    {
+        Rect view = ShipTargets.View();
+        int bodies = Collect(buffer);
+        Sweep(from, view, bodies, "REVIVED");
+    }
+
+    // Removes the collected bodies and every hostile shot in view, with the bursts, the ring and the word.
+    static void Sweep(Vector3 from, Rect view, int bodies, string word)
+    {
         int world = Mathf.Max(0, WorldManager.CurrentIndex);
         int ship = ShipId.Equipped();
         int bursts = 0, heard = 0;
@@ -95,8 +111,7 @@ public static class HazardClear
         LastBodies = bodies;
         LastShots = HostileShots.ClearIn(view);
         Ring(from, view, world, ship);
-        Word("CLEAR", from, WorldCue.Trace(world));
-        return true;
+        Word(word, from, WorldCue.Trace(world));
     }
 
     static void Remove(GameObject go)

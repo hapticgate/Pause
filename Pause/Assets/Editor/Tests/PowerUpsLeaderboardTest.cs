@@ -555,7 +555,7 @@ public static class PowerUpsLeaderboardTest
               LeaderboardRunTag.TryParse(tag, out ship, out hearts) && ship == 7 && LeaderboardRunTag.TryParse(tag, out ship, out hearts, out end, out pauses, out skin) && skin == 2);
         Check("tag: no columns given writes none of the column fields", LeaderboardRunTag.Encode(7, 4, 2, 3, 2) == "s7h4e2p3k2");
         Check("tag: a power-ups value of 0 writes no u part", !LeaderboardRunTag.Encode(7, 4, 2, 3, 0, 5, 1, 0).Contains("u"));
-        Check("tag: bad power-ups bits read as none", LeaderboardRunTag.TryParse("s7h4d5w1u9", out ship, out hearts, out end, out pauses, out skin, out dust, out worlds, out powerUps) && powerUps == 0 && dust == 5);
+        Check("tag: bad power-ups bits (past PowerAll = 15) read as none", LeaderboardRunTag.TryParse("s7h4d5w1u16", out ship, out hearts, out end, out pauses, out skin, out dust, out worlds, out powerUps) && powerUps == 0 && dust == 5);
         Check("tag: Paragon is encoded with columns like any ship", LeaderboardRunTag.Encode(PremiumShips.Paragon, 14, 1, 1, 0, 5, 1, 3) == "s16h14e1p1d5w1u3");
         Check("tag: labels", LeaderboardRunTag.PowerUpLabel(1) == "DUST x2" && LeaderboardRunTag.PowerUpLabel(2) == "CLEAR"
               && LeaderboardRunTag.PowerUpLabel(3) == "DUST x2 + CLEAR" && LeaderboardRunTag.PowerUpShort(3) == "BOTH" && LeaderboardRunTag.PowerUpLabel(0) == "");
@@ -615,7 +615,8 @@ public static class PowerUpsLeaderboardTest
               LeaderboardRunTag.PowerUpIcons(0).Length == 0 && LeaderboardRunTag.PowerUpIcons(1).Length == 1
               && LeaderboardRunTag.PowerUpIcons(5).Length == 2
               && string.Join(",", LeaderboardRunTag.PowerUpIcons(7)) == "booster_dust_x2,booster_homing_atoms,booster_hazard_clear"
-              && LeaderboardRunTag.PowerUpIcons(8).Length == 0);
+              && string.Join(",", LeaderboardRunTag.PowerUpIcons(8)) == LeaderboardRunTag.RezIconName
+              && LeaderboardRunTag.PowerUpIcons(16).Length == 0);   // (8 is the paid Rez; bits past PowerAll are none)
         Check("panel: score is the value", rows.Find("Row0/Value").GetComponent<Text>().text == "9,000");
         Check("panel: ship shown, hearts and pauses on the run line under the name", rows.Find("Row0/Ship") != null && rows.Find("Row0/Hearts") != null && rows.Find("Row0/Pauses") != null);
         Check("panel: an untagged score shows its score and blank columns", rows.Find("Row3/Value") != null && rows.Find("Row3/Stats") == null

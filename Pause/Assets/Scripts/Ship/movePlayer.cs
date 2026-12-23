@@ -168,6 +168,8 @@ public class movePlayer : MonoBehaviour
             if (FirstTimeHints.PressOnChip) return;
             // ... and a press on a drone pick's cards (DronePicks).
             if (DronePicks.PressOnCard) return;
+            // ... and a press on the revive card (ReviveOffer).
+            if (ReviveOffer.PressOnOffer) return;
 
             // show start timer, give player 1 second to prep. Unscaled: the world is still frozen at timeScale 0 on the
             // frame the finger lands.
@@ -253,7 +255,7 @@ public class movePlayer : MonoBehaviour
                 // this press's pause yet. Cooldown-only jumps with no pauses earn no window.
                 bool pauseAvailable = (score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0) &&
                     !BossEncounter.FreePress && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress && !OrbitSling.FreePress &&
-                    !FirstTimeHints.FreePress && !DronePicks.FreePress;
+                    !FirstTimeHints.FreePress && !DronePicks.FreePress && !ReviveOffer.FreePress;
                 if (pauseAvailable || RunScore.PauseUsedThisFrame) RunScore.OnPauseUsed();
                 TeleportFx.Play(before, land);
                 // scored by the jump to the perch, as before the slide-back

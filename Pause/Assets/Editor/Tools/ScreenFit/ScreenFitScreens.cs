@@ -128,6 +128,8 @@ public static class ScreenFitScreens
         new FitScreen { id = "game-death", scene = "gameS1", title = "Flight complete panel", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.Death) },
         new FitScreen { id = "game-ship-offer", scene = "gameS1", title = "Post-run ship offer card", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ShipOffer) },
         new FitScreen { id = "game-upgrade-offer", scene = "gameS1", title = "Post-run upgrade offer card", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.UpgradeOffer) },
+        new FitScreen { id = "game-revive-loop1", scene = "gameS1", title = "Revive card, loop 1: WATCH AD and a Rez to use", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ReviveLoop1) },
+        new FitScreen { id = "game-revive-loop2", scene = "gameS1", title = "Revive card, loop 2 and later: a Rez to buy (none held)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ReviveLoop2) },
     };
 
     public static FitScreen Find(string id)
@@ -481,11 +483,12 @@ public static class ScreenFitScreens
         for (int id = 1; id <= PremiumShips.Paragon; id++) PlayerPrefs.DeleteKey(ShipId.OwnedKey(id));
         PlayerPrefs.SetString(ShipId.OwnedKey(1), "True");
         PlayerPrefs.DeleteKey(AdFree.Key);
-        RemoveAdsPurchase.ResetSession(); ParagonPurchase.ResetSession(); SupportPurchase.ResetSession();
+        RemoveAdsPurchase.ResetSession(); ParagonPurchase.ResetSession(); SupportPurchase.ResetSession(); RezPurchase.ResetSession();
         PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, 12480f);
         if (variant != 2)
         {
-            RemoveAdsPurchase.LaunchFlow = () => { }; ParagonPurchase.LaunchFlow = () => { };
+            RemoveAdsPurchase.LaunchFlow = () => { }; ParagonPurchase.LaunchFlow = () => { }; RezPurchase.LaunchFlow = () => { };
+            RezPurchase.SetPrice("Rp 45.000");
             foreach (var p in SupportPurchase.Packs) p.LaunchFlow = () => { };
             // a long localized price on purpose: the buttons must still fit it
             RemoveAdsPurchase.SetPrice("Rp 59.000"); ParagonPurchase.SetPrice("Rp 79.000");
@@ -721,6 +724,8 @@ public static class ScreenFitScreens
 
     // A shared service on a fake backend: 25 players on both platforms (long names, wide numbers), the local player far
     // down the list (rank 0: no number) with a long name of their own.
+    static readonly int[] StagedPowerBits = { 1, 2, 3, 8, 9, 15, 4, 12 };
+
     static FakeSharedBoard StageShared(ScreenFitRig rig)
     {
         for (int t = 0; t < 2; t++) for (int c = 0; c < 3; c++) PlayerPrefs.DeleteKey(SharedLeaderboardService.CacheKey((SharedTable)t, (SharedColumn)c));
@@ -747,7 +752,8 @@ public static class ScreenFitScreens
                 run.hearts = i % 5 == 4 ? 0 : 3 + i % 6;
                 run.endHearts = 0;
                 run.pauses = i % 4 == 3 ? -1 : i % 2 == 0 ? 99 : 7;
-                run.powerUps = table == 1 ? 1 + i % 3 : 0;
+                // every mix of boosters and the paid Rez (the longest label, DUST x2 + CLEAR + HOMING + REZ, is the full view's widest line)
+                run.powerUps = table == 1 ? StagedPowerBits[i % StagedPowerBits.Length] : 0;
                 d.Offer(run);
                 d.updatedAtMs = StagedAge(i);   // age chips: TODAY, 1D, 3D, 12D, 62D, 1Y and one row with no time
                 fakeShared.Seed((SharedTable)table, "p" + i, d);
@@ -1737,7 +1743,7 @@ public static class ScreenFitScreens
 
     // ---- the run ---------------------------------------------------------------------------------
 
-    enum GameShot { Launch, Paused, Popups, Banner, DangerLock, DangerDescent, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, Hint, HintLow }
+    enum GameShot { Launch, Paused, Popups, Banner, DangerLock, DangerDescent, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, ReviveLoop1, ReviveLoop2, Hint, HintLow }
 
     // HUD vetting: every world's score board + quick-action panel with the worst-case
     // text (7-digit score, 3-digit speed, 2-digit pauses). Not part of All.
@@ -2268,6 +2274,31 @@ public static class ScreenFitScreens
                     rig.Sync();
                     Canvas.ForceUpdateCanvases();
                     if (PopupMeasured != null) PopupMeasured(shot == GameShot.ShipOffer ? "ship-offer" : "upgrade-offer", rig.PixelRect(offerFrame));
+                    break;
+                }
+
+            case GameShot.ReviveLoop1:
+            case GameShot.ReviveLoop2:
+                {
+                    // The crash card the fatal hit holds (ReviveOffer): loop 1 offers the ad and a held Rez, loop 2 and later only a Rez (none held
+                    // here, so its button is the $2.99 buy). Built straight on PopUpCanvas like the upgrade offer.
+                    var reviveCanvas = SceneUtil.FindAny("PopUpCanvas");
+                    reviveCanvas.SetActive(true);
+                    var legacy = SceneUtil.FindAny("Model Dialauge");
+                    if (legacy != null) legacy.SetActive(false);
+                    RezPurchase.ResetSession();
+                    RezPurchase.LaunchFlow = () => { };
+                    RezPurchase.SetPrice("$2.99");
+                    bool first = shot == GameShot.ReviveLoop1;
+                    PlayerPrefs.SetInt(RezStore.UsedKey, 0);
+                    PlayerPrefs.SetString(RezStore.PurchasesKey, first ? string.Join(",", RezStore.Normalize(new[] { IapDustLedger.IdOf("fit-rez-1"), IapDustLedger.IdOf("fit-rez-2") })) : "");
+                    var options = new ReviveOffer.Options { ad = first, rez = true, held = RezStore.Held, buyable = true };
+                    var reviveCard = ReviveOfferCard.Show(reviveCanvas.transform, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), options, k => { });
+                    Call(reviveCard, "Apply", 1f);
+                    rig.Sync();
+                    Canvas.ForceUpdateCanvases();
+                    var reviveFrame = (RectTransform)reviveCard.transform.Find("Panel/Frame");
+                    if (PopupMeasured != null) PopupMeasured(first ? "revive-loop1" : "revive-loop2", rig.PixelRect(reviveFrame));
                     break;
                 }
 

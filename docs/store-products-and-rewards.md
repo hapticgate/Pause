@@ -7,6 +7,10 @@ on master (28ccb3775, PR #261). Related docs: `achievements-store-setup.md` (Pla
 
 Status of the Apple side: StoreKit 2 code exists (section 5); the App Store Connect products still have to be created by hand from the table in 5.2.
 
+## 0z. The Rez (2026-12-22)
+
+A fifth consumable, **`me.hapticgate.pause.rez`**, US$2.99: one revive after a crash (`RezPurchase`, `RezStore`; docs/revive-rez.md). Repeatable, consumed after the grant on both stores, listed in `AppleProducts` as a consumable, in `iap_products.json` and `Pause.storekit`. Shop: REVIVE section, one row. **Still to do by hand:** create the product in Play Console and App Store Connect (docs/revive-rez.md, "Console setup"). Until a store answers with a price the Shop row reads UNAVAILABLE and the crash card hides its buy line, so shipping the code first is safe.
+
 ## 0a. 1.3.0 pack amounts (2026-12-05)
 
 The three star dust packs pay more from 1.3.0 (`SupportPurchase.Small/Large/Huge`): **$3.99 -> 1,000**, **$9.99 -> 3,000**, **$19.99 -> 10,000** (were 850 / 2,500 / 6,000). Product ids and internal pack ids keep their old names (`support_developer_850`, `support_developer_2500`, `stardust_6000`; `support850` etc.), so no store product changes and old purchases still route. In-game labels, toasts and the dust offer read the new amounts from the pack table (offer bonus +25% rounded up: 250 / 750 / 2,500). **Still to do by hand:** rename the store-side display names and descriptions ("850 Star Dust" -> "1,000 Star Dust", "2,500" -> "3,000", "6,000" -> "10,000") in the Play Console and App Store Connect; the section 0 / 1 records below keep the old names as history.

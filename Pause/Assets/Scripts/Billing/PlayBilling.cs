@@ -14,6 +14,8 @@ public class PlayBilling : MonoBehaviour
 {
     static PlayBilling instance;
 
+    float lastRezQuery = -1000f;
+
     readonly ConcurrentQueue<Action> mainThread = new ConcurrentQueue<Action>();
 
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -21,6 +23,7 @@ public class PlayBilling : MonoBehaviour
     AndroidJavaObject client;
     AndroidJavaObject paragonDetails;
     AndroidJavaObject removeAdsDetails;
+    AndroidJavaObject rezDetails;
     readonly Dictionary<string, AndroidJavaObject> supportDetails = new Dictionary<string, AndroidJavaObject>();
     bool connecting, connected;
     float connectStartedAt;
@@ -62,6 +65,7 @@ public class PlayBilling : MonoBehaviour
     {
         RemoveAdsPurchase.EndBuy();
         ParagonPurchase.EndBuy();
+        RezPurchase.EndBuy();
         foreach (var p in SupportPurchase.Packs) p.EndBuy();
     }
 
@@ -77,7 +81,10 @@ public class PlayBilling : MonoBehaviour
     {
         if (!focused) return;
         QueryOwned();
-        if (string.IsNullOrEmpty(RemoveAdsPurchase.Price) || string.IsNullOrEmpty(ParagonPurchase.Price) || AnySupportPriceMissing()) QueryParagonDetails();
+        // (the Rez's product may not exist in the console yet: its missing price re-queries at most once a minute, not on every focus)
+        bool rezMissing = string.IsNullOrEmpty(RezPurchase.Price) && Time.realtimeSinceStartup - lastRezQuery > 60f;
+        if (rezMissing) lastRezQuery = Time.realtimeSinceStartup;
+        if (string.IsNullOrEmpty(RemoveAdsPurchase.Price) || string.IsNullOrEmpty(ParagonPurchase.Price) || AnySupportPriceMissing() || rezMissing) QueryParagonDetails();
     }
 
     void OnDestroy()
@@ -114,6 +121,7 @@ public class PlayBilling : MonoBehaviour
             connectStartedAt = Time.realtimeSinceStartup;
             ParagonPurchase.LaunchFlow = LaunchParagon;
             RemoveAdsPurchase.LaunchFlow = LaunchRemoveAds;
+            RezPurchase.LaunchFlow = LaunchRez;
             foreach (var pack in SupportPurchase.Packs)
             {
                 var p = pack;
@@ -144,6 +152,8 @@ public class PlayBilling : MonoBehaviour
         paragonDetails = null;
         DisposeQuiet(removeAdsDetails);
         removeAdsDetails = null;
+        DisposeQuiet(rezDetails);
+        rezDetails = null;
         foreach (var kv in supportDetails) DisposeQuiet(kv.Value);
         supportDetails.Clear();
     }
@@ -227,6 +237,39 @@ public class PlayBilling : MonoBehaviour
         }
     }
 
+    // The Rez's buy tap (the Shop row, or the revive card): opens Play's purchase sheet for the consumable.
+    void LaunchRez()
+    {
+        try
+        {
+            if (!connected || client == null || rezDetails == null) { FailRez(); return; }
+            LaunchFlowFor(rezDetails, OnRezFlowResult);
+        }
+        catch (Exception e)
+        {
+            Debug.Log("[Rez] launch failed: " + e.Message);
+            FailRez();
+        }
+    }
+
+    void OnRezFlowResult(int code)
+    {
+        switch (ParagonPurchase.Classify(code))
+        {
+            case ParagonPurchase.Outcome.Ok: return;   // the purchases-updated callback delivers the purchase
+            case ParagonPurchase.Outcome.Cancelled: RezPurchase.EndBuy(); return;
+            case ParagonPurchase.Outcome.AlreadyOwned: RezPurchase.EndBuy(); QueryOwned(); return;   // an unconsumed one: grants and consumes it
+            default: FailRez(); return;
+        }
+    }
+
+    void FailRez()
+    {
+        RezPurchase.EndBuy();
+        AccountHintToast.Show(RezPurchase.ErrorMessage);
+        if (!connected) Connect();
+    }
+
     void OnRemoveAdsFlowResult(int code)
     {
         switch (ParagonPurchase.Classify(code))
@@ -264,10 +307,10 @@ public class PlayBilling : MonoBehaviour
         }
     }
 
-    // Every product the game sells: Paragon, Remove Ads and each star dust pack.
+    // Every product the game sells: Paragon, Remove Ads, the Rez and each star dust pack.
     static List<string> ProductIds()
     {
-        var ids = new List<string> { PremiumShips.ParagonProductId, RemoveAdsPurchase.ProductId };
+        var ids = new List<string> { PremiumShips.ParagonProductId, RemoveAdsPurchase.ProductId, RezPurchase.ProductId };
         foreach (var p in SupportPurchase.Packs) ids.Add(p.productId);
         return ids;
     }
@@ -420,7 +463,7 @@ public class PlayBilling : MonoBehaviour
     {
         mainThread.Enqueue(() =>
         {
-            bool buying = ParagonPurchase.Buying, supporting = SupportPurchase.Buying != null, removing = RemoveAdsPurchase.Buying;
+            bool buying = ParagonPurchase.Buying, supporting = SupportPurchase.Buying != null, removing = RemoveAdsPurchase.Buying, rezzing = RezPurchase.Buying;
             foreach (var p in purchases)
             {
                 PreRegistrationReward.Handle(p, Consume);
@@ -429,6 +472,10 @@ public class PlayBilling : MonoBehaviour
                 if (sr == SupportPurchase.Result.Granted) AccountHintToast.Show(SupportPurchase.LastGrantedMessage);
                 else if (sr == SupportPurchase.Result.Pending && supporting) AccountHintToast.Show(SupportPurchase.PendingMessage);
                 if (sr != SupportPurchase.Result.Ignored) pack.EndBuy();
+                var zr = RezPurchase.Handle(p, Consume);
+                if (zr == RezPurchase.Result.Granted) AccountHintToast.Show(RezPurchase.GrantedMessage);
+                else if (zr == RezPurchase.Result.Pending && rezzing) AccountHintToast.Show(RezPurchase.PendingMessage);
+                if (zr != RezPurchase.Result.Ignored) RezPurchase.EndBuy();
                 var r = ParagonPurchase.Handle(p, Acknowledge);
                 if (r == ParagonPurchase.Result.Granted) AccountHintToast.Show(ParagonPurchase.GrantedMessage);
                 else if (r == ParagonPurchase.Result.Pending && buying) AccountHintToast.Show(ParagonPurchase.PendingMessage);
@@ -462,6 +509,12 @@ public class PlayBilling : MonoBehaviour
                     foreach (var p in purchases) if (p.productId == RemoveAdsPurchase.ProductId) matched = true;
                     if (!matched) RemoveAdsPurchase.EndBuy();
                 }
+                if (RezPurchase.Buying)
+                {
+                    bool matched = false;
+                    foreach (var p in purchases) if (p.productId == RezPurchase.ProductId) matched = true;
+                    if (!matched) RezPurchase.EndBuy();
+                }
             }
         });
     }
@@ -492,6 +545,7 @@ public class PlayBilling : MonoBehaviour
                 owner.connected = false;
                 EndAllBuys();   // a dropped connection answers no open sheet: no row stays on "..."
                 RemoveAdsPurchase.SetPrice(null);
+                RezPurchase.SetPrice(null);
                 ParagonPurchase.SetPrice(null);   // no store: the dock reads COMING SOON again
                 foreach (var pack in SupportPurchase.Packs) pack.SetPrice(null);
             });
@@ -517,6 +571,7 @@ public class PlayBilling : MonoBehaviour
                         if (ParagonPurchase.Buying) owner.OnFlowResult(code);
                         if (SupportPurchase.Buying != null) owner.OnSupportFlowResult(code);
                         if (RemoveAdsPurchase.Buying) owner.OnRemoveAdsFlowResult(code);
+                        if (RezPurchase.Buying) owner.OnRezFlowResult(code);
                     });
                     return;
                 }
@@ -554,6 +609,8 @@ public class PlayBilling : MonoBehaviour
             string paragonPrice = null;
             AndroidJavaObject removeAds = null;
             string removeAdsPrice = null;
+            AndroidJavaObject rez = null;
+            string rezPrice = null;
             var support = new Dictionary<string, AndroidJavaObject>();
             var supportPrice = new Dictionary<string, string>();
             try
@@ -568,8 +625,8 @@ public class PlayBilling : MonoBehaviour
                             var d = list.Call<AndroidJavaObject>("get", i);
                             string id = d.Call<string>("getProductId");
                             bool isParagon = id == PremiumShips.ParagonProductId, isSupport = SupportPurchase.ForProduct(id) != null;
-                            bool isRemoveAds = id == RemoveAdsPurchase.ProductId;
-                            if (!isParagon && !isSupport && !isRemoveAds) { d.Dispose(); continue; }
+                            bool isRemoveAds = id == RemoveAdsPurchase.ProductId, isRez = id == RezPurchase.ProductId;
+                            if (!isParagon && !isSupport && !isRemoveAds && !isRez) { d.Dispose(); continue; }
                             string price;
                             using (var offer = d.Call<AndroidJavaObject>("getOneTimePurchaseOfferDetails"))
                             {
@@ -578,6 +635,7 @@ public class PlayBilling : MonoBehaviour
                             }
                             if (isParagon) { paragon = d; paragonPrice = price; }
                             else if (isRemoveAds) { removeAds = d; removeAdsPrice = price; }
+                            else if (isRez) { rez = d; rezPrice = price; }
                             else { support[id] = d; supportPrice[id] = price; }
                         }
                     }
@@ -588,8 +646,9 @@ public class PlayBilling : MonoBehaviour
                 Debug.Log("[Paragon] details read failed: " + e.Message);
                 DisposeQuiet(paragon);
                 DisposeQuiet(removeAds);
+                DisposeQuiet(rez);
                 foreach (var kv in support) DisposeQuiet(kv.Value);
-                paragon = null; paragonPrice = null; removeAds = null; removeAdsPrice = null; support.Clear(); supportPrice.Clear();
+                paragon = null; paragonPrice = null; removeAds = null; removeAdsPrice = null; rez = null; rezPrice = null; support.Clear(); supportPrice.Clear();
             }
             owner.mainThread.Enqueue(() =>
             {
@@ -600,6 +659,9 @@ public class PlayBilling : MonoBehaviour
                 DisposeQuiet(owner.removeAdsDetails);
                 owner.removeAdsDetails = removeAds;
                 RemoveAdsPurchase.SetPrice(removeAds != null ? removeAdsPrice : null);
+                DisposeQuiet(owner.rezDetails);
+                owner.rezDetails = rez;
+                RezPurchase.SetPrice(rez != null ? rezPrice : null);
                 foreach (var kv in owner.supportDetails) DisposeQuiet(kv.Value);
                 owner.supportDetails.Clear();
                 foreach (var kv in support) owner.supportDetails[kv.Key] = kv.Value;

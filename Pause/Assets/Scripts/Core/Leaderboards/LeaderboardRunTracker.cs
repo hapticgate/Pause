@@ -93,6 +93,8 @@ public class LeaderboardRunTracker : MonoBehaviour
         if (Boosters.RunDustUsed) powerUps |= LeaderboardRunTag.PowerDust;
         if (HazardClear.UsedThisRun > 0) powerUps |= LeaderboardRunTag.PowerClear;
         if (Boosters.RunHomingUsed) powerUps |= LeaderboardRunTag.PowerHoming;
+        // A paid Rez revive routes the run to the Power-Ups board like a booster does; an ad revive changes nothing (ReviveRules.PowerBits).
+        powerUps = ReviveRules.PowerBits(powerUps, ReviveRun.PaidRevive);
         if (RunScore.Scoring) runScore = System.Math.Max(runScore, RunScore.Total);
     }
 

@@ -204,7 +204,7 @@ public static class LeaderboardBoards
             SeasonConfig.PlayGamesBoardIds.BoostedRuns,    // "Power-Ups (Season 3)" (Season 2: CgkIopqxqbAPEAIQRg, Season 1: CgkIopqxqbAPEAIQQg)
             SeasonConfig.GameCenterBoardIds.BoostedRuns,   // me.hapticgate.pause.boosted_runs_s3 (BEST_SCORE, high to low)
             "Power-Ups",
-            "Best score in a run that used Dust x2 or Hazard Clear.",
+            "Best score in a run that used a booster or a paid Rez revive.",
             LeaderboardSort.HigherIsBetter,
             FormatScore,
             run => run.score,

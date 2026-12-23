@@ -675,6 +675,20 @@ public class ShopPanel : MonoBehaviour
         }
     }
 
+    // Scrolls the list so the first row of `kind` is in view (the captures, the Rez row far down the list).
+    public void ScrollToKind(ShopRowKind kind)
+    {
+        Layout();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (rows[i].row.kind != kind || rows[i].row.hidden) continue;
+            float rowTop = -rows[i].rt.anchoredPosition.y;
+            float range = content.sizeDelta.y - viewport.rect.height;
+            if (range > 0f) scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01((rowTop - 60f) / range);
+            return;
+        }
+    }
+
     public bool RowFocused(int i) { return rows[i].row.focus; }
     public Color RowBand(int i) { return rows[i].band.color; }
 
@@ -709,6 +723,8 @@ public class ShopPanel : MonoBehaviour
         ShopCatalog.AdRewarded += OnAdRewarded;
         DeveloperUnlocks.Changed += OnChanged;
         Boosters.Changed += OnChanged;
+        RezPurchase.Changed += OnChanged;
+        RezStore.Changed += OnChanged;
         Refresh();
         scroll.verticalNormalizedPosition = 1f;
         hint.Cancel();
@@ -735,6 +751,8 @@ public class ShopPanel : MonoBehaviour
         ShopCatalog.AdRewarded -= OnAdRewarded;
         DeveloperUnlocks.Changed -= OnChanged;
         Boosters.Changed -= OnChanged;
+        RezPurchase.Changed -= OnChanged;
+        RezStore.Changed -= OnChanged;
         gameObject.SetActive(false);
         HideMenu(false);
         var handler = Closed;
@@ -900,6 +918,8 @@ public class ShopPanel : MonoBehaviour
         ShopCatalog.AdRewarded -= OnAdRewarded;
         DeveloperUnlocks.Changed -= OnChanged;
         Boosters.Changed -= OnChanged;
+        RezPurchase.Changed -= OnChanged;
+        RezStore.Changed -= OnChanged;
     }
 
     void OnDestroy()

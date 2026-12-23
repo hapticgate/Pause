@@ -16,6 +16,8 @@ Pause is moving from a paid game to a free game with ads. This page tracks the d
 - No forced ads while a booster is active.
 - 2026-11-02: there are no existing buyers (the owner says nobody bought the game; Play Console shows the only paid-game order was refunded). No conversion and no ad-free grant: the existing-buyer code from #429 is removed. The question on existing buyers is closed.
 
+- 2026-12-22: **Revive and the Rez** ([../revive-rez.md](../revive-rez.md)). A crash offers WATCH AD (rewarded, loop 1 only, once a run, the same rewarded unit; Remove Ads owners keep it as an ad they ask for) or a Rez (a $2.99 consumable, `me.hapticgate.pause.rez`; sold in the Shop's REVIVE section and from the crash card). A paid Rez run ranks on the Power-Ups board, an ad revive stays on the normal boards. Console setup (Play product, App Store Connect product, Firestore rules deploy) is listed in the doc.
+
 ## Open questions (need the user)
 
 1. ~~Existing buyers~~ **Closed 2026-11-02**: there are none, so no conversion. The game is still paid on Play; going paid to free stays one-way and needs the owner's explicit go-ahead.

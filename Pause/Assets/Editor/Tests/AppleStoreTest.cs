@@ -54,7 +54,7 @@ public static class AppleStoreTest
 
             // ---- the id table ----
             var ids = AppleProducts.Ids();
-            Check("table: six products", ids.Count == 6);
+            Check("table: seven products (the Rez joined)", ids.Count == 7 && ids.Contains(RezPurchase.ProductId));
             Check("table: ids identical to Google Play's (with the $99.99 60,000 pack)",
                   ids.Contains("me.hapticgate.pause.ship_paragon") && ids.Contains("me.hapticgate.pause.remove_ads") &&
                   ids.Contains("support_developer_850") && ids.Contains("support_developer_2500") && ids.Contains("stardust_6000") &&
@@ -65,6 +65,7 @@ public static class AppleStoreTest
                   AppleProducts.TryFind(PremiumShips.ParagonProductId, out e) && e.kind == AppleProductKind.NonConsumable &&
                   AppleProducts.TryFind(RemoveAdsPurchase.ProductId, out e) && e.kind == AppleProductKind.NonConsumable &&
                   AppleProducts.TryFind(large, out e) && e.kind == AppleProductKind.Consumable &&
+                  AppleProducts.TryFind(RezPurchase.ProductId, out e) && e.kind == AppleProductKind.Consumable &&
                   !AppleProducts.TryFind("nope", out e));
 
             // ---- parsing ----

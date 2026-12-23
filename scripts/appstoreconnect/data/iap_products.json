@@ -19,6 +19,9 @@
      "reviewNote": "Grants 6000 star dust."},
     {"productId": "stardust_60000", "referenceName": "60,000 Star Dust", "type": "CONSUMABLE", "familySharable": false,
      "displayName": "60,000 Star Dust", "description": "60,000 star dust to spend in the game.", "usdPrice": "99.99",
-     "reviewNote": "Grants 60000 star dust. Shop > STAR DUST, the BEST VALUE row."}
+     "reviewNote": "Grants 60000 star dust. Shop > STAR DUST, the BEST VALUE row."},
+    {"productId": "me.hapticgate.pause.rez", "referenceName": "Rez", "type": "CONSUMABLE", "familySharable": false,
+     "displayName": "Rez", "description": "One revive: fly on after a crash.", "usdPrice": "2.99",
+     "reviewNote": "One revive. Shop > REVIVE, the REZ row; also offered on the crash screen. Revived runs rank on the Power-Ups board."}
   ]
 }

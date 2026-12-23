@@ -82,7 +82,7 @@ public class moveBackGround : MonoBehaviour {
         }
         // A first-time hint's self-pause (FirstTimeHints): the world holds still by itself for a moment, finger down
         // or not, and so does a tap on a hint chip. Scripted: it is never a pause spent.
-        if ((FirstTimeHints.HoldsWorld || DronePicks.HoldsWorld || DronePicks.WaitingForPress) && !buttonClicks.playerDied)
+        if ((FirstTimeHints.HoldsWorld || DronePicks.HoldsWorld || DronePicks.WaitingForPress || ReviveOffer.HoldsWorld || ReviveOffer.WaitingForPress) && !buttonClicks.playerDied)
         {
             Time.timeScale = ResumeSlowMo.Freeze();
             return;
