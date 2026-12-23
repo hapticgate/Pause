@@ -11,7 +11,7 @@ Flags (FeatureFlags, 1.5.0 group, both PULL, both OFF by default; developer mode
 |---|---|
 | Ordinary | 100 x hearts(def) x Growth(w,p) x (1 + 0.25 q); hearts(def) is 2 (3 veteran, 4 armoured); Growth is the product of the EnemyHp.WorldStep table (1.10, 1.12, 1.15, 1.17, 1.18, 1.18, 1.18; repeats each loop) |
 | Elite | 100 x MaxHearts x (1 + min(0.50, 0.06 w + 0.10 q)) |
-| Boss | 100 x HeartsForWorld x (1 + 0.15 q) |
+| Boss | 100 x HeartsForWorld x (1 + 0.15 q) x BossConfig.BossHealthScale (2, user Dec 22 2026: bosses 2x health; implemented as hits counting half against the same hearts, the bar and the pause attack's 8 % read the doubled max) |
 
 The base hearts stay the red bar (elite phases and boss phases read it); everything above is armour (blue up to the base, then crystal), shown as the bar's fill colour.
 

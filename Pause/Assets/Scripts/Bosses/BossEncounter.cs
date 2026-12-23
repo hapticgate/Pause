@@ -154,13 +154,16 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     float shellBank;     // fractional quarter units not yet spent on the shell
     int maxQuarters;     // red + armour at the start (health bar mode: 25 HP each)
     // ---- health bar (flag enemy_hp_bars, EnemyHp): HP = 100 per heart ----
-    public float MaxHp => maxQuarters * EnemyHp.PerQuarter;
-    public float HpLeft => Mathf.Max(0f, TotalQuarters * EnemyHp.PerQuarter - shellBank * EnemyHp.PerQuarter);
+    // (the bar and the pause attack read real HP: the hearts' HP times BossConfig.BossHealthScale)
+    public float MaxHp => maxQuarters * EnemyHp.PerQuarter * BossConfig.BossHealthScale;
+    public float HpLeft => Mathf.Max(0f, TotalQuarters * EnemyHp.PerQuarter - shellBank * EnemyHp.PerQuarter) * BossConfig.BossHealthScale;
     public bool BarAlive => this != null && (state == Phase.Fight || state == Phase.Intro) && hp > 0;   // (shown from the landing)
     bool killNumbered;
     public void ReadHp(out float red, out float blue, out float crystal, out float max)
     {
         EnemyHp.Read(QuartersLeft, Shell, shellBank * EnemyHp.PerQuarter, maxQuarters, out red, out blue, out crystal, out max);
+        float k = BossConfig.BossHealthScale;
+        red *= k; blue *= k; crystal *= k; max *= k;
     }
 
     // THE PAUSE ATTACK on the boss (TeleportFx.Strike, flag enemy_hp_bars): PauseAttackTuning.BossShare of its max HP, as one hit. No i-frames
@@ -169,7 +172,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     {
         if (state != Phase.Fight || hp <= 0 || !PauseAttackTuning.Active) return false;
         float hearts = PauseAttackTuning.BossHpDamage(MaxHp) / EnemyHp.PerHeart;
-        ApplyHit(hearts, at, true);
+        ApplyHit(hearts, at, true, true);   // (hearts of REAL HP: MaxHp is already scaled)
         return true;
     }
     public int LayersBroken { get; private set; }
@@ -487,7 +490,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     {
         if (state != Phase.Fight || weight <= 0f) return HitResult.Blocked;
         if (area && TwinAreaHit(weight, twinBody)) return HitResult.Duplicate;
-        ApplyHit(weight, at, true);
+        ApplyHit(weight, at, true, true);
         if (twinBody && twin != null) twin.Flash();
         return HitResult.Landed;
     }
@@ -523,16 +526,20 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     public float OverlayPeak { get; private set; }
 
     // Accumulate fractional hearts and settle each completed heart immediately.
-    void ApplyHit(float weight, Vector3 at, bool payHitPoints)
+    void ApplyHit(float weight, Vector3 at, bool payHitPoints, bool real = false)
     {
         if (state != Phase.Fight || weight <= 0f) return;
         hits++;
+        // user Dec 22 2026: bosses 2x health. The hearts, bars and stages stay as they are; a REAL hit (the player's weapons, the pause
+        // attack, friendly fire: `real`) counts 1 / BossHealthScale against them (`weight` itself stays the hit's real size: the impact
+        // feel, the flash and the damage number). The raw bookkeeping calls (OnShipAttackHit / OnUltimateHit) stay in heart units.
+        float dealt = real ? weight / BossConfig.BossHealthScale : weight;
         // the blue / crystal bars first: only what is left over reaches the red hearts
-        float redWeight = weight;
+        float redWeight = dealt;
         int shellBroken = 0;
         if (Shell.Any)
         {
-            shellBank += weight * HeartDamage.PerHeart;
+            shellBank += dealt * HeartDamage.PerHeart;
             int units = Mathf.FloorToInt(shellBank + 1e-4f);
             shellBank -= units;
             int left = Shell.Absorb(units, out shellBroken);

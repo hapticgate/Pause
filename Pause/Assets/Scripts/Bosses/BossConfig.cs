@@ -76,6 +76,13 @@ public static class BossConfig
     // Phase 3 (the last third) shortens every pattern's cooldown by this.
     public static float FinalPhaseCooldownScale = 0.75f;
 
+    // user Dec 22 2026: bosses 2x health. Every hit on a boss counts 1 / this against its hearts and armour bars (BossEncounter.ApplyHit),
+    // so each boss takes this many times the damage to kill at the same heart count, damage stages and phase fractions; the HP bar and the
+    // pause attack's 8 % read the scaled max (BossEncounter.MaxHp). Ordinary enemies and elites are untouched.
+    public const float ShippedBossHealthScale = 2f;
+    // (a static so the test sandbox can run the suites written for one-hit-one-heart at 1, like EliteDef.ScaleOverride; BossHealthScaleTest checks 2)
+    public static float BossHealthScale = ShippedBossHealthScale;
+
     // One heart is one hit point; all damage remains in quarter-heart units.
     public static int HitPoints => Hearts;
 

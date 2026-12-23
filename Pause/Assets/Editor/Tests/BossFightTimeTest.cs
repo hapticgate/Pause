@@ -239,7 +239,7 @@ public static class BossFightTimeTest
             r.killed = e.Destroyed;
             if (firedSeen > 0) per.Append(sinceFire.ToString("0.00"));
             r.perFiring = per.ToString();
-            float total = (startQ - e.TotalQuarters) * HeartDamage.Quarter;
+            float total = (startQ - e.TotalQuarters) * HeartDamage.Quarter * BossConfig.BossHealthScale;   // (BossDamageDealt counts hits at full size: the boss takes 1 / BossHealthScale of each)
             r.other = Mathf.Max(0f, total - r.ult - r.drones);
             r.left = e.TotalQuarters * HeartDamage.Quarter;
             r.firings = rig.power.UltimatesFired + rig.power.FreeShotsFired;
