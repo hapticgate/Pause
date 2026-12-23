@@ -7,10 +7,12 @@ using UnityEngine;
 //   nopauses   0 pauses left, finger lifted (the world keeps running): the score board back at full opacity
 //   PANEL_DIR      output folder (default /private/tmp/pause-drone-info)
 //   PANEL_DEVICES  comma list of FitDevice ids (default flip7-1080x2520,flip7-cover-948x1048)
+//   PANEL_WORLDS   comma list of world indexes 0..7 (default 0); PANEL_MODES comma list of paused,flying,nopauses (default all three)
 //   scripts/unity-batch.sh -executeMethod PauseDronePanelCapture.Run
 public static class PauseDronePanelCapture
 {
     static string mode;
+    static int world;
 
     public static void Run()
     {
@@ -18,31 +20,35 @@ public static class PauseDronePanelCapture
         string ids = System.Environment.GetEnvironmentVariable("PANEL_DEVICES") ?? "flip7-1080x2520,flip7-cover-948x1048";
         Directory.CreateDirectory(dir);
         bool startedWas = score.RunHasStarted; int pausesWas = score.pauseCounter;
+        bool spireWas = WorldManager.SpireEnabled; WorldManager.SpireEnabled = true;   // (the editor default is off: Spire's frame needs the chain live)
         var flyingWas = ScoreHud.FlyingSource;
         var blockedWas = ScoreHud.FadeBlocked;
         try
         {
+            string[] worlds = (System.Environment.GetEnvironmentVariable("PANEL_WORLDS") ?? "0").Split(',');
+            string[] modes = (System.Environment.GetEnvironmentVariable("PANEL_MODES") ?? "paused,flying,nopauses").Split(',');
             foreach (string id in ids.Split(','))
-                foreach (string m in new[] { "paused", "flying", "nopauses" })
+                foreach (string w in worlds)
+                foreach (string m in modes)
                 {
-                    mode = m;
+                    mode = m; world = int.Parse(w);
                     using var sandbox = new TestHarness.Sandbox();
                     var device = FitDevice.Find(id);
                     var screen = new FitScreen { id = "pause-drone-panel", scene = "gameS1", gameplayView = true, stage = Stage };
-                    string name = id + "_" + m + ".png";
+                    string name = id + "_w" + world + "_" + m + ".png";
                     var result = ScreenFitRunner.Run(screen, device, Path.Combine(dir, name), 0);
                     if (result.error != null) throw new System.Exception(result.error);
                     Debug.Log("[PANELCAP] wrote " + name);
                     TouchInput.PressedOverride = null;
                 }
         }
-        finally { score.RunHasStarted = startedWas; score.pauseCounter = pausesWas; ShotAtoms.BeginRun(3); ScoreHud.FlyingSource = flyingWas; ScoreHud.FadeBlocked = blockedWas; RunLevel.ForceForTests = false; TouchInput.PressedOverride = null; }
+        finally { WorldManager.SpireEnabled = spireWas; score.RunHasStarted = startedWas; score.pauseCounter = pausesWas; ShotAtoms.BeginRun(3); ScoreHud.FlyingSource = flyingWas; ScoreHud.FadeBlocked = blockedWas; RunLevel.ForceForTests = false; TouchInput.PressedOverride = null; }
         UnityEditor.EditorApplication.Exit(0);
     }
 
     static void Stage(ScreenFitRig rig)
     {
-        ScreenFitScreens.WorldBase(rig, 0, false);
+        ScreenFitScreens.WorldBase(rig, world, false);
         var ship = new GameObject("ship1", typeof(SpriteRenderer));
         spawnShips.ApplyHull(ship, 1);
         var power = ship.AddComponent<ShipPowerController>();
