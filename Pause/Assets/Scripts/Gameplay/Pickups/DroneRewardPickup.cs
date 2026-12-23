@@ -4,7 +4,7 @@ public sealed class DroneRewardPickup : MonoBehaviour
 {
     public const float MaxedDust = 5f;
     // The boss's drone hangs around: it falls at half the normal pickup descent, so it stays on screen (and
-    // collectable) about twice as long. Planetfall only clears hazards, so it stays collectable through the transition.
+    // collectable) about twice as long. If it is still up when the ship leaves the world, it is collected for the pilot (BoardSweep).
     public const float LingerDescentScale = .5f;
     public void Consume()
     {

@@ -252,6 +252,24 @@ public class MagnetPull : MonoBehaviour
     }
     public static void ResetRush() { RushLeft = 0f; }
 
+    // One piece of dust is gathered at once, wherever it is (BoardSweep); the rush's end collects it if the hull has not.
+    public void Latch(ClearTarget t)
+    {
+        if (t.GatherLatched) return;
+        t.GatherLatched = true;
+        t.GatherSeed = DustGather.SeedFor(t.GetInstanceID());
+        t.GatherAge = 0f;
+        t.GatherVel = Vector2.zero;
+        Latches++;
+    }
+
+    // The world is changing now: whatever is latched is collected on the spot.
+    public void FinishRush()
+    {
+        RushLeft = 0f;
+        CollectGathered();
+    }
+
     // Ticks the rush down by `seconds` (game time in a step; real time when the game's clock is stopped) and, when it has run
     // out, collects what is left.
     public void TickRush(float seconds)
@@ -274,7 +292,11 @@ public class MagnetPull : MonoBehaviour
             if (i >= live.Count) continue;   // (collecting pools pieces, which leave the registry)
             var t = live[i];
             if (t == null || !t.GatherLatched || !t.isActiveAndEnabled) continue;
-            if (owner != null && t.TryGetComponent(out Collider2D c) && owner.CollectPickup(c)) { n++; RushCollected++; }
+            if (owner != null && t.TryGetComponent(out Collider2D c) && owner.CollectPickup(c))
+            {
+                n++; RushCollected++;
+                ClearTarget.Release(t.gameObject);   // (its destroy waits for the frame's end: never collected twice)
+            }
         }
         return n;
     }

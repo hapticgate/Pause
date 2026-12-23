@@ -166,6 +166,20 @@ public static class RosterAttacks
         for (int i = 0; i < MaxMines; i++) if (mines[i].slot == s) mines[i].on = false;
     }
 
+    // The world is being left (BoardSweep): everything set down or in flight fades. The drones' own charge carries on.
+    public static void ClearWorld()
+    {
+        if (linePool != null) { linePool.Ghost(); orbPool.Ghost(); ringPool.Ghost(); }
+        for (int i = 0; i < balls.Length; i++) balls[i].on = false;
+        for (int i = 0; i < MaxShots; i++) shots[i].on = false;
+        for (int i = 0; i < MaxMines; i++) mines[i].on = false;
+        for (int i = 0; i < MaxZones; i++) zones[i].on = false;
+        for (int i = 0; i < MaxLines; i++) lines[i].on = false;
+        for (int i = 0; i < MaxRings; i++) rings[i].on = false;
+        marked = null;
+        HideAll();
+    }
+
     public static void ReleaseAll()
     {
         for (int s = 0; s < Cap; s++) Reset(s);

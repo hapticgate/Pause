@@ -152,6 +152,7 @@ public class Planetfall : MonoBehaviour
     public const int SweepDelayFrames = 3;
     string banner;
     Transform ship;
+    LandingGate gate;               // approach: rewards still waiting hold the commit
     Vector3 shipFrom;
     Vector3 commitApex, reticleScale;
     SpriteRenderer hull;
@@ -274,6 +275,7 @@ public class Planetfall : MonoBehaviour
             art.Release();
             return null;
         }
+        if (Live != null) BossUtil.Kill(Live.gameObject);   // (one at a time: never an orphan left running)
         var go = new GameObject("~Planetfall");
         float side = Random.value < .5f ? -1f : 1f;
         var p = go.AddComponent<Planetfall>();
@@ -428,6 +430,7 @@ public class Planetfall : MonoBehaviour
         else at.x = homeX;
         transform.position = at;
         zone.radius = ZoneRadius;
+        if (gate.Retry(dt, at, ZoneRadius) && Commit(gate.Ship)) return;
 
         // the surface group: the disc centred on the zone
         float ra = ArcRadius();
@@ -481,6 +484,7 @@ public class Planetfall : MonoBehaviour
     public bool Commit(Transform shipTransform)
     {
         if (state != Stage.Approach || shipTransform == null || buttonClicks.playerDied) return false;
+        if (!entry && !gate.TryPass(shipTransform)) return false;
         state = Stage.Descent;
         t = 0f;
         ship = shipTransform;
@@ -502,12 +506,14 @@ public class Planetfall : MonoBehaviour
     }
 
     // Everything on the board goes, as for a boss's arrival: hazards in view
-    // burst, the rest vanish (the elites among them), hostile shots pop.
+    // burst, the rest vanish (the elites among them), hostile shots pop. Then
+    // BoardSweep takes what is not a hazard: dust is gathered and credited,
+    // one-off rewards are granted, other pickups and the ship's own mines,
+    // shots and traps fade out.
     static readonly List<ClearTarget> clearing = new List<ClearTarget>(64);
 
     public static void ClearBoard(Camera cam)
     {
-        MagnetPull.Rush();   // the star dust the ship has gathered is hurried in (and collected if need be), never left behind
         clearing.Clear();
         clearing.AddRange(ClearTarget.Live);
         int shipId = ShipId.Equipped();
@@ -536,6 +542,7 @@ public class Planetfall : MonoBehaviour
             if (s != null && s.ShotCollidable) s.ShotPop(s.ShotPosition);
         }
         AttackPools.ClearAll();   // the themed area hazards (blast rings, strikes ...) and their previews go with the board
+        BoardSweep.Run();
     }
 
     // The ship's renderers over the clouds for the descent (and back).

@@ -31,6 +31,8 @@ sealed class Wave2Pool
 
     public void Hide(int i) { var sr = root != null ? Srs[i] : null; if (sr != null && sr.enabled) sr.enabled = false; }
     public void HideAll() { if (root == null) return; for (int i = 0; i < Srs.Length; i++) Hide(i); }
+    // What is drawn now fades where it stands (BoardSweep).
+    public void Ghost() { if (root == null) return; for (int i = 0; i < Srs.Length; i++) if (Srs[i] != null) BoardSweep.Ghost(Srs[i]); }
 }
 
 // ================================ MISSILE POD ================================
@@ -139,6 +141,7 @@ public static class DroneMissiles
         }
     }
 
+    public static void Fade() { pool.Ghost(); ReleaseAll(); }
     public static void ReleaseAll()
     {
         for (int i = 0; i < Max; i++) { ms[i].on = false; ms[i].target = null; }
@@ -266,6 +269,7 @@ public static class DroneMines
         }
     }
 
+    public static void Fade() { pool.Ghost(); ReleaseAll(); }
     public static void ReleaseAll()
     {
         for (int i = 0; i < Max; i++) mines[i].on = false;
@@ -590,6 +594,7 @@ public static class DroneAfflictions
         }
     }
 
+    public static void Fade() { frostFx.Ghost(); flameFx.Ghost(); holeFx.Ghost(); poolFx.Ghost(); flashFx.Ghost(); ReleaseAll(); }
     public static void ReleaseAll()
     {
         for (int i = 0; i < Max; i++) es[i] = default(E);

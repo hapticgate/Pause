@@ -137,24 +137,46 @@ public class collisionDetection : MonoBehaviour {
     // so fractions never drift (what is left at the run's end is paid by score.Settle).
     void bitCaught(DustBitPickup bit)
     {
-        RunLevel.OnQuartersCaught(bit.quarters);
-        DustTally.OnCaught(bit.quarters, transform.position);   // the "+0.25" over the ship
-        if (bit.quarters >= 8)
-        {
-            // THE WHOLE 2 AND 4: paid by face value straight to the wallet (DustDropTuning.WalletOfWhole; awardDust applies the
-            // wallet share, so it is handed the base), and scored / charged like the whole star it is nearest: a 2 like a 1, a 4 like a 3
-            awardDust(DustDropTuning.WalletOfWhole(bit.quarters) / DustDropTuning.WalletShare);
-            AchievementTracker.OnStar();   // (a whole 2 / 4 is a star pickup for the Dust Gatherer count, like a 1 / 3 / 5)
-            bool four = bit.quarters >= 16;
-            RunScore.OnDust(four ? DustSize.Medium : DustSize.Small, null);
-            BoostUltimate(dust: true);
-            if (four) SecretPowerController.OnDust(DustSize.Medium); else SecretPowerController.OnDust(large: false);
-        }
-        else for (int whole = DustDrops.BankQuarters(bit.quarters); whole > 0; whole--) awardDust(smallStarValue);
+        payBit(bit.quarters);
         DustStreak.OnCatch(bit.quarters >= 16 ? DustSize.Medium : DustSize.Small);
         LevelUpAchievements.OnPieceCaught(DustStreak.Streak);
         DustDrops.OnPieceCaught(bit.gameObject);
         Pooled.Destroy(bit.gameObject);
+    }
+
+    void payBit(int quarters)
+    {
+        RunLevel.OnQuartersCaught(quarters);
+        DustTally.OnCaught(quarters, transform.position);   // the "+0.25" over the ship
+        if (quarters >= 8)
+        {
+            // THE WHOLE 2 AND 4: paid by face value straight to the wallet (DustDropTuning.WalletOfWhole; awardDust applies the
+            // wallet share, so it is handed the base), and scored / charged like the whole star it is nearest: a 2 like a 1, a 4 like a 3
+            awardDust(DustDropTuning.WalletOfWhole(quarters) / DustDropTuning.WalletShare);
+            AchievementTracker.OnStar();   // (a whole 2 / 4 is a star pickup for the Dust Gatherer count, like a 1 / 3 / 5)
+            bool four = quarters >= 16;
+            RunScore.OnDust(four ? DustSize.Medium : DustSize.Small, null);
+            BoostUltimate(dust: true);
+            if (four) SecretPowerController.OnDust(DustSize.Medium); else SecretPowerController.OnDust(large: false);
+        }
+        else for (int whole = DustDrops.BankQuarters(quarters); whole > 0; whole--) awardDust(smallStarValue);
+    }
+
+    // A poured piece the world change found not built yet (DustDrops.CreditHeld): paid as if it had been caught.
+    public void CreditDust(int quarters)
+    {
+        if (DustDrops.IsBit(quarters)) { payBit(quarters); return; }
+        DustSize size = DustDrops.SizeOf(quarters);
+        awardDust(size == DustSize.Large ? largeStarValue : size == DustSize.Medium ? mediumStarValue : smallStarValue);
+        AchievementTracker.OnStar();
+        if (RunLevel.Active)
+        {
+            RunLevel.OnDustCaught(size);
+            DustTally.OnCaught(DustTally.QuartersOf(size), transform.position);
+        }
+        RunScore.OnDust(size, null);
+        BoostUltimate(dust: true, bright: size == DustSize.Large);
+        SecretPowerController.OnDust(size);
     }
 
     // A kill's crumb of dust is a reward, not a pickup: scaled (DustRewardScale).

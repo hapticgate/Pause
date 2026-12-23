@@ -76,6 +76,7 @@ public class SecretPowerController : MonoBehaviour
     SpriteRenderer bubbleHand;
     float stunLeft, magnetLeft, tractorLeft, decoyLeft, bubbleLeft, dashLeft, holeLeft, shellLeft, novaLeft, ghostLeft;
     Vector3 holeAt, novaAt;
+    AttackSprite novaFx;
     SpriteRenderer ghostHull;
     float ghostEmit;
     Vector3 lastGhostAt;
@@ -346,7 +347,7 @@ public class SecretPowerController : MonoBehaviour
                 // ...and the ring stays burning where it went off
                 novaAt = at;
                 novaLeft = novaBurnSeconds;
-                PowerStrip(ShipFxArt.PowerStripName(SecretPower.SolarNova), 0, true, novaRadius * 2f, novaBurnSeconds, null, 66, StripAlpha);
+                novaFx = PowerStrip(ShipFxArt.PowerStripName(SecretPower.SolarNova), 0, true, novaRadius * 2f, novaBurnSeconds, null, 66, StripAlpha);
                 break;
 
             case SecretPower.CapacitorDump:
@@ -529,6 +530,24 @@ public class SecretPowerController : MonoBehaviour
         return AttackPool.Sprite().Play(AttackSprite.Source.Extra, shipId, at, Vector3.one * size, 0f,
             loop ? ShipFxArt.PowerLoopTicks : ShipFxArt.PowerBurstTicks, loop, life, follow, Vector3.zero, order)
             .Strip(name, firstCell, loop).Alpha(alpha);
+    }
+
+    // What a power left standing in the world (the black hole, the flare decoy, the burning ring) fades when the world is
+    // left (BoardSweep). What rides the ship (shields, bubble, magnet, their timers) carries on.
+    public void EndWorldEffects()
+    {
+        // (only while they run: a finished effect's sprite may be another's by now)
+        if (holeLeft > 0f) { EndAt(holeFx); ReleaseLocked(); }
+        if (decoyLeft > 0f) { EndAt(decoyFx); ShipDecoy.Clear(); }
+        if (novaLeft > 0f) EndAt(novaFx);
+        holeLeft = decoyLeft = novaLeft = 0f;
+    }
+
+    static void EndAt(AttackSprite fx)
+    {
+        if (fx == null || !fx.Active) return;
+        BoardSweep.Ghost(fx.Renderer);
+        fx.Stop();
     }
 
     int KillWithin(Vector3 at, float radius, bool arcs = false)

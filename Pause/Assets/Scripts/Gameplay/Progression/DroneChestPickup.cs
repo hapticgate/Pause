@@ -12,7 +12,9 @@ using UnityEngine;
 // around the same area ... with a blinking light"): a box does not scroll or fall. It pops in where the elite / boss died, drifts to a
 // hover spot on screen inside the lane and clear of the rails, bobs gently, and pulses a thin glow in its world's cue colour until the
 // ship takes it. A box still uncollected when the level would leave its world (WorldManager.OpenPortal) is opened for the pilot first
-// (Decide / OpenOneNow): the gateway waits for the opening and its cards, so a box never rides into the next planet and is never lost.
+// (Decide / OpenOneNow): the gateway waits for the opening and its rewards, so a box never rides into the next planet and is never lost.
+// The same holds where the ship leaves (LandingGate: the planet, the lift-off, the portal, the slingshot). A box's rewards open the
+// moment its opening is over (DronePicks.CanOpen), even on the planet's approach or with the portal open.
 public sealed class DroneChestPickup : MonoBehaviour
 {
     public const string ChestSprite = "DronePicks/chest", VaultSprite = "DronePicks/vault";
@@ -57,9 +59,21 @@ public sealed class DroneChestPickup : MonoBehaviour
         if (alive > 0) return waited < GraceSeconds || busy ? Hold.Wait : Hold.Collect;   // (never a second box opened over one still opening)
         return busy ? Hold.Wait : Hold.Release;
     }
-    // The gateway must wait: a box is up, or one is opening.
-    public static bool HoldsLeave { get { return live.Count > 0 || DroneChestOpening.Playing > 0; } }
-    public static bool Busy { get { return DroneChestOpening.Playing > 0 || DronePicks.IsOpen || DronePicks.PendingCount > 0 || DronePicks.AwaitingResume; } }
+    // The gateway must wait: a box is up or opening, its reward is queued, or a pick is on screen or awaiting the press that
+    // flies on. A banked level-up alone starts no wait; once waiting, one about to open is waited for too (Busy).
+    public static bool HoldsLeave { get { return live.Count > 0 || DronePicks.BoxPending || OnScreen; } }
+    public static bool Busy { get { return DroneChestOpening.Playing > 0 || DronePicks.HoldsGateway; } }
+    // Something is in front of the pilot right now (the wait's safety net does not run).
+    public static bool OnScreen { get { return DroneChestOpening.Playing > 0 || DronePicks.IsOpen || DronePicks.AwaitingResume; } }
+    // The ship is about to leave the world (LandingGate): a box still up is opened, and the answer is "wait" until its rewards
+    // have been shown and the pilot flies on. Banked level-ups never hold it (they cannot open on the way out).
+    public static bool HoldsCommit()
+    {
+        if (!RunLevel.Active || buttonClicks.playerDied) return false;
+        live.RemoveAll(c => c == null);
+        if (live.Count > 0 && !OnScreen && !DronePicks.BoxPending) OpenOneNow();
+        return HoldsLeave;
+    }
     // Opens ONE box still up, as if the ship had caught it where it hovers (the gateway asks again once its opening and cards are done: one at a time). 1 or 0.
     public static int OpenOneNow()
     {
@@ -166,8 +180,9 @@ public sealed class DroneChestPickup : MonoBehaviour
         return go;
     }
 
-    // Caught by the ship (collisionDetection): queues its pick(s).
-    public int Open()
+    // Caught by the ship (collisionDetection): queues its pick(s). `silent` (BoardSweep: the world is changing under it): no
+    // opening animation to hold the world; the rewards are queued all the same.
+    public int Open(bool silent = false)
     {
         if (claimed) return 0;
         claimed = true;
@@ -184,7 +199,7 @@ public sealed class DroneChestPickup : MonoBehaviour
         else if (source == PickSource.BossVault) n = DronePicks.QueueVault();
         else { DronePicks.Queue(PickSource.EliteChest); n = 1; LevelUpAchievements.OnEliteChestOpened(); }
         // in a run the box splits open where it was caught (DroneChestOpening), and its pick waits for that
-        if (Application.isPlaying) DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits, null, tier);
+        if (Application.isPlaying && !silent) DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits, null, tier);
         if (Application.isPlaying) Pooled.Destroy(gameObject);
         else Object.DestroyImmediate(gameObject);
         return n;

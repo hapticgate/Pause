@@ -1374,7 +1374,6 @@ public static class DustLevelUpTest
         Check("then the banked pick opens: one pick, not a row of them", firstOk && DroneBuild.Picks == 1);
         // the rest of the first run: never two pick screens in a row
         RunLevel.AddXp(RunLevel.Need(2) + RunLevel.Need(3) + RunLevel.Need(4));
-        DronePicks.QueueVault(.8f);   // (and a 3-pick vault on top)
         int waiting = DronePicks.PendingCount;
         bool backToBack = DronePicks.TryOpen();
         flight += DronePicks.FirstRunPickGap - .5f;
@@ -1392,9 +1391,23 @@ public static class DustLevelUpTest
             closedAt = flight;
             if (DronePicks.TryOpen()) smallestGap = 0f;   // (the very next frame: never)
         }
-        Check("the rest of the FIRST run: " + waiting + " picks waiting (three level-ups and a 3-pick vault) open one at a time, never back to back -- the smallest gap between two is " + smallestGap.ToString("0.0") +
+        Check("the rest of the FIRST run: " + waiting + " picks waiting (three level-ups) open one at a time, never back to back -- the smallest gap between two is " + smallestGap.ToString("0.0") +
               " s of flight (at least " + DronePicks.FirstRunPickGap + "), and none is lost",
-              waiting == 7 && !backToBack && !early && opensAt.Count == 7 && smallestGap >= DronePicks.FirstRunPickGap - .01f && DronePicks.PendingCount == 0);
+              waiting == 3 && !backToBack && !early && opensAt.Count == 3 && smallestGap >= DronePicks.FirstRunPickGap - .01f && DronePicks.PendingCount == 0);
+        // ... but a box's reward never waits for that gap, and goes ahead of a banked level-up
+        RunLevel.AddXp(RunLevel.Need(RunLevel.Level));
+        DronePicks.QueueVault(.8f);
+        int banked = DronePicks.PendingCount;
+        bool boxNow = DronePicks.TryOpen();
+        Check("a vault's reward opens at once inside the first run's gap, ahead of the banked level-up (" + DronePicks.Source + ")",
+              boxNow && DronePicks.IsOpen && DronePicks.Source == PickSource.BossVault && DronePicks.PendingCount == banked - 1);
+        for (int i = 0; i < 4000 && DronePicks.PendingCount > 0; i++)
+        {
+            flight += .1f;
+            if (DronePicks.IsOpen) DronePicks.Choose(0);
+            else DronePicks.TryOpen();
+        }
+        if (DronePicks.IsOpen) DronePicks.Choose(0);
         FirstFlightRamp.Reset();
 
         // ---- a later run: a pick never stacks on a hint chip ----

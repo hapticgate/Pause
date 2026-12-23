@@ -139,6 +139,7 @@ public class Portal : MonoBehaviour
             at.x = homeX + DriftHalf * Mathf.Sin(held * 2f * Mathf.PI / Mathf.Max(.1f, DriftSeconds));
         }
         transform.position = at;
+        if (gate.Retry(dt, at, Radius)) { Enter(gate.Ship); if (!gate.Waiting) return; }
 
         spin += dt * 90f;
         int frame = Mathf.FloorToInt(clock * 15f);
@@ -167,12 +168,17 @@ public class Portal : MonoBehaviour
     {
         if (other.GetComponent<movePlayer>() == null &&
             other.GetComponentInParent<movePlayer>() == null) return;
-        Enter();
+        Enter(other.GetComponentInParent<movePlayer>().transform);
     }
 
+    LandingGate gate;   // rewards still waiting are shown before the ship goes through
+
     // The ship flew in: on to the next world.
-    public void Enter()
+    public void Enter() { Enter(null); }
+
+    void Enter(Transform by)
     {
+        if (!gate.TryPass(by)) return;
         if (Live == this) Live = null;
         if (WorldManager.Instance != null) WorldManager.Instance.Advance();
         BossUtil.Kill(gameObject);

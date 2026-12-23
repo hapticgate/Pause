@@ -288,6 +288,7 @@ public static class AllTests
         ("PullBackUltimateTest", PullBackUltimateTest.Execute),
         ("WingAmmoTest", WingAmmoTest.Execute),
         ("PlanetfallTest", PlanetfallTest.Execute),
+        ("LandingCleanTest", LandingCleanTest.Execute),
         ("PlanetfallHitchTest", PlanetfallHitchTest.Execute),
         ("EntryAnimTest", EntryAnimTest.Execute),
         ("PauseGlowTest", PauseGlowTest.Execute),
