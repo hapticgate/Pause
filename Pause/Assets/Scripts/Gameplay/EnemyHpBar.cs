@@ -10,12 +10,12 @@ public interface IHpBarSource
     bool BarAlive { get; }
 }
 
-public enum HpBarKind { Ordinary, Elite, Boss }
+public enum HpBarKind { Ordinary, Elite }
 
-// THE HEALTH BAR (flag enemy_hp_bars). One thin bar over an ordinary enemy, an elite or the boss.
+// THE HEALTH BAR (flag enemy_hp_bars). One thin bar over an ordinary enemy or an elite (the boss has its own: BossSectionBar).
 //   * No outline or border: only a thin dark BACK and a FILL. The fill is the world cue colour (WorldCue.Body) while
 //     the red bar stands, then blue, then pale crystal, while that armour layer is the outermost one.
-//   * An ordinary enemy shows it only once DAMAGED (a buried burrower never); an elite and the boss always while in play.
+//   * An ordinary enemy shows it only once DAMAGED (a buried burrower never); an elite always while in play.
 //   * PERF: exactly TWO SpriteRenderers (back + fill) on ONE shared white sprite and the default material, so all
 //     bars batch. NO per-frame work: Refresh() draws it when the owner is hit (and once on join); the fill is a
 //     scale. Renderers come from one shared pool (at most MaxBars), are parented to the owner while shown and go
@@ -24,11 +24,9 @@ public sealed class EnemyHpBar : MonoBehaviour
 {
     public const int MaxBars = 24;
     public const int SortingOrder = 72;
-    public const float OrdinaryHeight = .07f, EliteHeight = .1f, BossHeight = .14f;
+    public const float OrdinaryHeight = .07f, EliteHeight = .1f;
     public const float OrdinaryMinWidth = .45f, OrdinaryMaxWidth = 1.1f, Gap = .1f;
-    public const float EliteMinWidth = 1f, EliteMaxWidth = 1.8f;
-    public const float BossWidthShare = .6f, BossMaxWidth = 4.2f, BossTopInset = .55f;
-    public static readonly Color Track = new Color(0f, 0f, 0f, .55f);
+    public const float EliteMinWidth = 1f, EliteMaxWidth = 1.8f;    public static readonly Color Track = new Color(0f, 0f, 0f, .55f);
     public static readonly Color Blue = new Color(.35f, .75f, 1f, 1f);
     public static readonly Color Crystal = new Color(.86f, .88f, 1f, 1f);
 
@@ -47,7 +45,7 @@ public sealed class EnemyHpBar : MonoBehaviour
     // Bars showing right now (tests).
     public static int Live { get { return live; } }
 
-    static Sprite White
+    internal static Sprite White
     {
         get
         {
@@ -160,7 +158,7 @@ public sealed class EnemyHpBar : MonoBehaviour
         bar.halfSize = Mathf.Max(0f, hullRadius);
         bar.body = go.GetComponent<SpriteRenderer>();
         bar.chaser = go.GetComponent<ChaserEnemy>();
-        if (kind != HpBarKind.Ordinary) bar.Refresh();   // an elite and the boss show from the start
+        if (kind != HpBarKind.Ordinary) bar.Refresh();   // an elite shows from the start
         return bar;
     }
 
@@ -174,7 +172,7 @@ public sealed class EnemyHpBar : MonoBehaviour
         visual = null;
     }
 
-    // The owner calls this when it is hit (and the elite / boss once on joining): the one place the bar is drawn. (tests: Step)
+    // The owner calls this when it is hit (and the elite once on joining): the one place the bar is drawn. (tests: Step)
     public void Step() { Refresh(); }
 
     public void Refresh()
@@ -198,20 +196,8 @@ public sealed class EnemyHpBar : MonoBehaviour
     {
         float width, height;
         Vector3 centre;   // world
-        bool follow = kind != HpBarKind.Boss;
         switch (kind)
         {
-            case HpBarKind.Boss:
-            {
-                Rect view = ShipTargets.View();
-                bool open = float.IsInfinity(view.width) || float.IsNaN(view.width) || view.width > 1000f;
-                float vw = open ? 6f : view.width;
-                width = Mathf.Min(vw * BossWidthShare, BossMaxWidth);
-                height = BossHeight;
-                centre = open ? new Vector3(transform.position.x, transform.position.y + 1.5f, 0f)
-                              : new Vector3(view.center.x, view.yMax - BossTopInset, 0f);
-                break;
-            }
             case HpBarKind.Elite:
                 width = Mathf.Clamp(halfSize * 2f, EliteMinWidth, EliteMaxWidth);
                 height = EliteHeight;
@@ -231,24 +217,15 @@ public sealed class EnemyHpBar : MonoBehaviour
         LastCentre = centre;
         LastFill = fill;
 
-        // Parented to its owner (so it follows it with no per-frame work), with the owner's scale and turn cancelled; the boss's bar is left in the world.
+        // Parented to its owner (so it follows it with no per-frame work), with the owner's scale and turn cancelled.
         var rt = v.root;
-        if (follow)
-        {
-            if (rt.parent != transform) rt.SetParent(transform, false);
-            // the owner's turn, scale and flip are cancelled: world position and rotation are set directly, the local scale divides its lossy scale (signed)
-            Vector3 ls = transform.lossyScale;
-            float sx = Mathf.Abs(ls.x) > 1e-4f ? 1f / ls.x : 1f, sy = Mathf.Abs(ls.y) > 1e-4f ? 1f / ls.y : 1f;
-            rt.rotation = Quaternion.identity;
-            rt.position = new Vector3(centre.x - width * .5f, centre.y, 0f);
-            rt.localScale = new Vector3(sx * width, sy * height, 1f);
-        }
-        else
-        {
-            if (rt.parent != container) rt.SetParent(container, false);
-            rt.position = new Vector3(centre.x - width * .5f, centre.y, 0f);
-            rt.localScale = new Vector3(width, height, 1f);
-        }
+        if (rt.parent != transform) rt.SetParent(transform, false);
+        // the owner's turn, scale and flip are cancelled: world position and rotation are set directly, the local scale divides its lossy scale (signed)
+        Vector3 ls = transform.lossyScale;
+        float sx = Mathf.Abs(ls.x) > 1e-4f ? 1f / ls.x : 1f, sy = Mathf.Abs(ls.y) > 1e-4f ? 1f / ls.y : 1f;
+        rt.rotation = Quaternion.identity;
+        rt.position = new Vector3(centre.x - width * .5f, centre.y, 0f);
+        rt.localScale = new Vector3(sx * width, sy * height, 1f);
         v.fillT.localPosition = Vector3.zero;
         v.fillT.localScale = new Vector3(max > 0f ? Mathf.Clamp01(total / max) : 0f, 1f, 1f);
         v.fill.color = fill;

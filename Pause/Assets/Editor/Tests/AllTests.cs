@@ -484,6 +484,7 @@ public static class AllTests
         ("ExhaleTest", ExhaleTest.Execute),
         ("EnemyHpBarsTest", EnemyHpBarsTest.Execute),
         ("BossHealthScaleTest", BossHealthScaleTest.Execute),
+        ("BossSectionBarTest", BossSectionBarTest.Execute),
         ("TitleScreenTrafficTest", TitleScreenTrafficTest.Execute),
         ("TitleScreenCombatTest", TitleScreenCombatTest.Execute),
         ("TitleScreenEliteTest", TitleScreenEliteTest.Execute),

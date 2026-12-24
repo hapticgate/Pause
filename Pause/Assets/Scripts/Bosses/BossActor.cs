@@ -35,7 +35,7 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
     readonly SpriteRenderer[] rings = new SpriteRenderer[MaxParts];
     GameObject bodyHit;
     BossHearts hearts;
-    EnemyHpBar hpBar;   // (enemy_hp_bars: redrawn on every hit, SetHearts)
+    BossSectionBar hpBar;   // (enemy_hp_bars: redrawn on every hit, SetHearts)
     Mode mode = Mode.Hidden;
 
     // animation
@@ -493,8 +493,8 @@ public partial class BossActor : MonoBehaviour, IMusicPatternHost
         // Its hearts pop in round it now it has landed.
         if (EnemyHp.Bars)
         {
-            // enemy_hp_bars: the boss wears a health bar (one tick per legacy heart) instead of its orbiting hearts
-            hpBar = EnemyHpBar.Attach(gameObject, BossEncounter.Instance, HpBarKind.Boss, World);
+            // enemy_hp_bars: the boss wears the three-section health bar instead of its orbiting hearts
+            hpBar = BossSectionBar.Attach(gameObject, BossEncounter.Instance, World, boss.artKey);
         }
         else if (hearts == null) hearts = BossHearts.Attach(this, BossConfig.HeartsForWorld(World));
         SetDamage(hearts != null ? hearts.Left : BossConfig.HeartsForWorld(World));   // a fresh fight starts pristine
