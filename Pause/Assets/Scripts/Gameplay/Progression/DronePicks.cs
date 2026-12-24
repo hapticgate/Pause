@@ -133,7 +133,8 @@ public static class DronePicks
         IsGift = false; IsOffer = false; IsDustPick = false; DustPicksOpened = 0; Gifts = 0; OffersTaken = OffersSkipped = 0; StampCarried = false; revealCards = DronePickDeck.Cards;
         IsOpen = false; Cards = null; Rarities = null; VaultIndex = VaultOf = 0;
         lastClosedAt = -1f;
-        Opened = Taken = Rerolls = Banishes = 0;
+        Opened = Taken = Rerolls = Banishes = AutoTaken = 0;
+        ShotAtomHud.ClearGains();
         RerollDustSpent = 0f; RerollPausesSpent = 0;
         awaitingResume = false; cardPress = false; resumeHeld = false; fingerWasDown = false; revealPress = false;
         RevealSkipped = false; Skips = 0; closedUnscaled = -100f;
@@ -265,6 +266,12 @@ public static class DronePicks
         if (IsOpen || queue.Count == 0) return false;
         if (!CanOpen) return false;
         if (ResolveHeld) return false;   // (the last card is still flying into its drone)
+        // RANDOM UPGRADES: taken in flight, no popup. A boss vault keeps its show: that fight is over.
+        if (RandomUpgrades.Enabled && queue[NextIndex].source != PickSource.BossVault)
+        {
+            if (!ReviveOffer.IsOpen && !ReviveOffer.HoldsWorld && !ReviveOffer.WaitingForPress) TakeNext();
+            return false;
+        }
         if (IntroDue && !NextIsBox)
         {
             var hints = FirstTimeHints.Runner;
@@ -274,10 +281,80 @@ public static class DronePicks
         return OpenNext();
     }
 
-    // Deals the next queued pick. False: nothing queued, or one is already up.
+    // Deals the next queued pick and puts it up. False: nothing queued, or one is already up.
     public static bool OpenNext()
     {
         if (IsOpen || queue.Count == 0) return false;
+        Deal();
+        IsOpen = true; OpenedAt = StampedAt = Time.unscaledTime;
+        // a box's opening already slammed PAUSED! over the box: the cards that come out of it carry that stamp, settled
+        StampCarried = Source != PickSource.LevelUp && DroneChestOpening.StampAt >= 0f;
+        if (StampCarried) StampedAt = DroneChestOpening.StampAt;
+        RevealSkipped = false; revealPress = false;
+        cardPress = fingerWasDown = TouchInput.IsPressed;   // (one input sample for both: a finger already down is not a NEW press when the runner first sees it)   // the finger that was flying is not a tap on a card, and never steers under it
+        Version++;
+        return true;
+    }
+
+    public static int AutoTaken { get; private set; }   // upgrades RANDOM UPGRADES took (tests)
+
+    // RANDOM UPGRADES: the next queued pick is dealt exactly as ever and taken for the pilot: a level-up's (or an old chest's)
+    // card is one of the three at even odds; a box's card, evolution or fusion is applied as it is (nothing is offered).
+    // Nothing is held, no pause is spent and no press is waited for.
+    static void TakeNext()
+    {
+        Deal();
+        var cards = Cards;
+        ulong before = 0UL;
+        bool offer = IsOffer;
+        if (IsGift || offer)
+        {
+            var source = Source;
+            before = DronePickDeck.ReadyEvolutions();
+            for (int i = 0; i < cards.Length; i++)
+                if (AutoApply(cards[i], true) && offer) OffersTaken++;
+            if (!offer) QueueNewEvolutions(before, source);
+        }
+        else
+        {
+            int first = Mathf.Clamp(Mathf.FloorToInt(R() * cards.Length), 0, cards.Length - 1);
+            for (int k = 0; k < cards.Length; k++)
+                if (AutoApply(cards[(first + k) % cards.Length], true)) break;
+        }
+        IsGift = false; IsOffer = false; IsDustPick = false; Cards = null; Rarities = null;
+        lastClosedAt = Clock;
+        closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;
+        Version++;
+    }
+
+    static bool AutoApply(PickCard card, bool counts)
+    {
+        var result = DronePickDeck.Apply(card, counts);
+        if (!result.ok) return false;
+        Record(card, result);
+        AutoTaken++;
+        Celebrate(card, result);
+        ShotAtomHud.Announce(card, result);
+        Haptics.Play(Haptics.Pulse.Light);
+        return true;
+    }
+
+    // A card the squad took: the counters, the achievements and the Atlas Log.
+    static void Record(PickCard card, DronePickDeck.Result result)
+    {
+        LastTaken = card; LastResult = result; Taken++;
+        LevelUpAchievements.OnCardTaken(card, Source);
+        if (Achievements.Real)   // a developer-mode run never writes the real Atlas Log's discoveries
+        {
+            DroneDiscoveryStore.OnCardTaken(card);
+            // LIMIT BREAK: the overcharge also raised another drone, which counts as reaching that level
+            if (result.overcharged) DroneDiscoveryStore.Note(result.bonusType, result.bonusLevel);
+        }
+    }
+
+    // The next queued pick is dealt: its cards are rolled (a vault: rolled and applied).
+    static void Deal()
+    {
         int at = NextIndex;
         var p = queue[at];
         queue.RemoveAt(at);
@@ -329,14 +406,7 @@ public static class DronePicks
                 if (Cards[i].kind == PickKind.Combo || Cards[i].kind == PickKind.Fusion) Rarities[i] = Cards[i].rarity;
         }
         revealCards = Cards.Length;
-        IsOpen = true; Opened++; OpenedAt = StampedAt = Time.unscaledTime;
-        // a box's opening already slammed PAUSED! over the box: the cards that come out of it carry that stamp, settled
-        StampCarried = p.source != PickSource.LevelUp && DroneChestOpening.StampAt >= 0f;
-        if (StampCarried) StampedAt = DroneChestOpening.StampAt;
-        RevealSkipped = false; revealPress = false;
-        cardPress = fingerWasDown = TouchInput.IsPressed;   // (one input sample for both: a finger already down is not a NEW press when the runner first sees it)   // the finger that was flying is not a tap on a card, and never steers under it
-        Version++;
-        return true;
+        Opened++;
     }
 
     // The player took card `i`.
@@ -346,14 +416,7 @@ public static class DronePicks
         var card = Cards[i];
         var result = DronePickDeck.Apply(card, true);
         if (!result.ok) return result;
-        LastTaken = card; LastResult = result; Taken++;
-        LevelUpAchievements.OnCardTaken(card, Source);
-        if (Achievements.Real)   // a developer-mode run never writes the real Atlas Log's discoveries
-        {
-            DroneDiscoveryStore.OnCardTaken(card);
-            // LIMIT BREAK: the overcharge also raised another drone, which counts as reaching that level
-            if (result.overcharged) DroneDiscoveryStore.Note(result.bonusType, result.bonusLevel);
-        }
+        Record(card, result);
         IsOpen = false; Cards = null;
         lastClosedAt = Clock;
         closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;

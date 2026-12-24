@@ -582,6 +582,8 @@ public static class TestHarness
         keys.Add(LeaderboardService.BoostedBestKey);
         keys.AddRange(Boosters.AllKeys);
         keys.AddRange(UltimateSettings.AllKeys);
+        keys.Add(RandomUpgrades.ChoiceKey);
+        keys.Add(RandomUpgrades.StageKey);
         keys.AddRange(PullBackHint.AllKeys);
         keys.AddRange(FirstTimeHints.AllKeys());   // every first-time hint's bit (MarkSeen writes the file at once)
         keys.Add(FirstFlightRamp.PrefsKey);

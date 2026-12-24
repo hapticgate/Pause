@@ -180,6 +180,9 @@ public sealed class DroneChestPickup : MonoBehaviour
         return go;
     }
 
+    // Does catching this box stop the flight for its opening? Not an elite chest under RANDOM UPGRADES.
+    public static bool Freezes(PickSource source) { return source == PickSource.BossVault || !RandomUpgrades.Enabled; }
+
     // Caught by the ship (collisionDetection): queues its pick(s). `silent` (BoardSweep: the world is changing under it): no
     // opening animation to hold the world; the rewards are queued all the same.
     public int Open(bool silent = false)
@@ -199,7 +202,8 @@ public sealed class DroneChestPickup : MonoBehaviour
         else if (source == PickSource.BossVault) n = DronePicks.QueueVault();
         else { DronePicks.Queue(PickSource.EliteChest); n = 1; LevelUpAchievements.OnEliteChestOpened(); }
         // in a run the box splits open where it was caught (DroneChestOpening), and its pick waits for that
-        if (Application.isPlaying && !silent) DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits, null, tier);
+        if (Application.isPlaying && !silent && !Freezes(source)) ChestOpenAudio.Play(source, tier != BoxTier.Normal, .1f);
+        else if (Application.isPlaying && !silent) DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits, null, tier);
         if (Application.isPlaying) Pooled.Destroy(gameObject);
         else Object.DestroyImmediate(gameObject);
         return n;

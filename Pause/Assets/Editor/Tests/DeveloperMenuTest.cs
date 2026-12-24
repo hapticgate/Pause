@@ -399,6 +399,7 @@ public static class DeveloperMenuTest
             LeaderboardService.Instance = new LeaderboardService(new FakeLeaderboards(), () => 0f) { Ios = rig.device.ios };
             rig.Sync();
             Add<DeveloperOptions>("~DeveloperOptions");
+            Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
             Add<VibrationOptions>("~VibrationOptions");
             Add<PerchOptions>("~PerchOptions");
             Add<UpgradeOfferOptions>("~UpgradeOfferOptions");

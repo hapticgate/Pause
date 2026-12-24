@@ -40,6 +40,7 @@ public static class FirstTimeHintsTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        RandomUpgrades.Enabled = false;   // these are the card flow's tests (RandomUpgradesTest has the random one)
         bool simWas = GateAudio.Simulate;
         var muteWas = GateAudio.MutedSource;
         var homeWas = ColdOpen.LoadHome;

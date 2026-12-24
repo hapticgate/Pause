@@ -107,7 +107,9 @@ every enemy killed. Take-home per run: 362 before the feature, 394 with it (x1.0
 
 Every caught piece is experience, at face value (`RunLevel`). The bar sits on the score board's SPEED row
 (`LevelBarHud`): a slim gold strip along the row's top and an `LV n` plate between the speed figure and the SPD badge.
-No row is added, so the board keeps its size. The bar creeps up to each catch. A full bar levels up: the bar flashes, the overflow carries, and a pick
+No row is added, so the board keeps its size. WHILE FLYING the board clears and the same plate and bar slide up to sit
+as a thin second deck under the hearts / pauses / ULT line (ink edge, no board), so the next level-up is always in
+sight; lifting the finger slides them back. One set of parts: never two bars. The bar creeps up to each catch. A full bar levels up: the bar flashes, the overflow carries, and a pick
 opens. The level resets every run.
 
 Experience needed for the next level (`RunLevel.Need`; constants `FirstNeed` 10, `EarlyStep` 11, `EarlyCurve` 2,
@@ -167,6 +169,26 @@ Unchanged machinery: `PlayerPower.Levels` (enemy hearts, `HeartTiers`) and `Shot
 atom level and the shared Rapid level. `DroneBuild.HiddenPowerAtoms` adds the rest in shot-atom levels: Big Shot, Crit
 and Overclock 1 a level; Stardust Siphon and Lucky Star half a level; a fusion its hidden part's levels plus 2. A
 form's fifth level and a Mastery count as core levels (the old cap of 4 does not apply with the flag on).
+
+## Random upgrades
+
+Settings > **RANDOM UPGRADES** (`RandomUpgrades`). While on, level-ups and elite chests never stop the flight: the same
+three cards are rolled and one is taken at even odds; a chest's items are applied as they land; a ready evolution or
+fusion is taken, not offered. No popup, no hold, no pause spent, no press to resume, no chest opening. A short line under
+the score board names each gain (icon, name, level; they queue). Boss vaults are unchanged, and the usual rules still
+hold a pick during entrances, transitions, a death and the revive card.
+
+* A new pilot starts with it **on**.
+* After 15 minutes of flight (`RandomUpgrades.CardsAfterPlaySeconds`, counted by `PlayTime`: real runs only, not
+  frozen time, entrances, menus or the tutorial) nothing changes until the run **ends** (after any revive). Then one
+  message, "YOU CHOOSE NOW", shows on the results or home screen; dismissing it hands the cards over. Quit first and it
+  shows next time; no cards are dealt before it is read.
+* A pilot who has touched the switch keeps their choice: no change, no message.
+* A save that already had 15 minutes when it first met this goes straight to the cards, silently (a season reset keeps
+  the flight time).
+* Cloud save: `randomUpgradesChoice` (newer side's unless untouched) and `randomUpgradesStage` (later wins; an older save
+  is read from its flight time). No schema bump.
+* The one-time "Level up! Pick one upgrade" hint waits for the first real card offer.
 
 ## The pick: one of three
 

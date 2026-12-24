@@ -24,6 +24,8 @@ using UnityEngine.UI;
 // it is too narrow), inside the safe area. A catch pulses its line and swells the chip that changed. All graphics ignore raycasts: the
 // pilot can press anywhere to pause.
 //
+// UNDER RANDOM UPGRADES one line naming the gain heads the block (ShotAtomHud.Gain).
+//
 // HIDDEN, flying or paused: a drone gained or levelled, or an upgrade caught, shows it for PeekSeconds and it fades again
 // (the pause screen's DRONES button opens the full list, PauseDronePanel). Hidden under the REVIVE card. The drones round
 // the ship never change.
@@ -501,6 +503,7 @@ public partial class ShotAtomHud : MonoBehaviour
             moved = true;
         }
         if (moved) Animate();
+        StepGain(Time.unscaledDeltaTime);
         Place();
         StepFade(Time.unscaledDeltaTime);
     }
@@ -572,6 +575,7 @@ public partial class ShotAtomHud : MonoBehaviour
         appliedScreen = screen; appliedSafe = safe; appliedBand = band; appliedHud = hud;
         liveHud = hud;
         var g = Compute(band, safe, screen, hud, world, shownLines);
+        PlaceGain(ref g);
         geometry = g;
         int fontSize = LabelFontSize(g);
         int numberSize = Mathf.Max(6, Mathf.RoundToInt(NumberUnits * g.unit));

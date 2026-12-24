@@ -143,7 +143,7 @@ public static class FirstTimeHints
     // alive.
     public static bool Applies(HintId id)
     {
-        if (id == HintId.LevelUp) return RunLevel.On;
+        if (id == HintId.LevelUp) return RunLevel.On && !RandomUpgrades.Enabled;   // (the hint belongs to the first real card offer)
         if (id == HintId.PullBack) return UltimateSettings.PullBack;
         if (id == HintId.PullBackOffer) return UltimateSettings.Mode == UltimateMode.Auto && UltimateSettings.OfferDue;
         return !IsRetired(id);
