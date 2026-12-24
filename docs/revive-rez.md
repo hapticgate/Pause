@@ -8,10 +8,12 @@ The fatal hit (the one that would take the last heart) is HELD. The world freeze
 
 | | Loop 1 (`RunLoop.Index` 0) | Loop 2 and later |
 |---|---|---|
-| WATCH AD | yes, once a run (rewarded ad, free) | never |
+| WATCH AD (no Remove Ads) | yes, once a run (rewarded ad, free) | never |
+| REVIVE, FREE (Remove Ads owner, in WATCH AD's place) | yes, once a run | yes, if not used yet this run |
 | USE A REZ | yes | yes |
 | END RUN | yes | yes |
 
+* The Remove Ads perk (`ReviveKind.Perk`): one free revive per run, no ad. It needs only the ownership and an eligible run (not the ad being loaded, the network, the ad shop switch or the 15 ad-free minutes). The card still asks; a held Rez is not touched. Bought or restored mid-run (or arriving from another device) it applies from the next crash, unless that run already had an ad revive. The next run has it again.
 * USE A REZ spends one Rez from the inventory. With none held the same button is the store buy (`BUY A REZ  $2.99`, the store's own price) and the run revives the moment the purchase lands.
 * END RUN (or Android Back) replays the held hit: the crash goes on as it always did, nothing is spent.
 * Nothing is offered in the tutorial or a practice run, when the run is already dead, or when no way exists (loop 2+, no Rez held, no store price).
@@ -23,6 +25,7 @@ Same world, level, loop, score, drones and modules. Full hearts (`collisionDetec
 
 ## Leaderboards
 
+* The Remove Ads perk is treated exactly like the ad revive below.
 * AD revive: the run stays eligible for every normal board. It is counted as nothing special.
 * PAID Rez revive: the run is NOT submitted to Top Score (Play Games / Game Center / the shared `main` table). It goes to the existing Power-Ups board (`boosted_runs`) and the shared `power` table instead, exactly like a booster run: `LeaderboardRunTag.PowerRevive` (bit 8) is set on the run, so `PoweredUp` routes it (`LeaderboardService.SubmitRun`, `NewRecordTracker`, `SharedRun`). Rows show `REZ`, `DUST x2 + REZ`, ... (`REZ` / `REZ +n` in the short form; `BOTH` / `ALL 3` stay booster-only); the Power-Ups description reads "Best score in a run that used a booster or a paid Rez revive."
 * One caveat inherited from boosters: a run that is backgrounded BEFORE its first Rez use may already have queued its honest pre-revive score on the normal boards; that is the same rule boosters have.
@@ -44,7 +47,7 @@ Same world, level, loop, score, drones and modules. Full hearts (`collisionDetec
 
 ## Ads
 
-Reuses the one rewarded unit (no new AdMob / LevelPlay unit). `AdController.TryShowRevive`: the revive happens only from the SDK's reward callback (a close alone revives nothing; a reward reported after the close still counts, once). It is not the death token, pays no star dust and does not mark "watched the rewarded ad at this death". A Remove Ads owner keeps the option (an ad they ask for, like the Shop's WATCH AD); there is no free substitute. Mid-run the rewarded ad is whatever was preloaded before the run started (`AdController` never loads mid-run; the next load starts as soon as a show ends). Not ready / failed / closed early: the card says so and offers the Rez and END RUN.
+Reuses the one rewarded unit (no new AdMob / LevelPlay unit). `AdController.TryShowRevive`: the revive happens only from the SDK's reward callback (a close alone revives nothing; a reward reported after the close still counts, once). It is not the death token, pays no star dust and does not mark "watched the rewarded ad at this death". A Remove Ads owner is never asked to watch one to revive: the free perk takes its place. Mid-run the rewarded ad is whatever was preloaded before the run started (`AdController` never loads mid-run; the next load starts as soon as a show ends). Not ready / failed / closed early: the card says so and offers the Rez and END RUN.
 
 ## Art
 

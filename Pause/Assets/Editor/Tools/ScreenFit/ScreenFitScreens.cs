@@ -129,6 +129,7 @@ public static class ScreenFitScreens
         new FitScreen { id = "game-ship-offer", scene = "gameS1", title = "Post-run ship offer card", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ShipOffer) },
         new FitScreen { id = "game-upgrade-offer", scene = "gameS1", title = "Post-run upgrade offer card", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.UpgradeOffer) },
         new FitScreen { id = "game-revive-loop1", scene = "gameS1", title = "Revive card, loop 1: WATCH AD and a Rez to use", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ReviveLoop1) },
+        new FitScreen { id = "game-revive-owner", scene = "gameS1", title = "Revive card for a Remove Ads owner: the free revive and a Rez", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ReviveOwner) },
         new FitScreen { id = "game-revive-loop2", scene = "gameS1", title = "Revive card, loop 2 and later: a Rez to buy (none held)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ReviveLoop2) },
     };
 
@@ -599,6 +600,7 @@ public static class ScreenFitScreens
         MenuStyler.StyleScene();
         LeaderboardService.Instance = new LeaderboardService(new FakeLeaderboards(), () => 0f) { Ios = rig.device.ios };
         rig.Sync();
+        Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
@@ -633,6 +635,7 @@ public static class ScreenFitScreens
         rig.Sync();
         // every build shows the player's column; a build that offers developer mode adds its two rows on top
         Add<DeveloperOptions>("~DeveloperOptions");
+        Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
@@ -1786,7 +1789,7 @@ public static class ScreenFitScreens
 
     // ---- the run ---------------------------------------------------------------------------------
 
-    enum GameShot { Launch, Paused, Popups, Banner, DangerLock, DangerDescent, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, ReviveLoop1, ReviveLoop2, Hint, HintLow }
+    enum GameShot { Launch, Paused, Popups, Banner, DangerLock, DangerDescent, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, ReviveLoop1, ReviveLoop2, ReviveOwner, Hint, HintLow }
 
     // HUD vetting: every world's score board + quick-action panel with the worst-case
     // text (7-digit score, 3-digit speed, 2-digit pauses). Not part of All.
@@ -2322,6 +2325,7 @@ public static class ScreenFitScreens
 
             case GameShot.ReviveLoop1:
             case GameShot.ReviveLoop2:
+            case GameShot.ReviveOwner:
                 {
                     // The crash card the fatal hit holds (ReviveOffer): loop 1 offers the ad and a held Rez, loop 2 and later only a Rez (none held
                     // here, so its button is the $2.99 buy). Built straight on PopUpCanvas like the upgrade offer.
@@ -2332,16 +2336,17 @@ public static class ScreenFitScreens
                     RezPurchase.ResetSession();
                     RezPurchase.LaunchFlow = () => { };
                     RezPurchase.SetPrice("$2.99");
-                    bool first = shot == GameShot.ReviveLoop1;
+                    bool owner = shot == GameShot.ReviveOwner;
+                    bool first = shot == GameShot.ReviveLoop1 || owner;
                     PlayerPrefs.SetInt(RezStore.UsedKey, 0);
                     PlayerPrefs.SetString(RezStore.PurchasesKey, first ? string.Join(",", RezStore.Normalize(new[] { IapDustLedger.IdOf("fit-rez-1"), IapDustLedger.IdOf("fit-rez-2") })) : "");
-                    var options = new ReviveOffer.Options { ad = first, rez = true, held = RezStore.Held, buyable = true };
+                    var options = new ReviveOffer.Options { ad = first && !owner, perk = owner, rez = true, held = RezStore.Held, buyable = true };
                     var reviveCard = ReviveOfferCard.Show(reviveCanvas.transform, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), options, k => { });
                     Call(reviveCard, "Apply", 1f);
                     rig.Sync();
                     Canvas.ForceUpdateCanvases();
                     var reviveFrame = (RectTransform)reviveCard.transform.Find("Panel/Frame");
-                    if (PopupMeasured != null) PopupMeasured(first ? "revive-loop1" : "revive-loop2", rig.PixelRect(reviveFrame));
+                    if (PopupMeasured != null) PopupMeasured(owner ? "revive-owner" : first ? "revive-loop1" : "revive-loop2", rig.PixelRect(reviveFrame));
                     break;
                 }
 

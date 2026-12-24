@@ -18,6 +18,7 @@ public static class ReviveCapture
         var screens = new[]
         {
             ScreenFitScreens.Find("game-revive-loop1"),
+            ScreenFitScreens.Find("game-revive-owner"),
             ScreenFitScreens.Find("game-revive-loop2"),
             new FitScreen { id = "shop-rez", scene = "startS4", fullBleed = true, title = "Shop: the REVIVE row", stage = StageShop },
             new FitScreen { id = "leaderboard-power-ups", scene = "leaderboardS3", fullBleed = true, title = "Leaderboard: Power-Ups tab with paid-Rez rows", stage = StagePower },

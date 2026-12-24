@@ -192,17 +192,17 @@ master and its PR. Version code 10043 (1.4.0, 10041, was the last store release)
 Refreshed Dec 22 through #722 (Spire roster, elites, no-halo drones, speed carry). Not yet approved by the owner. If #704 (lured elites pay full star dust) merges before release, the friendly-fire line still holds for
 ordinary kills; revisit it for elites.
 
-Google Play (456 of 500 characters, with the REVIVE line):
+Google Play (493 of 500 characters, with the REVIVE line):
 
 ```
 NEW IN 2.0.0
 • A new world: SPIRE, a tower city above the clouds, with five elites to hunt.
-• Level up mid-run: pick 1 of 3 drone or module cards.
+• Level up: pick cards, or get them at random.
 • 18 drones, 19 modules, 20 evolutions, 100 fusions.
 • Enemies get health bars.
 • Bigger star dust that follows your ship until you gather it.
 • Level-ups end with a shield burst. Speed carries into the next world.
-• Crashed? Revive: watch an ad in your first loop, or use a Rez.
+• Crashed? Revive: watch an ad in your first loop, or use a Rez. Remove Ads: 1 free.
 • Season 3: fresh leaderboards and a star dust refund.
 ```
 
@@ -218,16 +218,15 @@ NEW WORLD: SPIRE
 • The painted skyline is alive: blinking lamps, waterfalls, furnaces, drums and a gondola on its cable.
 
 LEVEL UP MID-RUN
-• Star dust from kills fills your level bar. Each level-up stops time (PAUSED!) and deals 3 cards, drones and modules. Bad hand? Reroll for a pause and some star dust.
+• Star dust from kills fills your level bar. Early upgrades arrive as you fly; after 15 minutes (or via Settings) each level-up stops time and deals 3 cards.
 • A run starts with your ship's own drone. Every other drone comes from level-ups.
-• Elite chests and boss vaults hand out picks. A boss vault holds up to 5 items and makes every evolution and fusion you have ready.
+• Elite chests and boss vaults hand out picks.
 • 22 achievements for leveling, evolving and fusing.
 
 DRONES
 • 18 drones (every ship brings its own signature drone), 19 modules, 20 evolutions and 100 legendary fusions.
 • A drone at L7 evolves with its module. Two maxed evolutions fuse into a legendary. Cards tell you what each one evolves with.
 • Each drone has its own bolt, colour and hit cue, and modules change how a drone looks. Drones never fade or dim, and the halo rings round them are gone.
-• New preview clips show every drone, module, evolution and fusion.
 • Gold Warden's ultimate is now CROWN OF WARDENS: it chains 2 to 5 ultimates from the ships you own. Buying it needs 7 other ships first.
 
 STAR DUST
@@ -241,7 +240,7 @@ FIGHTS
 • Your pause attack one-shots ordinary enemies, takes 30% from an elite and 8% from a boss, then gives you a short safe window.
 • Bosses animate for real: idle, lean, flinch, enrage, and a windup for every attack.
 • Ion Lancer's ultimate clears half the enemy shots on screen.
-• While you fly, the score panel clears to a slim line of hearts, pauses and ULT. Pause and tap the drone button to see your squad.
+• While you fly, the score panel clears to a slim line of hearts, pauses, ULT and your level bar. Pause and tap the drone button to see your squad.
 • Closing a level-up pick gives you a quarter second of safety and a gentle shield burst.
 • Your x2 streak and your speed carry across bosses and into the next world, and Afterburner now kicks in at once.
 • Early on you get a helping hand to heal.
@@ -249,10 +248,11 @@ FIGHTS
 
 ATLAS LOG
 • The Codex is now the ATLAS LOG.
-• Preview clips in the Space Dock (ship ultimates and powers) and in the Atlas Log (drones, modules, evolutions, fusions you have found).
+• Preview clips in the Space Dock and the Atlas Log.
 
 REVIVE
 • Crashed? Watch an ad in your first loop, or use a Rez ($2.99, in the Shop or on the crash screen), and fly on.
+• Remove Ads owners get one free revive every run, no ad.
 • Runs that used a Rez rank on the Power-Ups board.
 
 SEASON 3
