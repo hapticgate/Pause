@@ -51,7 +51,7 @@ public const AdProviderKind Compiled = AdProviderKind.LevelPlay;   // LevelPlay 
 - **The build type decides, not the developer switch.** Editor, development and `PAUSE_DEV` builds (`AdsConfig.TestBuild`) always use test IDs. Release builds always use the real ones. Before this change, AdMob picked test units only while developer mode was on, so a tester could switch it off in a dev build and get live units. That gap is closed for AdMob too.
 - **LevelPlay has no "test mode" flag in code and no test-device API.** Test builds therefore use a separate pair of LevelPlay apps, **"Pause DEV"**, which never leave Test Mode. Their IDs are the `LevelPlayTest*` constants. Until they are filled in, test builds run without an ad SDK.
 - **Release builds on our own phones** (TestFlight, Play internal testing) use the real App Key. Register every owner and tester phone as a test device in all three dashboards (see step 6 below), and **never tap a live ad.**
-- **Options > DEVELOPER > AD TEST SUITE** (development builds only, with developer mode on) opens the LevelPlay Integration Test Suite. It needs the Pause DEV IDs. Without them it shows "NOT AVAILABLE". In the suite, use the **Test** toggle, never **Live**. Non-bidding line items always show live ads in the suite, so stay on the Unity Ads bidding units.
+- **Settings > DEVELOPER > AD TEST SUITE** (development builds only, with developer mode on) opens the LevelPlay Integration Test Suite. It needs the Pause DEV IDs. Without them it shows "NOT AVAILABLE". In the suite, use the **Test** toggle, never **Live**. Non-bidding line items always show live ads in the suite, so stay on the Unity Ads bidding units.
 
 ## Consent
 

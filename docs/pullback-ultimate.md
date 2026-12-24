@@ -191,7 +191,7 @@ straight-down weaves; the aggressive pace bounded (under 2.5 and 7). The aggress
 an aimed hand does; their rates come from fast straight-down moves. (Before the device-log retune the casual and brisk
 paces were asserted 0; the slower pull the user asked for costs what the table above shows.)
 
-## The setting (`UltimateSettings`, Options > ULTIMATE)
+## The setting (`UltimateSettings`, Settings > ULTIMATE)
 
 `ULTIMATE  PULL BACK` / `ULTIMATE  AUTO`, the last row of the SWITCHES group, over SHIP PERCH (`UltimateOptions`). In
 builds that offer developer mode it sits on top of the developer block and shows with developer mode on.
@@ -200,7 +200,7 @@ The default is decided once per install, the first time anything asks (`Resolve`
 
 - the save already has the tutorial flag (`HasDoneTut`, the real one under developer mode): an **existing pilot**. AUTO,
   and `ultimatePullOffer` is set: the first time their ultimate fires in a real run a chip says
-  "New: pull back to fire. Options > ULTIMATE", once.
+  "New: pull back to fire. Settings > ULTIMATE", once.
 - otherwise a **new pilot**: PULL BACK, taught by the cold open. `ColdOpen.Build` resolves before the tutorial flag can
   be set, so a first launch is always "new".
 

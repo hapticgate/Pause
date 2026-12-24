@@ -152,15 +152,15 @@ Ordering note: shot 1 is what appears first on the store page; make it the clear
 The test phone (R5CY70N4N9D, Galaxy Z Flip7, 1080x2520) was attached when this was written; nothing was installed on it.
 
 Setup:
-1. `make android-dev-deploy ANDROID_SERIAL=R5CY70N4N9D` installs the dev build (package `me.hapticgate.pause`; it replaces any installed build of that id, so uninstall first if the signing key differs). Developer mode is on by default: everything unlocked, start world selectable in Options.
+1. `make android-dev-deploy ANDROID_SERIAL=R5CY70N4N9D` installs the dev build (package `me.hapticgate.pause`; it replaces any installed build of that id, so uninstall first if the signing key differs). Developer mode is on by default: everything unlocked, start world selectable in Settings.
 2. Dev mode shows a DEV badge and never reports scores or achievements. Shots 1 to 5 (gameplay) are fine if the badge is cropped or out of frame. If the badge is visible in the frame, re-shoot those from a release build (`make android-release` with the real keystore) instead. Shots 6 to 8 need the real progress state: for the leaderboard / achievements shot use a signed-in release build, not dev.
 3. Capture: `adb -s R5CY70N4N9D exec-out screencap -p > shotN.png`. The phone is 1080x2520 (2.33:1) and Play rejects ratios beyond 2:1, so crop each to 1080x2160 (or 1080x1920): `sips -c 1920 1080 shotN.png` crops about the centre; keep the HUD and ship inside the crop. Final files: PNG or JPEG, 1080 wide, 16:9 to 9:16, 2 to 8 images, 8 MB max each.
 
 | # | How to stage it | Frame |
 |---|---|---|
-| 1 | Options > start world Space, start a run, wait for the first telegraph | Ship on the rail, the warning visible, HUD readable |
+| 1 | Settings > start world Space, start a run, wait for the first telegraph | Ship on the rail, the warning visible, HUD readable |
 | 2 | Space: let planetfall start (or run until the Frost planet fills the lower half) | Planet approach with ship above it |
-| 3 | Options > start world Frost or Verdant, play to the first elite | Elite mid-attack with its signature pattern |
+| 3 | Settings > start world Frost or Verdant, play to the first elite | Elite mid-attack with its signature pattern |
 | 4 | Start world Frost or Verdant, reach the boss | Boss on screen with its health bar |
 | 5 | Start world Ember, trigger the shield shockwave near enemies | Lava backdrop, shockwave ring visible |
 | 6 | Main menu > Shop (ship dock) | Several ships and skins, owned and locked markers |
@@ -241,7 +241,7 @@ FIGHTS
 • Your pause attack one-shots ordinary enemies, takes 30% from an elite and 8% from a boss, then gives you a short safe window.
 • Bosses animate for real: idle, lean, flinch, enrage, and a windup for every attack.
 • Ion Lancer's ultimate clears half the enemy shots on screen.
-• The drone strip fades with the score panel while you fly.
+• While you fly, the score panel clears to a slim line of hearts, pauses and ULT. Pause and tap the drone button to see your squad.
 • Closing a level-up pick gives you a quarter second of safety and a gentle shield burst.
 • Your x2 streak and your speed carry across bosses and into the next world, and Afterburner now kicks in at once.
 • Early on you get a helping hand to heal.

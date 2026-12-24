@@ -1,7 +1,7 @@
 # Dust level-ups and drone picks (flag `dust_levelup`, on by default since 1.5.0)
 
 **Shipped on in 1.5.0.** Everything on this page runs while the flag **DUST LEVEL-UPS + DRONE PICKS** is on
-(`FeatureFlags.DustLevelUp`, Options > developer > FEATURE FLAGS; `RunLevel.Active`), which is its default: every
+(`FeatureFlags.DustLevelUp`, Settings > developer > FEATURE FLAGS; `RunLevel.Active`), which is its default: every
 player gets it. The flag stays as a developer kill-switch. A developer's OFF override (it applies only in developer
 mode; release players always get the default) brings back the game exactly as described in [economy.md](economy.md)
 and [drone-progression.md](drone-progression.md); that old path is kept, not deleted. A flagged practice run keeps the

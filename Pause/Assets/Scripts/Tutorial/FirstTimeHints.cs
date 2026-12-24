@@ -92,7 +92,7 @@ public static class FirstTimeHints
         new HintDef(HintId.PullBack,    "pullback",    "an ultimate is charged and held (PULL BACK), with backoff", HintIcon.None,
                     "*PULL BACK* TO FIRE"),
         new HintDef(HintId.PullBackOffer, "pullbackoffer", "an existing pilot's ultimate fires itself (AUTO)", HintIcon.None,
-                    "New: *pull back* to fire. *Options* > ULTIMATE"),
+                    "New: *pull back* to fire. *Settings* > ULTIMATE"),
         new HintDef(HintId.LevelUp,     "levelup",     "the first level-up pick is about to open (dust level-ups)", HintIcon.None,
                     "Level up! *Pick* one upgrade"),
     };

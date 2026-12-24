@@ -72,6 +72,6 @@ cd firebase && npx firebase deploy --only firestore:rules --project euphoric-gla
 ## How to test
 
 * **EditMode:** `make test-fast SUITES=ForceUpdateTest` (the suite name is the same in `make test`). It covers every decision case, the timeout and cache, the dev override, the build number, the store URLs, PLAY / TAP TO START / MenuNav being blocked, contrast, and the card and chip on a range of devices through the screen-fit rig. With `PAUSE_FORCE_UPDATE_SHEET=<dir>` it also writes PNGs of the card and the chip over the home screen.
-* **Dev build on a device (or the Editor):** turn on Options > DEVELOPER, then tap **UPDATE CHECK** to cycle REAL, CHIP and CARD (`force_update_debug`). CARD shows the blocking card. In dev builds, a tap outside the card or Back closes it and sets the override back to REAL.
+* **Dev build on a device (or the Editor):** turn on Settings > DEVELOPER, then tap **UPDATE CHECK** to cycle REAL, CHIP and CARD (`force_update_debug`). CARD shows the blocking card. In dev builds, a tap outside the card or Back closes it and sets the override back to REAL.
 * **Release build against the real document:** temporarily set `latestBuild.<platform>` one above the installed build to see the chip, or `minBuild` to see the card. Then put it back. Do this with a test device, and only for a few minutes, because it affects every player on that platform.
 * **Offline:** with a block cached, turn on airplane mode and relaunch: the card stays. Clear the app's data and relaunch offline: no card.

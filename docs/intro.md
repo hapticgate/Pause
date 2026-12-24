@@ -31,7 +31,7 @@ mark); the line should come off that list when the marketing repo is next edited
 | `Scripts/UI/HapticGateLockup.cs` | The mark over HAPTICGATE in uGUI (the credits' head), rippling on arrival and every 4 s. |
 | `Scripts/UI/Intro/IntroAudio.cs` | The intro's synthesised sounds: the mark's thump, the neon buzz and tick. |
 | `Shaders/Resources/Intro/IntroNeon.shader` | Sprite shader with a column clip, greyscale and brightness (per renderer). |
-| `Scripts/Ship/Haptics.cs`, `Plugins/iOS/PauseHaptics.mm` (`PauseHapticPulse`) | Light / medium / firm one-shot pulses, behind OPTIONS > VIBRATION. |
+| `Scripts/Ship/Haptics.cs`, `Plugins/iOS/PauseHaptics.mm` (`PauseHapticPulse`) | Light / medium / firm one-shot pulses, behind SETTINGS > VIBRATION. |
 | `Editor/Tools/BootSceneBuilder.cs` | Re-creates `bootS0.unity` and the build's scene order. |
 
 No tweening library: all motion is hand-written on **unscaled** time (clamped to 0.1 s a
@@ -207,7 +207,7 @@ are their own overlay canvases; one firing during the intro draws over the mark 
 
 Haptics: Android `VibrationEffect.createOneShot` (12 / 22 / 34 ms, amplitude 70 / 150 /
 255; the vibrator and effects are fetched once), iOS `UIImpactFeedbackGenerator` light /
-medium / heavy. Both obey OPTIONS > VIBRATION (`vibrationEnabled`).
+medium / heavy. Both obey SETTINGS > VIBRATION (`vibrationEnabled`).
 
 ## Tests and previews
 

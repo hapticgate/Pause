@@ -129,7 +129,7 @@ boss warning:
     glyphs against the .ttf, the order and the hit's frame, and the fit on five screens;
   - **the banner** slams in with an overshoot and a four-tick glitch (`WorldBanner.Style.Alarm`), fitted to the screen.
   Every strength is a knob in `AltitudeTuning` (`Denied*`, `Stall*`). The game has no reduced-motion setting: the shake
-  and the red flash are `HitFeedback`'s (`HitFeedback.Enabled`), the vibration is OPTIONS > VIBRATION's, and
+  and the red flash are `HitFeedback`'s (`HitFeedback.Enabled`), the vibration is SETTINGS > VIBRATION's, and
   `WorldBanner.ReducedMotion` is there for the banner's glitch if a setting is added.
 - **Why no ordinary spawns are ever needed low:** spawning is held from the dive until the boss itself holds it.
 - **The 15 s warning** is `BossWarningConfig.Lead`: 15 only on a low boss world with the ship down (or on its way down) for
@@ -552,7 +552,7 @@ Tests: `GravityRunTest` (`make test-fast SUITES=GravityRunTest`).
   climb** (the ordinary one, a forced one, and "ALTITUDE RESTORED"): a lift, a firm double kick as the thrusters light,
   then medium and light pulses spreading out (8 taps over 1.15 s). **The denied pull-up** starts with the same ignition
   kick, cut .1 s before the lock: from the lock the hand is `AltitudeDenied`'s alone and no move's tap lands while it
-  runs. Plus the jolt of the boss breaking the ground. OPTIONS > VIBRATION turns all of it off.
+  runs. Plus the jolt of the boss breaking the ground. SETTINGS > VIBRATION turns all of it off.
 
 ## Achievements (in game only, like Target Practice)
 
@@ -566,7 +566,7 @@ No Play Games or Game Center row, no id, never reported. The stores still have 6
 
 ## DESCENT RUSH (developer)
 
-Options > developer section, beside BOSS RUSH, and under the same rule: developer mode only (editor, development and
+Settings > developer section, beside BOSS RUSH, and under the same rule: developer mode only (editor, development and
 PAUSE_DEV builds), never a release build, and a developer-mode run saves no best, posts to no board and unlocks nothing.
 
 - **ON:** three seconds into each world's level the level jumps to a second before "DESCENDING". The pass, the climb, the
