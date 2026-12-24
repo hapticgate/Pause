@@ -52,7 +52,9 @@ public class TeleportFx : MonoBehaviour
         PlaySound();
         runner.StartCoroutine(Flash(Rig(), from, 0.9f, 1.6f, new Color(0.55f, 0.85f, 1f, 0.85f)));
         runner.StartCoroutine(Flash(Rig(), to, 1.7f, 0.5f, new Color(1f, 0.95f, 0.7f, 0.95f)));
-        Strike(to);
+        int kills = Strike(to);
+        kills += PauseLine.Cut(from, to, LastStrikeHitBoss);   // the PAUSE LINE: every ordinary enemy between the lift and the landing
+        BlinkWords.Show(kills, to);   // DOUBLE / TRIPLE ...: two or more at once
     }
 
     // Everything a first blink would otherwise build or load on its own frame (the cold open calls it while the pilot
@@ -83,6 +85,7 @@ public class TeleportFx : MonoBehaviour
             if (warpSound.loadState == AudioDataLoadState.Loading) return false;
         }
         if (pool.Count < 2) { pool.Add(NewRig()); return false; }
+        if (!PauseLine.Prewarm()) return false;   // the pause line's slash
         return true;
     }
 
@@ -162,6 +165,7 @@ public class TeleportFx : MonoBehaviour
         int n = Physics2D.OverlapCircle(at, BlastRadius, everything, landedOn);
         int kills = 0;
         bool bossHit = false;
+        LastStrikeHitBoss = false;
         for (int i = 0; i < n; i++)
         {
             var col = landedOn[i];
@@ -178,7 +182,7 @@ public class TeleportFx : MonoBehaviour
                 if (!bossHit && PauseAttackTuning.Active && body)
                 {
                     var encounter = BossEncounter.Instance;
-                    if (encounter != null && encounter.PauseHit(at)) bossHit = true;
+                    if (encounter != null && encounter.PauseHit(at)) bossHit = LastStrikeHitBoss = true;
                 }
                 continue;
             }
@@ -214,6 +218,22 @@ public class TeleportFx : MonoBehaviour
         for (int j = 0; j < index; j++)
             if (landedOn[j] != null && landedOn[j].gameObject == go) return true;
         return false;
+    }
+
+    // The last Strike took the boss's share (PauseLine: the line then leaves the boss alone -- once per jump).
+    public static bool LastStrikeHitBoss { get; private set; }
+
+    // A PAUSE LINE's cut (PauseLine): the same blast and the same payment as a landing's kill, without the blink's own +5
+    // (only what the ship lands on is "blinked onto").
+    public static void EraseCut(GameObject go)
+    {
+        Kills++;
+        RailBombAnimator.Burst(go);
+        TeleportKillFx.Spawn(go);
+        collisionDetection.PlayExplosion();
+        collisionDetection.AwardDestroyedTarget(go, 0);
+        ClearTarget.Release(go);
+        Pooled.Remove(go);
     }
 
     static void Erase(GameObject go)
