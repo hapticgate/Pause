@@ -8,7 +8,8 @@ public static class DustStreak
 {
     public const float Window = .7f;          // s between catches that keeps a streak alive
     public const int MaxSteps = 14;           // semitones the pitch climbs at most
-    public const float BaseGain = .28f, BigGain = .4f;
+    // (2.0.0, "still a bit loud": both 35 % quieter, x0.65 of .28 / .4. This is the only gain a star's catch has.)
+    public const float BaseGain = .182f, BigGain = .26f;
     const int Rate = 44100;
     const float Seconds = .05f, Hertz = 1320f;
 

@@ -1538,6 +1538,8 @@ public static class DustLevelUpTest
                 foreach (string n3 in new[] { "smStar1", "smStar1", "smStar1" }) rig.trigger(Star(n3).GetComponent<Collider2D>());
                 Check("... and each catch ticked the streak, the pitch a semitone higher each time (x" + DustStreak.LastPitch.ToString("0.000") + " on the third)",
                       DustStreak.Streak == 3 && Mathf.Approximately(DustStreak.LastPitch, Mathf.Pow(2f, 2f / 12f)));
+                Check("... at 65 % of its old loudness (2.0.0: .28 -> " + DustStreak.BaseGain + ", .4 -> " + DustStreak.BigGain + "), the one gain a star's catch has",
+                      Mathf.Approximately(DustStreak.BaseGain, .28f * .65f) && Mathf.Approximately(DustStreak.BigGain, .4f * .65f));
                 int pendingBefore = DronePicks.PendingCount;
                 var chest = DroneChestPickup.Spawn(PickSource.EliteChest, rig.ship.transform.position);
                 rig.trigger(chest.GetComponent<Collider2D>());
