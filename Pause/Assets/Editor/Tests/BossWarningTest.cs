@@ -790,6 +790,10 @@ public static class BossWarningTest
             Rect actions = PauseQuickActions.ScreenRectFor(open, size);
             Check("with room in the band the chip sits between the read-out and the icons",
                   l.chipInBand && l.chip.xMin > open.left + 474f && l.chip.xMax < actions.xMin && Mathf.Abs(l.chip.yMax - open.top) < .5f);
+            // paused, the DRONES button takes that spot: the chip moves out from under it
+            Rect drones = new Rect(l.chip.center.x - 40f, open.top - 80f, 80f, 80f);
+            var p = BossWarningHud.ComputeLayout(Screens[0].safe, size, new Rect(open.left, open.top - 177f, 474f, 177f), open, drones);
+            Check("paused, the chip stays clear of the DRONES button", !p.chip.Overlaps(drones) && !p.chip.Overlaps(actions) && !p.banner.Overlaps(drones));
         }
 
         // a read-out so wide there is no room beside it: under the icons

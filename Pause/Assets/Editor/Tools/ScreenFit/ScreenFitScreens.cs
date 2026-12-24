@@ -1674,7 +1674,7 @@ public static class ScreenFitScreens
         var band = Band(rig);
         Rect drones = PauseQuickActions.DronesRect(band, screen);
         var frameT = styler.HudRoot.Find(HudStyler.SkinFrameName) as RectTransform;
-        var warn = BossWarningHud.ComputeLayout(safe, screen, hud, band);
+        var warn = BossWarningHud.ComputeLayout(safe, screen, hud, band, drones);
         var others = new List<KeyValuePair<string, Rect>>
         {
             new KeyValuePair<string, Rect>("home", PauseQuickActions.ButtonScreenRect(band, screen, 1)),

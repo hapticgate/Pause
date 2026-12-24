@@ -74,24 +74,23 @@ public class BossWarningHud : MonoBehaviour
     // In a given top band (TopBand: inside the rails, under any cutout). The
     // lane leaves no room between the read-out and the icons on a phone, so
     // there the chip sits under the icons, inside the band's right end.
-    public static Layout ComputeLayout(Rect safe, Vector2 screen, Rect hud, TopBand.Frame band)
+    // `drones`: the paused screen's DRONES button, when it is up (empty while flying); the chip moves below it.
+    public static Layout ComputeLayout(Rect safe, Vector2 screen, Rect hud, TopBand.Frame band, Rect drones = default(Rect))
     {
         var l = new Layout();
         float s = PauseQuickActions.CanvasScaleFor(screen);
         Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
-        // the pause screen's DRONES button: beside Home it ends the chip's lane, under the pair the chip drops below it
-        Rect drones = PauseQuickActions.DronesRect(band, screen);
-        bool beside = HudStyler.DronesBeside(band, screen);
         float top = band.top;
 
         // A read-out stacked under the actions (HudStyler, a small phone)
         // leaves the first row free left of them.
         bool readoutBelow = hud.height > 0f && hud.yMax <= actions.yMin + 1f;
         float left = (readoutBelow ? band.left : Mathf.Max(hud.xMax, band.left)) + ChipGap * s;
-        float right = (beside ? Mathf.Min(actions.xMin, drones.xMin) : actions.xMin) - ChipGap * s;
+        float right = actions.xMin - ChipGap * s;
         float need = ChipW * ChipMaxPunch * s;
         float fit = Mathf.Min(1f, (right - left) / need);
-        l.chipInBand = fit >= ChipMinFit;
+        l.chipInBand = fit >= ChipMinFit &&
+                       !drones.Overlaps(new Rect((left + right) * .5f - need * fit * .5f, top - ChipH * ChipMaxPunch * s * fit, need * fit, ChipH * ChipMaxPunch * s * fit));
         if (l.chipInBand)
         {
             l.chipScale = s * fit;
@@ -100,18 +99,24 @@ public class BossWarningHud : MonoBehaviour
         else
         {
             l.chipScale = s;
-            l.chipTop = new Vector2(actions.xMax - need * .5f, (beside ? actions.yMin : Mathf.Min(actions.yMin, drones.yMin)) - ChipGap * s);
+            l.chipTop = new Vector2(actions.xMax - need * .5f, actions.yMin - ChipGap * s);
         }
         float w = ChipW * ChipMaxPunch * l.chipScale, h = ChipH * ChipMaxPunch * l.chipScale;
         l.chip = new Rect(l.chipTop.x - w * .5f, l.chipTop.y - h, w, h);
+        if (drones.Overlaps(l.chip))
+        {
+            l.chipTop.y = drones.yMin - ChipGap * s;
+            l.chip.y = l.chipTop.y - h;
+        }
 
         // the hand-off's burst: as wide as the lane lets it be either side of the chip's centre
         l.lane = TopBand.LaneRect(safe, screen);
         float room = Mathf.Min(l.chipTop.x - l.lane.xMin, l.lane.xMax - l.chipTop.x);
         l.chipBurst = Mathf.Clamp(2f * room / Mathf.Max(.0001f, ChipW * l.chipScale), 1f, ChipBurstWide);
 
-        float bandBottom = Mathf.Min(Mathf.Min(actions.yMin, drones.yMin), l.chip.yMin);
+        float bandBottom = Mathf.Min(actions.yMin, l.chip.yMin);
         if (hud.height > 0f) bandBottom = Mathf.Min(bandBottom, hud.yMin);
+        if (drones.height > 0f) bandBottom = Mathf.Min(bandBottom, drones.yMin);
         // the banner (its 1.12 snap included) is a share of the lane, centred on it: never under a rail
         l.bannerScale = Mathf.Min(s, l.lane.width * BannerMaxWidthShare / BannerW) * BannerSizeScale;
         l.bannerTop = new Vector2(l.lane.center.x, bandBottom - BannerGap * s);
@@ -144,6 +149,7 @@ public class BossWarningHud : MonoBehaviour
     Rect appliedSafe;
     Vector2 appliedScreen, appliedHudSize;
     TopBand.Frame appliedBand;
+    Rect appliedDrones;
     RectTransform hudRoot;
     Canvas hudCanvas;
     CanvasScaler hudScaler;
@@ -432,12 +438,14 @@ public class BossWarningHud : MonoBehaviour
         Rect safe = Screen.safeArea;
         Vector2 hudSize = hudRoot != null ? hudRoot.rect.size : Vector2.zero;
         var band = TopBand.FrameFor(safe, screen);
-        if (!laidOut || safe != appliedSafe || screen != appliedScreen || hudSize != appliedHudSize || !band.Same(appliedBand))
+        Rect drones = PauseDronePanel.ShowNow() && PauseDronePanel.AnyDrone() ? PauseQuickActions.DronesRect(band, screen) : default(Rect);
+        if (!laidOut || safe != appliedSafe || screen != appliedScreen || hudSize != appliedHudSize || !band.Same(appliedBand) || drones != appliedDrones)
         {
             Rect hud = new Rect(band.left, band.top, 0f, 0f);
             if (hudRoot != null && hudRoot.gameObject.activeInHierarchy)
                 hud = HudStyler.HudScreenRect(band, screen, HudStyler.HudCanvasScale(hudCanvas, hudScaler, screen), hudSize);
-            ApplyLayout(ComputeLayout(safe, screen, hud, band));
+            ApplyLayout(ComputeLayout(safe, screen, hud, band, drones));
+            appliedDrones = drones;
             appliedBand = band;
             appliedSafe = safe;
             appliedScreen = screen;
