@@ -211,7 +211,7 @@ public static class LeaderboardSettingsTest
         var m = LeaderboardFullRow.From(SharedBoardRows.ToEntry(12, "u", full, SharedColumn.Score, false), SharedTable.Power);
         Check("row model: every number under its label",
               m.rank == "#12" && m.name == "KANEDA" && m.platform == "ios" && m.score == "12,345" && m.dust == "1,234" && m.worlds == "12"
-              && m.rounds == "1,087" && m.hearts == "4 / 2" && m.pauses == "3" && m.ship == 7 && m.skin == 1 && m.updated == "SEEN 3D" && m.season == null && m.level == "14");
+              && m.rounds == "1,087" && m.hearts == "4" && m.pauses == "3" && m.ship == 7 && m.skin == 1 && m.updated == "SEEN 3D" && m.season == null && m.level == "14");
         full.lastSeenMs = nowMs - 2 * 3600000L;
         var seen = LeaderboardFullRow.From(SharedBoardRows.ToEntry(12, "u", full, SharedColumn.Score, false), SharedTable.Power);
         Check("row model: the player's last login wins over the last update (3 days ago, seen 2 hours ago: SEEN TODAY)", seen.updated == LeaderboardFullRow.SeenToday);
@@ -257,7 +257,7 @@ public static class LeaderboardSettingsTest
               view.CurrentState == LeaderboardFullView.State.Populated && view.RowCount == 10 && view.FooterText == LeaderboardFullView.Footer_Loading);
         Check("view: each row breaks its numbers out (rank, name, score, dust, worlds, ROUNDS, hearts, pauses, updated)",
               view.CellText(0, "Rank") == "#1" && view.CellText(0, "Name") == "G0" && view.CellText(0, "Score") == "30,000" && view.CellText(0, "Dust") == "1"
-              && view.CellText(0, "Worlds") == "1" && view.CellText(0, "Rounds") == "1,000" && view.CellText(0, "Hearts") == "3 / 0"
+              && view.CellText(0, "Worlds") == "1" && view.CellText(0, "Rounds") == "1,000" && view.CellText(0, "Hearts") == "3"
               && view.CellText(0, "Pauses") == "1" && view.CellText(0, "RoundsLabel") == "ROUNDS" && view.CellText(0, "PowerUps") == null);
         Check("view: the LEVEL cell shows the highest LV, and a dash for a row from before the field",
               view.CellText(0, "Level") == "3" && view.CellText(0, "LevelLabel") == "LEVEL" && view.CellText(1, "Level") == LeaderboardFullRow.Dash && view.CellText(2, "Level") == "5");

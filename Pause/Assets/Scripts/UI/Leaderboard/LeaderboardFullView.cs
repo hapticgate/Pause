@@ -663,7 +663,7 @@ public sealed class LeaderboardFullView : MonoBehaviour
         Cell(v, "Dust", 1, 0, 1, cellW, "DUST", Table == SharedTable.Main && Column == SharedColumn.Dust);
         Cell(v, "Worlds", 2, 0, 1, cellW, "WORLDS", Table == SharedTable.Main && Column == SharedColumn.Worlds);
         Cell(v, "Rounds", 3, 0, 1, cellW, "ROUNDS", false);
-        Cell(v, "Hearts", 0, 1, 1, cellW, "HEARTS IN / OUT", false);
+        Cell(v, "Hearts", 0, 1, 1, cellW, "HEARTS", false);
         Cell(v, "Pauses", 1, 1, 1, cellW, "PAUSES", false);
         Cell(v, "Level", 2, 1, 1, cellW, "LEVEL", false);
         if (Table == SharedTable.Power) Cell(v, "PowerUps", 0, 2, 4, cellW, "POWER-UPS", false);

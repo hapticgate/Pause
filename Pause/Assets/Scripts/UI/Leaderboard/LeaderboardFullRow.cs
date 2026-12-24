@@ -14,7 +14,7 @@ public struct LeaderboardFullRow
     public int seasonNumber;   // the row's season (1, 2 ...), 0 = not stated
     public string score, dust, worlds, rounds;
     public int ship, skin;     // ship 0 = unknown (a dash in the ship cell)
-    public string hearts;      // start / end hearts: "4 / 2", "4 / -" when the end is unknown, "-" when nothing is
+    public string hearts;      // the hearts the run started with, a dash when unknown
     public string pauses;
     public string level;       // the highest run LEVEL (HUD LV) the player reached: "12", or a dash when the row does not know it
     public int powerUps;       // LeaderboardRunTag.Power* bits (the Power-Ups table), 0 = none
@@ -37,9 +37,7 @@ public struct LeaderboardFullRow
         r.rounds = e.hasRounds && e.rounds >= 0 ? Whole(e.rounds) : Dash;
         r.ship = ShipHullArt.Has(e.startShip) ? e.startShip : 0;
         r.skin = e.startSkin;
-        string start = e.startHearts > 0 ? e.startHearts.ToString(CultureInfo.InvariantCulture) : Dash;
-        string end = e.hasEnd && e.endHearts >= 0 ? e.endHearts.ToString(CultureInfo.InvariantCulture) : Dash;
-        r.hearts = start == Dash && end == Dash ? Dash : start + " / " + end;
+        r.hearts = e.startHearts > 0 ? e.startHearts.ToString(CultureInfo.InvariantCulture) : Dash;
         r.pauses = e.hasPauses ? Whole(System.Math.Max(0, System.Math.Min(e.pauses, LeaderboardRunTag.MostPauses))) : Dash;
         r.level = e.level > 0 ? Whole(e.level) : Dash;
         r.powerUps = table == SharedTable.Power ? e.powerUps & LeaderboardRunTag.PowerAll : 0;
