@@ -7,9 +7,9 @@ using UnityEngine;
 //              elite already in play when the pass starts joins in.
 //   HOW MANY   MaxOnScreen at once, MaxPerPass in a pass: two is the most that stays readable next to the barrage, and the
 //              pass's elite score stays a bonus rather than a farm.
-//   THE FLOW   IN: from a side, the top or behind, untouchable until it reaches its station; its ground shadow runs in
-//              ShadowLead before it (EntryShadows). ENGAGE: its own brain flies it and its own attack fires. BREAK OFF: after
-//              its attack (or EngageSeconds without one) it dives out (EliteShip.BreakOff: untouchable), loops round out of
+//   THE FLOW   IN: from a side, the top or behind, hittable once its hull is in the view (contact only from its station:
+//              EliteShip.Reach.cs); its ground shadow runs in ShadowLead before it (EntryShadows). ENGAGE: its own brain flies it and its own attack fires. BREAK OFF: after
+//              its attack (or EngageSeconds without one) it dives out (EliteShip.BreakOff: hittable until it has left the view), loops round out of
 //              sight for LoopSeconds, and RE-ENGAGES from another edge, shadow first.
 //   TURNS      after a volley has landed the cannons wait EliteTurnSeconds while an elite is in the fight
 //              (GroundCannonTuning); once an elite has attacked, the next threat is a volley (CannonsTurn).
@@ -275,7 +275,7 @@ public static class EliteDogfight
         Entries++;
         float speed = Mathf.Max(.5f, e.Def.speed * EntrySpeedScale);
         var hull = e.Hull;
-        EntryShadows.CastFor(hull != null ? hull.sprite : null, from, to, lead, Vector2.Distance(from, to) / speed, e.Def.cellWorldSize);
+        e.EntryShadowId = EntryShadows.CastFor(hull != null ? hull.sprite : null, from, to, lead, Vector2.Distance(from, to) / speed, e.Def.cellWorldSize);
     }
 
     // A way in: 0 from the left, 1 from the right, 2 from the top, 3 from behind (below the view, up a flank). Never the same

@@ -300,7 +300,7 @@ public static class SpaceEliteTest
         guard = 0;
         while (e.State == EliteState.LiftOff && guard++ < 300)
         {
-            hidden &= !e.Collider.enabled && !e.CompareTag("Enimey");
+            hidden &= e.Collider.enabled == (e.LaunchPhase - 1f >= EliteShip.LiftHitShare && e.InView) && !e.ContactLive;
             EliteSystem.Step(Dt);
             if (e.State != EliteState.LiftOff) break;
             float a = e.Hull.color.a;
@@ -309,7 +309,7 @@ public static class SpaceEliteTest
             grows &= e.HullScale >= lastScale - 1e-4f;
             lastScale = e.HullScale;
         }
-        Check(k + "flies out of the body: fades in in hard steps, grows to play size, collider off until it joins",
+        Check(k + "flies out of the body: fades in in hard steps, grows to play size, out of reach until it reads as in play, no contact until it joins",
               steps && sawFade && grows && hidden);
         Check(k + "joins the play: full size, opaque, collider on, a hazard, in the play layer, away from the pilot (" +
               Vector2.Distance(e.Position, pilot.position).ToString("0.0") + ")",

@@ -339,8 +339,8 @@ During the pass the only air enemies are the world's own elites, flown dogfight 
 - **How many: 2 on screen at most, 4 in a pass.** Two is the most that stays readable next to the barrage, and only
   one of them may be attacking at a time. Four over the 40 s lets a pilot who shoots them down meet a new one about
   every ten seconds (the cap stays four: 45 s to 40 s would be 3.6), and keeps the pass's elite score (4 x 100 x the chain, x1.5) a bonus, not a farm.
-- **In:** from a side, the top or from behind (below the view, up the flank away from the pilot). Off the board it cannot
-  be hit or hit anything.
+- **In:** from a side, the top or from behind (below the view, up the flank away from the pilot). It can be shot as soon
+  as its hull is in the view; its body only counts (and its attacks start) once it is at its station.
 - **Engage:** its own brain flies it and its own attack fires, as in any elite fight.
 - **Break off:** after its attack (or 5.5 s without one) it makes a diving pass across the view and out, loops round for
   1.3 s, and re-engages from another edge.
@@ -348,8 +348,17 @@ During the pass the only air enemies are the world's own elites, flown dogfight 
 - **Rewards:** shootable, paid as usual, x1.5.
 - An elite in play when the dive starts sinks into the cloud with the rest of the board (`AltitudeSwallow`); the pass brings its own. The director's own timer stands still for the pass.
 
-It is built on the existing hurt-and-hide machinery (off the board, untouchable, back from elsewhere), so nothing about an
+It is built on the existing hurt-and-hide machinery (off the board, back from elsewhere), so nothing about an
 elite's fight changed.
+
+### If it looks in the fight, it can be hit (`EliteShip.Reach.cs`)
+
+- **Hittable** (guns, drones, ultimates, the pause blink; health bar shown): in play, and on the way in, breaking off, leaving,
+  boosting away or a roamer over the rails, while its hull is in the view; a lift-off from half way (`LiftHitShare`).
+- **Not hittable:** off the view, parked, the first half of a lift-off and the bottom of a DiveLoop. There it is drawn small,
+  hazy and behind gameplay.
+- **Contact** is unchanged: it rams, and rails, bodies and hostile fire hurt it, only once it has joined (`ContactLive`).
+- A kill in any of these phases is a full kill. A hit on the way in or out flinches it without changing its path.
 
 ### Shadows as warnings (`EntryShadows`)
 
@@ -497,12 +506,12 @@ held wisps first (the first 40 %, up to alpha .55), then the banks condensing th
 they grow to 1.7x. Only once the cover is up does the pull start and the board sink into it (`AltitudeSwallow`).
 
 **Elites: always engageable down low.** Root cause of "unkillable" elites: the dogfight's break-off cycle
-(`EliteDogfight.Fly` -> `EliteShip.BreakOff` -> Hide: untouchable, off the board for the loop, shadow and re-entry) kept each
+(`EliteDogfight.Fly` -> `EliteShip.BreakOff` -> Hide: then untouchable, off the board for the loop, shadow and re-entry) kept each
 elite out of reach 40-55 % of its time; the last-heart hide, the timed retreat (`engageLeft`), Verdant's roamers going
 offstage and shield links / plates against 1-heart drone bolts did the rest, so the pass wound down before they died. Down
 low (`EliteShip.RushHeld`) none of those apply: no break-off, no hide, no retreat, no roaming offstage, held under
 `ReachTop` (.72 of the view), the guns hit it x`GunEliteDamage` (2) through its shields. During the pull every elite leaves
-quietly, takes no damage and starts no attack.
+quietly and starts no attack; it can still be shot while it is on screen.
 
 **Rewards** (exactly inside the window): star dust x3, every atom kind x2 (clocks run x2, every 2nd atom charged to the
 planet's allowance), drone fire rate x1.5 (`FloatieTuning.Cooldown`).

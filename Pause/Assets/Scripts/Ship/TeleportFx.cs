@@ -205,7 +205,7 @@ public class TeleportFx : MonoBehaviour
             var col = landedOn[i];
             if (col == null || SeenBefore(col.gameObject, i)) continue;
             var elite = col.GetComponent<EliteShip>();
-            if (elite == null || !elite.InPlay) continue;
+            if (elite == null || !elite.Hittable) continue;
             if (EliteShip.TeleportStrike(col.gameObject, at)) hits++;
         }
         System.Array.Clear(landedOn, 0, n);

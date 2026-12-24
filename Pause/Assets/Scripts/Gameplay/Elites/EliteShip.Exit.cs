@@ -15,7 +15,8 @@ using UnityEngine;
 //               DiveLoop     drops toward the ground (DiveScale; its shadow comes in with AltitudeShipFx's depth cues), one tight
 //                            loop inside the lane and under the zone top, then rockets off the top.
 //               Afterburner  a hard accelerate straight off the top edge with a long afterburner trail.
-//             From the boost on it is out of reach: no collider, no hazard tag, not a target, no crash, no contact; TakeHit refuses it.
+//             From the boost on there is no crash and no contact; the pilot's weapons still hit it until it has left the view (or
+//             while it is down by the ground, DiveLoop): a kill on the way out is a full kill (EliteShip.Reach.cs).
 // ESCAPED, its penalty and its timing (the engagement clock, the exit warning) are unchanged: Escape runs once, when it is off.
 //
 // WHICH EXIT. By personality (ExitStyle) with a weighted coin (ExitWeights): HEAVY hulls (EliteDef.Heavy, Tide's heavy brains,
@@ -294,9 +295,9 @@ public partial class EliteShip
     {
         exitPlanned = true;
         Boosts++;
-        SetHittable(false);
         evading = false;
         PlanPath(transform.position);
+        SyncReach();   // (no contact from here; still hittable while it is on screen)
         float S = Def.cellWorldSize;
         int n = Mathf.Min(NozzleCount, 4);
         for (int i = 0; i < n; i++)
@@ -454,6 +455,13 @@ public partial class EliteShip
         if (!exitDraw) return;
         hullTf.localScale = new Vector3(hullBase * exitScale * exitAcross, hullBase * exitScale * exitAlong, 1f);
         if (exitDark > 0f && hitFlash <= 0f) hull.color = Color.Lerp(Color.white, ExitShade, exitDark);
+        // down by the ground (DiveLoop): hazy and behind the play layer, so it reads as out of reach
+        if (exitKind == EliteExit.DiveLoop)
+        {
+            if (exitDepth > 0f && hitFlash <= 0f) hull.color = Color.Lerp(Color.white, Haze, exitDepth);
+            int order = exitDepth >= FarDepth ? PlayOrder - 1 : PlayOrder;
+            if (hull.sortingOrder != order) { hull.sortingOrder = order; SetOrders(order); }
+        }
         if (exitShadow == null) return;
         // AltitudeShipFx's depth cues: down by the ground the shadow grows, comes in under the hull and darkens
         float d = Mathf.Clamp01(exitDepth);

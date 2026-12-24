@@ -5,7 +5,7 @@ using UnityEngine;
 
 // The elites' boosted exits (EliteShip.Exit.cs; docs/enemy-behaviours.md, "Escape boost"):
 //   * every exit of every elite of every world: the spool-up plays (the nozzle flares, the squash, the spool SFX), then it is
-//     off the screen within the exit's ExitSeconds, out of reach from ignition, never over the HUD band but on the straight
+//     off the screen within the exit's ExitSeconds, no contact from ignition and a target only while on screen, never over the HUD band but on the straight
 //     climb off the top, never under the view's bottom; ESCAPED once, the flat penalty once;
 //   * a blow-by never touches the pilot (its hull stays clear, nothing hits them, the pilot's hearts are untouched);
 //   * a PAUSE (no step) holds the exit where it is, and it picks up and finishes on time;
@@ -142,9 +142,10 @@ public static class EliteExitTest
             {
                 if (boostT == 0f && e.ExitAlong > 1.1f) f.stretched = true;
                 boostT += Dt;
-                if (e.Collider.enabled || e.gameObject.CompareTag("Enimey")) f.reachable = true;
+                // (never a body to fly into or crash; a target only while on screen at play size: EliteHittableTest kills it there)
+                if (e.ContactLive || e.Collider.enabled != e.Hittable) f.reachable = true;
                 int q = e.QuartersLeft;
-                if (e.TakeHit(EliteDamage.PlayerWeapon, p) || e.QuartersLeft != q) f.reachable = true;
+                if (!e.Hittable && (e.TakeHit(EliteDamage.PlayerWeapon, p) || e.QuartersLeft != q)) f.reachable = true;
                 bool onScreen = Mathf.Abs(p.x) < half && p.y < top;
                 // over the HUD band only on a straight climb off the top
                 if (onScreen && p.y > f.zoneTop + .05f)

@@ -26,6 +26,7 @@ public static class EntryShadows
     class Shadow
     {
         public bool on;
+        public int id;
         public SpriteRenderer sr;
         public Vector2 from, to;
         public float lead, travel, age, width;
@@ -45,7 +46,17 @@ public static class EntryShadows
 
     // An enemy drawn `width` wide with silhouette `sprite` will start in from `from` in `lead` seconds and reach `to`
     // `travel` seconds after that.
-    public static void CastFor(Sprite sprite, Vector2 from, Vector2 to, float lead, float travel, float width)
+    static int ids;
+
+    // The enemy it warned of is gone: the shadow fades out where it is.
+    public static void Cancel(int id)
+    {
+        foreach (var s in pool)
+            if (s != null && s.on && s.id == id) s.age = Mathf.Max(s.age, s.lead + s.travel);
+    }
+
+    // Returns the shadow's id (0: the pool was full), for Cancel.
+    public static int CastFor(Sprite sprite, Vector2 from, Vector2 to, float lead, float travel, float width)
     {
         casts.Add(new Cast { at = clock, lead = lead, beat = LevelBeat.BeatSeconds, from = from, to = to });
         if (casts.Count > 64) casts.RemoveAt(0);
@@ -55,7 +66,8 @@ public static class EntryShadows
             if (pool[i] == null) pool[i] = new Shadow();
             if (!pool[i].on) s = pool[i];
         }
-        if (s == null) return;
+        if (s == null) return 0;
+        s.id = ++ids;
         s.on = true; s.from = from; s.to = to; s.lead = Mathf.Max(0f, lead); s.travel = Mathf.Max(.05f, travel); s.age = 0f; s.width = width;
         if (s.sr == null)
         {
@@ -67,6 +79,7 @@ public static class EntryShadows
         }
         s.sr.sprite = sprite;
         Draw(s);
+        return s.id;
     }
 
     public static void Step(BackdropSet set, float dt)

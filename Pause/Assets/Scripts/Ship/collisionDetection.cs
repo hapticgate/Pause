@@ -393,6 +393,8 @@ public class collisionDetection : MonoBehaviour {
             // The second would take a heart past MAXLIFE, record a second
             // KILLED BY and count a second death.
             if (buttonClicks.playerDied) return;
+            // An elite still on its way in or out can be shot but is not a body to fly into (EliteShip.Reach).
+            if (hit.TryGetComponent(out EliteShip passing) && !passing.ContactLive) return;
             // Post-hit invulnerability (PlayerInvuln): unless a shield or
             // Cloak is also up, the ship passes through harmlessly -- no
             // heart, no ram kill, no secret power spent.

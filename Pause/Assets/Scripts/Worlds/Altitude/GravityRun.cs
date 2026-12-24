@@ -4,8 +4,8 @@ using UnityEngine;
 // dive's first frame, once the cloud cover is up) until the BOSS APPROACH -- the wind-down's "ASCENDING" on an ordinary world,
 // the denied climb's on a low boss world (Desert, Tide). An adrenaline rush:
 //
-//   THE PULL     the dive itself: nothing hits the ship (AltitudeChange.DiveShield) and no elite takes or deals damage -- an
-//                elite on the board flees (EliteDogfight), immune (EliteShip.TakeHeartDamage), and starts no attack.
+//   THE PULL     the dive itself: nothing hits the ship (AltitudeChange.DiveShield) and no elite starts an attack -- an elite on the
+//                board flees (EliteDogfight), and can be shot as it goes (EliteShip.Hittable).
 //   THE ELITES   down low, ALWAYS ENGAGEABLE (ElitesHeld): a dogfight elite holds the board inside the guns' reach (no
 //                break-off passes, last-heart hide, timed retreat or roaming) and the guns hit it GunEliteDamage x as hard,
 //                through its shield links and plates.
