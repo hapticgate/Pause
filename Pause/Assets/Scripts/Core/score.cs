@@ -61,6 +61,7 @@ public class score : MonoBehaviour {
         HazardClear.BeginRun();
         ReviveRun.BeginRun();   // no revives yet; the offer card and its freeze are cleared with the run
         PerfectPause.BeginRun();
+        Exhale.BeginRun();
         FirstFlightRamp.BeginRun(paysRealDust);   // the first real run after the cold open starts gently (FirstFlightRamp)
         HeartTierRun.BeginRun();   // this run's enemy-heart tiers follow the pilot's power (HeartTiers)
         ShotAtoms.BeginRun();   // the shot atoms are per run: a new run starts with none

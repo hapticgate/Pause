@@ -249,6 +249,21 @@ public static class RosterAttacks
         }
     }
 
+    // EXHALE (Exhale): a paid pause is being held. Every drone with a cadence comes `share` of it nearer its next beat, never
+    // past ready (an always-on kind -- every <= 0 -- has nothing to bring forward).
+    public static void WindUp(float share)
+    {
+        if (share <= 0f) return;
+        for (int s = 0; s < Cap; s++)
+        {
+            if (slots[s].type == DroneType.None) continue;
+            float every = LiveFor(s, slots[s].type, slots[s].level).every;   // (the slot's real cadence: its modules included)
+            if (every > 0f && slots[s].acc < every) slots[s].acc = Mathf.Min(every, slots[s].acc + share * every);
+        }
+    }
+    // The cadence accumulator of slot `s` and its length (tests).
+    public static float Acc(int s) { return s >= 0 && s < Cap ? slots[s].acc : 0f; }
+
     static void Reset(int s)
     {
         slots[s] = default(Slot);

@@ -327,6 +327,14 @@ public class FloatieBattery : MonoBehaviour
             if (DroneSquad.IsActive(i)) timer[i] = Mathf.Max(0f, after) + step * i;
     }
 
+    // EXHALE (Exhale): a paid pause is being held. Every gun's next shot comes `share` of its cooldown nearer, never past ready.
+    public void WindUp(float share)
+    {
+        if (share <= 0f) return;
+        for (int i = 0; i < count; i++)
+            if (DroneSquad.IsActive(i) && DroneForms.Fires(i)) timer[i] = Mathf.Max(0f, timer[i] - share * Cooldown(i));
+    }
+
     public void ResetTimers()
     {
         for (int i = 0; i < count; i++) timer[i] = Stagger(i);
@@ -376,6 +384,7 @@ public class FloatieBattery : MonoBehaviour
     {
         var hold = ComputeHold(dt);
         CurrentHold = hold;
+        Exhale.Tick(this, hold);   // a paid pause held: the squad winds up, and fires together on the resume
         if (level < 0 || squadVersion != DroneSquad.Version) Refresh();
         // DUST LEVEL-UPS: OVERCLOCK's clock runs while the finger flies and starts over on every pause
         if (RunLevel.Active) DroneBuild.TickHold(hold == Hold.None ? dt : 0f, hold == Hold.Frozen);
