@@ -470,7 +470,8 @@ public class HudStyler : MonoBehaviour
                 pauseTextFor = left;
                 pauseText.text = "PAUSES  " + left;
             }
-            Punch(pauseText.rectTransform, now - pausePunchAt);
+            // (the slim line punches its own pause icon: scaling the row would swing the lifted strip)
+            Punch(pauseText.rectTransform, statusHud != null && statusHud.LineAmount > 0f ? -1f : now - pausePunchAt);
         }
 
         if (speedText != null)

@@ -161,7 +161,7 @@ public class PauseDronePanel : MonoBehaviour
     public static bool ShowNow()
     {
         return ShouldShow(score.RunHasStarted, TouchInput.IsPressed, score.pauseCounter, buttonClicks.playerDied, KillCam.Playing,
-                          DeathCrash.Running, startMenu.youAreInTutorial, DronePicks.HoldsWorld || FirstTimeHints.HoldsWorld);
+                          DeathCrash.Running, startMenu.youAreInTutorial, DronePicks.HoldsWorld || FirstTimeHints.HoldsWorld || ReviveOffer.HoldsWorld);
     }
 
     // ---- where it goes (pure) ----

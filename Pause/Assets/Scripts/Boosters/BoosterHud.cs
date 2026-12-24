@@ -228,6 +228,8 @@ public class BoosterHud : MonoBehaviour
         int n = BoosterHudSource.Read(entries);
         if (n > 0 && canvas == null) Build();
         if (canvas == null) return;
+        // the column draws above the popup canvas: it goes while the REVIVE card asks
+        if (canvas.enabled == ReviveOffer.IsOpen) canvas.enabled = !ReviveOffer.IsOpen;
 
         bool kindsChanged = n != shownCount;
         for (int i = 0; i < n && !kindsChanged; i++) kindsChanged = shownKinds[i] != entries[i].kind;

@@ -15,6 +15,8 @@ using UnityEngine.UI;
 //          drone mark (DockLoadoutArt.Drone; never the ship's roster tile). CYAN.
 //   ULT    a lamp, only in PULL BACK: LIT reward gold (punching as it lights) while a charge is banked, else a dim outline.
 //
+// WHILE FLYING the strip leaves its row and is the slim line at the top of the panel (ScoreHud.Fade).
+//
 // The PAUSES row stays in the layout (HudStyler and score.cs still write it) but its own word is not drawn (its
 // CanvasRenderer alpha is 0): the strip is drawn in its place, as its children, so it punches with the row. The LOOP
 // badge stays at the row's right end. No row is added: the board is SCORE, SPEED and this strip, 131 units tall
@@ -70,7 +72,10 @@ public partial class ScoreHud
     Image heartsIcon, pausesIcon, dronesIcon;
     Text heartsText, pausesText, dronesText, ultimateLamp;
     int heartsLeftFor = int.MinValue, heartsMaxFor = int.MinValue, pausesFor = int.MinValue, dronesFor = int.MinValue;
-    float heartsPunchAt = -1f, dronesPunchAt = -1f, ultimateLitAt = -1f;
+    float heartsPunchAt = -1f, pausesPunchAt = -1f, dronesPunchAt = -1f, ultimateLitAt = -1f;
+    CanvasGroup stripGroup;
+    Outline heartsEdge, pausesEdge;
+    float fit = 1f;   // FitStrip's scale on the row (the line is drawn at full size)
     bool ultimateWasLit, stripDirty;
     string loopFor;
     RectTransform boardPanel, rowsRect;
@@ -88,6 +93,7 @@ public partial class ScoreHud
     // Sources the board reads (tests set worst cases: a run never flies 100 drones).
     public static System.Func<int> DronesSource = () => DroneSquad.ActiveCount;
     public static System.Func<bool> LampShownSource;   // null: UltimateLampShown(the controller's mode)
+    public static System.Func<bool> LampReadySource;   // null: UltimateReady(the controller's mode and bank)
 
     public RectTransform StatusStrip { get { return statusStrip; } }
     public RectTransform BoardPanel { get { return boardPanel; } }
@@ -169,6 +175,10 @@ public partial class ScoreHud
         hud.heartsLeftFor = hud.heartsMaxFor = hud.pausesFor = hud.dronesFor = int.MinValue;
         hud.ultimateWasLit = false;
         hud.stripDirty = true;
+        hud.stripGroup = existing.GetComponent<CanvasGroup>();
+        if (hud.stripGroup == null) hud.stripGroup = existing.gameObject.AddComponent<CanvasGroup>();
+        hud.heartsEdge = Edge(hud.heartsIcon);
+        hud.pausesEdge = Edge(hud.pausesIcon);
         hud.AttachBoardGroup(rows.parent as RectTransform);   // see-through while flying (ScoreHud.Fade)
         hud.TickStatus(Time.unscaledTime);
         return hud;
@@ -187,6 +197,36 @@ public partial class ScoreHud
         img.raycastTarget = false;
         SizeIcon(img, units);
         return img;
+    }
+
+    // The icon's ink edge, on only in the slim line.
+    static Outline Edge(Image img)
+    {
+        var edge = img.GetComponent<Outline>();
+        if (edge == null) edge = img.gameObject.AddComponent<Outline>();
+        edge.effectColor = TextInk;
+        edge.effectDistance = new Vector2(IconEdge, -IconEdge);
+        edge.enabled = false;
+        return edge;
+    }
+
+    // What the slim line adds and drops: the board's alpha no longer reaches the strip, the drone count and an unlit ULT
+    // fade out, the icons get their edge. (Renderer alpha and group flags only: nothing is rebuilt.)
+    void ShowLineParts()
+    {
+        if (stripGroup == null) return;
+        bool on = line > 0f;
+        if (stripGroup.ignoreParentGroups != on) stripGroup.ignoreParentGroups = on;
+        if (heartsEdge != null && heartsEdge.enabled != on) heartsEdge.enabled = on;
+        if (pausesEdge != null && pausesEdge.enabled != on) pausesEdge.enabled = on;
+        Dim(dronesIcon, 1f - line);
+        Dim(dronesText, 1f - line);
+        Dim(ultimateLamp, ultimateWasLit ? 1f : 1f - line);
+    }
+
+    static void Dim(Graphic g, float alpha)
+    {
+        if (g != null && g.canvasRenderer.GetAlpha() != alpha) g.canvasRenderer.SetAlpha(alpha);
     }
 
     // The drawn part of a sprite (its tight mesh's extent), as fractions of its full rect: x, y, width, height.
@@ -296,6 +336,14 @@ public partial class ScoreHud
         float left = Mathf.Max(0f, clear.xMin + ClearMargin - r.xMin), right = Mathf.Max(0f, r.xMax - (clear.xMax - ClearMargin));
         var min = new Vector2(left, lo - r.yMin);
         var max = new Vector2(-right, hi - r.yMax);
+        if (line > 0f && boardPanel != null)
+        {
+            // the slim line: the same strip, slid up to the panel's top left
+            Rect panel = Into(boardPanel, boardPanel.rect, row);
+            var lift = new Vector2(panel.xMin + LineInset - (r.xMin + left), panel.yMax - LineInset - hi) * Mathf.SmoothStep(0f, 1f, line);
+            min += lift;
+            max += lift;
+        }
         if ((statusStrip.offsetMin - min).sqrMagnitude > 1e-6f || (statusStrip.offsetMax - max).sqrMagnitude > 1e-6f)
         {
             statusStrip.offsetMin = min;
@@ -403,7 +451,9 @@ public partial class ScoreHud
         {
             var rt = ultimateLamp.rectTransform;
             rt.sizeDelta = new Vector2(Mathf.Ceil(ultimateLamp.preferredWidth) + 2f, 0f);
-            rt.anchoredPosition = new Vector2(x, 0f);
+            // (in the line the drone count is gone: ULT closes up to the pauses)
+            float afterPauses = dronesIcon != null ? dronesIcon.rectTransform.anchoredPosition.x - DrawnOffset(dronesIcon).x : x;
+            rt.anchoredPosition = new Vector2(Mathf.Lerp(x, afterPauses, Mathf.SmoothStep(0f, 1f, line)), 0f);
         }
     }
 
@@ -412,7 +462,8 @@ public partial class ScoreHud
     void FitStrip()
     {
         float room = roomPlanned > 0f ? roomPlanned : StripRoom;   // (SizeBoard's: the width it set may not be laid out yet)
-        float k = room > 0f && StripRight > room ? room / StripRight : 1f;
+        if (line <= 0f) fit = room > 0f && StripRight > room ? room / StripRight : 1f;
+        float k = Mathf.Lerp(fit, 1f, line);
         if (statusStrip != null && !Mathf.Approximately(statusStrip.localScale.x, k))
         {
             statusStrip.localScale = new Vector3(k, k, 1f);
@@ -478,7 +529,15 @@ public partial class ScoreHud
         if (pausesText != null)
         {
             int pauses = PausesShown;
-            if (pauses != pausesFor) { pausesFor = pauses; pausesText.text = pauses.ToString(); stripDirty = true; }
+            if (pauses != pausesFor)
+            {
+                if (pausesFor != int.MinValue) pausesPunchAt = now;
+                pausesFor = pauses; pausesText.text = pauses.ToString(); stripDirty = true;
+            }
+            // in the line the row's own punch is off (HudStyler): the icon and count punch alone
+            float punched = line > 0f ? now - pausesPunchAt : -1f;
+            Punch(pausesText.rectTransform, punched);
+            Punch(pausesIcon.rectTransform, punched, 1.22f);
             // the PAUSES row's own colour: bone, or HudStyler's danger strobe when nearly out
             pausesText.color = pauseRowText != null ? pauseRowText.color : AkiraPalette.Bone;
         }
@@ -500,7 +559,7 @@ public partial class ScoreHud
         {
             var power = ShipPowerController.Instance;
             bool manual = power != null && power.Manual;
-            bool ready = UltimateReady(manual, power != null ? power.Banked : 0, buttonClicks.playerDied);
+            bool ready = LampReadySource != null ? LampReadySource() : UltimateReady(manual, power != null ? power.Banked : 0, buttonClicks.playerDied);
             string text = (LampShownSource != null ? LampShownSource() : UltimateLampShown(manual)) ? UltimateLampLabel : "";
             if (ultimateLamp.text != text) { ultimateLamp.text = text; stripDirty = true; }
             if (ready && !ultimateWasLit) ultimateLitAt = now;
@@ -513,9 +572,10 @@ public partial class ScoreHud
 
         string loop = loopBadge != null ? loopBadge.text : null;
         if (loop != loopFor) { loopFor = loop; stripDirty = true; }
+        ShowLineParts();
         PlaceStrip();
         if (stripDirty) LayOutStrip();
-        SizeBoard();
+        if (line <= 0f) SizeBoard();   // (the board is sized with the strip on its row)
         FitStrip();
     }
 }

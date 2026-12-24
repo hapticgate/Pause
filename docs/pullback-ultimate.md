@@ -234,7 +234,7 @@ unchanged, banking, one pull one shot, pips, hint backoff, the cold open pure an
 `TestHarness.Sandbox` pins AUTO and the one-lesson cold open, so every older
 suite runs as it always has.
 
-## The score board's icon strip and see-through flying (2026-12-13)
+## The score board's icon strip and the slim flying line (2026-12-13, line 2026-12-23)
 
 - The PAUSES row is drawn as an icon strip (`ScoreHud.Status`): the hull hearts' heart + hearts left, the pause
   pickup's drawing + pauses left, the flown ship's drone drawing + drones flying, all as large icons (up to 24-26 units drawn,
@@ -261,7 +261,11 @@ suite runs as it always has.
   stays inside the frame's clear inside (`LoopInset`). `ScoreHudStatusTest` checks every ScreenFit device (44) for the
   0.9x floor, the clearance, the widened board inside the safe area and clear of the quick actions and booster slots, and
   the 351-wide board in a normal run.
-- While the world runs (`WorldManager.Flying`: the finger down, or no PAUSES left) the whole board (rows, plate, strip;
-  not the popups) fades to 25 % over 0.2 s through one CanvasGroup on its panel, and comes back to full over 0.12 s on
-  PAUSE, on unscaled time; raycasts are untouched. A heart lost or gained, or the ULT lamp lighting, shows it at full for
-  0.8 s. Always full in the tutorial run and on death (`ScoreHud.Fade`).
+- While the finger is down (also with no PAUSES left) the board (rows, plate, frame; not the popups) goes, over 0.2 s,
+  and the strip slides up to the panel's top left as one slim line with no plate: hearts and pauses (with an ink edge) at
+  full, ULT only when ready, no drone count. A change punches that icon alone. It all returns over 0.12 s when the finger
+  lifts, on unscaled time; raycasts are untouched. Always full in the tutorial run and on death (`ScoreHud.Fade`).
+- The drone strip (`ShotAtomHud`) hides with the same finger and shows for 1.2 s when a drone is gained or levels up, or
+  an upgrade is caught. The drones round the ship are untouched.
+- Under the REVIVE card there is no slim line, drone strip, pause drone panel or booster column; the board stays (dimmed,
+  as when paused) unless the card reaches it.

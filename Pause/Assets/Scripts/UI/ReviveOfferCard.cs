@@ -58,6 +58,8 @@ public class ReviveOfferCard : MonoBehaviour
     public Text RezNoteText { get; private set; }
     public RectTransform Panel { get { return panel; } }
     public bool Finished { get { return finished; } }
+    // The card last shown (ScoreHud keeps the board out from under it).
+    public static ReviveOfferCard Current { get; private set; }
     // Laid out and answerable.
     public bool Ready { get { return EndButton != null && (!options.ad || AdButton != null) && (!options.rez || RezButton != null); } }
 
@@ -74,6 +76,7 @@ public class ReviveOfferCard : MonoBehaviour
         root.transform.SetAsLastSibling();
 
         var card = root.AddComponent<ReviveOfferCard>();
+        Current = card;
         card.options = options;
         card.onAnswer = onAnswer;
         card.font = font;

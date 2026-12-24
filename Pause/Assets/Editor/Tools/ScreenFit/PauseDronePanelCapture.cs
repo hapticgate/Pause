@@ -80,7 +80,7 @@ public static class PauseDronePanelCapture
         if (board != null)
         {
             float t = 500f;
-            for (int i = 0; i < 20; i++) { t += .05f; board.TickBoardFade(t, .05f, ShipLives.Left, false); }
+            for (int i = 0; i < 20; i++) { t += .05f; board.TickBoardFade(t, .05f); }
         }
         var strip = ShotAtomHud.Instance;
         if (strip != null) { strip.ClearPulsesForTest(); strip.SendMessage("Update"); }

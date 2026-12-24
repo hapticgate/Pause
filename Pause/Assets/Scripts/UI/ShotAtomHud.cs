@@ -23,6 +23,9 @@ using UnityEngine.UI;
 // panel with its STATUS row), narrows beside the booster column and the Replay / Home pair (or drops below the pair when the room beside
 // it is too narrow), inside the safe area. A catch pulses its line and swells the chip that changed. All graphics ignore raycasts: the
 // pilot can press anywhere to pause.
+//
+// WHILE FLYING (ScoreHud.FlyingSource) the strip is hidden; a drone gained or levelled, or an upgrade caught, shows it for
+// PeekSeconds and it fades again. It is hidden under the REVIVE card. The drones round the ship never change.
 public partial class ShotAtomHud : MonoBehaviour
 {
     public const string HostName = "~ShotAtomHud";
@@ -38,9 +41,11 @@ public partial class ShotAtomHud : MonoBehaviour
     public const float MinUnitPx = .3f;        // the height share never shrinks it under this many px a unit (a 9 px line); the width always fits
     public const int SortOrder = 88;           // above the boss warning (85) and PORTAL DANGER (84), under the booster column (89)
     public const int Pips = DroneUpgradeView.MaxNotches > DroneSquad.MaxCoreLevel ? DroneUpgradeView.MaxNotches : DroneSquad.MaxCoreLevel;
-    // The strip's alpha (pure): hidden in the tutorial and once the pilot is dead, otherwise ALWAYS full. The drones never fade, flying or
-    // paused (the score board fades; the strip does not).
+    // The strip's alpha (pure): hidden in the tutorial and once the pilot is dead; FlyingTarget says the rest.
     public static float StripAlpha(bool tutorial, bool died) { return tutorial || died ? 0f : 1f; }
+    // (pure) gone while flying, unless a gain is being shown; full when paused or blocked.
+    public static float FlyingTarget(bool flying, bool blocked, bool peeking) { return flying && !blocked && !peeking ? 0f : 1f; }
+    public const float PeekSeconds = 1.2f;
 
     public const int MaxLines = DroneSquad.Capacity + 1;   // every drone a limit-broken run can fly, and the shared RAPID line
 
@@ -214,6 +219,7 @@ public partial class ShotAtomHud : MonoBehaviour
         public readonly DroneType[] mods = new DroneType[DroneUpgradeView.StripChips];   // a build row: the module in chip c (c >= 1; chip 0 is the drone)
         public readonly int[] modLv = new int[DroneUpgradeView.StripChips];
         public int chips, lit = -1, drone = -1;
+        public bool active;
         public DroneMode mode;
         public bool isRapid;
         public float pulse;      // 1 -> 0 after the line's drone changed: its backing flashes amber
@@ -240,6 +246,7 @@ public partial class ShotAtomHud : MonoBehaviour
     int appliedWorld = -1, appliedLines = -1;
     Geometry geometry;
     Rect liveHud;
+    float shown = 1f, peekLeft;
 
     HudStyler styler;
     RectTransform hudRoot;
@@ -275,7 +282,8 @@ public partial class ShotAtomHud : MonoBehaviour
     public RectTransform LineRoot(int row) => lines[row] != null ? lines[row].root : null;
     public float GroupAlpha => group != null ? group.alpha : 1f;
     public void BuildForTest() { if (canvas == null) Build(); }
-    public void ApplyFadeForTest() { if (group != null) group.alpha = StripAlpha(startMenu.youAreInTutorial, buttonClicks.playerDied); }
+    public void ApplyFadeForTest() { StepFade(10f); }   // settled at once
+    public float PeekLeft => peekLeft;
     public void ForceAlphaForTest(float a) { if (group != null) group.alpha = a; }
     public void ClearPulsesForTest() { for (int i = 0; i < lines.Length; i++) if (lines[i] != null) lines[i].pulse = 0f; }
     public int FrameIndex => frame;
@@ -390,6 +398,9 @@ public partial class ShotAtomHud : MonoBehaviour
         int lit = DroneUpgradeView.Notches(drone), count = DroneUpgradeView.NotchCount;
         bool build = RunLevel.Active, mastery = DroneUpgradeView.Mastery(drone);
         bool changed = !fresh && (lit != l.lit || mode != l.mode || mastery != l.mastery);
+        // a gain shows the strip to a flying pilot (a loss does not)
+        bool gained = refreshed && active && (fresh || !l.active || lit > l.lit || mode != l.mode || (mastery && !l.mastery));
+        l.active = active;
         l.drone = drone; l.mode = mode; l.lit = lit; l.mastery = mastery;
         l.picture.sprite = UltimateGun.CompanionSprite(Ship(), drone);
         l.picture.color = active ? Color.white : Greyed;
@@ -415,13 +426,14 @@ public partial class ShotAtomHud : MonoBehaviour
                 l.coins[c].sprite = chip;
                 l.coins[c].color = active ? Color.white : Greyed;
                 l.levels[c].text = BuildLevelLabel(lv);
-                if (!fresh && (l.mods[c] != module || l.modLv[c] != lv)) { l.swell[c] = 1f; changed = true; }
+                if (!fresh && (l.mods[c] != module || l.modLv[c] != lv)) { l.swell[c] = 1f; changed = true; gained = true; }
                 l.mods[c] = module; l.modLv[c] = lv;
                 shownChips = c + 1;
             }
             l.chips = shownChips;
             l.more.gameObject.SetActive(false);
             if (changed) l.pulse = 1f;
+            if (gained) peekLeft = PeekSeconds;
             return;
         }
         int total;
@@ -437,7 +449,7 @@ public partial class ShotAtomHud : MonoBehaviour
                 // only a chip whose atom is new to the line or went up a level swells (a reorder alone does not)
                 int before = 0;
                 for (int k = 0; k < l.chips; k++) if (l.atoms[k] == topAtoms[c]) before = l.shownLevels[k];
-                if (before != topLevels[c]) { l.swell[c] = 1f; changed = true; }
+                if (before != topLevels[c]) { l.swell[c] = 1f; changed = true; if (topLevels[c] > before) gained = true; }
             }
             l.levels[c].text = LevelLabel(topLevels[c]);
             l.coins[c].sprite = Frame(topAtoms[c]);
@@ -447,6 +459,7 @@ public partial class ShotAtomHud : MonoBehaviour
         l.more.text = MoreLabel(total);
         l.more.gameObject.SetActive(total > DroneUpgradeView.StripChips);
         if (changed) l.pulse = 1f;
+        if (gained) peekLeft = PeekSeconds;
     }
 
     void RefreshRapid(Line l, int rapid)
@@ -462,14 +475,13 @@ public partial class ShotAtomHud : MonoBehaviour
         l.more.gameObject.SetActive(false);
         l.rapid.gameObject.SetActive(true);
         l.rapid.text = RapidLabel(rapid);
-        if (levelled) l.pulse = 1f;
+        if (levelled) { l.pulse = 1f; peekLeft = PeekSeconds; }
         placed = false;   // its coin sits in the picture's place at a chip's size
     }
 
     void Update()
     {
-        if (group != null) group.alpha = StripAlpha(startMenu.youAreInTutorial, buttonClicks.playerDied);
-        if (startMenu.youAreInTutorial) return;
+        if (startMenu.youAreInTutorial) { if (group != null) group.alpha = 0f; return; }
         if ((FloatieBattery.Current != null || ShotAtoms.OrderCount > 0) && canvas == null) Build();
         if (canvas == null) return;
 
@@ -491,6 +503,20 @@ public partial class ShotAtomHud : MonoBehaviour
         }
         if (moved) Animate();
         Place();
+        StepFade(Time.unscaledDeltaTime);
+    }
+
+    // The group's alpha by `dt` real seconds: the score board's timings, on the same finger.
+    public void StepFade(float dt)
+    {
+        if (group == null) return;
+        peekLeft = Mathf.Max(0f, peekLeft - Mathf.Min(dt, .1f));
+        bool blocked = ScoreHud.FadeBlocked != null && ScoreHud.FadeBlocked();
+        float target = FlyingTarget(ScoreHud.FlyingSource != null && ScoreHud.FlyingSource(), blocked, peekLeft > 0f);
+        if (ReviveOffer.IsOpen) { shown = 0f; peekLeft = 0f; }
+        else shown = blocked ? 1f : Mathf.MoveTowards(shown, target, dt / (target < shown ? ScoreHud.FadeOutSeconds : ScoreHud.FadeInSeconds));
+        float alpha = shown * StripAlpha(startMenu.youAreInTutorial, buttonClicks.playerDied);
+        if (group.alpha != alpha) group.alpha = alpha;
     }
 
     void Animate()

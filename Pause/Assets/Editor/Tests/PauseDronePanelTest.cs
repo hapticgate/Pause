@@ -242,6 +242,15 @@ public static class PauseDronePanelTest
         TouchInput.PressedOverride = () => false;
         score.pauseCounter = 0;
         Check("game rules: finger up with NO pauses left (the world keeps running): it does not", !PauseDronePanel.ShowNow());
+        var open = typeof(ReviveOffer).GetProperty("IsOpen").GetSetMethod(true);
+        score.pauseCounter = 3;
+        open.Invoke(null, new object[] { true });
+        Check("game rules: the REVIVE card open, finger up, 3 pauses: hidden", !PauseDronePanel.ShowNow());
+        score.pauseCounter = 0;
+        Check("game rules: the REVIVE card open with no pauses left: hidden", !PauseDronePanel.ShowNow());
+        open.Invoke(null, new object[] { false });
+        score.pauseCounter = 3;
+        Check("game rules: the card answered: it shows again", PauseDronePanel.ShowNow());
         score.pauseCounter = 3;
         TouchInput.PressedOverride = null;
     }

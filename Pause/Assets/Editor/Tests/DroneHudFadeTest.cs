@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// The drone strip (ShotAtomHud) NEVER fades (user: "drones shouldn't fade"): the score board goes see-through while the pilot flies
-// (ScoreHud), the strip stays at full opacity flying or paused; it is hidden only in the tutorial and when dead.
+// The drone strip (ShotAtomHud) is hidden while the pilot flies, shown briefly on a gain, full when paused, hidden under the
+// REVIVE card, in the tutorial and when dead. The drones round the ship are never touched.
 //   Unity -batchmode -quit -projectPath Pause -executeMethod DroneHudFadeTest.Run
 public static class DroneHudFadeTest
 {
@@ -18,9 +18,12 @@ public static class DroneHudFadeTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        ShotAtoms.BeginRun(3);
 
-        Check("pure: the strip is full whatever the board does, hidden only in the tutorial and when dead",
-              ShotAtomHud.StripAlpha(false, false) == 1f && ShotAtomHud.StripAlpha(true, false) == 0f && ShotAtomHud.StripAlpha(false, true) == 0f);
+        Check("pure: hidden in the tutorial, when dead, and while flying with nothing to show",
+              ShotAtomHud.StripAlpha(false, false) == 1f && ShotAtomHud.StripAlpha(true, false) == 0f && ShotAtomHud.StripAlpha(false, true) == 0f &&
+              ShotAtomHud.FlyingTarget(true, false, false) == 0f && ShotAtomHud.FlyingTarget(true, false, true) == 1f &&
+              ShotAtomHud.FlyingTarget(true, true, false) == 1f && ShotAtomHud.FlyingTarget(false, false, false) == 1f);
 
         var flyingWas = ScoreHud.FlyingSource;
         var blockedWas = ScoreHud.FadeBlocked;
@@ -59,35 +62,54 @@ public static class DroneHudFadeTest
                 ScoreHud.FlyingSource = () => flying;
                 ScoreHud.FadeBlocked = () => false;
                 const float step = 1f / 60f;
-                float t = 80f;
-                System.Action<float> run = seconds =>
-                {
-                    for (float x = 0f; x < seconds - 1e-5f; x += step) { t += step; hud.TickBoardFade(t, step, 3, false); strip.ApplyFadeForTest(); }
-                };
+                System.Action<float> run = seconds => { for (float x = 0f; x < seconds - 1e-5f; x += step) strip.StepFade(step); };
+                strip.SendMessage("Update");
                 run(.5f);
-                Check("paused: board and strip full", hud.BoardGroup.alpha == 1f && strip.GroupAlpha == 1f);
+                Check("paused: the strip is full", strip.GroupAlpha == 1f && strip.PeekLeft == 0f);
                 flying = true;
-                bool full = true;
-                for (int i = 0; i < 60; i++) { run(step); full &= strip.GroupAlpha == 1f; }
-                Check("flying: the board fades to " + ScoreHud.FlyingAlpha + " (" + hud.BoardGroup.alpha.ToString("0.00") + ") and the drone strip stays at full every frame",
-                      Mathf.Approximately(hud.BoardGroup.alpha, ScoreHud.FlyingAlpha) && full);
-                // FINGER DOWN through the strip's own Update: it comes back to full every frame, whatever dimmed it
+                run(.1f);
+                float mid = strip.GroupAlpha;
+                run(.2f);
+                Check("flying: the strip fades out (" + mid.ToString("0.00") + " half way)", mid > .3f && mid < .7f && strip.GroupAlpha == 0f);
+
+                DroneSquad.CollectCore(DroneMode.Straight);
+                DroneSquad.CollectCore(DroneMode.Aimed);
+                strip.SendMessage("Update");
+                run(.2f);
+                Check("a drone gained while flying: the strip shows", strip.GroupAlpha == 1f && strip.PeekLeft > 0f);
+                run(ShotAtomHud.PeekSeconds - .4f);
+                Check("... for about " + ShotAtomHud.PeekSeconds + " s", strip.GroupAlpha == 1f);
+                run(.8f);
+                Check("... then fades again", strip.GroupAlpha == 0f);
+
+                ShotAtoms.SetLevel(0, ShotAtom.Twin, 2);
+                strip.SendMessage("Update");
+                run(.2f);
+                Check("an upgrade caught while flying: the strip shows", strip.GroupAlpha == 1f);
+                run(2f);
+                Check("... then fades", strip.GroupAlpha == 0f);
+
+                flying = false;
+                run(.2f);
+                Check("finger lifted: full", strip.GroupAlpha == 1f);
+
+                var open = typeof(ReviveOffer).GetProperty("IsOpen").GetSetMethod(true);
+                open.Invoke(null, new object[] { true });
+                run(step);
+                Check("under the REVIVE card: hidden at once", strip.GroupAlpha == 0f);
+                open.Invoke(null, new object[] { false });
+                run(.3f);
+                Check("card gone: full again", strip.GroupAlpha == 1f);
+
+                ScoreHud.FlyingSource = flyingWas;   // the game's own rule: the finger
                 bool finger = true;
                 TouchInput.PressedOverride = () => finger;
-                strip.ForceAlphaForTest(.2f);
-                strip.SendMessage("Update");
-                Check("finger down: a strip somehow dimmed is back at full on its next frame", strip.GroupAlpha == 1f);
-                ScoreHud.FlyingSource = flyingWas;   // the game's own rule: the finger
-                bool allFull = true;
-                for (int i = 0; i < 60; i++) { t += step; hud.TickBoardFade(t, step, 3, false); strip.SendMessage("Update"); allFull &= strip.GroupAlpha == 1f; }
-                Check("finger down (the game's own flying rule): the board fades to " + ScoreHud.FlyingAlpha + " (" + hud.BoardGroup.alpha.ToString("0.00") + ") and the drone strip stays at alpha 1 every frame",
-                      Mathf.Approximately(hud.BoardGroup.alpha, ScoreHud.FlyingAlpha) && allFull);
+                run(.3f);
+                Check("finger down (the game's own flying rule): hidden", strip.GroupAlpha == 0f);
                 finger = false;
-                for (int i = 0; i < 20; i++) { t += step; hud.TickBoardFade(t, step, 3, false); strip.SendMessage("Update"); }
-                Check("finger lifted: board full, strip full", hud.BoardGroup.alpha == 1f && strip.GroupAlpha == 1f);
+                run(.2f);
+                Check("finger lifted: back", strip.GroupAlpha == 1f);
                 TouchInput.PressedOverride = null;
-                string src = System.IO.File.ReadAllText("Assets/Scripts/UI/ShotAtomHud.cs");
-                Check("the strip's code reads no board alpha and has no fade", !src.Contains("BoardAlpha") && !src.Contains("FlyingAlpha"));
             }
         }
         finally
@@ -95,6 +117,7 @@ public static class DroneHudFadeTest
             TouchInput.PressedOverride = null;
             ScoreHud.FlyingSource = flyingWas;
             ScoreHud.FadeBlocked = blockedWas;
+            ShotAtoms.BeginRun(3);
             startMenu.youAreInTutorial = tutWas; buttonClicks.playerDied = diedWas;
             if (stripToFree != null) Object.DestroyImmediate(stripToFree.gameObject);
             Object.DestroyImmediate(root);
