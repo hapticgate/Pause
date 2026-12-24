@@ -538,6 +538,7 @@ public class PauseQuickActions : MonoBehaviour
         // (a tap skips it) until the Flight Complete panel is up.
         if (DeathCrash.Running || KillCam.Playing) show = false;
         if (ReviveOffer.IsOpen) show = false;   // the revive card is up: nothing to leave by under it
+        if (DroneChestOpening.Showing) show = false;   // a box is breaking open: no pause board over it
         if (replayClone != null) replayClone.SetActive(show);
         if (leaveClone != null) leaveClone.SetActive(show);
         // DRONES: only over a stopped run (PauseDronePanel.ShouldShow: never with no pauses left, on the results, ...)

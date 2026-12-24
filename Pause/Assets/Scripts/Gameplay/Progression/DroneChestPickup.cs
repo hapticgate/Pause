@@ -3,16 +3,15 @@ using UnityEngine;
 // THE ELITE CHEST and THE BOSS VAULT (RunLevel.Active; docs/dust-levelup.md): the two pickups that open a pick without a
 // level-up. Both are Bastion-style armoured boxes; the chest is the vault's smaller cousin.
 //
-//   ELITE CHEST   a killed elite drops one DronePickDeck.EliteChestChance of the time (12%). Catching it opens ONE pick on
-//                 the Elite odds (Rare 70 / Epic 27 / Legendary 3) in which AT LEAST ONE of the three cards is Epic or better.
-//   BOSS VAULT    every destroyed boss drops one. Catching it opens 1, 3 or 5 picks (70 / 25 / 5 %), one after another,
-//                 each on the Boss odds (Epic 90 / Legendary 10).
+//   ELITE CHEST   a killed elite drops one DronePickDeck.EliteChestChance of the time (17%). It gifts 2-4 upgrades (BoxGifts).
+//   BOSS VAULT    every destroyed boss drops one. It gifts 3-6 upgrades, shown together (DroneVaultLineView).
 //
-// BOTH HOVER IN PLACE (user, 2026-12-22: the vault "activated after the player started landfall on the next planet"; it "should stay
-// around the same area ... with a blinking light"): a box does not scroll or fall. It pops in where the elite / boss died, drifts to a
-// hover spot on screen inside the lane and clear of the rails, bobs gently, and pulses a thin glow in its world's cue colour until the
-// ship takes it. A box still uncollected when the level would leave its world (WorldManager.OpenPortal) is opened for the pilot first
-// (Decide / OpenOneNow): the gateway waits for the opening and its rewards, so a box never rides into the next planet and is never lost.
+// BOTH ARE PULLED INTO THE SHIP (ChestMonster; user: "the elite chests need to be pulled into the player"): a box pops in where the
+// elite / boss died, holds a short beat, then flies to the ship by itself, accelerating and following it, and opens just above it
+// (something inside knocks, then it breaks: DroneChestOpening). Nothing has to be caught; touching it early only starts the opening.
+// The pull runs on the world's clock (a pause holds it), ends with the run, and several boxes go one after another. A box still
+// unopened when the level would leave its world (WorldManager.OpenPortal) is opened for the pilot first (Decide / OpenOneNow): the
+// gateway waits for the opening and its rewards, so a box never rides into the next planet and is never lost.
 // The same holds where the ship leaves (LandingGate: the planet, the lift-off, the portal, the slingshot). A box's rewards open the
 // moment its opening is over (DronePicks.CanOpen), even on the planet's approach or with the portal open.
 public sealed class DroneChestPickup : MonoBehaviour
@@ -21,24 +20,16 @@ public sealed class DroneChestPickup : MonoBehaviour
     public const float ChestUnits = .62f, VaultUnits = .95f;   // drawn width, world units
     public const string ChestName = "eliteChest", VaultName = "bossVault";
 
-    // ---- hover ----
-    public const float ArriveSeconds = .55f, PopSeconds = .25f, BobUnits = .10f, BobRadPerSecond = 2.1f;
-    public const float TopMargin = 4.0f, BottomMargin = 3.0f, LaneShare = .85f;   // the hover spot: this far under the view's top / over its bottom, inside this share of the lane
-    public const float BlinkHz = 1.4f;
-    // The spot a box dropped at `at` hovers at: on screen, inside the lane, clear of the rails, the top band and the ship's floor.
+    // ---- the drop ----
+    public const float PopSeconds = .22f, BobUnits = .06f, BobRadPerSecond = 9f;
+    public const float ViewMargin = .8f, LaneShare = .9f;   // the pop spot: where it died, kept this far inside the view and the lane
+    public const float BlinkHz = 2.2f;
+    // The spot a box dropped at `at` pops in at: where it died, pulled on screen if it died off it.
     public static Vector2 AnchorFor(Vector2 at, float viewTop, float viewBottom, float laneHalfWidth)
     {
         float lane = laneHalfWidth * LaneShare;
-        float lo = viewBottom + BottomMargin, hi = Mathf.Max(lo, viewTop - TopMargin);
+        float lo = viewBottom + ViewMargin, hi = Mathf.Max(lo, viewTop - ViewMargin);
         return new Vector2(Mathf.Clamp(at.x, -lane, lane), Mathf.Clamp(at.y, lo, hi));
-    }
-    // Where it is `age` seconds after dropping: eased from the drop to the hover spot, then bobbing. Pure (tests).
-    public static Vector2 HoverAt(Vector2 from, Vector2 anchor, float age)
-    {
-        float k = Mathf.Clamp01(age / ArriveSeconds); k = k * k * (3f - 2f * k);
-        var p = Vector2.Lerp(from, anchor, k);
-        p.y += Mathf.Sin(Mathf.Max(0f, age) * BobRadPerSecond) * BobUnits * k;
-        return p;
     }
     // Its scale on arrival: a pop with a small overshoot, 0 at the drop.
     public static float PopAt(float age) { float k = Mathf.Clamp01(age / PopSeconds); if (k <= 0f) return 0f; return k + Mathf.Sin(k * Mathf.PI) * .18f; }
@@ -48,7 +39,10 @@ public sealed class DroneChestPickup : MonoBehaviour
     // ---- every box on screen, and the gateway's wait ----
     static readonly System.Collections.Generic.List<DroneChestPickup> live = new System.Collections.Generic.List<DroneChestPickup>();
     public static int Alive { get { return live.Count; } }
+    public static bool OpensForTests;   // edit-mode tests step the whole sequence, the opening included
     public static DroneChestPickup First { get { return live.Count > 0 ? live[0] : null; } }
+    // A dropped box that has not been opened yet (popped in, or flying to the ship).
+    public static bool Incoming { get { live.RemoveAll(c => c == null); return live.Count > 0; } }
     public const float GraceSeconds = 4f, MaxHoldSeconds = 30f;
     public enum Hold { Wait, Collect, Release }
     // What the gateway does `waited` seconds after the level would end: wait for the pilot to take the box, open it for them once
@@ -71,7 +65,8 @@ public sealed class DroneChestPickup : MonoBehaviour
     {
         if (!RunLevel.Active || buttonClicks.playerDied) return false;
         live.RemoveAll(c => c == null);
-        if (live.Count > 0 && !OnScreen && !DronePicks.BoxPending) OpenOneNow();
+        // (it is flying to the ship by itself: only one that cannot get there is opened where it is)
+        if (live.Count > 0 && !OnScreen && !DronePicks.BoxPending && (ChestMonster.Ship == null || live[0].Age > ChestMonster.PopBeat + ChestMonster.PullMax + 1f)) OpenOneNow();
         return HoldsLeave;
     }
     // Opens ONE box still up, as if the ship had caught it where it hovers (the gateway asks again once its opening and cards are done: one at a time). 1 or 0.
@@ -85,39 +80,86 @@ public sealed class DroneChestPickup : MonoBehaviour
     // (edit-mode tests add and drop components without Unity's enable / disable callbacks: Spawn and Open keep the list themselves)
     public static void ClearLive() { live.Clear(); }
 
-    Vector2 from, anchor;
-    float born = -1f, baseScale = 1f;
+    Vector2 anchor, pullFrom;
+    float age, baseScale = 1f, pullAge, pullSeconds;
+    bool pulling;
     SpriteRenderer glow;
     public Vector2 Anchor { get { return anchor; } }
     public bool Claimed { get { return claimed; } }
+    public bool Pulling { get { return pulling; } }
+    public float Age { get { return age; } }
 
-    void Update()
+    // Another box, its opening or its rewards are in front: this one waits its turn where it popped.
+    public static bool PullBlocked { get { return DroneChestOpening.Busy || DronePicks.IsOpen || DronePicks.AwaitingResume || DronePicks.BoxPending; } }
+
+    // (after every other mover: the Magnet and the Tractor cannot drag it off its flight)
+    void LateUpdate()
     {
-        if (born < 0f || claimed) return;
-        Apply(Time.unscaledTime - born);
+        if (Application.isPlaying) Step(Mathf.Min(Time.deltaTime, .05f));
     }
 
-    // The box `age` seconds after its drop (Update's own body; the captures seek with it).
-    Vector2 lastSet; bool hasLast;
-    public void Apply(float age)
+    // `dt` seconds of the world (0 while it is paused: the pull holds).
+    public void Step(float dt)
     {
-        // moved from outside since we last placed it (the Magnet drone pulls boxes at its higher levels): carry the hover spot along
-        if (hasLast)
+        if (claimed) return;
+        if (buttonClicks.playerDied) { Discard(); return; }
+        if (dt <= 0f) return;
+        age += dt;
+        var ship = ChestMonster.Ship;
+        if (!pulling)
         {
-            Vector2 d = (Vector2)transform.position - lastSet;
-            if (d.sqrMagnitude > 1e-8f) { from += d; anchor += d; }
+            Apply(age);
+            if (age < ChestMonster.PopBeat || ship == null || (live.Count > 0 && live[0] != this) || PullBlocked) return;
+            pulling = true; pullAge = 0f; pullFrom = transform.position;
+            pullSeconds = ChestMonster.PullSeconds(Vector2.Distance(pullFrom, RestSpot(ship)));
+            return;
         }
-        Vector2 p = HoverAt(from, anchor, age);
-        transform.position = new Vector3(p.x, p.y, transform.position.z);
-        lastSet = p; hasLast = true;
-        float pop = PopAt(age);
-        transform.localScale = Vector3.one * (baseScale * pop);
-        if (glow != null)
+        if (ship != null) pullAge += dt;
+        float u = pullSeconds > 0f ? Mathf.Clamp01(pullAge / pullSeconds) : 1f;
+        if (ship != null)
         {
-            var c = glow.color; c.a = (.10f + .42f * BlinkAt(age)) * Mathf.Clamp01(age / .4f); glow.color = c;
-            float s = 1.10f + .06f * BlinkAt(age);
-            glow.transform.localScale = new Vector3(s, s, 1f);
+            Vector2 p = ChestMonster.PullAt(pullFrom, RestSpot(ship), u);
+            transform.position = new Vector3(p.x, p.y, transform.position.z);
         }
+        // it leans into the flight and stretches a little as it speeds up
+        float stretch = .14f * Mathf.Sin(u * Mathf.PI);
+        transform.localScale = new Vector3(baseScale * (1f - stretch * .5f), baseScale * (1f + stretch), 1f);
+        Glow(age);
+        if (u >= 1f && !PullBlocked) Open();
+    }
+
+    // Where the opening will sit, sized for its swollen crate.
+    Vector2 RestSpot(Transform ship)
+    {
+        Rect view = ChestMonster.View;
+        float units = source == PickSource.BossVault ? VaultUnits : ChestUnits;
+        float half = units * DroneChestOpening.PeakOnView(source, units, view, !Freezes(source)) * .5f;
+        return ChestMonster.Rest(ship.position, ChestMonster.ShipHalf, half, view);
+    }
+
+    // The box `at` seconds after its drop, before it is pulled: popped in where it died, shivering (the captures seek with it).
+    public void Apply(float at)
+    {
+        transform.position = new Vector3(anchor.x, anchor.y + Mathf.Sin(at * BobRadPerSecond) * BobUnits * Mathf.Clamp01(at / PopSeconds), transform.position.z);
+        transform.localScale = Vector3.one * (baseScale * PopAt(at));
+        Glow(at);
+    }
+
+    void Glow(float at)
+    {
+        if (glow == null) return;
+        var c = glow.color; c.a = (.10f + .42f * BlinkAt(at)) * Mathf.Clamp01(at / .2f); glow.color = c;
+        float s = 1.10f + .06f * BlinkAt(at);
+        glow.transform.localScale = new Vector3(s, s, 1f);
+    }
+
+    // The run is over: the box goes with it.
+    void Discard()
+    {
+        claimed = true;
+        live.Remove(this);
+        if (Application.isPlaying) Pooled.Destroy(gameObject);
+        else Object.DestroyImmediate(gameObject);
     }
 
     public PickSource source;
@@ -163,9 +205,9 @@ public sealed class DroneChestPickup : MonoBehaviour
         var col = go.AddComponent<CircleCollider2D>(); col.isTrigger = true; col.radius = native * .42f;
         var rb = go.AddComponent<Rigidbody2D>(); rb.bodyType = RigidbodyType2D.Kinematic; rb.gravityScale = 0f;
         var mover = go.AddComponent<moveItemEnmInStrightLine>();
-        mover.station = true;   // it hovers (DroneChestPickup.Update): the world's scroll does not carry it off
+        mover.station = true;   // it is flown by DroneChestPickup.Step: the world's scroll does not carry it off
         var chest = go.AddComponent<DroneChestPickup>(); chest.source = source;
-        chest.from = at; chest.baseScale = go.transform.localScale.x; chest.born = Application.isPlaying ? Time.unscaledTime : -1f;
+        chest.baseScale = go.transform.localScale.x;
         chest.anchor = AnchorFor(at, CameraFit.ViewTop, CameraFit.ViewBottom, AtomWander.LaneHalfWidth);
         // the blinking light: the crate's own silhouette, a touch larger, behind it, in the world's cue colour (Space: its magenta; never pink elsewhere)
         var halo = new GameObject("Blink");
@@ -180,14 +222,15 @@ public sealed class DroneChestPickup : MonoBehaviour
         return go;
     }
 
-    // Does catching this box stop the flight for its opening? Not an elite chest under RANDOM UPGRADES.
+    // Does opening this box stop the flight? Not an elite chest under RANDOM UPGRADES: that one breaks open in flight.
     public static bool Freezes(PickSource source) { return source == PickSource.BossVault || !RandomUpgrades.Enabled; }
 
-    // Caught by the ship (collisionDetection): queues its pick(s). `silent` (BoardSweep: the world is changing under it): no
+    // It reached the ship, or the ship touched it (collisionDetection): queues its pick(s). `silent` (BoardSweep: the world is changing under it): no
     // opening animation to hold the world; the rewards are queued all the same.
     public int Open(bool silent = false)
     {
         if (claimed) return 0;
+        if (!silent && Application.isPlaying && DroneChestOpening.Busy) return 0;   // one opening at a time (its turn comes)
         claimed = true;
         live.Remove(this);
         Opened++;
@@ -201,9 +244,9 @@ public sealed class DroneChestPickup : MonoBehaviour
         }
         else if (source == PickSource.BossVault) n = DronePicks.QueueVault();
         else { DronePicks.Queue(PickSource.EliteChest); n = 1; LevelUpAchievements.OnEliteChestOpened(); }
-        // in a run the box splits open where it was caught (DroneChestOpening), and its pick waits for that
-        if (Application.isPlaying && !silent && !Freezes(source)) ChestOpenAudio.Play(source, tier != BoxTier.Normal, .1f);
-        else if (Application.isPlaying && !silent) DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits, null, tier);
+        // in a run the box is broken open from inside (DroneChestOpening), and its rewards wait for that
+        if ((Application.isPlaying || OpensForTests) && !silent)
+            DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits, null, tier, !Freezes(source));
         if (Application.isPlaying) Pooled.Destroy(gameObject);
         else Object.DestroyImmediate(gameObject);
         return n;

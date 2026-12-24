@@ -663,9 +663,9 @@ public static class DustLevelUpTest
         int chests = 0;
         for (int i = 0; i < N; i++) if (DronePickDeck.RollEliteChest(roll())) chests++;
         float pct = chests * 100f / N;
-        Check("an elite drops a chest " + pct.ToString("0.00") + "% of the time over " + N + " seeded kills (EliteChestChance " + DronePickDeck.EliteChestChance + ", inside the 10-15% asked for)",
-              Mathf.Abs(pct - DronePickDeck.EliteChestChance * 100f) < .3f && DronePickDeck.EliteChestChance >= .10f && DronePickDeck.EliteChestChance <= .15f);
-        Check("not every time, and not never: a roll under the chance drops, one at it does not", DronePickDeck.RollEliteChest(.1199f) && !DronePickDeck.RollEliteChest(.12f) && !DronePickDeck.RollEliteChest(.99f));
+        Check("an elite drops a chest " + pct.ToString("0.00") + "% of the time over " + N + " seeded kills (EliteChestChance " + DronePickDeck.EliteChestChance + ", five points over the old 12%)",
+              Mathf.Abs(pct - DronePickDeck.EliteChestChance * 100f) < .3f && Mathf.Approximately(DronePickDeck.EliteChestChance, .17f));
+        Check("not every time, and not never: a roll under the chance drops, one at it does not", DronePickDeck.RollEliteChest(.1699f) && !DronePickDeck.RollEliteChest(.17f) && !DronePickDeck.RollEliteChest(.99f));
 
         roll = Seeded(22);
         int noEpic = 0, lifted = 0, legendary = 0, commons = 0;
@@ -832,10 +832,10 @@ public static class DustLevelUpTest
         }
         var cs = DroneChestOpening.ChestStyle; var vs = DroneChestOpening.VaultStyle;
         Check("the whole opening takes " + cs.Total.ToString("0.00") + " s (chest) / " + vs.Total.ToString("0.00") + " s (vault): the vault's is the bigger one (a longer charge, more forks and sparks, a wider ring)",
-              cs.Total >= 1.2f && cs.Total <= 1.8f && vs.Total >= 1.2f && vs.Total <= 1.8f && vs.charge > cs.charge && vs.forks > cs.forks && vs.sparks > cs.sparks && vs.ringPx > cs.ringPx);
+              cs.Total >= 1.2f && cs.Total <= 1.8f && vs.Total >= 1.2f && vs.Total <= 2f && vs.charge > cs.charge && vs.forks > cs.forks && vs.sparks > cs.sparks && vs.ringPx > cs.ringPx);
         string src = File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneChestOpening.cs");
         Check("a new tap skips it straight to the cards; a crackle on the charge, a boom and a light haptic on the crack",
-              DroneChestOpening.FlashSeconds <= .12f && DroneChestOpening.BloomSeconds <= .1f && src.Contains("Finished(t, style.Total, newPress, buttonClicks.playerDied)") && src.Contains("ChestOpenAudio.Play(") && !src.Contains("IntroAudio.PlayBars") && !src.Contains("collisionDetection.PlayExplosion") && src.Contains("Haptics.Play(Haptics.Pulse.Light);"));
+              DroneChestOpening.FlashSeconds <= .12f && DroneChestOpening.BloomSeconds <= .1f && src.Contains("Finished(t, style.Total, tap, buttonClicks.playerDied)") && src.Contains("ChestOpenAudio.Play(") && !src.Contains("IntroAudio.PlayBars") && !src.Contains("collisionDetection.PlayExplosion") && src.Contains("Haptics.Play(Haptics.Pulse.Light);"));
         On();
         // THE OPENING IS SEEN (user, 2026-12-22): its full length plays, a tap in the first half second cannot skip it, a later new tap can,
         // and it hands off to the reward cards (the pick waits on Playing == 0)

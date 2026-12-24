@@ -1,183 +1,254 @@
 #!/usr/bin/env python3
-"""Chest / vault opening celebration sounds. Deterministic, mono 44.1 kHz 16-bit, NumPy + wave only.
+"""Chest / vault opening sounds. Deterministic, mono 44.1 kHz 16-bit, standard library only.
 
-Timeline (matches DroneChestOpening.ChestStyle / VaultStyle, seconds from the opening's start):
-  charge   0 .. charge      rising filtered-noise swell, low rumble, small rattles on the shake
-  burst    charge           punchy low thump + clunk + whoosh (the lid kicks)
+Something inside the box knocks to get out, then it breaks open (DroneChestOpening / ChestMonster, seconds from the opening's start):
+  charge   0 .. charge      a muffled growl under uneven knocks: low wooden / metal thumps with a creak, on ChestMonster's thump table
+  break    charge           the crack (splinters), a punchy low thump + clunk + whoosh, as the pieces fly
   tail     charge .. end    warm shimmer (layered band noise), soft mallet plucks, a low swell under
-Variants: chest.wav (1.55 s), vault.wav (1.95 s, deeper, longer charge, a warm fanfare swell, longer tail),
-          sparkle.wav (the rare / epic extra layer, played over the burst).
-Rules: round and warm, no sustained pure sine, nothing above 1.5 kHz as a tone, no coin / slot / alarm, soft 2-8 ms attacks,
-loudest A-weighted 50 ms at -15 dBFS (vault -13), seeded.   usage: build_chest_open_sounds.py [out_dir] [audition_dir]
+Writes chest_open.wav and vault_open.wav (the vault deeper, longer, heavier, with a warm fanfare swell). sparkle_rare.wav (the rare
+extra layer) is not rebuilt unless --sparkle is given.
+Rules: round and warm, no sustained pure sine, nothing above 1.5 kHz as a tone, no beep / coin / slot / alarm, soft 2-8 ms attacks,
+loudest A-weighted 50 ms at -15 dBFS (vault -13), seeded.   usage: build_chest_open_sounds.py [out_dir] [audition_dir] [--sparkle]
 """
 from __future__ import annotations
-import sys, wave
+import cmath, math, random, struct, sys, wave
 from pathlib import Path
-import numpy as np
 
 RATE = 44100
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT.parent / 'Resources' / 'Audio' / 'ChestOpen'
-CHEST_CHARGE, VAULT_CHARGE = .50, .60
+# The same charges and knocks as the game (DroneChestOpening.ChestStyle / VaultStyle, ChestMonster.ChestThumps / VaultThumps).
+CHEST_CHARGE, VAULT_CHARGE = .9, 1.15
+CHEST_THUMPS = [(.1, .65), (.38, .9), (.48, .95), (.69, 1.35)]          # (share of the charge, strength)
+VAULT_THUMPS = [(.09, .75), (.27, .85), (.47, 1.05), (.56, 1.1), (.73, 1.5)]
+STRAIN_FROM = .83
+CHEST_TOTAL, VAULT_TOTAL = 1.80, 2.30
 LEVELS = {'chest': -15.0, 'vault': -13.0, 'sparkle': -21.0}
 
 
+# ---- a small FFT (radix 2), so the filters need no packages ----
+def _fft(a, inverse=False):
+    n = len(a)
+    j = 0
+    for i in range(1, n):
+        bit = n >> 1
+        while j & bit:
+            j ^= bit
+            bit >>= 1
+        j |= bit
+        if i < j: a[i], a[j] = a[j], a[i]
+    size = 2
+    sign = 1 if inverse else -1
+    while size <= n:
+        half = size >> 1
+        w = [cmath.exp(sign * 2j * math.pi * k / size) for k in range(half)]
+        for start in range(0, n, size):
+            for k in range(half):
+                u, v = a[start + k], a[start + k + half] * w[k]
+                a[start + k], a[start + k + half] = u + v, u - v
+        size <<= 1
+    if inverse:
+        for i in range(n): a[i] /= n
+    return a
+
+
+def _filtered(x, gain):
+    """x through the magnitude response gain(frequency), zero phase."""
+    n = 1
+    while n < len(x): n <<= 1
+    s = _fft([complex(v) for v in x] + [0j] * (n - len(x)))
+    for i in range(n):
+        f = min(i, n - i) * RATE / n
+        s[i] *= gain(f)
+    return [v.real for v in _fft(s, True)[:len(x)]]
+
+
 def fft_band(x, lo, hi):
-    f = np.fft.rfftfreq(len(x), 1 / RATE)
-    s = np.fft.rfft(x)
-    m = np.ones_like(f)
-    if lo > 0: m *= 1 / (1 + (lo / np.maximum(f, 1e-3)) ** 4)
-    if hi > 0: m *= 1 / (1 + (f / hi) ** 4)
-    return np.fft.irfft(s * m, n=len(x))
+    def gain(f):
+        m = 1.0
+        if lo > 0: m *= 1 / (1 + (lo / max(f, 1e-3)) ** 4)
+        if hi > 0: m *= 1 / (1 + (f / hi) ** 4)
+        return m
+    return _filtered(x, gain)
+
+
+def rms(x): return math.sqrt(sum(v * v for v in x) / len(x))
 
 
 def noise(rng, n, lo, hi):
-    y = fft_band(rng.standard_normal(n), lo, hi)
-    return y / (np.sqrt(np.mean(y * y)) + 1e-12)
+    y = fft_band([rng.gauss(0, 1) for _ in range(n)], lo, hi)
+    k = 1 / (rms(y) + 1e-12)
+    return [v * k for v in y]
 
 
-def env(n, attack, decay, rng=None):
-    t = np.arange(n) / RATE
-    return np.minimum(t / max(attack, 1e-4), 1) ** 1.5 * np.exp(-t / max(decay, 1e-3))
+def env(n, attack, decay):
+    a, d = max(attack, 1e-4), max(decay, 1e-3)
+    return [min(i / RATE / a, 1) ** 1.5 * math.exp(-i / RATE / d) for i in range(n)]
+
+
+def mul(a, b): return [p * q for p, q in zip(a, b)]
 
 
 def add(x, y, at, amp=1.0):
-    i = round(at * RATE)
-    if i >= len(x): return
-    j = min(len(x), i + len(y))
-    x[i:j] += amp * y[:j - i]
+    i = max(0, round(at * RATE))
+    for k in range(max(0, min(len(y), len(x) - i))): x[i + k] += amp * y[k]
 
 
 def band_noise(x, rng, at, dur, lo, hi, amp, attack=.004, decay=None):
     n = round(dur * RATE)
-    add(x, noise(rng, n, lo, hi) * env(n, attack, decay or dur / 3), at, amp)
+    add(x, mul(noise(rng, n, lo, hi), env(n, attack, decay or dur / 3)), at, amp)
 
 
 def swell_noise(x, rng, at, dur, lo0, hi0, lo1, hi1, amp, peak=.85):
     """Filtered noise whose band slides up while its level builds (and falls away after 'peak' of its length)."""
     n = round(dur * RATE)
-    out = np.zeros(n)
+    out = [0.0] * n
     steps = 12
     for k in range(steps):
         a, b = k * n // steps, (k + 1) * n // steps
         u = k / (steps - 1)
-        seg = noise(rng, b - a + 2000, lo0 + (lo1 - lo0) * u, hi0 + (hi1 - hi0) * u)[:b - a]
-        out[a:b] = seg
-    t = np.linspace(0, 1, n)
-    shape = np.where(t < peak, (t / peak) ** 2.2, np.maximum(0, 1 - (t - peak) / (1 - peak)) ** 1.5)
-    shape = shape * np.minimum(np.arange(n) / (RATE * .006), 1)
-    add(x, out * shape, at, amp)
+        out[a:b] = noise(rng, b - a + 2000, lo0 + (lo1 - lo0) * u, hi0 + (hi1 - hi0) * u)[:b - a]
+    for i in range(n):
+        t = i / max(1, n - 1)
+        shape = (t / peak) ** 2.2 if t < peak else max(0, 1 - (t - peak) / (1 - peak)) ** 1.5
+        out[i] *= shape * min(i / (RATE * .006), 1)
+    add(x, out, at, amp)
 
 
 def thump(x, rng, at, amp, f0, f1, dur):
     n = round(dur * RATE)
-    t = np.arange(n) / RATE
-    f = f1 + (f0 - f1) * np.exp(-t / (dur / 5))
-    ph = 2 * np.pi * np.cumsum(f) / RATE
-    body = np.sin(ph) * env(n, .003, dur / 3)
-    skin = noise(rng, n, 50, 420) * env(n, .002, dur / 6)
-    add(x, body * .9 + skin * .5, at, amp)
+    ph, body = 0.0, []
+    for i in range(n):
+        ph += 2 * math.pi * (f1 + (f0 - f1) * math.exp(-i / RATE / (dur / 5))) / RATE
+        body.append(math.sin(ph))
+    body = mul(body, env(n, .003, dur / 3))
+    skin = mul(noise(rng, n, 50, 420), env(n, .002, dur / 6))
+    add(x, [b * .9 + s * .5 for b, s in zip(body, skin)], at, amp)
 
 
 def modal(x, rng, at, freqs, amps, dur, amp):
     n = round(dur * RATE)
-    t = np.arange(n) / RATE
-    y = np.zeros(n)
+    y = [0.0] * n
     for f, a in zip(freqs, amps):
-        y += a * np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * np.exp(-t / (dur / (4 + f / 400)))
-    y *= np.minimum(t / .003, 1)
-    add(x, y, at, amp)
+        ph = rng.uniform(0, 6.28)
+        for i in range(n):
+            t = i / RATE
+            y[i] += a * math.sin(2 * math.pi * f * t + ph) * math.exp(-t / (dur / (4 + f / 400)))
+    add(x, [v * min(i / RATE / .003, 1) for i, v in enumerate(y)], at, amp)
 
 
 def mallet(x, rng, at, f, amp, dur=.42):
     """A soft mallet pluck: fundamental with a quick-dying 4th and 2nd harmonic, 6 ms attack, wood-warm."""
     n = round(dur * RATE)
-    t = np.arange(n) / RATE
-    y = (np.sin(2 * np.pi * f * t) * np.exp(-t / (dur / 3.2)) +
-         .35 * np.sin(2 * np.pi * f * 2 * t) * np.exp(-t / (dur / 7)) +
-         .12 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t / (dur / 14)))
-    y *= np.minimum(t / .006, 1) ** 1.2
-    y += .08 * noise(rng, n, 200, 1400) * env(n, .003, .02)   # the mallet's own knock
+    knock = mul(noise(rng, n, 200, 1400), env(n, .003, .02))
+    y = []
+    for i in range(n):
+        t = i / RATE
+        v = (math.sin(2 * math.pi * f * t) * math.exp(-t / (dur / 3.2)) +
+             .35 * math.sin(2 * math.pi * f * 2 * t) * math.exp(-t / (dur / 7)) +
+             .12 * math.sin(2 * math.pi * f * 4 * t) * math.exp(-t / (dur / 14)))
+        y.append(v * min(t / .006, 1) ** 1.2 + .08 * knock[i])
     add(x, y, at, amp)
 
 
 def pad(x, rng, at, dur, notes, amp, lp=900):
     """Warm fanfare swell: detuned saw stack through a low-pass, slow attack, soft release (no pure tone)."""
     n = round(dur * RATE)
-    t = np.arange(n) / RATE
-    y = np.zeros(n)
+    y = [0.0] * n
     for f in notes:
         for d in (-.004, 0, .005):
             ff = f * (1 + d)
-            y += 2 * ((t * ff) % 1) - 1
+            for i in range(n): y[i] += 2 * ((i / RATE * ff) % 1) - 1
     y = fft_band(y, 90, lp)
-    y /= np.max(np.abs(y)) + 1e-9
-    shape = np.minimum(t / (dur * .45), 1) ** 2 * np.minimum((dur - t) / (dur * .5), 1) ** 1.5
-    add(x, y * shape, at, amp)
+    k = 1 / (max(abs(v) for v in y) + 1e-9)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        shape = min(t / (dur * .45), 1) ** 2 * max(0, min((dur - t) / (dur * .5), 1)) ** 1.5
+        out.append(y[i] * k * shape)
+    add(x, out, at, amp)
 
 
 def shimmer(x, rng, at, dur, amp, centers=(520, 790, 1180, 1650)):
     n = round(dur * RATE)
-    t = np.arange(n) / RATE
-    y = np.zeros(n)
-    for i, c in enumerate(centers):
+    y = [0.0] * n
+    for k, c in enumerate(centers):
         band = noise(rng, n, c * .82, c * 1.22)
-        trem = .55 + .45 * np.sin(2 * np.pi * (4.5 + i * 1.3) * t + rng.uniform(0, 6.28))
-        y += band * trem * (1 - i * .12)
-    shape = np.minimum(t / .05, 1) ** 1.6 * np.exp(-t / (dur / 2.4))
-    add(x, y * shape, at, amp)
+        ph = rng.uniform(0, 6.28)
+        for i in range(n):
+            y[i] += band[i] * (.55 + .45 * math.sin(2 * math.pi * (4.5 + k * 1.3) * i / RATE + ph)) * (1 - k * .12)
+    add(x, [v * min(i / RATE / .05, 1) ** 1.6 * math.exp(-i / RATE / (dur / 2.4)) for i, v in enumerate(y)], at, amp)
+
+
+def growl(x, rng, at, dur, amp, lo, hi, rough):
+    """Something alive and muffled: low noise roughened by an uneven flutter, its level swelling and falling."""
+    n = round(dur * RATE)
+    body, throat = noise(rng, n, lo, hi), noise(rng, n, 380, 950)
+    ph, y = 0.0, []
+    wobble = rng.uniform(0, 6.28)
+    for i in range(n):
+        u = i / max(1, n - 1)
+        ph += 2 * math.pi * rough * (1 + .35 * math.sin(2 * math.pi * 3.1 * i / RATE + wobble)) / RATE
+        flutter = (.5 + .5 * math.sin(ph)) ** 2
+        y.append((body[i] + 1.1 * throat[i]) * (.2 + .8 * flutter) * math.sin(math.pi * u) ** 1.3)
+    add(x, y, at, amp)
+
+
+def knock(x, rng, at, strength, vault):
+    """One knock from inside: a low wooden thud, the metal frame's dull clank and a short creak."""
+    deep = .82 if vault else 1.0
+    thump(x, rng, at, .55 * strength, 165 * deep, 55 * deep, .14 + .05 * strength)
+    modal(x, rng, at + .002, (212 * deep, 343 * deep, 571 * deep), (1, .6, .3), .085, .34 * strength)
+    band_noise(x, rng, at, .08, 600, 1800, .24 * strength, attack=.002, decay=.02)
+    band_noise(x, rng, at + .018, .09, 800, 1500, .10 * strength, attack=.006, decay=.03)
 
 
 def a_weighted(x):
-    f = np.fft.rfftfreq(len(x), 1 / RATE); f2 = f * f
-    ra = 12194 ** 2 * f2 * f2 / ((f2 + 20.6 ** 2) * np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2) + 1e-30)
-    return np.fft.irfft(np.fft.rfft(x) * ra * 10 ** (2 / 20), n=len(x))
+    def gain(f):
+        f2 = f * f
+        ra = 12194 ** 2 * f2 * f2 / ((f2 + 20.6 ** 2) * math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2) + 1e-30)
+        return ra * 10 ** (2 / 20)
+    return _filtered(x, gain)
 
 
 def short_a_level(x):
     y = a_weighted(x)
     size, hop = round(.050 * RATE), round(.025 * RATE)
-    fr = np.lib.stride_tricks.sliding_window_view(y, size)[::hop]
-    return 20 * np.log10(np.max(np.sqrt(np.mean(fr * fr, axis=1))) + 1e-30)
-
-
-def centroid(x):
-    s = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
-    f = np.fft.rfftfreq(len(x), 1 / RATE)
-    return float(np.sum(f * s) / np.sum(s))
+    return 20 * math.log10(max(rms(y[i:i + size]) for i in range(0, len(y) - size + 1, hop)) + 1e-30)
 
 
 def finish(x, key):
     n = len(x)
     x = fft_band(x, 28, 0)
-    fade = np.minimum(np.arange(n) / (RATE * .004), 1) * np.minimum(np.arange(n)[::-1] / (RATE * .06), 1)
-    x = x * fade
+    x = [v * min(i / (RATE * .004), 1) * min((n - 1 - i) / (RATE * .06), 1) for i, v in enumerate(x)]
     for _ in range(6):   # level to target; a soft limiter takes the burst's low thump down so the perceived level, not the peak, sets the gain
-        x *= 10 ** ((LEVELS[key] - short_a_level(x)) / 20)
-        if np.max(np.abs(x)) <= 10 ** (-3 / 20): break
+        k = 10 ** ((LEVELS[key] - short_a_level(x)) / 20)
+        x = [v * k for v in x]
+        if max(abs(v) for v in x) <= 10 ** (-3 / 20): break
         L = 10 ** (-4 / 20)
-        x = L * np.tanh(x / L)
-    peak = np.max(np.abs(x))
-    if peak > 10 ** (-1.5 / 20): raise SystemExit(f'{key}: peak {20*np.log10(peak):.1f} dBFS too hot, reshape the layers')
+        x = [L * math.tanh(v / L) for v in x]
+    peak = max(abs(v) for v in x)
+    if peak > 10 ** (-1.5 / 20): raise SystemExit(f'{key}: peak {20*math.log10(peak):.1f} dBFS too hot, reshape the layers')
     return x
 
 
 def render_chest(seed=4401, vault=False):
-    rng = np.random.default_rng(seed + (7 if vault else 0))
+    rng = random.Random(seed + (7 if vault else 0))
     charge = VAULT_CHARGE if vault else CHEST_CHARGE
-    total = 1.95 if vault else 1.55
-    x = np.zeros(round(total * RATE))
-    # 1. charge: building swell + low rumble + rattles on the shake (30 Hz ticks, every other one)
-    swell_noise(x, rng, 0, charge + .02, 140, 520, 420, 1900, 1.0 if not vault else 1.15, peak=.96)
-    n = round(charge * RATE)
-    rum = noise(rng, n, 38, 190) * (np.linspace(.12, 1, n) ** 1.7) * (.75 + .25 * np.sin(2 * np.pi * np.linspace(5, 14, n) * np.arange(n) / RATE))
-    add(x, rum, 0, .45 if not vault else .55)
-    for k in range(0, int(charge * 30), 2):
-        at = k / 30
-        a = .10 + .35 * (at / charge) ** 1.4
-        modal(x, rng, at, (640 + rng.uniform(-60, 60), 1010 + rng.uniform(-90, 90)), (1, .6), .028, a)
-    # 2. the lid burst: thump + clunk + whoosh
+    total = VAULT_TOTAL if vault else CHEST_TOTAL
+    table = VAULT_THUMPS if vault else CHEST_THUMPS
+    x = [0.0] * round(total * RATE)
+    # 1. the thing inside: muffled growls between the knocks, the knocks, then the straining creak before it gives
+    growl(x, rng, .02, table[1][0] * charge, .10, 90, 300, 23)
+    growl(x, rng, table[-1][0] * charge - .12, .34 if not vault else .46, .17 if not vault else .21, 70, 280, 27)
+    band_noise(x, rng, .02, charge - .02, 450, 1300, .022 if not vault else .03, attack=.12, decay=2.0)   # its breath, under everything
+    for at, strength in table: knock(x, rng, at * charge, strength, vault)
+    swell_noise(x, rng, STRAIN_FROM * charge, (1 - STRAIN_FROM) * charge + .01, 260, 800, 600, 1900, .34 if not vault else .42, peak=.96)
+    growl(x, rng, STRAIN_FROM * charge - .03, (1 - STRAIN_FROM) * charge + .05, .2 if not vault else .25, 80, 320, 31)
+    # 2. the break: splinters, thump + clunk + whoosh
     b = charge
+    for _ in range(9 if not vault else 14):
+        band_noise(x, rng, b + rng.uniform(0, .09), rng.uniform(.008, .025), 500, 2400, .42 * rng.uniform(.4, 1), attack=.002)
     thump(x, rng, b, 1.0 if not vault else 1.25, 150 if not vault else 120, 48 if not vault else 38, .20 if not vault else .26)
     modal(x, rng, b + .004, (190, 310, 520), (1, .7, .35), .16, .9)
     swell_noise(x, rng, b - .01, .34 if not vault else .46, 200, 900, 300, 2300, .9, peak=.25)
@@ -189,14 +260,14 @@ def render_chest(seed=4401, vault=False):
     for i, f in enumerate(notes):
         mallet(x, rng, b + .09 + i * (.085 if not vault else .075), f, .42 if not vault else .46)
     if vault:
-        pad(x, rng, b + .05, 1.15, (130.8, 196.0, 261.6, 329.6), .55)
-        modal(x, rng, b + .62, (98.0 * 2, 98.0 * 3, 98.0 * 4), (1, .5, .25), .6, .35)   # a soft low bell under the fanfare
+        pad(x, rng, b + .05, 1.1, (130.8, 196.0, 261.6, 329.6), .55)
+        modal(x, rng, b + .55, (98.0 * 2, 98.0 * 3, 98.0 * 4), (1, .5, .25), .6, .35)   # a soft low bell under the fanfare
     return finish(x, 'vault' if vault else 'chest')
 
 
 def render_sparkle(seed=4499):
-    rng = np.random.default_rng(seed)
-    x = np.zeros(round(1.1 * RATE))
+    rng = random.Random(seed)
+    x = [0.0] * round(1.1 * RATE)
     shimmer(x, rng, 0, 1.0, .5, centers=(900, 1300, 1750, 2300))
     for i, f in enumerate((587.3, 740.0, 880.0, 1174.7, 1480.0)):
         mallet(x, rng, .05 + i * .07 + rng.uniform(0, .02), f, .22 - i * .02, dur=.5)
@@ -209,23 +280,21 @@ def write_wav(path, x):
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
-        w.writeframes(np.round(np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
+        w.writeframes(struct.pack('<%dh' % len(x), *[round(max(-1, min(1, v)) * 32767) for v in x]))
 
 
 def main():
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
-    aud = Path(sys.argv[2]) if len(sys.argv) > 2 else None
-    clips = {'chest_open': render_chest(), 'vault_open': render_chest(vault=True), 'sparkle_rare': render_sparkle()}
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    out = Path(args[0]) if args else OUT
+    aud = Path(args[1]) if len(args) > 1 else None
+    clips = {'chest_open': render_chest(), 'vault_open': render_chest(vault=True)}
+    if '--sparkle' in sys.argv: clips['sparkle_rare'] = render_sparkle()
     for k, v in clips.items():
         write_wav(out / (k + '.wav'), v)
-        print(f'{k}: {len(v)/RATE:.2f} s  A-level {short_a_level(v):.1f} dB  peak {20*np.log10(np.max(np.abs(v))):.1f} dBFS  centroid {centroid(v):.0f} Hz')
+        print(f'{k}: {len(v)/RATE:.2f} s  A-level {short_a_level(v):.1f} dB  peak {20*math.log10(max(abs(s) for s in v)):.1f} dBFS')
     if aud:
-        gap = np.zeros(round(.9 * RATE))
-        rare = clips['chest_open'].copy()
-        sp = clips['sparkle_rare']; at = round(CHEST_CHARGE * RATE)
-        pad_ = np.zeros(max(len(rare), at + len(sp))); pad_[:len(rare)] += rare; pad_[at:at + len(sp)] += sp
-        seq = np.concatenate([clips['chest_open'], gap, clips['vault_open'], gap, pad_ * .9])
-        write_wav(aud / 'chest_audition_elite_vault_rare.wav', seq)
+        gap = [0.0] * round(.9 * RATE)
+        write_wav(aud / 'chest_audition_elite_vault.wav', clips['chest_open'] + gap + clips['vault_open'])
 
 
 if __name__ == '__main__':
