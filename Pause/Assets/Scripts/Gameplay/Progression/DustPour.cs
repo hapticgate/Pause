@@ -228,6 +228,15 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
 
     // One frame of the pour, then of the linger (public: tests and headless sims step it). False once it has expired
     // (and gone back to its pool).
+    // The world is being left (BoardSweep): the flight is over now, so the piece can be gathered.
+    public void SettleNow()
+    {
+        if (!pouring) return;
+        age = launch.Done;
+        Apply();
+        Finish();
+    }
+
     public bool Step(float dt)
     {
         if (pouring)

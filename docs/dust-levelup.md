@@ -132,6 +132,8 @@ All from the game's own onboarding state (no flag of this feature's own):
 - **The rest of that first run** (`FirstFlightRamp.Active`): picks open one at a time, at least
   `DronePicks.FirstRunPickGap` (20 s of flight) after the one before closed. Never two in a row.
 - **Every run**: no pick opens while a first-time hint chip is up, queued or holding the world.
+- These waits are for **level-up picks** only. A chest's or vault's reward opens as soon as its opening is over and goes
+  ahead of banked level-ups (only a world-holding hint, a scripted flight or a dead pilot can hold it).
 - The first pick ever is introduced by a one-time hint chip, "Level up! Pick one upgrade" (`HintId.LevelUp`).
 
 Simulated first-ever run: 0.98 level-ups banked in the ramp, the first pick at about 79 s, 8.7 level-up picks in a
@@ -386,6 +388,13 @@ cannot be rerolled (the button stays greyed with "NO REROLL WHEN MAXED OUT"). A 
 - **Boss vault**: every destroyed boss drops one. It never holds more than 5 items (`VaultLine.Max`): the box tier sets the
   count (3 upgrades, +1 Rare, +2 Elite, +3 Legendary, capped at 5), and a ready fusion or evolution it makes keeps its place among
   those 5 (one that does not fit waits for the next vault). All of them show in one line (two rows on a narrow screen), the player just gets them.
+
+**Leaving the world.** The rewards open right after the opening, also on a planet's approach or with a portal open (the
+popup freezes the approach). The level's gateway waits for an uncollected box (it is opened for the pilot after a grace) and
+for its rewards, and opens once. A box or reward still waiting when the ship reaches the planet or portal is opened and
+shown first (`LandingGate`). At the commit the board is emptied (`BoardSweep`): dust on screen rushes in and is credited,
+dust a pour still held back is credited unbuilt, one-off rewards are collected as if caught, other pickups and the ship's mines, shots and
+traps fade out.
 
 **The opening** (`DroneChestOpening`): about 1.2 s (chest) / 1.4 s (vault), the world held for free with no PAUSED
 overlay; a new tap skips to the cards. Charge (the box shakes, lightning arcs along the seam, three quickening

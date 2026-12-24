@@ -209,6 +209,19 @@ public class DroneForms : MonoBehaviour
 
     // ================= the step =================
 
+    // The world is being left (BoardSweep): sentries folded up and fly home, flying halos return, caught bullets go.
+    public void ClearWorld()
+    {
+        for (int s = 0; s < Cap; s++)
+        {
+            if (sentryOut[s]) RecallSentry(s, true);
+            sentrySpots[s] = 0;
+            for (int k = 0; k < 2; k++) { halo[s, k] = Halo.Home; haloTarget[s, k] = null; haloLast[s, k] = null; }
+        }
+        magnetHeld = 0; hungCount = 0;
+        for (int i = 0; i < heldSr.Length; i++) Hide(heldSr[i]);
+    }
+
     public void Step(float dt, FloatieBattery.Hold hold)
     {
         if (!DroneWave2.Active) { HideAll(); lastHold = hold; return; }

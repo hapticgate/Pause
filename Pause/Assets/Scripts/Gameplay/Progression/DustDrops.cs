@@ -408,6 +408,22 @@ public static class DustDrops
         if (burst) burstIds.Add(piece.GetInstanceID());
     }
 
+    // The world is being left (BoardSweep): the pieces a pour still holds back are credited as caught, never built.
+    public static int CreditHeld(collisionDetection catcher)
+    {
+        if (held.Count == 0) return 0;
+        int n = 0;
+        if (catcher != null && Counts())
+            for (; n < held.Count; n++)
+            {
+                catcher.CreditDust(held[n].quarters);
+                if (held[n].burst) burstCaught++;
+            }
+        held.Clear();
+        if (n > 0 && burstIds.Count == 0 && burstTotal > 0 && burstCaught == burstTotal) LevelUpAchievements.OnBossBurstCleared();
+        return n;
+    }
+
     // Once a frame (spawnGoodStuff.Update): a new build budget, and the held pieces it now covers.
     public static void Pump()
     {

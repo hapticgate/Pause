@@ -3,7 +3,9 @@ using UnityEngine;
 
 // THE PICK'S FLOW (RunLevel.Active; docs/dust-levelup.md). A pick is QUEUED by a level-up (RunLevel), an elite chest or a
 // boss vault (DroneChestPickup: a vault queues 1, 3 or 5, one after another). The runner opens the next one as soon as
-// the run is in ordinary flight (never over a scripted entrance, a transition, a hint's self-pause or a death):
+// the run is in ordinary flight (never over a scripted entrance, a transition, a hint's self-pause or a death). A BOX's
+// rewards (chest or vault) go ahead of banked level-ups and open as soon as its opening is over: no onboarding wait, and
+// also on a planet's approach or with a portal open (CanOpen):
 //
 //   OPEN     the world freezes exactly as on a pause, but FOR FREE (HoldsWorld: moveBackGround; FreePress: no pause is
 //            spent on any press while it is up); PAUSED! is stamped over it and the three cards deal as reels (the reveal:
@@ -49,7 +51,24 @@ public static class DronePicks
     // The reveal's length for the cards on show (a one-card gift or an evolution has one reel).
     public static float RevealLength { get { return IsVault ? VaultLine.Length(revealCards) : DealStart + ReelGap * (revealCards - 1) + ReelSeconds + FaceInSeconds; } }
     // The next queued card is a box's upgrade (SKIP ALL hands those over; an evolution offer in front of them stops it).
-    public static bool NextIsGift { get { return queue.Count > 0 && queue[0].lazy; } }
+    public static bool NextIsGift { get { return queue.Count > 0 && queue[NextIndex].lazy; } }
+    // A box's rewards go ahead of banked level-ups (their own order kept).
+    static int NextIndex
+    {
+        get
+        {
+            for (int i = 0; i < queue.Count; i++) if (queue[i].source != PickSource.LevelUp) return i;
+            return 0;
+        }
+    }
+    static bool NextIsBox { get { return queue.Count > 0 && queue[NextIndex].source != PickSource.LevelUp; } }
+    // A chest's or vault's reward is still queued.
+    public static bool BoxPending { get { return RunLevel.Active && NextIsBox; } }
+    // The gateway waits for this: a pick on screen or awaiting the press, a box's reward, or a level-up about to open.
+    public static bool HoldsGateway
+    {
+        get { return RunLevel.Active && (IsOpen || AwaitingResume || BoxPending || (queue.Count > 0 && !HeldForOnboarding)); }
+    }
     public static int Gifts { get; private set; }
     public static bool StampCarried { get; private set; }   // the box's opening already slammed PAUSED!: the pick that follows does not slam again
     public const float GiftHoldSeconds = .8f;               // a revealed upgrade card is held this long before it flies (a tap moves on at once)
@@ -178,14 +197,27 @@ public static class DronePicks
         return n;
     }
 
-    // The run is in ordinary flight: a pick may take the screen.
+    // The next queued pick may take the screen. A level-up: the run is in ordinary flight. A box's reward: the same, but
+    // the onboarding does not hold it, and neither does a portal or a planet that is only waiting for the pilot.
     public static bool CanOpen
     {
         get
         {
-            return RunLevel.Active && !buttonClicks.playerDied && score.RunHasStarted && !WorldEntry.Active && !WorldTransition.InProgress &&
-                   !BossEncounter.ScriptedEntrance && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress && !OrbitSling.FreePress &&
-                   !FirstTimeHints.HoldsWorld && DroneChestOpening.Playing == 0 && !HeldForOnboarding;
+            bool free = RunLevel.Active && !buttonClicks.playerDied && score.RunHasStarted && !WorldEntry.Active && !ScriptedFlight &&
+                        !BossEncounter.ScriptedEntrance && !FirstTimeHints.HoldsWorld && DroneChestOpening.Playing == 0;
+            return free && (NextIsBox || (!WorldTransition.InProgress && !HeldForOnboarding));
+        }
+    }
+
+    // A sequence is flying the ship (a lift-off's beat counts, unless it is standing still for these very rewards).
+    static bool ScriptedFlight
+    {
+        get
+        {
+            if (Planetfall.HoldsShip || PortalArrival.Active || OrbitSling.Active) return true;
+            var lift = Liftoff.Live;
+            if (lift == null) return false;
+            return lift.State == Liftoff.Stage.Rise || (lift.State == Liftoff.Stage.Beat && !lift.AwaitingRewards);
         }
     }
 
@@ -233,7 +265,7 @@ public static class DronePicks
         if (IsOpen || queue.Count == 0) return false;
         if (!CanOpen) return false;
         if (ResolveHeld) return false;   // (the last card is still flying into its drone)
-        if (IntroDue)
+        if (IntroDue && !NextIsBox)
         {
             var hints = FirstTimeHints.Runner;
             if (hints != null && hints.Fire(HintId.LevelUp)) return false;   // (the chip is up or queued: HeldForOnboarding now)
@@ -246,8 +278,9 @@ public static class DronePicks
     public static bool OpenNext()
     {
         if (IsOpen || queue.Count == 0) return false;
-        var p = queue[0];
-        queue.RemoveAt(0);
+        int at = NextIndex;
+        var p = queue[at];
+        queue.RemoveAt(at);
         Source = p.source; VaultIndex = p.index; VaultOf = p.of; resolveGap = ResolveGap;
         IsGift = p.lazy || (p.gift != null && !p.offer);
         IsOffer = p.offer;

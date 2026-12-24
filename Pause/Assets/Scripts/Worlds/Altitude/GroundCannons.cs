@@ -1421,6 +1421,14 @@ public static partial class GroundCannons
 
     static bool shown;
 
+    // The world is being left (BoardSweep): no shell stays in the air.
+    public static void ClearFire()
+    {
+        volley.Clear();
+        firing = null;
+        if (air != null && shellSr != null) HideAir();
+    }
+
     static void HideAir()
     {
         shown = false;

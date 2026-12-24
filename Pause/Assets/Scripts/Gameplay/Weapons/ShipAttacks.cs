@@ -819,6 +819,16 @@ public static class AttackPool
         return fx;
     }
 
+    // The board sweep's: the attack drawings (mines among them) and shots in flight fade out, then stop.
+    public static void FadeAttacks()
+    {
+        Purge();
+        for (int i = 0; i < sprites.Count; i++)
+            if (sprites[i].Active && sprites[i].Run != null) BoardSweep.Ghost(sprites[i].Renderer);
+        for (int i = 0; i < projectiles.Count; i++)
+            if (projectiles[i] != null && projectiles[i].Active) { BoardSweep.Ghost(projectiles[i].gameObject); projectiles[i].Finish(false); }
+    }
+
     public static void StopAll()
     {
         Purge();

@@ -93,6 +93,8 @@ public class Liftoff : MonoBehaviour
     static readonly int FadeId = Shader.PropertyToID("_Fade");
 
     public Stage State { get { return state; } }
+    LandingGate gate;
+    public bool AwaitingRewards { get { return gate.Waiting; } }
     public LiftoffDef Def { get { return def; } }
     public PlanetfallArt Art { get { return art; } }
     public float Seconds { get { return t; } }
@@ -215,7 +217,12 @@ public class Liftoff : MonoBehaviour
         {
             View();
             t += dt;
-            if (state == Stage.Beat && t >= LiftoffTimeline.TakeAt) Take();
+            if (state == Stage.Beat && t >= LiftoffTimeline.TakeAt)
+            {
+                // (a box still up is opened and shown first; the beat stands still meanwhile)
+                if (gate.TryPass(null)) Take();
+                else { t = LiftoffTimeline.TakeAt; gate.Retry(dt, default(Vector2), 0f); }
+            }
             Draw(dt);
             if (state == Stage.Interlude) LegSkirmish.Step(t);
             else LegSkirmish.WarmStep();
@@ -437,6 +444,9 @@ public class Liftoff : MonoBehaviour
             WorldMusic.Apply(theme);
             // the sky is Space's: so is what spawns, until the next arrival
             WorldManager.BeginSpaceLeg(def.interludeWorld);
+            // whatever appeared since the take (a late pour) does not fly on either
+            Planetfall.ClearBoard(cam);
+            BoardSweep.Settle();
             // the planet's backdrop is gone: let its textures go too (the clouds hide the sweep's stall)
             AssetSweep.Now();
         }

@@ -500,8 +500,7 @@ public class WorldManager : MonoBehaviour
         levelStartSeconds = -1f;
         levelBegun = true;
         portalOpen = false;
-        if (chestHold != null) { StopCoroutine(chestHold); chestHold = null; }
-        chestHoldDone = false;
+        CancelHold();
         PortalPressure.Reset();
         // The run's entry (WorldEntry): a planet's planetfall starts in
         // Space's sky and switches to the planet under its clouds
@@ -562,7 +561,8 @@ public class WorldManager : MonoBehaviour
         {
             PortalPressure.Tick(dt);
             // PORTAL DANGER 10 survived: the gateway's planet slings the ship on, past itself (OrbitSling).
-            if (OrbitSling.Due) OrbitSling.Begin(this);
+            // (a box still up is opened and shown first: DroneChestPickup.HoldsCommit)
+            if (OrbitSling.Due && !DroneChestPickup.HoldsCommit()) OrbitSling.Begin(this);
             return;
         }
 
@@ -585,7 +585,7 @@ public class WorldManager : MonoBehaviour
     public void EndLevel()
     {
         distanceLeft = 0f;
-        if (portalOpen) return;
+        if (portalOpen || holding) return;
         PreloadNextWorld();   // the next planet's backdrop and planetfall load under the boss fight, not at the gateway
         if (BossEncounter.Begin(CurrentIndex, OnBossOver)) return;
         if (!BossEncounter.Running) OpenPortal();
@@ -637,33 +637,63 @@ public class WorldManager : MonoBehaviour
 #endif
 
     // A chest or vault still up when the level would leave its world is opened for the pilot first (DroneChestPickup.Decide): the
-    // gateway waits for the box, its opening and its cards, so a box never rides into the next planet's landfall and is never lost.
+    // gateway waits for the box, its opening and its rewards, so a box never rides into the next planet's landfall and is never lost.
+    // ONE GATEWAY PER LEVEL END: while the hold runs it alone opens the gateway (OpenPortal does nothing, whoever asks), and a
+    // world change calls it off (CancelHold).
     Coroutine chestHold;
-    bool chestHoldDone;
+    bool holding;
+    float waited;
+    public static bool HoldInEditModeForTests;
+    public bool HoldingForRewards { get { return holding; } }
+
     IEnumerator HoldForChests()
     {
-        float waited = 0f;
-        while (!buttonClicks.playerDied)
-        {
-            var d = DroneChestPickup.Decide(waited, DroneChestPickup.Alive, DroneChestPickup.Busy);
-            if (d == DroneChestPickup.Hold.Release) break;
-            if (d == DroneChestPickup.Hold.Collect) DroneChestPickup.OpenOneNow();
-            if (Time.timeScale > 0f) waited += Time.unscaledDeltaTime;   // (the pause menu does not run the grace down)
-            yield return null;
-        }
+        while (holding && !StepHold(Time.unscaledDeltaTime)) yield return null;
         chestHold = null;
-        chestHoldDone = true;
-        if (!buttonClicks.playerDied) OpenPortal();
     }
+
+    // One frame of the hold; true once it is over (released, or the pilot died). Public so edit-mode tests can step it.
+    public bool StepHold(float dt)
+    {
+        if (!holding) return true;
+        if (buttonClicks.playerDied) { holding = false; return true; }
+        var d = DroneChestPickup.Decide(waited, DroneChestPickup.Alive, DroneChestPickup.Busy);
+        if (d != DroneChestPickup.Hold.Release)
+        {
+            if (d == DroneChestPickup.Hold.Collect) DroneChestPickup.OpenOneNow();
+            // (neither the pause menu nor a reward the pilot is reading runs the grace down)
+            if (Time.timeScale > 0f && !DroneChestPickup.OnScreen) waited += dt;
+            return false;
+        }
+        holding = false;
+        Leave();
+        return true;
+    }
+
+    void CancelHold()
+    {
+        holding = false;
+        if (chestHold != null) StopCoroutine(chestHold);
+        chestHold = null;
+    }
+
+    void OnDisable() { CancelHold(); }
 
     void OpenPortal()
     {
-        if (!portalOpen && !chestHoldDone && Application.isPlaying && DroneChestPickup.HoldsLeave)
+        if (portalOpen || holding) return;
+        if ((Application.isPlaying || HoldInEditModeForTests) && DroneChestPickup.HoldsLeave)
         {
-            if (chestHold == null) chestHold = StartCoroutine(HoldForChests());
+            holding = true;
+            waited = 0f;
+            if (Application.isPlaying) chestHold = StartCoroutine(HoldForChests());
             return;
         }
-        chestHoldDone = false;
+        Leave();
+    }
+
+    void Leave()
+    {
         portalOpen = true;
         // The next world's backdrop and planetfall art load now, a frame at a time, under the lift-off / boss-over beat
         WorldArtPreload.Next(CurrentIndex, PortalDestination, !HasNext, Worlds[PortalDestination].displayName);
@@ -689,6 +719,9 @@ public class WorldManager : MonoBehaviour
     public void OpenGateway(float stationX, bool flown)
     {
         if (!portalOpen) return;
+        // (one way on at a time: a second ask while it stands changes nothing)
+        if (Planetfall.Live != null && Planetfall.Live.State != Planetfall.Stage.Done) return;
+        if (Portal.Live != null) return;
         if (!HasNext && !flown) { StartLoop(); return; }
         int destination = PortalDestination;
         PortalPressure.Open(destination);
@@ -793,8 +826,10 @@ public class WorldManager : MonoBehaviour
                   " -> past " + Worlds[skipped].displayName + " -> " + Worlds[destination].displayName +
                   (passOver ? " (loop)" : wrap ? " (round the chain)" : ""));
         // the gateway's own planet is behind the ship (OrbitSling took it down already; a direct call takes it here)
+        CancelHold();
         if (Planetfall.Live != null) BossUtil.Kill(Planetfall.Live.gameObject);
         Planetfall.ClearBoard(Camera.main);
+        BoardSweep.Settle();
 
         // ---- leaving ----
         if (!chainCleared)
@@ -858,7 +893,9 @@ public class WorldManager : MonoBehaviour
         // Nothing of the world left comes along (a planetfall cleared the
         // board at its commit; a portal has no such beat): the hazards and
         // elites on the board are this world's cast, not the next one's.
+        CancelHold();
         Planetfall.ClearBoard(Camera.main);
+        BoardSweep.Settle();
 
         // Points for the world just cleared; the run score carries on.
         if (!cleared)
@@ -966,7 +1003,7 @@ public class WorldManager : MonoBehaviour
     // takes (a lift-off / planetfall plays as usual). False (nothing done) outside a level in flight.
     public bool DevOpenGateway()
     {
-        if (!DeveloperUnlocks.Enabled || !levelBegun || portalOpen || BossEncounter.Running || WorldEntry.Active ||
+        if (!DeveloperUnlocks.Enabled || !levelBegun || portalOpen || holding || BossEncounter.Running || WorldEntry.Active ||
             WorldTransition.InProgress || OrbitSling.Active || buttonClicks.playerDied) return false;
         distanceLeft = 0f;
         OpenPortal();
@@ -978,6 +1015,7 @@ public class WorldManager : MonoBehaviour
     public void DevJumpToFinal()
     {
         int last = LastLiveWorld;
+        CancelHold();
         portalOpen = false;
         EndChain();
         PortalPressure.Close(false);
