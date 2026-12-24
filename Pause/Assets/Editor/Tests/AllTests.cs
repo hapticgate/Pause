@@ -390,6 +390,7 @@ public static class AllTests
         ("ThreeDroneStartTest", ThreeDroneStartTest.Execute),
         ("RosterV3Test", RosterV3Test.Execute),
         ("ModuleSocketsTest", ModuleSocketsTest.Execute),
+        ("ModuleFitTest", ModuleFitTest.Execute),
         ("DustLingerTest", DustLingerTest.Execute),
         ("DockDroneProgressionTest", DockDroneProgressionTest.Execute),
         ("HeartQuarterFramesTest", HeartQuarterFramesTest.Execute),
