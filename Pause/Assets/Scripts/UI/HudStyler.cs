@@ -106,8 +106,25 @@ public class HudStyler : MonoBehaviour
     {
         float actionScale = PauseQuickActions.CanvasScaleFor(screen);
         Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
-        float available = actions.xMin - MinGapToActions * actionScale - band.left;
+        float end = actions.xMin - MinGapToActions * actionScale;
+        // (the DRONES button beside Home takes that end of the lane; the board never widens under it)
+        Rect drones = PauseQuickActions.DronesRect(band, ScreenInfo.SafeArea, screen);
+        if (drones.yMax > actions.yMin && drones.xMin < actions.xMin) end = Mathf.Min(end, drones.xMin - PauseQuickActions.DronesClear * actionScale);
+        float available = end - band.left;
         return available / (Mathf.Max(hudScale, .0001f) * WideShrink(screen)) - boardWidth;
+    }
+
+    // The board's layout rect on `screen` from its authored size (the rect the live read-out settles on).
+    public static Rect BoardRectFor(TopBand.Frame band, Vector2 screen)
+    {
+        float k = FlooredHudScale(screen) * ReadoutFitFor(band, screen);
+        return new Rect(band.left, band.top - authoredHeight * k, authoredWidth * k, authoredHeight * k);
+    }
+
+    // The frame art's right edge for a board drawn at `board`, in screen px.
+    public static float BoardRight(Rect board)
+    {
+        return board.xMax + HudSkin.BoardOut(HudSkin.CurrentWorld).z * board.height / Mathf.Max(1f, authoredHeight);
     }
 
     public static float SideBySideFit(TopBand.Frame band, Vector2 screen)

@@ -24,8 +24,9 @@ using UnityEngine.UI;
 // it is too narrow), inside the safe area. A catch pulses its line and swells the chip that changed. All graphics ignore raycasts: the
 // pilot can press anywhere to pause.
 //
-// WHILE FLYING (ScoreHud.FlyingSource) the strip is hidden; a drone gained or levelled, or an upgrade caught, shows it for
-// PeekSeconds and it fades again. It is hidden under the REVIVE card. The drones round the ship never change.
+// HIDDEN, flying or paused: a drone gained or levelled, or an upgrade caught, shows it for PeekSeconds and it fades again
+// (the pause screen's DRONES button opens the full list, PauseDronePanel). Hidden under the REVIVE card. The drones round
+// the ship never change.
 public partial class ShotAtomHud : MonoBehaviour
 {
     public const string HostName = "~ShotAtomHud";
@@ -41,10 +42,8 @@ public partial class ShotAtomHud : MonoBehaviour
     public const float MinUnitPx = .3f;        // the height share never shrinks it under this many px a unit (a 9 px line); the width always fits
     public const int SortOrder = 88;           // above the boss warning (85) and PORTAL DANGER (84), under the booster column (89)
     public const int Pips = DroneUpgradeView.MaxNotches > DroneSquad.MaxCoreLevel ? DroneUpgradeView.MaxNotches : DroneSquad.MaxCoreLevel;
-    // The strip's alpha (pure): hidden in the tutorial and once the pilot is dead; FlyingTarget says the rest.
+    // The strip's alpha (pure): never in the tutorial or once the pilot is dead; otherwise only while a gain is shown.
     public static float StripAlpha(bool tutorial, bool died) { return tutorial || died ? 0f : 1f; }
-    // (pure) gone while flying, unless a gain is being shown; full when paused or blocked.
-    public static float FlyingTarget(bool flying, bool blocked, bool peeking) { return flying && !blocked && !peeking ? 0f : 1f; }
     public const float PeekSeconds = 1.2f;
 
     public const int MaxLines = DroneSquad.Capacity + 1;   // every drone a limit-broken run can fly, and the shared RAPID line
@@ -78,7 +77,7 @@ public partial class ShotAtomHud : MonoBehaviour
     // The score read-out and the booster column are handled in Compute: the block starts under the first and is kept beside the second.)
     public static Rect[] Obstacles(TopBand.Frame band, Rect safe, Vector2 screen, Rect hud)
     {
-        return new[] { PauseQuickActions.ScreenRectFor(band, screen) };
+        return new[] { PauseQuickActions.ScreenRectFor(band, screen), PauseQuickActions.DronesRect(band, safe, screen) };
     }
 
     public static Geometry Compute(TopBand.Frame band, Rect safe, Vector2 screen, Rect hud) { return Compute(band, safe, screen, hud, -1, LiveLines); }
@@ -246,7 +245,7 @@ public partial class ShotAtomHud : MonoBehaviour
     int appliedWorld = -1, appliedLines = -1;
     Geometry geometry;
     Rect liveHud;
-    float shown = 1f, peekLeft;
+    float shown, peekLeft;
 
     HudStyler styler;
     RectTransform hudRoot;
@@ -506,15 +505,14 @@ public partial class ShotAtomHud : MonoBehaviour
         StepFade(Time.unscaledDeltaTime);
     }
 
-    // The group's alpha by `dt` real seconds: the score board's timings, on the same finger.
+    // The group's alpha by `dt` real seconds: the score board's fade timings.
     public void StepFade(float dt)
     {
         if (group == null) return;
         peekLeft = Mathf.Max(0f, peekLeft - Mathf.Min(dt, .1f));
-        bool blocked = ScoreHud.FadeBlocked != null && ScoreHud.FadeBlocked();
-        float target = FlyingTarget(ScoreHud.FlyingSource != null && ScoreHud.FlyingSource(), blocked, peekLeft > 0f);
+        float target = peekLeft > 0f ? 1f : 0f;
         if (ReviveOffer.IsOpen) { shown = 0f; peekLeft = 0f; }
-        else shown = blocked ? 1f : Mathf.MoveTowards(shown, target, dt / (target < shown ? ScoreHud.FadeOutSeconds : ScoreHud.FadeInSeconds));
+        else shown = Mathf.MoveTowards(shown, target, dt / (target < shown ? ScoreHud.FadeOutSeconds : ScoreHud.FadeInSeconds));
         float alpha = shown * StripAlpha(startMenu.youAreInTutorial, buttonClicks.playerDied);
         if (group.alpha != alpha) group.alpha = alpha;
     }

@@ -265,7 +265,10 @@ suite runs as it always has.
   and the strip slides up to the panel's top left as one slim line with no plate: hearts and pauses (with an ink edge) at
   full, ULT only when ready, no drone count. A change punches that icon alone. It all returns over 0.12 s when the finger
   lifts, on unscaled time; raycasts are untouched. Always full in the tutorial run and on death (`ScoreHud.Fade`).
-- The drone strip (`ShotAtomHud`) hides with the same finger and shows for 1.2 s when a drone is gained or levels up, or
+- The drone strip (`ShotAtomHud`) is hidden, flying or paused, and shows for 1.2 s when a drone is gained or levels up, or
   an upgrade is caught. The drones round the ship are untouched.
+- The paused screen has a DRONES button by Home and Replay (left of Home where it fits, else under the pair) that opens
+  and closes the squad list (`PauseDronePanel`); each pause starts closed. A press that lands on it is not the game's
+  (`TouchInput.UiHoldAt`): no resume, pause spent, teleport or ultimate. Hidden with no pauses left.
 - Under the REVIVE card there is no slim line, drone strip, pause drone panel or booster column; the board stays (dimmed,
   as when paused) unless the card reaches it.

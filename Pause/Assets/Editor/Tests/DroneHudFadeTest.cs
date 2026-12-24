@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// The drone strip (ShotAtomHud) is hidden while the pilot flies, shown briefly on a gain, full when paused, hidden under the
-// REVIVE card, in the tutorial and when dead. The drones round the ship are never touched.
+// The drone strip (ShotAtomHud) is hidden, flying or paused, shown briefly on a gain, hidden under the REVIVE card, in the
+// tutorial and when dead. The drones round the ship are never touched.
 //   Unity -batchmode -quit -projectPath Pause -executeMethod DroneHudFadeTest.Run
 public static class DroneHudFadeTest
 {
@@ -20,10 +20,8 @@ public static class DroneHudFadeTest
         using var sandbox = new TestHarness.Sandbox();
         ShotAtoms.BeginRun(3);
 
-        Check("pure: hidden in the tutorial, when dead, and while flying with nothing to show",
-              ShotAtomHud.StripAlpha(false, false) == 1f && ShotAtomHud.StripAlpha(true, false) == 0f && ShotAtomHud.StripAlpha(false, true) == 0f &&
-              ShotAtomHud.FlyingTarget(true, false, false) == 0f && ShotAtomHud.FlyingTarget(true, false, true) == 1f &&
-              ShotAtomHud.FlyingTarget(true, true, false) == 1f && ShotAtomHud.FlyingTarget(false, false, false) == 1f);
+        Check("pure: never in the tutorial or when dead",
+              ShotAtomHud.StripAlpha(false, false) == 1f && ShotAtomHud.StripAlpha(true, false) == 0f && ShotAtomHud.StripAlpha(false, true) == 0f);
 
         var flyingWas = ScoreHud.FlyingSource;
         var blockedWas = ScoreHud.FadeBlocked;
@@ -65,12 +63,10 @@ public static class DroneHudFadeTest
                 System.Action<float> run = seconds => { for (float x = 0f; x < seconds - 1e-5f; x += step) strip.StepFade(step); };
                 strip.SendMessage("Update");
                 run(.5f);
-                Check("paused: the strip is full", strip.GroupAlpha == 1f && strip.PeekLeft == 0f);
+                Check("paused: the strip is hidden", strip.GroupAlpha == 0f && strip.PeekLeft == 0f);
                 flying = true;
-                run(.1f);
-                float mid = strip.GroupAlpha;
-                run(.2f);
-                Check("flying: the strip fades out (" + mid.ToString("0.00") + " half way)", mid > .3f && mid < .7f && strip.GroupAlpha == 0f);
+                run(.3f);
+                Check("flying: hidden", strip.GroupAlpha == 0f);
 
                 DroneSquad.CollectCore(DroneMode.Straight);
                 DroneSquad.CollectCore(DroneMode.Aimed);
@@ -91,7 +87,11 @@ public static class DroneHudFadeTest
 
                 flying = false;
                 run(.2f);
-                Check("finger lifted: full", strip.GroupAlpha == 1f);
+                Check("finger lifted: still hidden", strip.GroupAlpha == 0f);
+                ShotAtoms.SetLevel(0, ShotAtom.Twin, 3);
+                strip.SendMessage("Update");
+                run(.2f);
+                Check("a gain while paused: the strip shows", strip.GroupAlpha == 1f);
 
                 var open = typeof(ReviveOffer).GetProperty("IsOpen").GetSetMethod(true);
                 open.Invoke(null, new object[] { true });
@@ -99,17 +99,7 @@ public static class DroneHudFadeTest
                 Check("under the REVIVE card: hidden at once", strip.GroupAlpha == 0f);
                 open.Invoke(null, new object[] { false });
                 run(.3f);
-                Check("card gone: full again", strip.GroupAlpha == 1f);
-
-                ScoreHud.FlyingSource = flyingWas;   // the game's own rule: the finger
-                bool finger = true;
-                TouchInput.PressedOverride = () => finger;
-                run(.3f);
-                Check("finger down (the game's own flying rule): hidden", strip.GroupAlpha == 0f);
-                finger = false;
-                run(.2f);
-                Check("finger lifted: back", strip.GroupAlpha == 1f);
-                TouchInput.PressedOverride = null;
+                Check("card gone: the peek it cut off does not come back", strip.GroupAlpha == 0f);
             }
         }
         finally

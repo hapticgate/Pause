@@ -15,9 +15,12 @@ using UnityEngine.UI;
 //   LINE     DroneTypes.Line(type, level): the very text the pick card reads (nothing typed twice)
 //   CHIPS    the drone's modules, each its square chip (the pick card's art) and its level, stacked at the row's right edge
 //
-// It shows only while the world is STOPPED by a lift (PauseSlam.ShouldSlam's rules plus no pick / chest holding the
+// Closed by default: the paused screen's DRONES quick action (PauseQuickActions) opens and closes it, and each new pause starts
+// closed.
+//
+// It can show only while the world is STOPPED by a lift (PauseSlam.ShouldSlam's rules plus no pick / chest holding the
 // world, not the tutorial, not a death): with no pauses left a lift does not stop anything, so there is nothing to read. It appears
-// on the first frame of the pause (a short fade, unscaled time) and is GONE the same frame the finger comes back down: it never
+// on the tap (a short fade, unscaled time) and is GONE the same frame the finger comes back down: it never
 // delays a resume. Every graphic ignores raycasts (CanvasGroup blocksRaycasts off), so a press anywhere resumes, even on the panel.
 //
 // It never covers the ship / the PAUSED slam or icon: of the two free bands above and below the ship it takes the roomier one (the
@@ -156,6 +159,19 @@ public class PauseDronePanel : MonoBehaviour
     public static bool ShouldShow(bool runStarted, bool touching, int pausesLeft, bool dead, bool killCam, bool crash, bool tutorial, bool holdsWorld)
     {
         return PauseSlam.ShouldSlam(runStarted, pausesLeft, dead, killCam) && !touching && !crash && !tutorial && !holdsWorld;
+    }
+
+    // Closed on every new pause; the DRONES quick action opens and closes it; a resume closes it the same frame.
+    public bool Open { get; private set; }
+    public void Toggle() { Open = !Open && ShowNow(); }
+
+    // Is there anything to list? (No allocation: asked every frame of a pause.)
+    public static bool AnyDrone()
+    {
+        int slots = Mathf.Clamp(DroneSquad.Slots, 0, MaxRows);
+        for (int slot = 0; slot < slots; slot++)
+            if (Describe(slot, out _, out _)) return true;
+        return false;
     }
 
     public static bool ShowNow()
@@ -381,6 +397,8 @@ public class PauseDronePanel : MonoBehaviour
     void LateUpdate()   // (after ShotAtomHud's Update: it places its strip, and the panel hangs under it)
     {
         bool show = ShowNow();
+        if (!show) Open = false;
+        show &= Open;
         Vector2 ship = Vector2.zero; float iconY = -1f;
         if (show) Where(out ship, out iconY);   // (only looked up while it is up)
         Step(show, ship, Time.unscaledDeltaTime, iconY);
@@ -494,7 +512,8 @@ public class PauseDronePanel : MonoBehaviour
         var screen = ScreenInfo.Size;
         appliedScreen = screen; appliedShipY = shipScreen.y; appliedIconY = iconY; appliedRows = rows.Count;
         Rect safe = ScreenInfo.SafeArea;
-        float top = StripBottom(safe, screen);
+        // under the drone strip's place, and under the DRONES button where that hangs lower
+        float top = Mathf.Min(StripBottom(safe, screen), PauseQuickActions.DronesRect(TopBand.FrameFor(safe, screen), safe, screen).yMin - 4f);
         var g = Compute(screen, safe, top, shipScreen.y, rows.Count, SideArea(safe, screen), iconY);
         geometry = g;
         Set(panelRt, new Rect(0f, 0f, 0f, 0f), g.panel);

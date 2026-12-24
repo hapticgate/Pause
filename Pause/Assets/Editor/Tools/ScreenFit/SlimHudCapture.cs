@@ -7,7 +7,7 @@ using UnityEngine;
 //   scripts/unity-batch.sh -projectPath Pause -executeMethod SlimHudCapture.Run   (needs a GPU)
 public static class SlimHudCapture
 {
-    enum Mode { Flying, Paused, Revive }
+    enum Mode { Flying, Paused, Open, Revive }
     static Mode mode;
     static int world;
 
@@ -22,7 +22,7 @@ public static class SlimHudCapture
         {
             foreach (var id in new[] { "flip7-1080x2520", "flip7-cover-948x1048", "desk-1100x800" })
             foreach (int w in new[] { 0, 1 })
-            foreach (Mode m in new[] { Mode.Flying, Mode.Paused, Mode.Revive })
+            foreach (Mode m in new[] { Mode.Flying, Mode.Paused, Mode.Open, Mode.Revive })
                 using (new TestHarness.Sandbox())
                 {
                     mode = m; world = w;
@@ -51,7 +51,7 @@ public static class SlimHudCapture
     {
         bool fly = mode == Mode.Flying;
         ShotAtoms.BeginRun(3);
-        ScreenFitScreens.WorldBase(rig, world, mode == Mode.Paused);
+        ScreenFitScreens.WorldBase(rig, world, mode == Mode.Paused || mode == Mode.Open);
         score.pauseCounter = 3;
         score.RunHasStarted = true;
         TouchInput.PressedOverride = () => fly;
@@ -113,7 +113,7 @@ public static class SlimHudCapture
         {
             var panel = new GameObject("~PauseDronePanel").AddComponent<PauseDronePanel>();
             panel.SendMessage("OnEnable"); panel.SendMessage("Start");
-            panel.StepForTest(PauseDronePanel.ShowNow(), new Vector2(rig.W * .5f, rig.H * .25f), 1f);
+            panel.StepForTest(PauseDronePanel.ShowNow() && mode != Mode.Paused, new Vector2(rig.W * .5f, rig.H * .25f), 1f);
         }
         Canvas.ForceUpdateCanvases();
         rig.Sync();

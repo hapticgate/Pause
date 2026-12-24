@@ -1510,7 +1510,7 @@ public static class ScreenFitScreens
         styler.SendMessage("Update");
         var actions = new GameObject("~PauseQuickActions").AddComponent<PauseQuickActions>();
         actions.SendMessage("Start");
-        foreach (var name in new[] { "replayQuickAction", "leaveQuickAction" })
+        foreach (var name in new[] { "replayQuickAction", "leaveQuickAction", PauseQuickActions.DronesName })
         {
             var go = SceneUtil.FindAny(name);
             if (go != null) go.SetActive(paused);
@@ -1576,6 +1576,8 @@ public static class ScreenFitScreens
         if (board.xMin < band.left - 1f || board.yMax > band.top + 1f) problems.Add("the read-out left its place at the band's left end" + wide + ": " + board);
         if (frame.xMax > safe.xMax + 1f) problems.Add("the widened frame runs past the safe area's right edge" + wide + ": " + frame);
         if (Overlap(frame, actions)) problems.Add("the widened frame runs into the quick actions" + wide + ": " + frame + " vs " + actions);
+        Rect drones = PauseQuickActions.DronesRect(band, safe, screen);
+        if (Overlap(frame, drones)) problems.Add("the widened frame runs into the DRONES button" + wide + ": " + frame + " vs " + drones);
         var parts = new List<KeyValuePair<string, Rect>> { new KeyValuePair<string, Rect>("the frame", frame) };
         if (hud.LoopBadge != null && !string.IsNullOrEmpty(hud.LoopBadge.text) && rig.MeasureText(hud.LoopBadge, out Rect loop, out _, out _))
         {
@@ -1621,6 +1623,7 @@ public static class ScreenFitScreens
         }
         Rect hud = rig.PixelRect(styler.HudRoot);
         rig.AddImportant("HUD read-out", hud);
+        DronesChecks(rig, styler, hud);
         if (fit < TopBand.ReadoutMinScale - .001f)
             rig.Fail("BAND", "HUD read-out", "shrunk to " + fit.ToString("F2") + ", under TopBand.ReadoutMinScale " + TopBand.ReadoutMinScale, hud);
         if (hud.xMin < band.left - 1f || hud.yMax > band.top + 1f)
@@ -1660,6 +1663,32 @@ public static class ScreenFitScreens
             if (pt < ScreenFitRig.MinTextPt)
                 rig.Fail("BAND", "HUD read-out " + t.name + " \"" + t.text + "\"", "type " + pt.ToString("F1") + "pt under the " + ScreenFitRig.MinTextPt + " floor", glyphs);
         }
+    }
+
+    // The paused screen's DRONES button: finger-sized, on screen, clear of the pair, the board, the boss warning and the boosters.
+    static void DronesChecks(ScreenFitRig rig, HudStyler styler, Rect hud)
+    {
+        var screen = new Vector2(rig.W, rig.H);
+        Rect safe = rig.device.Safe;
+        var band = Band(rig);
+        Rect drones = PauseQuickActions.DronesRect(band, safe, screen);
+        var frameT = styler.HudRoot.Find(HudStyler.SkinFrameName) as RectTransform;
+        var warn = BossWarningHud.ComputeLayout(safe, screen, hud, band);
+        var others = new List<KeyValuePair<string, Rect>>
+        {
+            new KeyValuePair<string, Rect>("home", PauseQuickActions.ButtonScreenRect(band, screen, 1)),
+            new KeyValuePair<string, Rect>("replay", PauseQuickActions.ButtonScreenRect(band, screen, 0)),
+            new KeyValuePair<string, Rect>("the board", frameT != null ? rig.PixelRect(frameT) : hud),
+            new KeyValuePair<string, Rect>("the boss chip", warn.chip),
+            new KeyValuePair<string, Rect>("the boss banner", warn.banner),
+        };
+        for (int i = 0; i < BoosterHud.MaxSlots; i++) others.Add(new KeyValuePair<string, Rect>("booster slot " + i, BoosterHud.SlotRect(band, safe, screen, hud, i)));
+        foreach (var o in others)
+            if (Overlap(drones, o.Value)) rig.Fail("BAND", "quick action drones", "overlaps " + o.Key + ": " + drones + " vs " + o.Value, drones);
+        if (drones.width < rig.device.MinTapPx - .5f) rig.Fail("BAND", "quick action drones", "under the tap floor: " + drones, drones);
+        if (drones.xMin < safe.xMin - 1f || drones.xMax > safe.xMax + 1f || drones.yMax > safe.yMax + 1f || drones.yMin < safe.yMin)
+            rig.Fail("BAND", "quick action drones", "outside the safe area: " + drones, drones);
+        rig.AddImportant("quick action drones", drones);
     }
 
     // The top band as the device lays it out: inside the rails, under its cutouts.

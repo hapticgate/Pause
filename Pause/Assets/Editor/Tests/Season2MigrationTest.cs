@@ -1058,7 +1058,7 @@ public static class Season2MigrationTest
     // The astra review of PR 664.
     static void Season3Review()
     {
-        // 6: an explicit Season 2 stamp beats the version heuristic (a tester's pre-reset 1.5.0 build is season 2, code 10042)
+        // 6: an explicit Season 2 stamp beats the version heuristic (a tester's pre-reset 1.5.0 build is season 2, at a current code)
         SeedSeason2Save();
         PlayerPrefs.SetInt(Season2Migration.LastVersionKey, SeasonConfig.Season3VersionCode);
         long refund = Formula(ExpectedSpent(), 3350);
@@ -1297,6 +1297,6 @@ public static class Season2MigrationTest
         Check("release gate: the Game Center ids are the Season 3 ones the console steps name",
               SeasonConfig.GameCenterBoardIds.TopScore == "me.hapticgate.pause.top_score_s3"
               && SeasonConfig.GameCenterBoardIds.BoostedRuns == "me.hapticgate.pause.boosted_runs_s3");
-        Check("Season 3 is 1.5.0, version code 10042 (the release step confirms it); Season 2's code is history", SeasonConfig.Season3VersionCode == 10042 && SeasonConfig.Season2VersionCode == 10035);
+        Check("Season 3 is 2.0.0, version code 10043 (the release step confirms it); Season 2's code is history", SeasonConfig.Season3VersionCode == 10043 && SeasonConfig.Season2VersionCode == 10035);
     }
 }

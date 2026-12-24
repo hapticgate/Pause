@@ -56,6 +56,7 @@ public static class PauseDronePanelTest
             Live(panel, want);
             Skin(panel);
             WhenItShows();
+            Button(panel);
             Source();
         }
         finally
@@ -253,6 +254,87 @@ public static class PauseDronePanelTest
         Check("game rules: the card answered: it shows again", PauseDronePanel.ShowNow());
         score.pauseCounter = 3;
         TouchInput.PressedOverride = null;
+    }
+
+    // THE DRONES BUTTON: opens and closes the panel, every pause starts closed, a press on it is not the game's, hidden
+    // wherever the panel could not show.
+    static void Button(PauseDronePanel panel)
+    {
+        var made = new List<GameObject>();
+        var pressedWas = TouchInput.PressedOverride; var atWas = TouchInput.PositionOverride; var holdWas = TouchInput.UiHoldAt;
+        try
+        {
+            foreach (var name in new[] { "replayWhenPausedButton", "mainMenuWhenPausedButton" })
+                if (SceneUtil.FindAny(name) == null) made.Add(new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button)));
+            var go = new GameObject("~PauseQuickActions"); made.Add(go);
+            var actions = go.AddComponent<PauseQuickActions>();
+            bool finger = false;
+            Vector2 at = new Vector2(-500f, -500f);
+            TouchInput.PressedOverride = () => finger;
+            TouchInput.PositionOverride = () => at;
+            score.RunHasStarted = true; score.pauseCounter = 3;
+            buttonClicks.playerDied = false; startMenu.youAreInTutorial = false;
+            _ = TouchInput.IsPressed;   // (a lifted finger)
+            actions.SendMessage("Start");
+            actions.SendMessage("Update");
+            var drones = SceneUtil.FindAny(PauseQuickActions.DronesName);
+            if (drones == null) { Check("the DRONES button exists", false); return; }
+            made.Add(drones.transform.root.gameObject);
+            var button = drones.GetComponent<UnityEngine.UI.Button>();
+            Check("paused: the DRONES button shows and the panel starts closed", drones.activeSelf && !panel.Open);
+            panel.SendMessage("LateUpdate");
+            Check("... closed: nothing drawn", !panel.Showing);
+            button.onClick.Invoke();
+            panel.SendMessage("LateUpdate");
+            Check("a tap opens the panel", panel.Open && panel.Showing);
+            button.onClick.Invoke();
+            panel.SendMessage("LateUpdate");
+            Check("a second tap closes it", !panel.Open && !panel.Showing);
+
+            // the press on it is the UI's until it lifts: never a finger to the game
+            var rt = (RectTransform)drones.transform;
+            Canvas.ForceUpdateCanvases();
+            at = RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
+            finger = true;
+            Check("a press on DRONES is not the game's: no resume, no teleport, no ultimate, no pause spent", PauseQuickActions.IsScreenPointOnAction(at) && !TouchInput.IsPressed);
+            at = new Vector2(-500f, -500f);
+            Check("... even if it slides off before lifting", !TouchInput.IsPressed);
+            finger = false;
+            Check("... and lifting it is no new pause", !TouchInput.IsPressed);
+            button.onClick.Invoke();
+            panel.SendMessage("LateUpdate");
+            finger = true;
+            Check("a press anywhere else resumes", TouchInput.IsPressed);
+            panel.SendMessage("LateUpdate");
+            Check("... and closes the panel the same frame", !panel.Open && !panel.Showing);
+            finger = false;
+            _ = TouchInput.IsPressed;
+            panel.SendMessage("LateUpdate");
+            Check("the next pause starts closed", !panel.Open && !panel.Showing);
+
+            bool Shown() { actions.SendMessage("Update"); return drones.activeSelf; }
+            score.pauseCounter = 0;
+            Check("no pauses left (the world keeps running): no button", !Shown());
+            score.pauseCounter = 3;
+            startMenu.youAreInTutorial = true;
+            Check("tutorial: no button", !Shown());
+            startMenu.youAreInTutorial = false; buttonClicks.playerDied = true;
+            Check("dead / results: no button", !Shown());
+            buttonClicks.playerDied = false;
+            var open = typeof(ReviveOffer).GetProperty("IsOpen").GetSetMethod(true);
+            open.Invoke(null, new object[] { true });
+            Check("REVIVE card: no button", !Shown());
+            open.Invoke(null, new object[] { false });
+            Check("back after it", Shown());
+            ShotAtoms.BeginRun(3);
+            DroneSquad.BeginRun(0);
+            Check("empty squad: no button", PauseDronePanel.AnyDrone() == false && !Shown());
+        }
+        finally
+        {
+            TouchInput.PressedOverride = pressedWas; TouchInput.PositionOverride = atWas; TouchInput.UiHoldAt = holdWas;
+            foreach (var g in made) if (g != null) Object.DestroyImmediate(g);
+        }
     }
 
     static void Source()

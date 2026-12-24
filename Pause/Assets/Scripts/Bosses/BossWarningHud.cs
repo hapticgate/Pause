@@ -76,6 +76,22 @@ public class BossWarningHud : MonoBehaviour
     // there the chip sits under the icons, inside the band's right end.
     public static Layout ComputeLayout(Rect safe, Vector2 screen, Rect hud, TopBand.Frame band)
     {
+        var l = BaseLayout(safe, screen, hud, band);
+        // the banner also drops under the pause screen's DRONES button, where that reaches down into its span
+        Rect drones = PauseQuickActions.DronesRect(band, safe, screen);
+        float gap = BannerGap * PauseQuickActions.CanvasScaleFor(screen);
+        if (drones.xMax > l.banner.xMin && drones.xMin < l.banner.xMax && drones.yMin - gap < l.banner.yMax)
+        {
+            float down = l.banner.yMax - (drones.yMin - gap);
+            l.bannerTop.y -= down;
+            l.banner.y -= down;
+        }
+        return l;
+    }
+
+    // The layout without the DRONES button (which is itself placed clear of this chip).
+    public static Layout BaseLayout(Rect safe, Vector2 screen, Rect hud, TopBand.Frame band)
+    {
         var l = new Layout();
         float s = PauseQuickActions.CanvasScaleFor(screen);
         Rect actions = PauseQuickActions.ScreenRectFor(band, screen);

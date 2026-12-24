@@ -87,7 +87,7 @@ public class PauseQuickActions : MonoBehaviour
     public const string ReplayIconPath = "QuickActions/QuickAction_replay";
     public const string HomeIconPath = "QuickActions/QuickAction_home";
 
-    GameObject replayClone, leaveClone;
+    GameObject replayClone, leaveClone, dronesClone;
     int skinWorld = -1;
     float appliedPanelH;
     int appliedWorld = -1;
@@ -119,8 +119,37 @@ public class PauseQuickActions : MonoBehaviour
 
     bool Contains(Vector2 screenPoint)
     {
-        return Contains(replayClone, screenPoint) || Contains(leaveClone, screenPoint);
+        return Contains(replayClone, screenPoint) || Contains(leaveClone, screenPoint) || Contains(dronesClone, screenPoint);
     }
+
+    // TouchInput.UiHoldAt: a press that lands on DRONES is not the game's.
+    static bool OnDrones(Vector2 screenPoint)
+    {
+        return live != null && Contains(live.dronesClone, screenPoint);
+    }
+
+    public const string DronesName = "dronesQuickAction";
+
+    // THE DRONES BUTTON (paused only, opens PauseDronePanel): a third square left of Home, where that is clear of the score
+    // board and the boss warning's chip; else stacked under the pair (under the chip, where the chip sits there). Home and
+    // Replay never move for it. Pure; the booster column, the strip and the boss banner keep clear of it at all times.
+    public static Rect DronesRect(TopBand.Frame band, Rect safe, Vector2 screen)
+    {
+        float s = CanvasScaleFor(screen);
+        Rect home = ButtonScreenRect(band, screen, 1), replay = ButtonScreenRect(band, screen, 0);
+        Rect board = HudStyler.BoardRectFor(band, screen);
+        Rect chip = BossWarningHud.BaseLayout(safe, screen, board, band).chip;
+        if (!Vertical(band, screen))
+        {
+            var beside = new Rect(home.xMin - ButtonGap * s - home.width, home.yMin, home.width, home.height);
+            if (beside.xMin >= HudStyler.BoardRight(board) + DronesClear * s && !beside.Overlaps(chip)) return beside;
+        }
+        var under = new Rect(replay.x, replay.yMin - VerticalGap * s - replay.height, replay.width, replay.height);
+        if (under.Overlaps(chip)) under.y = chip.yMin - VerticalGap * s - under.height;
+        return under;
+    }
+
+    public const float DronesClear = 4f;   // units between the board's frame and the button beside Home
 
     static bool Contains(GameObject go, Vector2 screenPoint)
     {
@@ -210,6 +239,8 @@ public class PauseQuickActions : MonoBehaviour
         leaveClone = Instantiate(leaveSource, safeArea);
         replayClone.name = "replayQuickAction";
         leaveClone.name = "leaveQuickAction";
+        dronesClone = Instantiate(replaySource, safeArea);
+        dronesClone.name = DronesName;
 
         // Replay at the band's right end, Home to its left.
         PlaceButtons();
@@ -235,8 +266,18 @@ public class PauseQuickActions : MonoBehaviour
                 leave.onClick.AddListener(clicks.mainMenuButton);
             }
         }
+        var drones = dronesClone.GetComponent<Button>();
+        if (drones != null)
+        {
+            drones.onClick = new Button.ButtonClickedEvent();
+            drones.onClick.AddListener(() => { if (PauseDronePanel.Instance != null) PauseDronePanel.Instance.Toggle(); });
+        }
         StyleIcon(replayClone);
         StyleIcon(leaveClone);
+        StyleIcon(dronesClone);
+        dronesClone.SetActive(false);
+        live = this;
+        TouchInput.UiHoldAt = OnDrones;
         ApplySkin();
         PlaceButtons();
     }
@@ -247,7 +288,27 @@ public class PauseQuickActions : MonoBehaviour
         skinWorld = HudSkin.CurrentWorld;
         SetGlyph(replayClone, HudSkin.ReplayGlyph(skinWorld), HudSkin.HudReplay(skinWorld), skinWorld, ReplayGlyphDrop);
         SetGlyph(leaveClone, HudSkin.HomeGlyph(skinWorld), HudSkin.HudHome(skinWorld), skinWorld, 0f);
+        SkinDrones();
     }
+
+    // The flown ship's drone drawing (the board's drone count), its drawn part the size of the other glyphs' squares.
+    void SkinDrones()
+    {
+        var art = ScoreHud.DroneIconSprite();
+        if (art == null) return;
+        SetGlyph(dronesClone, art, art, HudSkin.CurrentWorld, 0f);
+        var glyph = dronesClone != null ? GlyphImage(dronesClone) : null;
+        if (glyph == null) return;
+        Rect drawn = ScoreHud.DrawnShare(art);
+        float full = Mathf.Max(art.rect.width, art.rect.height);
+        float w = drawn.width * art.rect.width / full, h = drawn.height * art.rect.height / full;
+        float side = ButtonSize * DronesGlyphScale / Mathf.Max(w, h);
+        var rt = (RectTransform)glyph.transform;
+        rt.sizeDelta = new Vector2(side, side);
+        rt.anchoredPosition = new Vector2((.5f - drawn.center.x) * art.rect.width / full, (.5f - drawn.center.y) * art.rect.height / full) * side;
+    }
+
+    public const float DronesGlyphScale = .7f;   // of the tap square, the drawn part
 
     // tapSprite stays on the (invisible) tap square; the Glyph child draws the pixel art.
     static void SetGlyph(GameObject go, Sprite tapSprite, Sprite drawn, int world, float drop)
@@ -338,6 +399,17 @@ public class PauseQuickActions : MonoBehaviour
         bool vertical = Vertical(band, screen);
         PositionTopRight(replayClone, 0, offset, panelH, vertical);
         PositionTopRight(leaveClone, 1, offset, panelH, vertical);
+        PositionAt(dronesClone, DronesRect(band, safe, screen), safe, s);
+    }
+
+    static void PositionAt(GameObject go, Rect px, Rect safe, float s)
+    {
+        if (go == null) return;
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+        rt.localScale = Vector3.one;
+        rt.sizeDelta = new Vector2(ButtonSize, ButtonSize);
+        rt.anchoredPosition = new Vector2((px.xMax - safe.xMax) / s, (px.yMax - safe.yMax) / s);
     }
 
     // For previews and tests: lay the buttons out for a given screen rather
@@ -462,6 +534,13 @@ public class PauseQuickActions : MonoBehaviour
         if (ReviveOffer.IsOpen) show = false;   // the revive card is up: nothing to leave by under it
         if (replayClone != null) replayClone.SetActive(show);
         if (leaveClone != null) leaveClone.SetActive(show);
+        // DRONES: only over a stopped run (PauseDronePanel.ShouldShow: never with no pauses left, on the results, ...)
+        bool drones = PauseDronePanel.ShowNow() && PauseDronePanel.AnyDrone();
+        if (dronesClone != null && dronesClone.activeSelf != drones)
+        {
+            if (drones) SkinDrones();
+            dronesClone.SetActive(drones);
+        }
     }
 }
 

@@ -184,11 +184,11 @@ Store policy: screenshots must show real gameplay or UI, no device frames implyi
 The text for each release's "What's New" (Google Play: release notes, max 500 characters per language; App Store:
 "What's New in This Version", max 4000). Newest first. Only what is true in the shipping build.
 
-### 2.0.0 (Android version code 10042)
+### 2.0.0 (Android version code 10043)
 
 Season 3. Covers everything player-facing merged since 1.4.0 (10041, shipped Dec 9 2026), #631-#703. The 1.5.0 notes below never
 shipped. Eight worlds: Spire is live in release builds (`WorldManager.SpireInRelease`) and is mentioned first in both texts. Runs start with ONE drone (#690), not a pick of three. Each line was checked against
-master and its PR. Version code 10042 is what master holds; 1.4.0 (10041) was the last upload, so 10042 is unused.
+master and its PR. Version code 10043 (1.4.0, 10041, was the last store release).
 Refreshed Dec 22 through #722 (Spire roster, elites, no-halo drones, speed carry). Not yet approved by the owner. If #704 (lured elites pay full star dust) merges before release, the friendly-fire line still holds for
 ordinary kills; revisit it for elites.
 
