@@ -186,14 +186,19 @@ public sealed class PauseSlam : MonoBehaviour
     // The pause count the HUD should read: one less from TickDelay after a charged lift, until the resume lands.
     public static int ShownPauses(int real)
     {
+        real = Mathf.Max(0, real - PerfectPause.Lent);   // (a pause lent for a PERFECT lift with none left is never counted)
         var s = instance;
         if (s == null || !s.pending || s.pendingAge < TickDelay) return real;
         return Mathf.Min(real, s.target);
     }
 
     // ---- events (moveStarsBackground) ----
+    // The lettering of the slam now up (tests): PAUSED!!, or PERFECT!! for a perfect lift.
+    public static string ShownCaption { get { return instance != null && instance.bodyText != null ? instance.bodyText.text : null; } }
+
     public static void OnPaused(GameObject icon)
     {
+        bool perfect = PerfectPause.OnLift();   // (it may lend the pause this lift freezes on: asked before the count is read)
         int left = score.pauseCounter;
         if (!ShouldSlam(score.RunHasStarted, left, buttonClicks.playerDied, KillCam.Playing))
         {
@@ -202,8 +207,8 @@ public sealed class PauseSlam : MonoBehaviour
         }
         var s = Ensure();
         bool scripted = BossEncounter.FreePress || Planetfall.FreePress || Liftoff.FreePress || PortalArrival.FreePress || OrbitSling.FreePress || FirstTimeHints.FreePress || DronePicks.FreePress || ReviveOffer.FreePress;
-        bool spend = WillSpend(score.RunHasStarted, scripted || TestForceFree, AtomFusions.StasisFreeLeft > 0);
-        s.Begin(icon, left, spend);
+        bool spend = !perfect && WillSpend(score.RunHasStarted, scripted || TestForceFree, AtomFusions.StasisFreeLeft > 0);
+        s.Begin(icon, left, spend, perfect);
     }
 
     public static void OnResumed()
@@ -224,7 +229,7 @@ public sealed class PauseSlam : MonoBehaviour
     {
         var s = Ensure();
         s.Size(FontPxFor(ScreenInfo.Size, UiScale.UnitPx));
-        if (s.bodyText.font != null) s.bodyText.font.RequestCharactersInTexture(Caption, s.bodyText.fontSize, FontStyle.Normal);
+        if (s.bodyText.font != null) s.bodyText.font.RequestCharactersInTexture(Caption + PerfectPause.Caption, s.bodyText.fontSize, FontStyle.Normal);
         if (s.EnsureMinus())
         {
             s.minusText.gameObject.SetActive(false);
@@ -323,8 +328,11 @@ public sealed class PauseSlam : MonoBehaviour
     }
 
     // ---- play ----
-    void Begin(GameObject icon, int left, bool spend)
+    void Begin(GameObject icon, int left, bool spend, bool perfect = false)
     {
+        // PERFECT!! wears the same lettering; the box is re-measured only when the word changes
+        string caption = perfect ? PerfectPause.Caption : Caption;
+        if (bodyText.text != caption) { bodyText.text = caption; ghostText.text = caption; fontBuilt = -1f; }
         Vector2 screen = ScreenInfo.Size;
         Size(FontPxFor(screen, UiScale.UnitPx));
 

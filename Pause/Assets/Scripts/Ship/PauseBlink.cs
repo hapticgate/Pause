@@ -42,10 +42,12 @@ public static class PauseBlink
     public static bool Safe(BlinkKind kind) { return kind != BlinkKind.Unpaid; }
 
     // The game's own free presses (never a first-time hint's: see Classify).
+    public static System.Func<bool> GameFreeOverride;   // tests / review stills: stand in for the game's state
     public static bool GameFreePress
     {
         get
         {
+            if (GameFreeOverride != null) return GameFreeOverride();
             return BossEncounter.FreePress || Planetfall.FreePress || Liftoff.FreePress || PortalArrival.FreePress ||
                    OrbitSling.FreePress || DronePicks.FreePress || ReviveOffer.FreePress;
         }
@@ -55,7 +57,7 @@ public static class PauseBlink
     public static BlinkKind Current()
     {
         bool left = score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0;
-        return Classify(left, RunScore.PauseUsedThisFrame, GameFreePress, FirstTimeHints.FreePress, false);
+        return Classify(left, RunScore.PauseUsedThisFrame, GameFreePress, FirstTimeHints.FreePress, PerfectPause.Armed);
     }
 
     public static void Note(BlinkKind kind)

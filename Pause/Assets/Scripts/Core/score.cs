@@ -60,6 +60,7 @@ public class score : MonoBehaviour {
         Boosters.BeginRush(paysRealDust);   // an Atom Rush charge is spent here, for this run only
         HazardClear.BeginRun();
         ReviveRun.BeginRun();   // no revives yet; the offer card and its freeze are cleared with the run
+        PerfectPause.BeginRun();
         FirstFlightRamp.BeginRun(paysRealDust);   // the first real run after the cold open starts gently (FirstFlightRamp)
         HeartTierRun.BeginRun();   // this run's enemy-heart tiers follow the pilot's power (HeartTiers)
         ShotAtoms.BeginRun();   // the shot atoms are per run: a new run starts with none
@@ -134,6 +135,7 @@ public class score : MonoBehaviour {
             }
             else if (ShouldSpendPause(hasStartedRun, pauseCounterBool))
                 pauseCounterFunction();
+            PerfectPause.NotePress();
             StepRunning();
         }
         else if (pauseCounter <= 0 && !buttonClicks.playerDied)
@@ -238,6 +240,16 @@ public class score : MonoBehaviour {
     }
     void pauseCounterFunction()
     {
+        // PERFECT PAUSE: the lift came in the last instant before a hit. Nothing is spent (a pause lent for a lift with none
+        // left is taken back); the freeze happened, so the x2 window and the per-world pause achievements see it; no refund.
+        if (PerfectPause.TakeForResume(out bool lent))
+        {
+            if (lent && pauseCounter > 0) pauseCounter--;
+            pauseCounterBool = true;
+            RunScore.OnPauseUsed();
+            AchievementTracker.OnPauseSpent();
+            return;
+        }
         // STASIS (pause + shield): a few freezes are free while shielded (AtomFusions)
         if (AtomFusions.ConsumeFreePause())
         {
