@@ -223,6 +223,48 @@ public static class ChestMonster
     }
 }
 
+// The short thin trail behind a box being pulled, in the world's cue colour, out of the chest's own pooled bits. The pull is a
+// function of its progress, so the trail is the path a moment back: nothing is remembered.
+public sealed class ChestTrail
+{
+    public const int Links = 6;
+    public const float Back = .055f;   // of the flight, per link
+    readonly SpriteRenderer[] links = new SpriteRenderer[Links];
+    bool released;
+
+    public ChestTrail(int order)
+    {
+        var white = DroneChestOpening.WhiteSprite();
+        for (int i = 0; i < Links; i++) { links[i] = ChestMonsterFx.Take(); links[i].sprite = white; links[i].sortingOrder = order; }
+    }
+
+    public void Draw(Vector2 from, Vector2 target, float u, float units, Color tint)
+    {
+        if (released) return;
+        for (int i = 0; i < Links; i++)
+        {
+            var link = links[i];
+            if (link == null) continue;
+            Vector2 head = ChestMonster.PullAt(from, target, u - i * Back), tail = ChestMonster.PullAt(from, target, u - (i + 1) * Back);
+            Vector2 d = head - tail;
+            float length = d.magnitude;
+            link.enabled = length > .01f;
+            if (!link.enabled) continue;
+            float fade = 1f - i / (float)Links;
+            link.transform.SetPositionAndRotation((head + tail) * .5f, Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg));
+            link.transform.localScale = new Vector3(length, units * .09f * fade, 1f);
+            link.color = AkiraPalette.WithAlpha(tint, .75f * fade);
+        }
+    }
+
+    public void Release()
+    {
+        if (released) return;
+        released = true;
+        foreach (var link in links) ChestMonsterFx.Give(link);
+    }
+}
+
 // The pooled drawing round one opening: the flickering seam, the dust and sparks a knock spits out, and the flying pieces.
 // Everything is a function of the seconds since the opening began (seekable); nothing is allocated while it plays.
 public sealed class ChestMonsterFx
@@ -313,7 +355,7 @@ public sealed class ChestMonsterFx
         p.draw.SetPropertyBlock(block);
     }
 
-    static SpriteRenderer Take()
+    public static SpriteRenderer Take()
     {
         SpriteRenderer sr = null;
         while (pool.Count > 0 && sr == null) sr = pool.Pop();
@@ -462,7 +504,7 @@ public sealed class ChestMonsterFx
         if (p == null || p.go == null) return;
         p.draw.enabled = false; p.go.SetActive(false); piecePool.Push(p);
     }
-    static void Give(SpriteRenderer sr)
+    public static void Give(SpriteRenderer sr)
     {
         if (sr == null) return;
         sr.enabled = false; sr.gameObject.SetActive(false); pool.Push(sr);

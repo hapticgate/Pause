@@ -48,6 +48,13 @@ public partial class ScoreHud
         return flying && !blocked ? FlyingAlpha : 1f;
     }
 
+    // While a chest or vault breaks open the board stays as it was: the world is held, but nothing of the pause screen
+    // shows until the box is done (DroneChestOpening.Showing).
+    public static float TargetFor(float alpha, bool flying, bool blocked, bool boxOpening)
+    {
+        return boxOpening && !blocked ? alpha : BoardTarget(flying, blocked);
+    }
+
     // One step toward `target` (pure): down over FadeOutSeconds, up over FadeInSeconds, linear on unscaled dt.
     public static float StepBoardAlpha(float alpha, float target, float dt)
     {
@@ -81,7 +88,7 @@ public partial class ScoreHud
         else
         {
             bool blocked = FadeBlocked != null && FadeBlocked();
-            float target = BoardTarget(FlyingSource != null && FlyingSource(), blocked);
+            float target = TargetFor(boardGroup.alpha, FlyingSource != null && FlyingSource(), blocked, DroneChestOpening.Showing);
             // a block shows the board at once (a PAUSE fades it back in over FadeInSeconds)
             alpha = blocked ? 1f : StepBoardAlpha(boardGroup.alpha, target, dt);
             to = (1f - alpha) / (1f - FlyingAlpha);

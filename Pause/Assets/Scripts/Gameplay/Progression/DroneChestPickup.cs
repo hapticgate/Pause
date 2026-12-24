@@ -18,6 +18,13 @@ public sealed class DroneChestPickup : MonoBehaviour
 {
     public const string ChestSprite = "DronePicks/chest", VaultSprite = "DronePicks/vault";
     public const float ChestUnits = .62f, VaultUnits = .95f;   // drawn width, world units
+    // The elite chest is carried (popped in, pulled, broken open in flight) this much bigger, or it is lost against the backdrop.
+    // The vault is big enough already, and the held break (DroneChestOpening) sizes itself against the view.
+    public const float EliteCarryScale = 1.5f;
+    public static float CarriedUnits(PickSource source) { return source == PickSource.BossVault ? VaultUnits : ChestUnits * EliteCarryScale; }
+    // under the ship, every enemy and every shot (with the trail under the box), as the in-flight break is
+    public const int BoxOrder = DroneChestOpening.FlightOrder - 3, GlowOrder = BoxOrder - 1, TrailOrder = BoxOrder - 2;
+    ChestTrail trail;
     public const string ChestName = "eliteChest", VaultName = "bossVault";
 
     // ---- the drop ----
@@ -120,6 +127,8 @@ public sealed class DroneChestPickup : MonoBehaviour
         {
             Vector2 p = ChestMonster.PullAt(pullFrom, RestSpot(ship), u);
             transform.position = new Vector3(p.x, p.y, transform.position.z);
+            if (trail == null) trail = new ChestTrail(TrailOrder);
+            trail.Draw(pullFrom, RestSpot(ship), u, CarriedUnits(source), DroneChestOpening.TintFor(WorldManager.CurrentIndex));
         }
         // it leans into the flight and stretches a little as it speeds up
         float stretch = .14f * Mathf.Sin(u * Mathf.PI);
@@ -132,7 +141,7 @@ public sealed class DroneChestPickup : MonoBehaviour
     Vector2 RestSpot(Transform ship)
     {
         Rect view = ChestMonster.View;
-        float units = source == PickSource.BossVault ? VaultUnits : ChestUnits;
+        float units = !Freezes(source) ? CarriedUnits(source) : source == PickSource.BossVault ? VaultUnits : ChestUnits;
         float half = units * DroneChestOpening.PeakOnView(source, units, view, !Freezes(source)) * .5f;
         return ChestMonster.Rest(ship.position, ChestMonster.ShipHalf, half, view);
     }
@@ -148,8 +157,9 @@ public sealed class DroneChestPickup : MonoBehaviour
     void Glow(float at)
     {
         if (glow == null) return;
-        var c = glow.color; c.a = (.10f + .42f * BlinkAt(at)) * Mathf.Clamp01(at / .2f); glow.color = c;
-        float s = 1.10f + .06f * BlinkAt(at);
+        // (brighter and a little wider in flight: it has to be followed with the eye)
+        var c = glow.color; c.a = (pulling ? .45f + .45f * BlinkAt(at) : .10f + .42f * BlinkAt(at)) * Mathf.Clamp01(at / .2f); glow.color = c;
+        float s = (pulling ? 1.16f : 1.10f) + .06f * BlinkAt(at);
         glow.transform.localScale = new Vector3(s, s, 1f);
     }
 
@@ -158,9 +168,12 @@ public sealed class DroneChestPickup : MonoBehaviour
     {
         claimed = true;
         live.Remove(this);
+        ReleaseTrail();
         if (Application.isPlaying) Pooled.Destroy(gameObject);
         else Object.DestroyImmediate(gameObject);
     }
+
+    void ReleaseTrail() { if (trail != null) trail.Release(); trail = null; }
 
     public PickSource source;
     bool claimed;
@@ -198,11 +211,11 @@ public sealed class DroneChestPickup : MonoBehaviour
         go.tag = "pickUp"; go.transform.position = at;
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = Resources.Load<Sprite>(vault ? VaultSprite : ChestSprite);
-        sr.sortingOrder = 9;
-        float units = vault ? VaultUnits : ChestUnits;
+        sr.sortingOrder = BoxOrder;
+        float units = CarriedUnits(source);
         float native = sr.sprite != null ? sr.sprite.bounds.size.x : 1f;
         go.transform.localScale = Vector3.one * (native > 0f ? units / native : 1f);
-        var col = go.AddComponent<CircleCollider2D>(); col.isTrigger = true; col.radius = native * .42f;
+        var col = go.AddComponent<CircleCollider2D>(); col.isTrigger = true; col.radius = native * .42f * (vault ? 1f : 1f / EliteCarryScale);   // (the touch reach is unchanged)
         var rb = go.AddComponent<Rigidbody2D>(); rb.bodyType = RigidbodyType2D.Kinematic; rb.gravityScale = 0f;
         var mover = go.AddComponent<moveItemEnmInStrightLine>();
         mover.station = true;   // it is flown by DroneChestPickup.Step: the world's scroll does not carry it off
@@ -214,10 +227,10 @@ public sealed class DroneChestPickup : MonoBehaviour
         halo.transform.SetParent(go.transform, false);
         if (!live.Contains(chest)) live.Add(chest);
         chest.glow = halo.AddComponent<SpriteRenderer>();
-        chest.glow.sprite = sr.sprite; chest.glow.sortingOrder = 8;
+        chest.glow.sprite = sr.sprite; chest.glow.sortingOrder = GlowOrder;
         var gc = DroneChestOpening.TintFor(WorldManager.CurrentIndex); gc.a = 0f; chest.glow.color = gc;
         halo.transform.localScale = new Vector3(1.1f, 1.1f, 1f);
-        SpawnFootprint.Attach(go, Vector2.one * units * .5f, SpawnLayer.Pickup);
+        SpawnFootprint.Attach(go, Vector2.one * (vault ? VaultUnits : ChestUnits) * .5f, SpawnLayer.Pickup);
         DroneUpgradePing.WhenInView(go);
         return go;
     }
@@ -246,7 +259,8 @@ public sealed class DroneChestPickup : MonoBehaviour
         else { DronePicks.Queue(PickSource.EliteChest); n = 1; LevelUpAchievements.OnEliteChestOpened(); }
         // in a run the box is broken open from inside (DroneChestOpening), and its rewards wait for that
         if ((Application.isPlaying || OpensForTests) && !silent)
-            DroneChestOpening.Play(source, transform.position, source == PickSource.BossVault ? VaultUnits : ChestUnits, null, tier, !Freezes(source));
+            DroneChestOpening.Play(source, transform.position, Freezes(source) ? (source == PickSource.BossVault ? VaultUnits : ChestUnits) : CarriedUnits(source), null, tier, !Freezes(source));
+        ReleaseTrail();
         if (Application.isPlaying) Pooled.Destroy(gameObject);
         else Object.DestroyImmediate(gameObject);
         return n;

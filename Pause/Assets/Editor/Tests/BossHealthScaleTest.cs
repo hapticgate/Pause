@@ -1,9 +1,10 @@
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// BOSSES: 4x HEALTH (BossConfig.WorldHealthScale: 2x user Dec 22 2026, another 100% Dec 24 2026). Every other suite runs at 1 (TestHarness.Sandbox); this one runs the shipped value.
-//   * every world's shipped scale is 4
-//   * the hearts, the armour bars, the damage stages and the phases are unchanged (same count, same fractions): a boss takes four times the hits
+// BOSSES: HEALTH SCALE PER WORLD (BossConfig.WorldHealthScale: 2x user Dec 22 2026; Dec 24 2026 tuned per world between 2 and 4). Every
+// other suite runs at 1 (TestHarness.Sandbox); this one runs the shipped table (the quarter-hit arithmetic is checked at a fixed 4).
+//   * every world's shipped scale is the tuned table's
+//   * the hearts, the armour bars, the damage stages and the phases are unchanged (same count, same fractions): a boss takes scale times the hits
 //   * a real hit (TakePlayerHit) counts a quarter; the raw bookkeeping calls (OnShipAttackHit) stay in heart units
 //   * the bar reads the scaled max, and the pause attack's 8 % is of the scaled max
 //   * ultimates keep their -25 % on bosses (applied before the scale) and i-frames stay 0
@@ -18,13 +19,15 @@ public static class BossHealthScaleTest
 
     public static void Run() { TestHarness.Exit(Execute()); }
 
+    static readonly float[] Shipped = { 2f, 2f, 2.5f, 2f, 3f, 3.5f, 2.5f, 3f };
+
     public static int Execute()
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         try
         {
-            Check("every world ships at 4 and the i-frames stay 0", BossConfig.HealthScaleOverride == 1f && System.Array.TrueForAll(BossConfig.WorldHealthScale, s => s == 4f) && BossConfig.WorldHealthScale.Length == WorldManager.Worlds.Length && BossConfig.HitInvulnerableSeconds == 0f);
+            Check("every world ships at its tuned scale (2 to 4) and the i-frames stay 0", BossConfig.HealthScaleOverride == 1f && System.Linq.Enumerable.SequenceEqual(BossConfig.WorldHealthScale, Shipped) && System.Array.TrueForAll(Shipped, s => s >= 2f && s <= 4f) && BossConfig.WorldHealthScale.Length == WorldManager.Worlds.Length && BossConfig.HitInvulnerableSeconds == 0f);
             BossConfig.HealthScaleOverride = null;
             EveryWorld();
             HitsCountAQuarter();
@@ -83,15 +86,19 @@ public static class BossHealthScaleTest
             float one = Max(w, 1f), four = Max(w, 4f);
             sb.Append(' ').Append(w).Append(':').Append(one.ToString("0")).Append("->").Append(four.ToString("0"));
             all &= one > 0f && Mathf.Abs(four - 4f * one) < .01f;
+            BossConfig.HealthScaleOverride = null;
+            var shipped = Start(w);
+            all &= Mathf.Abs(shipped.MaxHp - Shipped[w] * one) < .01f;
             var e = BossEncounter.Instance;
             all &= e != null && e.MaxHearts == BossConfig.HeartsForWorld(w);   // the heart count is unchanged
         }
         Debug.Log(sb.ToString());
-        Check("every world's boss has exactly four times the max HP, with the same hearts", all);
+        Check("every world's boss has its scale times the max HP (four at 4, the tuned one as shipped), with the same hearts", all);
     }
 
     static void HitsCountAQuarter()
     {
+        BossConfig.HealthScaleOverride = 4f;   // (the arithmetic at a fixed scale: the shipped ones are checked above)
         var e = Start(0);
         int hearts = e.HeartsLeft, hp = e.HitPointsLeft, stages = e.MaxHearts;
         for (int i = 0; i < 3; i++) e.TakePlayerHit(1f, Vector3.zero);
@@ -105,6 +112,7 @@ public static class BossHealthScaleTest
         while (!e.Destroyed && hits < 2000) { e.TakePlayerHit(.25f, Vector3.zero); hits++; }
         Check("a weight-.25 stream needs 4 x 4 x hearts hits to kill (" + hits + " of " + 16 * e.MaxHearts + ")", hits == 16 * e.MaxHearts && e.Destroyed);
         Check("the damage stage still follows the hearts' share", BossArt.DamageStage(e.MaxHearts, e.MaxHearts) == 0);
+        BossConfig.HealthScaleOverride = null;
     }
 
     static void BarAndPauseAttack()

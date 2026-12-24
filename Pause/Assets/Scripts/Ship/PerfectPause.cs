@@ -115,6 +115,8 @@ public static class PerfectPause
             float dx = p.x - ship.x, dy = p.y - ship.y;
             if (dx * dx + dy * dy > near2) continue;
             if (!ShipTargets.IsThreat(t)) continue;
+            // (an elite still on its way in or out can be shot but not flown into: no hit would land)
+            if (t.Elite != null && !t.Elite.ContactLive) continue;
             int id = t.gameObject.GetInstanceID();
             ids[count] = id; at[count] = p; radii[count] = t.Radius;
             measured[count] = false;

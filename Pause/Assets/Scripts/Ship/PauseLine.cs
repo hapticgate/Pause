@@ -103,7 +103,7 @@ public static class PauseLine
             if (go.TryGetComponent(out elite))
             {
                 // its existing share, once: a second touch inside its blink guard costs nothing
-                if (elite.InPlay) { EliteShip.TeleportStrike(go, at); LastElites++; }
+                if (elite.Hittable) { EliteShip.TeleportStrike(go, at); LastElites++; }   // (arriving or leaving counts: EliteShip.Reach)
                 continue;
             }
             if (go.GetComponent<IShipAttackTarget>() != null)

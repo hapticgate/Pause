@@ -180,7 +180,7 @@ public static class ChestOpenCapture
     static void Open(ScreenFitRig rig, PickSource source, float t, bool flight, int world)
     {
         Flight(rig, world);
-        var o = DroneChestOpening.Play(source, ChestMonster.ShipForTests.position + Vector3.up * 2f, source == PickSource.BossVault ? DroneChestPickup.VaultUnits : DroneChestPickup.ChestUnits, null, BoxTier.Normal, flight);
+        var o = DroneChestOpening.Play(source, ChestMonster.ShipForTests.position + Vector3.up * 2f, flight ? DroneChestPickup.CarriedUnits(source) : source == PickSource.BossVault ? DroneChestPickup.VaultUnits : DroneChestPickup.ChestUnits, null, BoxTier.Normal, flight);
         if (o == null) throw new System.Exception("no opening built");
         o.Step(t);
         // the order (user): PAUSED! and the cards only once the box is done -- the frame past its end shows them

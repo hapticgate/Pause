@@ -96,6 +96,9 @@ public static class GravityRunTest
         EliteSystem.Clear();
         AltitudeChange.Reset();
         FloatieBullets.ReleaseAll();
+        DroneBuild.BeginRun();   // (the gunner flies the stock drone guns: no squad, module or shot atom left over from an earlier suite)
+        DroneSquad.BeginRun(Guns);
+        ShotAtoms.BeginRun();
         live = false;
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         Time.timeScale = 1f;
@@ -440,8 +443,11 @@ public static class GravityRunTest
             if (e == null || e.State == EliteState.Dead) break;
             pilot.position = new Vector3(e.Position.x, -3.2f, 0f);
             Guns_(Dt);
+            if (e == null || e.State == EliteState.Dead) break;   // (it can be shot down now: the guns may finish it mid-pull)
             if (e.TakeHit(EliteDamage.PlayerWeapon, e.Position)) taken++;
+            if (e == null || e.State == EliteState.Dead) break;
             if (e.TakeHit(EliteDamage.Teleport, e.Position, 1)) taken++;
+            if (e == null || e.State == EliteState.Dead) break;
             e.ForceAttack();
             if (e.State == EliteState.Attack) attackFrames++;
         }

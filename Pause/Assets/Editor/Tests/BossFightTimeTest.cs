@@ -144,16 +144,23 @@ public static class BossFightTimeTest
     //   scripts/unity-batch.sh -projectPath <repo>/Pause -executeMethod BossFightTimeTest.Report     (lines tagged [BFTR] in the log)
     // Time each boss takes to die with the escape clock out of the way (ReportCap s), at a flat x2 (before Dec 24) and at
     // BossConfig.WorldHealthScale: median of six ships, and how many of the six would have killed it before it escapes.
+    // THE SQUADS are built by the game's own cards (Upgrades), as many upgrades as a run of that quality has had by the boss of world w
+    // (0 based): about 2.4 level-up picks, 1.5 elite chest gifts and 3.4 vault items a world, the vault of a boss paid after its fight.
+    //   weak      1 + 3.5 w upgrades, each card at random, weapon level 0
+    //   average   4 + 7 w,           each card at random, weapon level MidLevel
+    //   strong    6 + 9 w,           fusions, evolutions and recruits first, weapon level max
+    // Modules, evolutions and fusions therefore count as dealt. Not modelled (the times are a floor for a real player): the pause
+    // blink's share of the boss (PauseAttackTuning.BossShare), secret powers, Exhale (at most one early shot per drone per pause,
+    // under 2% of a squad's fire), rams and shot-atom pickups.
     public const float ReportCap = 600f;
+    static readonly float[] UpgradeBase = { 1f, 4f, 6f }, UpgradePerWorld = { 3.5f, 7f, 9f };
+    public static int UpgradesAt(int quality, int world) { return Mathf.RoundToInt(UpgradeBase[quality] + UpgradePerWorld[quality] * world); }
 
     public static void Report()
     {
         int[] ships = { 0, 3, 6, 9, 12, 15 };
         string[] names = { "weak", "average", "strong" };
         int[] weapon = { 0, MidLevel, ShipWeaponUpgrades.MaxLevel };
-        int[] drones = { 1, 3, 6 };
-        int[] droneLevel = { 1, 4, 7 };
-        float[] power = { 0f, .4f, 1f };
         var table = new StringBuilder("\n[BFTR] world squad | x2: median s (of 6 killed before " + BossConfig.EscapeSeconds + " s) | WorldHealthScale: the same\n");
         float powerWas = EnemyHp.PowerOverride;
         using (new TestHarness.Sandbox())
@@ -173,10 +180,10 @@ public static class BossFightTimeTest
                         for (int i = 0; i < ships.Length; i++)
                         {
                             BossConfig.HealthScaleOverride = scale;
-                            EnemyHp.PowerOverride = power[q];
+                            EnemyHp.PowerOverride = -1f;   // (the boss reads the squad actually flown)
                             level = weapon[q];
-                            int count = drones[q], at = droneLevel[q];
-                            squad = () => Squad(count, at);
+                            int ship = ships[i], upgrades = UpgradesAt(q, w), seed = 100 * w + ship, quality = q;
+                            squad = () => Upgrades(ship, upgrades, seed, quality == 2);
                             var r = Fight(ships[i], w, Mode.Full);
                             times[i] = r.killed ? r.seconds : ReportCap;
                             if (times[i] <= BossConfig.EscapeSeconds) inTime++;
@@ -202,19 +209,29 @@ public static class BossFightTimeTest
         TestHarness.Exit(0);
     }
 
-    static void Squad(int count, int droneLevel)
+    // The squad after `upgrades` cards: the run's three berths and the ship's own drone, then each upgrade is a level-up's three cards
+    // with one taken (at random; `best`: a fusion, evolution or recruit first), and a ready evolution or fusion merges at once as a
+    // vault does. The same seed gives the same squad at every scale.
+    static void Upgrades(int ship, int upgrades, int seed, bool best)
     {
+        PlayerPrefs.SetInt("spawnShip", ship);
         DroneBuild.BeginRun();
-        DroneSquad.BeginRun(count);
-        ShotAtoms.SetDroneCount(count);
-        int slot = 0;
-        foreach (DroneType t in System.Enum.GetValues(typeof(DroneType)))
+        DroneSquad.BeginRun(DroneSquad.BaseStartingSlots);
+        DroneBuild.SetType(0, DroneStarters.TypeFor(ship), 1);
+        var random = new System.Random(seed);
+        System.Func<float> roll = () => (float)random.NextDouble();
+        for (int i = 0; i < upgrades; i++)
         {
-            if (slot >= count) break;
-            if (t == DroneType.None || DroneTypes.ClassOf(t) != DroneClass.Form) continue;
-            if (DroneBuild.SetType(slot, t, droneLevel)) slot++;
+            var cards = DronePickDeck.Deal(PickSource.LevelUp, roll);
+            int take = random.Next(cards.Length);
+            if (best)
+                for (int c = cards.Length - 1; c >= 0; c--)
+                    if (cards[c].kind == PickKind.Fusion || cards[c].kind == PickKind.Combo || cards[c].kind == PickKind.Recruit) take = c;
+            DronePickDeck.Apply(cards[take]);
+            PickCard ready;
+            for (int k = 0; k < 4 && DronePickDeck.ReadyCard(out ready); k++) if (!DronePickDeck.Apply(ready).ok) break;
         }
-        if (slot < count) Debug.LogError("[BFTR] squad short: " + slot + " of " + count);
+        ShotAtoms.SetDroneCount(DroneSquad.ActiveCount);
     }
 
     // ---- one fight ----------------------------------------------------------

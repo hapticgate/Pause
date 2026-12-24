@@ -38,6 +38,7 @@ public static class EliteHittableTest
             LiftOff();
             RoamerAtTheEdge();
             NoContactBeforeJoining();
+            PauseAgainstArriving();
             EveryWorld();
         }
         finally
@@ -425,6 +426,54 @@ public static class EliteHittableTest
         PlayerInvuln.Reset();
         Trigger.Invoke(cd, new object[] { e.Collider });
         Check("once it has joined, the ram counts as ever", e.ContactLive && collisionDetection.lifeCounter == 1);
+    }
+
+    // ---- the pause attack against one still arriving -----------------------------
+
+    static EliteShip Arriving()
+    {
+        Fresh();
+        var def = AnyDef();
+        Ways(def, 0, out var from, out var to);
+        var e = EliteShip.CreateDogfight(def, from, to, .2f);
+        e.AttackCooldown = 999f;
+        for (int i = 0; i < 300 && !e.Hittable; i++) EliteSystem.Step(Dt);
+        Physics2D.SyncTransforms();
+        return e;
+    }
+
+    static void PauseAgainstArriving()
+    {
+        var e = Arriving();
+        Vector2 at = e.Position;
+        float hp = e.HpLeft;
+        TeleportFx.Play(at + Vector2.down * 4f, at, BlinkKind.Unpaid);
+        Check("an unpaid blink onto an arriving elite never hurts it", e.Hittable && !e.ContactLive && e.HpLeft == hp);
+        TeleportFx.Play(at + Vector2.down * 4f, at, BlinkKind.Paid);
+        float after = e.HpLeft;
+        TeleportFx.Play(at + Vector2.down * 4f, at, BlinkKind.Paid);
+        Check("a paid blink onto it hurts it once (" + hp + " -> " + after + " -> " + e.HpLeft + ")", after < hp && e.HpLeft == after);
+
+        e = Arriving();
+        at = e.Position;
+        hp = e.HpLeft;
+        PauseLine.Reset();
+        TeleportFx.Play(at + Vector2.down * 3f, at + Vector2.up * 3f, BlinkKind.Paid);
+        Check("a paid blink's line across it hurts it once (" + PauseLine.LastElites + ")", PauseLine.LastElites == 1 && e.HpLeft < hp);
+        PauseLine.Reset();
+
+        e = Arriving();
+        int frame = 100;
+        PerfectPause.BeginRun();
+        PerfectPause.FrameOverride = () => frame;
+        PerfectPause.Track(e.Position + Vector2.down * .3f, Dt);
+        int arriving = PerfectPause.Tracked;
+        for (int i = 0; i < 300 && !e.ContactLive; i++) EliteSystem.Step(Dt);
+        frame++;
+        PerfectPause.Track(e.Position + Vector2.down * .3f, Dt);
+        Check("one still arriving is no PERFECT PAUSE threat, a joined one is (" + arriving + ", " + PerfectPause.Tracked + ")", arriving == 0 && PerfectPause.Tracked == 1);
+        PerfectPause.FrameOverride = null;
+        PerfectPause.BeginRun();
     }
 
     // ---- 5. every world: never a full-size elite in the view that cannot be hit --------

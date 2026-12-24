@@ -76,20 +76,21 @@ public static class BossConfig
     // Phase 3 (the last third) shortens every pattern's cooldown by this.
     public static float FinalPhaseCooldownScale = 0.75f;
 
-    // user Dec 22 2026: bosses 2x health; Dec 24 2026: another 100% on that (4x). Every hit on a boss counts 1 / its world's scale against its hearts and armour bars (BossEncounter.ApplyHit),
+    // user Dec 22 2026: bosses 2x health; Dec 24 2026: up to 4x, tuned per world so an average squad wins in about 60-90 s
+    // and a strong one takes 40 s or more (BossFightTimeTest.Report); never under 2. Every hit on a boss counts 1 / its world's scale against its hearts and armour bars (BossEncounter.ApplyHit),
     // so each boss takes that many times the damage to kill at the same heart count, damage stages and phase fractions; the HP bar and the
     // pause attack's 8 % read the scaled max (BossEncounter.MaxHp). Ordinary enemies and elites are untouched.
     // TUNE A BOSS HERE, one entry per world (WorldManager.Worlds order).
     public static readonly float[] WorldHealthScale =
     {
-        4f,   // Space
-        4f,   // Frost
-        4f,   // Verdant
-        4f,   // Ember
-        4f,   // Tide
-        4f,   // Storm
-        4f,   // Desert
-        4f,   // Spire
+        2f,   // Space
+        2f,   // Frost
+        2.5f, // Verdant
+        2f,   // Ember
+        3f,   // Tide
+        3.5f, // Storm
+        2.5f, // Desert
+        3f,   // Spire
     };
     // null in the game. The test sandbox sets 1 for the suites written for one hit = one heart, like EliteDef.ScaleOverride.
     public static float? HealthScaleOverride;

@@ -697,7 +697,7 @@ public static class DustLevelUpTest
         Check("a losing roll drops nothing; a winning one drops the chest pickup (the Bastion art, smaller than the vault)",
               !none && drop && chest != null && chest.source == PickSource.EliteChest && DroneChestPickup.ChestsDropped == 1 && chest.CompareTag("pickUp") &&
               chest.GetComponent<SpriteRenderer>().sprite != null && DroneChestPickup.ChestUnits < DroneChestPickup.VaultUnits &&
-              Mathf.Abs(chest.GetComponent<SpriteRenderer>().bounds.size.x - DroneChestPickup.ChestUnits) < .02f);
+              Mathf.Abs(chest.GetComponent<SpriteRenderer>().bounds.size.x - DroneChestPickup.CarriedUnits(PickSource.EliteChest)) < .02f);
         int queued = chest != null ? chest.Open() : 0;
         DronePicks.Roll = Seeded(24);
         bool opened = DronePicks.OpenNext();
