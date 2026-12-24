@@ -286,6 +286,7 @@ public class ShipShield : MonoBehaviour
         }
         phase = Phase.Off;
         Blinking = false;
+        if (rolled) { AltitudeShipFx.PlaceBubble(root.transform, AltitudeShipFx.Upright, RestPosition, Vector3.one); rolled = false; sweepStep = -1; sweepArc = -1f; }
         SwapCollider(false);
         root.SetActive(false);
     }
@@ -339,6 +340,37 @@ public class ShipShield : MonoBehaviour
     // ------------------------------------------------------------------
 
     void Update() { Tick(ScaledDelta()); }
+
+    // THE SHIELD TURNS WITH THE HULL (AltitudeShipFx.Pose: the dive's and the climb's barrel roll, the stall, the PERFECT
+    // PAUSE's roll): the same lift, pitch, tilt and offset as the drawn hull, frame for frame, its width a bubble's (never a
+    // line), and a glint runs round its rim as it turns. Only the drawing: the hit zone is the ship's own collider
+    // (ShipHitbox / the shield trigger on the ship itself) and never moves. After the hull is posed (LateUpdate), on any clock.
+    static readonly Vector3 RestPosition = new Vector3(0f, 0f, -.01f);
+    bool rolled;
+    int sweepStep = -1;
+    float sweepArc = -1f;
+    public const int SweepSteps = 24;          // the glint's steps through one turn
+    public const float SweepWidth = .05f;      // of the outline's length, each side
+
+    public bool Rolled { get { return rolled; } }
+    public float SweepArc { get { return sweepArc; } }
+
+    void LateUpdate() { FollowRoll(); }
+
+    public void FollowRoll()
+    {
+        if (root == null || phase == Phase.Off) return;
+        AltitudeShipFx.RollPose pose;
+        bool on = AltitudeShipFx.PoseFor(transform, out pose);
+        if (!on && !rolled) return;
+        AltitudeShipFx.PlaceBubble(root.transform, pose, RestPosition, Vector3.one);
+        rolled = on;
+        int step = on && pose.turning ? Mathf.FloorToInt(pose.degrees / 360f * SweepSteps) : -1;
+        if (step == sweepStep) return;
+        sweepStep = step;
+        sweepArc = step < 0 ? -1f : Mathf.Repeat(step / (float)SweepSteps, 1f);
+        Paint();
+    }
 
     public void Tick(float dt)
     {
@@ -423,6 +455,7 @@ public class ShipShield : MonoBehaviour
             {
                 if (impactFrame) c = ShieldArt.ImpactWhite;
                 else if (edge || rippleHot) c = ShieldArt.Hot;
+                else if (sweepArc >= 0f && (ShieldContour.ArcDistance(arc, sweepArc) < SweepWidth || ShieldContour.ArcDistance(arc, Mathf.Repeat(sweepArc + .5f, 1f)) < SweepWidth)) c = ShieldArt.Hot;   // the roll's glint
                 else if (IsDash(arc, dashPhase)) c = ShieldArt.Dash;
                 else c = flicker ? ShieldArt.LineDim : ShieldArt.Line;
             }
