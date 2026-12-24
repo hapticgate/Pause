@@ -70,6 +70,9 @@ public class playerIsDead : MonoBehaviour
             killedBy = DamageLog.NameOf(DamageLog.RunKiller),
             hurtBy = DamageLog.RunHurtLine(DeathPanelView.HurtLineChars),
         };
+        // SO CLOSE: the run's nearest miss, read now (the aborted boss and the squad are still as the death left them)
+        results.soClose = SoClose.ForThisRun(results.practice, results.ranked, results.newBest, results.score, RunScore.BestAtStart,
+                                             score.paysRealDust ? score.totalCurrency : 0f);
 
         // A new best on a ranked run: its kill cam is kept for the codex
         // (KillCamArchive; only the latest such death, each replaces the last).

@@ -28,6 +28,7 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
         public float dustBonus;     // the end-of-run score bonus (ScoreRules.ScoreDustBonus)
         public string killedBy;     // the atlas log name of what landed the fatal hit (null: unknown)
         public string hurtBy;       // hearts lost on the way, "Name x2, Name" (null: none)
+        public string soClose;      // the run's nearest miss, one true line (SoClose; null: nothing was close, nothing is shown)
     }
 
     // Breakdown rows, in display order.
@@ -377,6 +378,9 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
         rootRt.offsetMin = rootRt.offsetMax = Vector2.zero;
         root.transform.SetAsLastSibling();
 
+#if UNITY_EDITOR
+        if (results.soClose == null && SoCloseForCapture != null) results.soClose = SoCloseForCapture;   // review stills only (PauseFunCapture)
+#endif
         var view = root.AddComponent<DeathPanelView>();
         view.results = results;
         view.font = dustText.font;
@@ -555,6 +559,21 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
         var title = NewText("Label", card, "BREAKDOWN", 20, Bone, TextAnchor.MiddleLeft);
         Place(title.rectTransform, Centered(LabelLeft + 100f, BreakdownTitleY, 200f, 30f));
         AddOutline(title.gameObject, Ink, 1.5f);
+        // SO CLOSE: the run's nearest miss, on the title row's free right half, right-aligned on the points column. Nothing
+        // when nothing was close (SoClose.Pick).
+        if (!string.IsNullOrEmpty(results.soClose))
+        {
+            soCloseText = NewText(SoCloseName, card, results.soClose, SoCloseFontSize, Gold, TextAnchor.MiddleRight);
+            float left = LabelLeft + Mathf.Ceil(title.preferredWidth) + SoCloseGap;
+            float room = ValueRight - left;
+            Place(soCloseText.rectTransform, new Rect(left, BreakdownTitleY - 15f, room, 30f));
+            AddOutline(soCloseText.gameObject, Ink, 1.5f);
+            // it never runs into the title: a long line is set a little smaller, down to SoCloseMinFontSize; one that still
+            // would not fit is not shown at all (never cut off)
+            float w = soCloseText.preferredWidth;
+            if (w > room) soCloseText.fontSize = Mathf.Max(SoCloseMinFontSize, Mathf.FloorToInt(SoCloseFontSize * room / w));
+            if (soCloseText.preferredWidth > room + .5f) { DestroyImmediate(soCloseText.gameObject); soCloseText = null; }
+        }
 
         rowPoints = BreakdownPoints(results.parts);
         int[] counts = BreakdownCounts(results.parts);
@@ -591,6 +610,16 @@ public class DeathPanelView : MonoBehaviour, IPointerDownHandler
     // Nothing is made up: an unknown killer shows a dash, no earlier hits reads "NO OTHER HITS".
     public const int HurtLineChars = 28;   // names fit the 520 px line at HurtFontSize before "+N more"
     const int HurtFontSize = 18, HurtMinFontSize = 18;   // 18 units stays >= 7 dp on the smallest (480x854) phones
+#if UNITY_EDITOR
+    public static string SoCloseForCapture;
+#endif
+    public const string SoCloseName = "SoClose";
+    public const int SoCloseFontSize = 17;      // the breakdown rows' own label size
+    public const int SoCloseMinFontSize = 15;
+    public const float SoCloseGap = 8f;         // clear of the BREAKDOWN title's box
+    Text soCloseText;
+    public Text SoCloseText { get { return soCloseText; } }
+
     public static string KilledByLabel(Results r) { return string.IsNullOrEmpty(r.killedBy) ? "-" : r.killedBy; }
     public static string HurtByLabel(Results r) { return string.IsNullOrEmpty(r.hurtBy) ? "NO OTHER HITS" : r.hurtBy.ToUpperInvariant(); }
 
