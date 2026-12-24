@@ -513,7 +513,7 @@ public class PauseDronePanel : MonoBehaviour
         appliedScreen = screen; appliedShipY = shipScreen.y; appliedIconY = iconY; appliedRows = rows.Count;
         Rect safe = ScreenInfo.SafeArea;
         // under the drone strip's place, and under the DRONES button where that hangs lower
-        float top = Mathf.Min(StripBottom(safe, screen), PauseQuickActions.DronesRect(TopBand.FrameFor(safe, screen), safe, screen).yMin - 4f);
+        float top = Mathf.Min(StripBottom(safe, screen), PauseQuickActions.DronesRect(TopBand.FrameFor(safe, screen), screen).yMin - 4f);
         var g = Compute(screen, safe, top, shipScreen.y, rows.Count, SideArea(safe, screen), iconY);
         geometry = g;
         Set(panelRt, new Rect(0f, 0f, 0f, 0f), g.panel);

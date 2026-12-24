@@ -76,32 +76,19 @@ public class BossWarningHud : MonoBehaviour
     // there the chip sits under the icons, inside the band's right end.
     public static Layout ComputeLayout(Rect safe, Vector2 screen, Rect hud, TopBand.Frame band)
     {
-        var l = BaseLayout(safe, screen, hud, band);
-        // the banner also drops under the pause screen's DRONES button, where that reaches down into its span
-        Rect drones = PauseQuickActions.DronesRect(band, safe, screen);
-        float gap = BannerGap * PauseQuickActions.CanvasScaleFor(screen);
-        if (drones.xMax > l.banner.xMin && drones.xMin < l.banner.xMax && drones.yMin - gap < l.banner.yMax)
-        {
-            float down = l.banner.yMax - (drones.yMin - gap);
-            l.bannerTop.y -= down;
-            l.banner.y -= down;
-        }
-        return l;
-    }
-
-    // The layout without the DRONES button (which is itself placed clear of this chip).
-    public static Layout BaseLayout(Rect safe, Vector2 screen, Rect hud, TopBand.Frame band)
-    {
         var l = new Layout();
         float s = PauseQuickActions.CanvasScaleFor(screen);
         Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
+        // the pause screen's DRONES button: beside Home it ends the chip's lane, under the pair the chip drops below it
+        Rect drones = PauseQuickActions.DronesRect(band, screen);
+        bool beside = HudStyler.DronesBeside(band, screen);
         float top = band.top;
 
         // A read-out stacked under the actions (HudStyler, a small phone)
         // leaves the first row free left of them.
         bool readoutBelow = hud.height > 0f && hud.yMax <= actions.yMin + 1f;
         float left = (readoutBelow ? band.left : Mathf.Max(hud.xMax, band.left)) + ChipGap * s;
-        float right = actions.xMin - ChipGap * s;
+        float right = (beside ? Mathf.Min(actions.xMin, drones.xMin) : actions.xMin) - ChipGap * s;
         float need = ChipW * ChipMaxPunch * s;
         float fit = Mathf.Min(1f, (right - left) / need);
         l.chipInBand = fit >= ChipMinFit;
@@ -113,7 +100,7 @@ public class BossWarningHud : MonoBehaviour
         else
         {
             l.chipScale = s;
-            l.chipTop = new Vector2(actions.xMax - need * .5f, actions.yMin - ChipGap * s);
+            l.chipTop = new Vector2(actions.xMax - need * .5f, (beside ? actions.yMin : Mathf.Min(actions.yMin, drones.yMin)) - ChipGap * s);
         }
         float w = ChipW * ChipMaxPunch * l.chipScale, h = ChipH * ChipMaxPunch * l.chipScale;
         l.chip = new Rect(l.chipTop.x - w * .5f, l.chipTop.y - h, w, h);
@@ -123,7 +110,7 @@ public class BossWarningHud : MonoBehaviour
         float room = Mathf.Min(l.chipTop.x - l.lane.xMin, l.lane.xMax - l.chipTop.x);
         l.chipBurst = Mathf.Clamp(2f * room / Mathf.Max(.0001f, ChipW * l.chipScale), 1f, ChipBurstWide);
 
-        float bandBottom = Mathf.Min(actions.yMin, l.chip.yMin);
+        float bandBottom = Mathf.Min(Mathf.Min(actions.yMin, drones.yMin), l.chip.yMin);
         if (hud.height > 0f) bandBottom = Mathf.Min(bandBottom, hud.yMin);
         // the banner (its 1.12 snap included) is a share of the lane, centred on it: never under a rail
         l.bannerScale = Mathf.Min(s, l.lane.width * BannerMaxWidthShare / BannerW) * BannerSizeScale;

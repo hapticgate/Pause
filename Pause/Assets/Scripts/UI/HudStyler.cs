@@ -106,25 +106,35 @@ public class HudStyler : MonoBehaviour
     {
         float actionScale = PauseQuickActions.CanvasScaleFor(screen);
         Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
+        return LaneRoom(band, screen, actions, out float extra) / (Mathf.Max(hudScale, .0001f) * WideShrink(screen)) - boardWidth - extra;
+    }
+
+    // The read-out's room in px, from the band's left end: to the quick actions, or to the DRONES button beside Home
+    // (`frameOut`: the frame's overhang, canvas units, that must then fit in the room too).
+    static float LaneRoom(TopBand.Frame band, Vector2 screen, Rect actions, out float frameOut)
+    {
+        float actionScale = PauseQuickActions.CanvasScaleFor(screen);
         float end = actions.xMin - MinGapToActions * actionScale;
-        // (the DRONES button beside Home takes that end of the lane; the board never widens under it)
-        Rect drones = PauseQuickActions.DronesRect(band, ScreenInfo.SafeArea, screen);
-        if (drones.yMax > actions.yMin && drones.xMin < actions.xMin) end = Mathf.Min(end, drones.xMin - PauseQuickActions.DronesClear * actionScale);
-        float available = end - band.left;
-        return available / (Mathf.Max(hudScale, .0001f) * WideShrink(screen)) - boardWidth;
+        frameOut = 0f;
+        if (DronesBeside(band, screen))
+        {
+            end = Mathf.Min(end, PauseQuickActions.DronesLeft(band, screen) - PauseQuickActions.DronesClear * actionScale);
+            frameOut = HudSkin.MaxBoardOutRight();
+        }
+        return end - band.left;
     }
 
-    // The board's layout rect on `screen` from its authored size (the rect the live read-out settles on).
-    public static Rect BoardRectFor(TopBand.Frame band, Vector2 screen)
+    // The shrink at which the authored board, frame included, ends left of the DRONES button beside Home.
+    public static float DronesFit(TopBand.Frame band, Vector2 screen)
     {
-        float k = FlooredHudScale(screen) * ReadoutFitFor(band, screen);
-        return new Rect(band.left, band.top - authoredHeight * k, authoredWidth * k, authoredHeight * k);
+        float room = PauseQuickActions.DronesLeft(band, screen) - PauseQuickActions.DronesClear * PauseQuickActions.CanvasScaleFor(screen) - band.left;
+        return room / Mathf.Max(.0001f, (authoredWidth + HudSkin.MaxBoardOutRight()) * FlooredHudScale(screen));
     }
 
-    // The frame art's right edge for a board drawn at `board`, in screen px.
-    public static float BoardRight(Rect board)
+    // The board can give way far enough (never under TopBand.ReadoutMinScale) for the button to sit beside Home.
+    public static bool DronesBeside(TopBand.Frame band, Vector2 screen)
     {
-        return board.xMax + HudSkin.BoardOut(HudSkin.CurrentWorld).z * board.height / Mathf.Max(1f, authoredHeight);
+        return DronesFit(band, screen) >= TopBand.ReadoutMinScale - .0001f;
     }
 
     public static float SideBySideFit(TopBand.Frame band, Vector2 screen)
@@ -142,7 +152,8 @@ public class HudStyler : MonoBehaviour
         float actionScale = PauseQuickActions.CanvasScaleFor(screen);
         float width = authoredWidth * FlooredHudScale(screen);
         float available = band.right - PauseQuickActions.SlotWidthPx(band, screen) - MinGapToActions * actionScale - band.left;
-        return width > 0f && available < width ? Mathf.Max(0.1f, available / width) : 1f;
+        float fit = width > 0f && available < width ? Mathf.Max(0.1f, available / width) : 1f;
+        return DronesBeside(band, screen) ? Mathf.Min(fit, DronesFit(band, screen)) : fit;
     }
 
     Text speedText, pauseText;
@@ -347,9 +358,9 @@ public class HudStyler : MonoBehaviour
         hudScale = Mathf.Max(hudScale, 0.0001f);
         float actionScale = PauseQuickActions.CanvasScaleFor(screen);
         Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
-        float available = actions.xMin - MinGapToActions * actionScale - band.left;
+        float available = LaneRoom(band, screen, actions, out float frameOut);
         float shrink = WideShrink(screen);
-        float width = hudSize.x * hudScale * shrink;
+        float width = (hudSize.x + frameOut) * hudScale * shrink;
         fitScale = shrink * (width > 0f && available < width ? Mathf.Max(0.1f, available / width) : 1f);
         narrow = PauseQuickActions.Vertical(band, screen);
         anchoredPosition = new Vector2(band.left / hudScale, (band.top - screen.y) / hudScale);

@@ -267,8 +267,10 @@ suite runs as it always has.
   lifts, on unscaled time; raycasts are untouched. Always full in the tutorial run and on death (`ScoreHud.Fade`).
 - The drone strip (`ShotAtomHud`) is hidden, flying or paused, and shows for 1.2 s when a drone is gained or levels up, or
   an upgrade is caught. The drones round the ship are untouched.
-- The paused screen has a DRONES button by Home and Replay (left of Home where it fits, else under the pair) that opens
-  and closes the squad list (`PauseDronePanel`); each pause starts closed. A press that lands on it is not the game's
+- The paused screen has a DRONES button (`HudSkins/hud_drones`) directly left of Home, same row, size and spacing as
+  the pair; the score board shrinks for it (`HudStyler.DronesFit`), and only a screen too narrow for that even at
+  `TopBand.ReadoutMinScale` puts it under Replay. It opens and closes the squad list (`PauseDronePanel`), holding its
+  pressed look while open; each pause starts closed. A press that lands on it is not the game's
   (`TouchInput.UiHoldAt`): no resume, pause spent, teleport or ultimate. Hidden with no pauses left.
 - Under the REVIVE card there is no slim line, drone strip, pause drone panel or booster column; the board stays (dimmed,
   as when paused) unless the card reaches it.

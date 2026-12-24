@@ -64,6 +64,14 @@ public static class HudSkin
     // x = left, y = bottom, z = right, w = top.
     public static Vector4 BoardOut(int world) { return OutFor(BoardOuts, world); }
 
+    // The widest any world's frame reaches past the read-out's right edge (canvas units).
+    public static float MaxBoardOutRight()
+    {
+        float max = 0f;
+        for (int i = 0; i < BoardOuts.Length; i++) max = Mathf.Max(max, BoardOuts[i][2]);
+        return max;
+    }
+
     // Fully transparent rows at the bottom of each world's hud_board.png, in sprite px (ShotAtomsTest reads the PNGs and checks
     // this table). The five opt3 frames (Frost, Verdant, Ember, Storm, Desert) end 35 px above the sprite's edge; Space and Tide
     // paint to the last row. The frame's VISIBLE bottom is therefore BoardOut.y minus this (BoardVisibleBottomClear), not BoardOut.y.
@@ -109,6 +117,9 @@ public static class HudSkin
     public const string SharedHomePath = "HudSkins/hud_home";
     public const string SharedReplayPath = "HudSkins/hud_replay";
     public static string HudHomePath(int world) { return SharedHomePath; }
+    // The paused screen's DRONES glyph, the third of the pair's set.
+    public const string SharedDronesPath = "HudSkins/hud_drones";
+    public static Sprite HudDrones() { return Resources.Load<Sprite>(SharedDronesPath); }
     public static string HudReplayPath(int world) { return SharedReplayPath; }
 
     // The quick-action glyphs carry their own colours and dark pixel keyline (full-colour pixel art), so every world

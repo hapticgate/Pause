@@ -20,7 +20,7 @@ public static class SlimHudCapture
         var blockedWas = ScoreHud.FadeBlocked;
         try
         {
-            foreach (var id in new[] { "flip7-1080x2520", "flip7-cover-948x1048", "desk-1100x800" })
+            foreach (var id in new[] { "flip7-1080x2520", "flip7-cover-948x1048", "and-480x854", "tab-1600x2560", "desk-1100x800" })
             foreach (int w in new[] { 0, 1 })
             foreach (Mode m in new[] { Mode.Flying, Mode.Paused, Mode.Open, Mode.Revive })
                 using (new TestHarness.Sandbox())
@@ -44,7 +44,30 @@ public static class SlimHudCapture
                 }
         }
         finally { ScoreHud.FlyingSource = flyingWas; ScoreHud.FadeBlocked = blockedWas; }
+        Placements(Path.Combine(Path.GetTempPath(), "slimhud-placements.png"));
         UnityEditor.EditorApplication.Exit(0);
+    }
+
+    // Where the DRONES button lands on every ScreenFit device (logged).
+    static void Placements(string scratch)
+    {
+        var all = new System.Collections.Generic.List<FitDevice>(FitDevice.All);
+        all.AddRange(FitDevice.Desktops);
+        foreach (var d in all)
+            using (new TestHarness.Sandbox())
+            {
+                var screen = new FitScreen { id = "slim-hud-where", scene = "gameS1", gameplayView = true, fullBleed = true, stage = rig =>
+                {
+                    ScreenFitScreens.WorldBase(rig, 0, true);
+                    var size = new Vector2(rig.W, rig.H);
+                    var band = TopBand.FrameFor(rig.device.Safe, size, BossRails.InnerEdge, rig.device.Cutouts);
+                    Debug.Log("[DRONES] " + rig.device.id + " beside " + HudStyler.DronesBeside(band, size) + " fit " + HudStyler.DronesFit(band, size).ToString("0.000") +
+                              " column " + PauseQuickActions.Vertical(band, size) + " board fit " + HudStyler.ReadoutFitFor(band, size).ToString("0.000"));
+                } };
+                var shot = ScreenFitRunner.Run(screen, d, scratch, 0);
+                foreach (var f in shot.findings)
+                    Debug.Log("[FINDING] " + d.id + " " + JsonUtility.ToJson(f));
+            }
     }
 
     static void Stage(ScreenFitRig rig)
@@ -114,6 +137,13 @@ public static class SlimHudCapture
             var panel = new GameObject("~PauseDronePanel").AddComponent<PauseDronePanel>();
             panel.SendMessage("OnEnable"); panel.SendMessage("Start");
             panel.StepForTest(PauseDronePanel.ShowNow() && mode != Mode.Paused, new Vector2(rig.W * .5f, rig.H * .25f), 1f);
+            var actions = UnityEngine.Object.FindFirstObjectByType<PauseQuickActions>();
+            if (mode == Mode.Open && actions != null)
+            {
+                const System.Reflection.BindingFlags inst = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                typeof(PauseQuickActions).GetField("selected", inst).SetValue(actions, true);
+                typeof(PauseQuickActions).GetMethod("ShowSelected", inst).Invoke(actions, null);
+            }
         }
         Canvas.ForceUpdateCanvases();
         rig.Sync();

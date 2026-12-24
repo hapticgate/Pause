@@ -1576,7 +1576,7 @@ public static class ScreenFitScreens
         if (board.xMin < band.left - 1f || board.yMax > band.top + 1f) problems.Add("the read-out left its place at the band's left end" + wide + ": " + board);
         if (frame.xMax > safe.xMax + 1f) problems.Add("the widened frame runs past the safe area's right edge" + wide + ": " + frame);
         if (Overlap(frame, actions)) problems.Add("the widened frame runs into the quick actions" + wide + ": " + frame + " vs " + actions);
-        Rect drones = PauseQuickActions.DronesRect(band, safe, screen);
+        Rect drones = PauseQuickActions.DronesRect(band, screen);
         if (Overlap(frame, drones)) problems.Add("the widened frame runs into the DRONES button" + wide + ": " + frame + " vs " + drones);
         var parts = new List<KeyValuePair<string, Rect>> { new KeyValuePair<string, Rect>("the frame", frame) };
         if (hud.LoopBadge != null && !string.IsNullOrEmpty(hud.LoopBadge.text) && rig.MeasureText(hud.LoopBadge, out Rect loop, out _, out _))
@@ -1585,6 +1585,7 @@ public static class ScreenFitScreens
             if (!safe.Overlaps(loop) || loop.xMin < safe.xMin - 1f || loop.xMax > safe.xMax + 1f || loop.yMax > safe.yMax + 1f)
                 problems.Add("the LOOP badge is outside the safe area" + wide + ": " + loop);
             if (Overlap(loop, actions)) problems.Add("the LOOP badge runs into the quick actions" + wide + ": " + loop);
+            if (Overlap(loop, drones)) problems.Add("the LOOP badge runs into the DRONES button" + wide + ": " + loop);
         }
         for (int i = 0; i < BoosterHud.MaxSlots; i++)
         {
@@ -1671,7 +1672,7 @@ public static class ScreenFitScreens
         var screen = new Vector2(rig.W, rig.H);
         Rect safe = rig.device.Safe;
         var band = Band(rig);
-        Rect drones = PauseQuickActions.DronesRect(band, safe, screen);
+        Rect drones = PauseQuickActions.DronesRect(band, screen);
         var frameT = styler.HudRoot.Find(HudStyler.SkinFrameName) as RectTransform;
         var warn = BossWarningHud.ComputeLayout(safe, screen, hud, band);
         var others = new List<KeyValuePair<string, Rect>>
@@ -1683,6 +1684,19 @@ public static class ScreenFitScreens
             new KeyValuePair<string, Rect>("the boss banner", warn.banner),
         };
         for (int i = 0; i < BoosterHud.MaxSlots; i++) others.Add(new KeyValuePair<string, Rect>("booster slot " + i, BoosterHud.SlotRect(band, safe, screen, hud, i)));
+        // left of Home, same row, size and spacing as Home to Replay; under Replay only where the board cannot give way enough
+        Rect home = others[0].Value, replay = others[1].Value;
+        if (HudStyler.DronesBeside(band, screen))
+        {
+            float gap = PauseQuickActions.ButtonGap * PauseQuickActions.CanvasScaleFor(screen);
+            if (Mathf.Abs(drones.xMax - (home.xMin - gap)) > .5f || Mathf.Abs(drones.y - home.y) > .5f || Mathf.Abs(drones.width - home.width) > .5f || Mathf.Abs(drones.height - home.height) > .5f)
+                rig.Fail("BAND", "quick action drones", "not directly left of Home: " + drones + " vs " + home, drones);
+        }
+        else
+        {
+            Debug.Log("[DRONES] fallback (under Replay) on " + rig.device.id + ": fit beside " + HudStyler.DronesFit(band, screen).ToString("0.00"));
+            if (Mathf.Abs(drones.x - replay.x) > .5f || drones.yMax > replay.yMin + .5f) rig.Fail("BAND", "quick action drones", "not under Replay: " + drones + " vs " + replay, drones);
+        }
         foreach (var o in others)
             if (Overlap(drones, o.Value)) rig.Fail("BAND", "quick action drones", "overlaps " + o.Key + ": " + drones + " vs " + o.Value, drones);
         if (drones.width < rig.device.MinTapPx - .5f) rig.Fail("BAND", "quick action drones", "under the tap floor: " + drones, drones);

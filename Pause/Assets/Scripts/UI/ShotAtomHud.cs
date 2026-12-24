@@ -77,7 +77,7 @@ public partial class ShotAtomHud : MonoBehaviour
     // The score read-out and the booster column are handled in Compute: the block starts under the first and is kept beside the second.)
     public static Rect[] Obstacles(TopBand.Frame band, Rect safe, Vector2 screen, Rect hud)
     {
-        return new[] { PauseQuickActions.ScreenRectFor(band, screen), PauseQuickActions.DronesRect(band, safe, screen) };
+        return new[] { PauseQuickActions.ScreenRectFor(band, screen), PauseQuickActions.DronesRect(band, screen) };
     }
 
     public static Geometry Compute(TopBand.Frame band, Rect safe, Vector2 screen, Rect hud) { return Compute(band, safe, screen, hud, -1, LiveLines); }

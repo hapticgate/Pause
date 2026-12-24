@@ -57,7 +57,7 @@ public class BoosterHud : MonoBehaviour
         return new[]
         {
             PauseQuickActions.ScreenRectFor(band, screen),
-            PauseQuickActions.DronesRect(band, safe, screen),
+            PauseQuickActions.DronesRect(band, screen),
             warning.chip,
             warning.banner,
             PortalPressureHud.ChipScreenRect(band, portalScale > 0f ? portalScale : 1f),

@@ -284,9 +284,13 @@ public static class PauseDronePanelTest
             Check("paused: the DRONES button shows and the panel starts closed", drones.activeSelf && !panel.Open);
             panel.SendMessage("LateUpdate");
             Check("... closed: nothing drawn", !panel.Showing);
+            var glyph = drones.transform.Find("Glyph").GetComponent<UnityEngine.UI.Image>();
+            Check("it wears its own glyph, the pair's size, untinted", glyph.sprite == HudSkin.HudDrones() && glyph.sprite != null && glyph.rectTransform.rect.width == PauseQuickActions.ButtonSize * PauseQuickActions.GlyphScale && glyph.color == Color.white);
             button.onClick.Invoke();
             panel.SendMessage("LateUpdate");
             Check("a tap opens the panel", panel.Open && panel.Showing);
+            actions.SendMessage("Update");
+            Check("open: the button holds its pressed look, no border", glyph.color == PauseQuickActions.PressedTint && glyph.rectTransform.localScale.x == PauseQuickActions.SelectedScale);
             button.onClick.Invoke();
             panel.SendMessage("LateUpdate");
             Check("a second tap closes it", !panel.Open && !panel.Showing);
