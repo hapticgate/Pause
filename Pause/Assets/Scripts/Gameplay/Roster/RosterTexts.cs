@@ -14,7 +14,8 @@ public static class RosterTexts
             case DroneType.Corona: return "A HEAT RING, RADIUS " + RosterAttacks.Radius(t, l).ToString("0.0") + (l >= DroneTypes.FromOld(3) ? ", KILLS SHOTS" : "");
             case DroneType.PrismRing: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " LASER TURNS" : " LASERS TURN") + " ROUND THE SHIP";
             case DroneType.Pinball: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " BALL BOUNCES" : " BALLS BOUNCE") + " OFF THE SCREEN EDGES";
-            case DroneType.ArcWelder: return RosterAttacks.Count(t, l) + (RosterAttacks.Count(t, l) == 1 ? " PLASMA SWIPE" : " PLASMA SWIPES") + " A BEAT, REACH " + RosterAttacks.Radius(t, l).ToString("0.0");
+            // (its line said "N PLASMA SWIPES A BEAT, REACH r": no code ever read either number. It is one saw line under the ship, as wide as its reach.)
+            case DroneType.ArcWelder: return "A PLASMA SAW SWEEPS UNDER, WIDTH " + (RosterAttacks.Radius(t, l) * 2f).ToString("0.0");
             case DroneType.Plating: return "+" + Pct(Plating(l)) + "% CHANCE TO SHRUG OFF A HIT";
             case DroneType.Afterburner: return "+" + Pct(Afterburner(l)) + "% SPEED NOW, AND EACH WORLD START";
             case DroneType.PhaseCoil: return "+" + PhaseSeconds(l).ToString("0.0") + " S SAFE AFTER A HIT OR A PAUSE";
@@ -23,7 +24,7 @@ public static class RosterTexts
             case DroneType.Amplifier: return "ALL DRONES HIT +" + Pct(Amplifier(l)) + "% HARDER";
         }
         var row = DroneTypes.Row(t);
-        if (row.cls == DroneClass.Evolution) return EvolutionLine(t);
+        if (row.cls == DroneClass.Evolution) return EvolutionLine(t, level);
         if (row.cls == DroneClass.Fusion) return row.effect;
         return DroneWave2Tuning.Line(t, l);
     }
@@ -36,6 +37,30 @@ public static class RosterTexts
     public static float TractorReach(int level) { return .35f * Mathf.Clamp(level, 0, 7); }
     // AMPLIFIER: +10% damage per level to every drone.
     public static float Amplifier(int level) { return .10f * Mathf.Clamp(level, 0, 7); }
+
+    // AN EVOLUTION'S E2 AND E3 CARDS SAY WHAT THE LEVEL GIVES (they all read the E1 line before, whatever the level): against E1, the objects it
+    // has now, its damage and its rate, straight from the ladder the attack runs on.
+    public static string EvolutionLine(DroneType t, int level)
+    {
+        int e = Mathf.Clamp(level, 1, DroneTypes.EvoMaxLevel);
+        if (e <= 1) return EvolutionLine(t);
+        var spec = DroneTypes.Row(t).spec;
+        if (t == DroneType.Deadeye) return "ITS BULLETS HIT +" + Pct(DroneBuild.DeadeyeEvoStep * (e - 1)) + "% HARDER";
+        if (spec.kind == AtKind.None) return "HITS +" + Pct(DroneBuild.LegacyEvoStep * (e - 1)) + "% HARDER THAN AT E1";
+        if (spec.kind == AtKind.Support) return "ALL DRONES HIT +" + Pct(spec.dmg * (1f + .35f * (e - 1))) + "% HARDER";
+        var one = RosterAttacks.Scaled(t, 1); var now = RosterAttacks.Scaled(t, e);
+        string s = "";
+        // (a patrol saw and the one giant scythe are one blade whatever their count: no count on their card)
+        if (now.count != one.count && !(spec.kind == AtKind.Blade && (spec.pattern == 2 || spec.pattern == 4)))
+        {
+            int n = spec.kind == AtKind.Blade && spec.pattern == 3 ? now.count * 3 : now.count;
+            s = n + " " + ModuleFit.Noun(ModuleFit.ShapeOf(t), n != 1) + ", ";
+        }
+        int dmg = Mathf.RoundToInt((now.dmg / Mathf.Max(.0001f, one.dmg) - 1f) * 100f);
+        int rate = Mathf.RoundToInt((one.every / Mathf.Max(.0001f, now.every) - 1f) * 100f);
+        if (dmg > 0) s += "DAMAGE +" + dmg + "%, ";
+        return s + "RATE +" + rate + "%";
+    }
 
     public static string EvolutionLine(DroneType t)
     {
