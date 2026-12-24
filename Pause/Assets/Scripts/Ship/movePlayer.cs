@@ -253,11 +253,12 @@ public class movePlayer : MonoBehaviour
                 AtomHoming.OnTeleport();   // homing atoms locked on the old spot miss
                 // Arm before arrival damage, regardless of whether score.Update has spent
                 // this press's pause yet. Cooldown-only jumps with no pauses earn no window.
-                bool pauseAvailable = (score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0) &&
-                    !BossEncounter.FreePress && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress && !OrbitSling.FreePress &&
-                    !FirstTimeHints.FreePress && !DronePicks.FreePress && !ReviveOffer.FreePress;
-                if (pauseAvailable || RunScore.PauseUsedThisFrame) RunScore.OnPauseUsed();
-                TeleportFx.Play(before, land);
+                // Only a blink that was PAID for is the pause attack (PauseBlink): a free press repositions safely, the
+                // no-pause blink just repositions. A first-time hint's own blink strikes (it is the lesson) but opens no window.
+                BlinkKind kind = PauseBlink.Current();
+                PauseBlink.Note(kind);
+                if (kind == BlinkKind.Paid && !FirstTimeHints.FreePress) RunScore.OnPauseUsed();
+                TeleportFx.Play(before, land, kind);
                 // scored by the jump to the perch, as before the slide-back
                 RunScore.OnTeleport(before, rest);
                 AchievementTracker.OnTeleport(before, rest);

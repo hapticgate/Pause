@@ -18,11 +18,34 @@ public class TeleportFx : MonoBehaviour
     static TeleportFx runner;
     static AudioClip warpSound;
 
-    public static void Play(Vector3 from, Vector3 to)
+    // A blink that was paid for: the pause attack.
+    public static void Play(Vector3 from, Vector3 to) { Play(from, to, BlinkKind.Paid); }
+
+    // Blinks that struck / only repositioned (tests, diagnostics).
+    public static int Strikes, Repositions;
+    // The arrival flare of a blink that does no damage: the refused blink's dull grey, so it never reads as an attack.
+    static readonly Color HarmlessArrival = new Color(0.75f, 0.78f, 0.85f, 0.5f);
+
+    public static void Play(Vector3 from, Vector3 to, BlinkKind kind)
     {
+        bool jump = Vector3.Distance(from, to) >= MinimumJump;
+        if (!PauseBlink.Damages(kind))
+        {
+            // NOT PAID FOR (PauseBlink): the ship is moved and nothing is hurt -- not a boss, an elite or an ordinary enemy.
+            // A press the game made free keeps the safe quarter second; the no-pause blink has none.
+            Repositions++;
+            if (!jump) return;
+            if (PauseBlink.Safe(kind)) PlayerInvuln.BeginPauseSafe();
+            Ensure();
+            PlaySound();
+            runner.StartCoroutine(Flash(Rig(), from, 0.9f, 1.6f, new Color(0.55f, 0.85f, 1f, 0.85f)));
+            runner.StartCoroutine(Flash(Rig(), to, 1.5f, 0.5f, HarmlessArrival));
+            return;
+        }
+        Strikes++;
         // a nudge is not a jump -- but a pause jump aimed at an elite always
         // connects, however short (EliteShip.TeleportStrike: one heart, PAUSE BLOCKED)
-        if (Vector3.Distance(from, to) < MinimumJump) { if (StrikeElites(to) > 0) PlayerInvuln.BeginPauseSafe(); return; }
+        if (!jump) { if (StrikeElites(to) > 0) PlayerInvuln.BeginPauseSafe(); return; }
         PlayerInvuln.BeginPauseSafe();   // the safe window after a pause jump (PauseAttackTuning; no-op with enemy_hp_bars off)
 
         Ensure();

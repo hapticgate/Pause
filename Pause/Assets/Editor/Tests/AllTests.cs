@@ -475,6 +475,7 @@ public static class AllTests
         ("ThrusterTest", ThrusterTest.Execute),
         ("TallScreenTest", TallScreenTest.Execute),
         ("TeleportKillTest", TeleportKillTest.Execute),
+        ("PauseBlinkTest", PauseBlinkTest.Execute),
         ("EnemyHpBarsTest", EnemyHpBarsTest.Execute),
         ("BossHealthScaleTest", BossHealthScaleTest.Execute),
         ("TitleScreenTrafficTest", TitleScreenTrafficTest.Execute),
