@@ -137,7 +137,7 @@ public static class RosterAttacks
     public static float DealtBy(int slot) { return slot >= 0 && slot < Cap ? dealtBy[slot] : 0f; }
     public static void ResetCounters()
     {
-        Hits = Fired = Bursts = Chains = Pulses = Placed = Marks = Crits = Shards = Arcs = Echoes = Paid = Ricochets = 0; Dealt = 0f;
+        Hits = Fired = Bursts = Chains = Pulses = Placed = Marks = Crits = Shards = Arcs = Echoes = Paid = Ricochets = 0; Dealt = 0f; FiredSize = 0f;
         for (int i = 0; i < Cap; i++) dealtBy[i] = 0f;
     }
 
@@ -146,6 +146,7 @@ public static class RosterAttacks
     public static void NoteShip(int ship) { shipId = ship; }
     public static int LiveLines { get { int n = 0; for (int i = 0; i < MaxLines; i++) if (lines[i].on) n++; return n; } }
     public static int Ricochets;
+    public static float FiredSize;   // (tests: the biggest shot fired since the counters were reset: BIG SHOT)
     public static float CritRollForTests = -1f;   // (tests: stand in for CRIT's roll, 0..1; negative: roll it)
     public static ClearTarget Marked { get { return marked != null && marked.isActiveAndEnabled ? marked : null; } }
 
@@ -799,6 +800,7 @@ public static class RosterAttacks
                                   speed = Mathf.Max(3f, L.s.speed), fx = L.s.fx, slot = s, size = L.size,
                                   pierce = lob ? 0 : ModuleFit.PierceThrough(m.pierce), bounces = lob || homing ? 0 : ModuleFit.Bounces(m.ricochet) };
             Fired++;
+            if (L.size > FiredSize) FiredSize = L.size;
             return;
         }
         Owe(s, dmg);   // (no shot free: its damage rides on the drone's next hit)

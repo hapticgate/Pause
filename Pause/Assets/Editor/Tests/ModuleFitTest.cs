@@ -26,7 +26,7 @@ public static class ModuleFitTest
     static int fails;
     static void Check(string what, bool ok)
     {
-        Debug.Log((ok ? "[FIT] PASS  " : "[FIT] FAIL  ") + what);
+        Debug.Log((ok ? "[MODFIT] PASS  " : "[MODFIT] FAIL  ") + what);
         if (!ok) fails++;
     }
     public static void Run() { TestHarness.Exit(Execute()); }
@@ -69,7 +69,7 @@ public static class ModuleFitTest
             DroneMissiles.ReleaseAll(); DroneMines.ReleaseAll(); DroneAfflictions.ReleaseAll();
             ShotAtoms.BeginRun(3);
         }
-        Debug.Log("[FIT] failures: " + fails);
+        Debug.Log("[MODFIT] failures: " + fails);
         return fails;
     }
 
@@ -185,6 +185,7 @@ public static class ModuleFitTest
         finally { ClearFoes(); }
         o.dealt = RosterAttacks.DealtBy(0); o.hits = RosterAttacks.Hits; o.crits = RosterAttacks.Crits; o.shards = RosterAttacks.Shards; o.arcs = RosterAttacks.Arcs;
         o.echoes = RosterAttacks.Echoes; o.fired = RosterAttacks.Fired; o.placed = RosterAttacks.Placed; o.ricochets = RosterAttacks.Ricochets;
+        o.size = Mathf.Max(o.size, RosterAttacks.FiredSize);   // (a shot that lands in the frame it was fired is never seen flying)
         RosterAttacks.ReleaseAll(); RosterAttacks.ResetCounters(); DroneAfflictions.ReleaseAll();
         return o;
     }
@@ -387,6 +388,7 @@ public static class ModuleFitTest
         Begin(1); RosterAttacks.ReleaseAll(); RosterAttacks.ResetCounters();
         DroneBuild.SetType(0, DroneType.Corona, 1);
         float tick = RosterAttacks.LiveFor(0, DroneType.Corona, 1).dmg;
+        RosterAttacks.Step(Dt, FloatieBattery.Hold.None, Vector3.zero, 0, null);   // (the drone takes its slot: a slot's first step starts it clean)
         RosterAttacks.Owe(0, 5f);
         bool owing = Mathf.Approximately(RosterAttacks.OwedTo(0), 5f);
         Foe(new Vector2(.4f, 0f));
@@ -915,7 +917,7 @@ public static class ModuleFitTest
         row("CLUSTER SWARM / Missile Pod (a volley)", podVolley, cluster, cluster * 1.35f, cluster * 1.7f);
         row("DEADEYE / Falcon (fire rate x damage)", 1f + DroneSquad.RunRateBonusAt(7), 1f + 6f * DroneSquad.LegacyRateStep, (1f + 6f * DroneSquad.LegacyRateStep) * 1.15f, (1f + 6f * DroneSquad.LegacyRateStep) * 1.3f);
         row("VANGUARD / Picket (its own gun)", 1f + DroneSquad.RunRateBonusAt(7), 1f + 6f * DroneSquad.LegacyRateStep, 1f + 6f * DroneSquad.LegacyRateStep, 1f + 6f * DroneSquad.LegacyRateStep);
-        Debug.Log("[FIT] evolutions on the model (L7 parent -> E1): " + string.Join("; ", rows.ToArray()));
+        Debug.Log("[MODFIT] evolutions on the model (L7 parent -> E1): " + string.Join("; ", rows.ToArray()));
         Check("19 evolutions are at least x" + Floor + " the L7 drone they came from at E1, on the audit's single-target model with the evolution module held on both sides (eight were weaker: SPECTRUM, PLASMA MANTLE, HYPERBALL, PLASMA SCYTHE, FLAK CURTAIN, WARHEAD, ABSOLUTE ZERO, VANGUARD; EVENT HORIZON was par)" + (weak != null ? " -- WEAKER: " + weak : ""), weak == null && rows.Count == 19);
         Check("... and E1 <= E2 <= E3 on the same model" + (bent != null ? " -- " + bent : ""), bent == null);
         Check("SPECTRUM reaches as far as the PRISM RING it came from (" + RosterAttacks.Scaled(DroneType.Spectrum, 1).radius.ToString("0.00") + " against " + RosterAttacks.Scaled(DroneType.PrismRing, 7).radius.ToString("0.00") + "; it was 1.90)",
@@ -1038,8 +1040,11 @@ public static class ModuleFitTest
             }
             if (ModuleFit.Acts(shape, DroneType.Rapid))
             {
-                var w = fly(DroneType.Rapid);
-                if (!(w.dealt > b.dealt * 1.08f) && !(w.hits > b.hits)) failed.Add(name + " + RAPID (" + b.dealt.ToString("0.0") + " -> " + w.dealt.ToString("0.0") + ", hits " + b.hits + " -> " + w.hits + ")");
+                // (long enough for the quicker beat to land one more volley: a slow drone fires once in 8 s either way)
+                float span = Mathf.Max(8f, RosterAttacks.Scaled(t, lv).every * 2.6f);
+                var slow = span > 8f ? Sim(t, lv, DroneType.None, 0, span, crowd) : b;
+                var w = Sim(t, lv, DroneType.Rapid, 7, span, crowd); runs++;
+                if (!(w.dealt > slow.dealt * 1.08f) && !(w.hits > slow.hits)) failed.Add(name + " + RAPID (" + b.dealt.ToString("0.0") + " -> " + w.dealt.ToString("0.0") + ", hits " + b.hits + " -> " + w.hits + ")");
             }
             if (ModuleFit.Acts(shape, DroneType.Crit))
             {

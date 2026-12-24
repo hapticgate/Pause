@@ -904,7 +904,10 @@ public static class DustLevelUpTest
                 if (l < 1 || l > DroneTypes.MaxLevel) { why = DroneTypes.Name(m) + " at level " + l; return false; }
                 for (int j = 0; j < k; j++) if (DroneBuild.ModuleAt(s, j) == m) { why = DroneTypes.Name(m) + " twice on drone " + s; return false; }
                 ShotAtom atom;
-                if (DroneTypes.AtomOf(m, out atom) && (int)atom < ShotAtomTuning.PerDroneAtoms) shotModules++;
+                // (2026-12-24: only a GUN has shot atoms -- its volley is their one reader. Every other drone reads its modules through the one
+                //  table, ModuleFit, and carries none; and no module sits in a socket where it does nothing.)
+                if (ModuleFit.ShapeAt(s) == FitShape.Gun && DroneTypes.AtomOf(m, out atom) && (int)atom < ShotAtomTuning.PerDroneAtoms) shotModules++;
+                if (!ModuleFit.Alive(s, m)) { why = DroneTypes.Name(m) + " does nothing on drone " + s + " (" + DroneTypes.Name(DroneBuild.TypeOf(s)) + ")"; return false; }
             }
             for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++) if (ShotAtoms.Level(s, (ShotAtom)a) > 0) atoms++;
             if (atoms != shotModules) { why = "drone " + s + " carries " + atoms + " shot atoms for " + shotModules + " shot modules"; return false; }
