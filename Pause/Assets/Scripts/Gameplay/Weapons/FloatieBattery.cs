@@ -707,15 +707,18 @@ public class FloatieBattery : MonoBehaviour
         bool cluster = t == DroneType.ClusterSwarm;
         int lv = cluster ? Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(index)) : DroneBuild.LevelOf(index);
         int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
-        int n = DroneWave2Tuning.PodMissiles[l];
+        // THE MODULES (ModuleFit): TWIN adds missiles to the fan at a share of the blast, BIG SHOT widens the blast (and the missile). The rest
+        // (AMPLIFIER, CRIT, SPLIT, ARC, the evolution's level) land with the blast: DroneMissiles -> RosterAttacks.ModHit.
+        var podMods = ModuleFit.For(index);
+        int own = DroneWave2Tuning.PodMissiles[l], n = own + podMods.extra;
         Vector3 from = echoing ? EchoMuzzle : MuzzleOf(index);
         int launched = 0;
         for (int k = 0; k < n; k++)
         {
             float a = n > 1 ? Mathf.Lerp(-38f, 38f, k / (float)(n - 1)) : 0f;
             Vector2 dir = Quaternion.Euler(0f, 0f, a) * Vector3.up;
-            if (DroneMissiles.Launch(from, dir, ship, index, DroneWave2Tuning.MissileDamage * (echoing ? DroneWave2Tuning.EchoDamage(echoLevel) : 1f),
-                                     DroneWave2Tuning.PodBlast[l], DroneWave2Tuning.PodBreaksShots(l), cluster, false)) launched++;
+            if (DroneMissiles.Launch(from, dir, ship, index, DroneWave2Tuning.MissileDamage * (k < own ? 1f : podMods.share) * (echoing ? DroneWave2Tuning.EchoDamage(echoLevel) : 1f),
+                                     DroneWave2Tuning.PodBlast[l] * podMods.size, DroneWave2Tuning.PodBreaksShots(l), cluster, false, podMods.size)) launched++;
         }
         if (launched == 0) return false;
         FloatieFx.Spark(FloatieFx.Kind.Muzzle, from, Vector3.up, new Color(1f, .5f, .3f));

@@ -26,6 +26,9 @@ public static class DroneWave2
     // Does a drone of this type fire bullets on a fire rate (a GUN)? Everything else has no timer at all.
     public static bool IsGun(DroneType t)
     {
+        // VANGUARD KEEPS THE PICKET'S GUN (2026-12-24: an evolution is never weaker than the drone it came from). It was a support with no
+        // attack at all: a lone Picket that evolved stopped shooting. It still buffs the squad and marks the toughest enemy (RosterAttacks).
+        if (t == DroneType.Vanguard) return true;
         switch (t)
         {
             case DroneType.OrbitBlade: case DroneType.NovaPulse: case DroneType.Lance:
@@ -55,7 +58,9 @@ public static class DroneWave2
     // card would land on). The first slice is never filtered (with the flag off the deck is exactly as before).
     public static bool NeedsGun(DroneType t)
     {
-        return t == DroneType.FrostRounds || t == DroneType.Burn || t == DroneType.Gravity || t == DroneType.TimeShard || t == DroneType.Echo;
+        // (TIME SHARD and ECHO were here: they act on every drone that has a body / deals damage now, and the one table -- ModuleFit --
+        //  decides where they may land)
+        return t == DroneType.FrostRounds || t == DroneType.Burn || t == DroneType.Gravity;
     }
 
     public static bool CanDeal(DroneType t, int roomSlot)
@@ -81,6 +86,32 @@ public static class DroneWave2
 public static class DroneWave2Tuning
 {
     static int L(int level) { return Mathf.Clamp(level, 0, DroneTypes.MasteryLevel); }
+
+    // EVERY LEVEL GIVES SOMETHING (2026-12-24). The ladders below were written for five levels and stretched over seven, which left six levels
+    // that changed nothing at all: MISSILE POD L2, SENTRY L2 and L5, MINELAYER L5, LANCER L5, BEACON L5. Each gets one small real step here
+    // (a level never gives less than the one before it), and its own card line (FilledLine).
+    static DroneWave2Tuning()
+    {
+        PodBlast[2] = PodBlast[3] = PodBlast[4] = .6f;      // L2: a wider blast (.55 -> .60; L3 adds the fire rate, L4 the third missile)
+        SentryHits[2] = 4;                                   // L2: it takes 4 hits (3 at L1, 5 at L3)
+        SentryHits[5] = SentryHits[6] = 6;                   // L5: 6 hits (L6 adds the burst, L7 the second turret)
+        MineBlast[5] = 1f; MineBlast[6] = 1.05f;             // L5: a wider blast (.95 -> 1.0; L6 lays two mines)
+        LanceDamage[5] = 2.6f;                               // L5: a harder beam (2.5 -> 2.6; L6 is 2.67 and pierces)
+        NovaRing[5] = 2.28f;                                 // L5: a wider ring (2.1 -> 2.28; L6 is 2.47)
+    }
+    // The card line of a level that used to copy the level before it.
+    static string FilledLine(DroneType t, int level)
+    {
+        switch (t)
+        {
+            case DroneType.MissilePod: if (level == 2) return "2 MISSILES, A WIDER BLAST"; break;
+            case DroneType.Sentry: if (level == 2) return "THE TURRET TAKES 4 HITS"; if (level == 5) return "THE TURRET TAKES 6 HITS"; break;
+            case DroneType.MineLayer: if (level == 5) return "DRIFTING MINES, A WIDER BLAST"; break;
+            case DroneType.Lance: if (level == 5) return "A HARDER BEAM"; break;
+            case DroneType.NovaPulse: if (level == 5) return "BURSTS AFTER 5, A WIDER RING STILL"; break;
+        }
+        return null;
+    }
 
     // ---- ORBIT BLADE: a saw on a ring round the ship. Contact: an enemy is cut once each time a blade reaches it; an
     // enemy shot it sweeps is destroyed. L5: two blades. Mastery: every FlingEveryTurns sharp turns they fling out. ----
@@ -151,7 +182,7 @@ public static class DroneWave2Tuning
     public static readonly float[] MineBlast = DroneTypes.Spread(new[] { 0f, .7f, .95f, .95f, .95f, 1.1f, 1.2f });
     public static readonly float[] MineTrigger = DroneTypes.Spread(new[] { 0f, .3f, .3f, .3f, .3f, .55f, .55f });
     public const float MineDamage = 1.5f, MineDrift = .9f, MineFall = .35f;
-    public const int MaxMines = 12;
+    public const int MaxMines = 24;   // (12 before TWIN could lay more a turn: the oldest mine was dropped to make room)
     public static bool MinesDrift(int level) { return level >= DroneTypes.FromOld(3); }
     public static bool MinesClear(int level) { return level >= DroneTypes.FromOld(5); }
     // NAPALM FIELD (Mine Layer + Burn): a burst leaves a burning pool.
@@ -236,6 +267,8 @@ public static class DroneWave2Tuning
     public static string Line(DroneType t, int level)
     {
         // (the lines were written for L1..L5 + the Mastery: a level reads the line of the old step it plays as, DroneTypes.ToOld)
+        string filled = FilledLine(t, level);
+        if (filled != null) return filled;
         int l = Mathf.Clamp(DroneTypes.ToOld(level), 1, DroneTypes.LegacyMax + 1) - 1;
         int i = LineIndex(t);
         if (i >= 0 && i < lines.Length) return lines[i][l];
