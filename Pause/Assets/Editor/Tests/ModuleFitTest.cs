@@ -146,13 +146,13 @@ public static class ModuleFitTest
     }
 
     // ---- the real attack code: a drone alone on slot 0, flown among enemies ----
-    struct Run
+    struct Flight
     {
         public float dealt, size;
         public int hits, crits, shards, arcs, echoes, fired, placed, ricochets, balls, arms, pierce, bounces, rings, zones;
     }
 
-    static Run Sim(DroneType t, int level, DroneType module, int moduleLevel, float seconds, Vector2[] spots, float fps = 60f, float radius = .3f, DroneType second = DroneType.None)
+    static Flight Sim(DroneType t, int level, DroneType module, int moduleLevel, float seconds, Vector2[] spots, float fps = 60f, float radius = .3f, DroneType second = DroneType.None)
     {
         Begin(1);
         RosterAttacks.ReleaseAll(); RosterAttacks.ResetCounters();
@@ -161,7 +161,7 @@ public static class ModuleFitTest
         if (second != DroneType.None) DroneBuild.AddModule(0, second, moduleLevel);
         DroneBuild.SetHeldForTests(30f);   // (OVERCLOCK's ramp is full)
         Random.InitState(4242);
-        var o = new Run();
+        var o = new Flight();
         var live = new GameObject[spots.Length];
         float dt = 1f / fps;
         int frames = Mathf.RoundToInt(seconds * fps);
@@ -1024,7 +1024,7 @@ public static class ModuleFitTest
             if (!ModuleFit.Damages(shape)) continue;   // (a marking support: only squad and ship modules, the table test covers it)
             var b = Sim(t, lv, DroneType.None, 0, 8f, crowd); runs++;
             if (b.dealt <= 0f) { failed.Add(name + ": does nothing among enemies"); continue; }
-            System.Func<DroneType, Run> fly = m => { runs++; return Sim(t, lv, m, 7, 8f, crowd); };
+            System.Func<DroneType, Flight> fly = m => { runs++; return Sim(t, lv, m, 7, 8f, crowd); };
             if (ModuleFit.Acts(shape, DroneType.Twin))
             {
                 var w = fly(DroneType.Twin);
@@ -1098,12 +1098,12 @@ public static class ModuleFitTest
     }
 
     // A ship with two drones, the second of type t; enemies at these offsets from the ship; flown for some seconds. What drone 2 landed.
-    static Run OlderSim(DroneType t, int level, DroneType module, float seconds, Vector2[] offsets, bool onSawRing = false)
+    static Flight OlderSim(DroneType t, int level, DroneType module, float seconds, Vector2[] offsets, bool onSawRing = false)
     {
         ShotFeelTest.FreshScene();
         OlderOn();
         var r = ShotFeelTest.MakeShip(1, 0, 2, true);
-        var o = new Run();
+        var o = new Flight();
         try
         {
             DroneBuild.Sync();
