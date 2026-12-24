@@ -520,6 +520,7 @@ public partial class ScoreHud : MonoBehaviour
         TickLowTag(now);
         TickStatus(now);
         TickBoardFade(now, dt);
+        TickPauseWindow();
         CheckRecords(now);
 
         // Popups live on the explosions' clock (TargetExplosion.Delta): they

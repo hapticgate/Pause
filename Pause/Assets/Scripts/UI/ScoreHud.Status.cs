@@ -177,6 +177,7 @@ public partial class ScoreHud
         hud.stripDirty = true;
         hud.stripGroup = existing.GetComponent<CanvasGroup>();
         if (hud.stripGroup == null) hud.stripGroup = existing.gameObject.AddComponent<CanvasGroup>();
+        hud.BuildPauseWindow();   // the x2 kill window's plate, a child of the pause count (ScoreHud.PauseWindow)
         hud.heartsEdge = Edge(hud.heartsIcon);
         hud.pausesEdge = Edge(hud.pausesIcon);
         hud.AttachBoardGroup(rows.parent as RectTransform);   // see-through while flying (ScoreHud.Fade)
@@ -453,6 +454,7 @@ public partial class ScoreHud
             rt.sizeDelta = new Vector2(Mathf.Ceil(ultimateLamp.preferredWidth) + 2f, 0f);
             // (in the line the drone count is gone: ULT closes up to the pauses)
             float afterPauses = dronesIcon != null ? dronesIcon.rectTransform.anchoredPosition.x - DrawnOffset(dronesIcon).x : x;
+            afterPauses += WindowReserve;   // (the x2 window's plate sits right after the pause count while it runs)
             rt.anchoredPosition = new Vector2(Mathf.Lerp(x, afterPauses, Mathf.SmoothStep(0f, 1f, line)), 0f);
         }
     }
