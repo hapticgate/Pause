@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // THE PICK'S FLOW (RunLevel.Active; docs/dust-levelup.md). A pick is QUEUED by a level-up (RunLevel), an elite chest or a
-// boss vault (DroneChestPickup: a vault queues 1, 3 or 5, one after another). The runner opens the next one as soon as
+// boss vault (DroneChestPickup; how many it gives: BoxGifts). The runner opens the next one as soon as
 // the run is in ordinary flight (never over a scripted entrance, a transition, a hint's self-pause or a death). A BOX's
 // rewards (chest or vault) go ahead of banked level-ups and open as soon as its opening is over: no onboarding wait, and
 // also on a planet's approach or with a portal open (CanOpen):
@@ -70,8 +70,10 @@ public static class DronePicks
         get { return RunLevel.Active && (IsOpen || AwaitingResume || BoxPending || (queue.Count > 0 && !HeldForOnboarding)); }
     }
     public static int Gifts { get; private set; }
-    public static bool StampCarried { get; private set; }   // the box's opening already slammed PAUSED!: the pick that follows does not slam again
+    public static bool StampCarried { get; private set; }   // a box's second card on: PAUSED! is already up, it does not slam again
     public const float GiftHoldSeconds = .8f;               // a revealed upgrade card is held this long before it flies (a tap moves on at once)
+    // (a box of 2-4 keeps brisk: its later cards are held for less)
+    public static float GiftHold { get { return VaultIndex > 1 ? .4f : GiftHoldSeconds; } }
     public static readonly DronePickDeck.Result[] GiftResults = new DronePickDeck.Result[DronePickDeck.Cards];
     public static PickSource Source { get; private set; }
     public static PickCard[] Cards { get; private set; }
@@ -266,9 +268,12 @@ public static class DronePicks
         if (IsOpen || queue.Count == 0) return false;
         if (!CanOpen) return false;
         if (ResolveHeld) return false;   // (the last card is still flying into its drone)
+        // a box on its way to the ship goes first: a level-up due at the same moment waits until the box is finished
+        if (!NextIsBox && !RandomUpgrades.Enabled && DroneChestPickup.Incoming) return false;
         // RANDOM UPGRADES: taken in flight, no popup. A boss vault keeps its show: that fight is over.
         if (RandomUpgrades.Enabled && queue[NextIndex].source != PickSource.BossVault)
         {
+            if (DroneChestOpening.InFlight > 0 && NextIsBox) return false;   // (its items land when the chest breaks open)
             if (!ReviveOffer.IsOpen && !ReviveOffer.HoldsWorld && !ReviveOffer.WaitingForPress) TakeNext();
             return false;
         }
@@ -287,9 +292,10 @@ public static class DronePicks
         if (IsOpen || queue.Count == 0) return false;
         Deal();
         IsOpen = true; OpenedAt = StampedAt = Time.unscaledTime;
-        // a box's opening already slammed PAUSED! over the box: the cards that come out of it carry that stamp, settled
-        StampCarried = Source != PickSource.LevelUp && DroneChestOpening.StampAt >= 0f;
-        if (StampCarried) StampedAt = DroneChestOpening.StampAt;
+        // PAUSED! slams as a box's first card comes out (never over the box as it opens); its later cards carry it, settled
+        StampCarried = Source != PickSource.LevelUp && VaultIndex > 1;
+        if (StampCarried) StampedAt = OpenedAt - 60f;
+        DroneChestOpening.HandedOver();
         RevealSkipped = false; revealPress = false;
         cardPress = fingerWasDown = TouchInput.IsPressed;   // (one input sample for both: a finger already down is not a NEW press when the runner first sees it)   // the finger that was flying is not a tap on a card, and never steers under it
         Version++;
@@ -471,7 +477,7 @@ public static class DronePicks
     {
         VaultTier = tier; VaultEvolutions = 0; VaultFusions = 0; VaultDust = 0;
         int n = 0;
-        // THE CAP: a vault holds at most VaultMax (5) items in all. Whatever is ready to be made (a fusion, evolutions: up to 3, the ones
+        // THE CAP: a vault holds at most VaultMax (6) items in all. Whatever is ready to be made (a fusion, evolutions: up to 3, the ones
         // waiting AND the ones the last item made possible) keeps its room, so the rolled items fill what is left (one item that readies several at once can still leave a surplus evolution for the next vault).
         for (int k = 0; k < count && n + ReadyExtras() < VaultMax; k++)
         {
@@ -661,7 +667,7 @@ public static class DronePicks
 
     // The world is held frozen: a pick is on screen.
     // (... or a chest / vault is splitting open, just before its pick: DroneChestOpening)
-    public static bool HoldsWorld { get { return IsOpen || (DroneChestOpening.Playing > 0 && RunLevel.Active); } }
+    public static bool HoldsWorld { get { return IsOpen || (DroneChestOpening.Showing && RunLevel.Active); } }
     // A press right now never spends a pause: any press while a pick is up, and the one that flies on after it.
     public static bool FreePress { get { return HoldsWorld || cardPress || awaitingResume || resumeHeld; } }
     // The pick is taken and the pilot has not pressed yet: the world stays frozen however many pauses are left (with none,

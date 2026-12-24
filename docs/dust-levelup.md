@@ -174,7 +174,8 @@ form's fifth level and a Mastery count as core levels (the old cap of 4 does not
 
 Settings > **RANDOM UPGRADES** (`RandomUpgrades`). While on, level-ups and elite chests never stop the flight: the same
 three cards are rolled and one is taken at even odds; a chest's items are applied as they land; a ready evolution or
-fusion is taken, not offered. No popup, no hold, no pause spent, no press to resume, no chest opening. A short line under
+fusion is taken, not offered. No popup, no hold, no pause spent, no press to resume. An elite chest still flies in and breaks open,
+small, near the ship and under every shot (its items are applied then). A short line under
 the score board names each gain (icon, name, level; they queue). Boss vaults are unchanged, and the usual rules still
 hold a pick during entrances, transitions, a death and the revive card.
 
@@ -405,11 +406,14 @@ cannot be rerolled (the button stays greyed with "NO REROLL WHEN MAXED OUT"). A 
 
 `DroneChestPickup`, both in the Bastion vault art (`Resources/DronePicks/chest`, `vault`).
 
-- **Elite chest**: a killed elite drops one `DronePickDeck.EliteChestChance` (12%) of the time. Catching it opens one
-  pick on the Elite odds in which at least one of the three cards is Epic or better.
-- **Boss vault**: every destroyed boss drops one. It never holds more than 5 items (`VaultLine.Max`): the box tier sets the
-  count (3 upgrades, +1 Rare, +2 Elite, +3 Legendary, capped at 5), and a ready fusion or evolution it makes keeps its place among
-  those 5 (one that does not fit waits for the next vault). All of them show in one line (two rows on a narrow screen), the player just gets them.
+- **Elite chest**: a killed elite drops one `DronePickDeck.EliteChestChance` (17%) of the time.
+- **Boss vault**: every destroyed boss drops one. All its items show in one line (two rows where the screen is narrow).
+- **Cards** (`BoxGifts`, one table; tier odds 70 / 22 / 6 / 2): elite chest 2 / 3 / 4 upgrades at 70 / 22 / 8%; boss vault
+  3 / 4 / 5 / 6 at 70 / 22 / 6 / 2% (`VaultLine.Max` 6).
+
+**The pull.** A box pops in where the enemy died (0.3 s), then flies to the ship by itself: accelerating, following it,
+0.42 to 0.7 s from anywhere (`ChestMonster`). No catching needed; a touch opens it early. A pause holds it, a death removes
+it, several open one after another. A level-up due at the same moment waits until the box is finished.
 
 **Leaving the world.** The rewards open right after the opening, also on a planet's approach or with a portal open (the
 popup freezes the approach). The level's gateway waits for an uncollected box (it is opened for the pilot after a grace) and
@@ -418,16 +422,11 @@ shown first (`LandingGate`). At the commit the board is emptied (`BoardSweep`): 
 dust a pour still held back is credited unbuilt, one-off rewards are collected as if caught, other pickups and the ship's mines, shots and
 traps fade out.
 
-**The opening** (`DroneChestOpening`): about 1.2 s (chest) / 1.4 s (vault), the world held for free with no PAUSED
-overlay; a new tap skips to the cards. Charge (the box shakes, lightning arcs along the seam, three quickening
-pulses), crack (the doors kick apart, overshoot and settle 14 px each), burst (ring, screen tint, bolts to the frame's
-corners, sparks), hold (the light breathes, forks skitter), hand-off (one last pulse). The light is drawn behind the
-doors with a one-pixel rim light on each inner edge. The lightning, ring and sparks are procedural pixel art in one
-texture on the sprite's pixel grid.
-
-The light stays inside the **inner opening**: the rows of the door panels' facing edges, inside the frame's bars
-(`ChestGap.Chest` rows 24-98, `ChestGap.Vault` rows 25-100, seam at x 64; a table `DustLevelUpTest` re-measures from
-both PNGs), and never wider than the dark space between the slid-apart doors.
+**The opening** (`DroneChestOpening`): 1.6 s (chest) / 1.95 s (vault), just above the ship. Something inside knocks to get
+out (uneven thumps from one table, 0.9 / 1.15 s; the sound is built from the same times), the box cracks and breaks into seven
+jagged pieces of its own art. The world is held, and nothing of the pause screen shows: **PAUSED!, the dim and the cards come
+only once the break is done**, in the same frame it ends. A finger that lifts (or lifts and settles back) lets it play out and
+spends no pause; a quick tap (down and up) skips to the cards. A lift while the box is still flying is an ordinary pause.
 
 **Text and buttons** follow the offer cards: themed cut-corner plates (`ThemedButton`) for every card and REROLL, the
 HUD font in caps, bone titles with an ink stroke, palette colours only (rarity: bone, cyan, violet, gold).
@@ -488,8 +487,8 @@ Every pick (level-up, and the cards a box used to deal) opens as a free pause: t
 a screen kick, one sound), the cards deal as reels, one tap skips the reveal, and after the pick **HOLD TO FLY** waits for the finger
 (the world stays frozen until the press, however many pauses are left; no pick ever spends one).
 
-Elite chests and boss vaults now **gift upgrades** (`DroneChestPickup.BoxesGift`, on by default): the opening itself slams PAUSED! over
-the box, then (elite chests) the upgrade is its own card -- deals in, held 0.8 s (a tap moves on), flies into its drone. A boss vault is
+Elite chests and boss vaults now **gift upgrades** (`DroneChestPickup.BoxesGift`, on by default): when the box has broken open, PAUSED! slams and
+(elite chests) each upgrade is its own card -- deals in, held 0.8 s (a tap moves on), flies into its drone. A boss vault is
 one line instead (below). Upgrades are random but useful: +1 level for an armed, not-maxed drone / module (`DroneTypes.MaxLevel`), or a new one
 while a slot is open; star dust only when nothing is left to raise. An upgrade that makes a fusion possible adds the fusion as its own
 card with TAKE / SKIP on an elite chest (never automatic); a boss vault merges it on its own.
@@ -499,10 +498,10 @@ last) and applied at once, any fusion they make possible merges on its own, and 
 them in ONE row (two on a narrow screen): each flies out of the opening and lands with a pop, a rarity burst, a shine sweep and a level
 tag that counts up (LV 3, then LV 3>4); a fusion shows EVOLVED! and a callout (EVOLVED: NAME!); then a final burst of confetti mixed with star dust pieces that grows with the reward (`VaultLine.Fx`, one table: items, rarities, a fusion and the box tier give points, the points pick the row). About
 2 to 2.5 s (`VaultLine.Length`); a tap skips to the end, a tap (or 1.1 s) after it flies every item into its drone, then HOLD TO FLY.
-No TAKE / SKIP, no choosing. Elite chests keep their single card.
+No TAKE / SKIP, no choosing. Elite chests show their 2 to 4 upgrades one card at a time (SKIP ALL hands over the rest).
 
-One table sets the counts (`BoxGifts`): base chest 1, vault 3; tier bonus NORMAL +0, RARE +1, ELITE +2, LEGENDARY +3; tier odds 70 / 22 /
-6 / 2 percent. `DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).
+The counts are under **Elite chest and boss vault** above (`BoxGifts`).
+`DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).
 
 ## The start of the run: one armed drone
 

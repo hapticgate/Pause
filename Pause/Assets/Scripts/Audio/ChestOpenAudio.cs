@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // THE CHEST / VAULT OPENING SOUND (user, 2026-12-22: "a custom celebration sound for chests opening that can be gamified"): one authored clip
-// per box, synced to DroneChestOpening's timeline -- a rising swell with rattles on the shake, the lid's thump + clunk + whoosh at the crack
+// per box, synced to DroneChestOpening's timeline -- the knocks and muffled growl of something inside (ChestMonster's thump table), the crack and break
 // (the clip's CrackAt second), a warm shimmer / mallet tail. The vault's is deeper, longer and carries a fanfare swell; a RARE or better
 // reward adds a sparkle layer over the burst. Source: Audio/ChestOpenSrc~/build_chest_open_sounds.py (seeded, mono 44.1 kHz).
 // Plays on pooled sources, so it follows the SFX setting and ignores Time.timeScale (the opening runs on unscaled time).
@@ -45,6 +45,15 @@ public static class ChestOpenAudio
     {
         if (voices == null) return;
         for (int i = 0; i < voices.Length; i++) if (voices[i] != null) voices[i].Stop();
+    }
+
+    // A chest breaking open in flight holds with the paused world.
+    static bool paused;
+    public static void SetPaused(bool on)
+    {
+        if (on == paused || voices == null) return;
+        paused = on;
+        for (int i = 0; i < voices.Length; i++) if (voices[i] != null) { if (on) voices[i].Pause(); else voices[i].UnPause(); }
     }
 
     public static void ResetCounts() { Played = 0; SparklesPlayed = 0; }

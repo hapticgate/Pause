@@ -225,9 +225,13 @@ public static class LandingCleanTest
         var wm = World();
         FinishLevel(wm);
         var p = Planetfall.Live;
-        DroneChestPickup.Spawn(PickSource.EliteChest, new Vector3(1f, 2f, 0f));
-        Check("a box still up when the ship reaches the planet: no descent yet, the box is opened",
-              !p.Commit(rig.ship.transform) && p.State == Planetfall.Stage.Approach && DroneChestPickup.Alive == 0 && DronePicks.BoxPending);
+        var box = DroneChestPickup.Spawn(PickSource.EliteChest, new Vector3(1f, 2f, 0f)).GetComponent<DroneChestPickup>();
+        ChestMonster.ShipForTests = rig.ship.transform;   // (edit mode finds no ship by itself)
+        bool wait = !p.Commit(rig.ship.transform) && p.State == Planetfall.Stage.Approach && DroneChestPickup.Alive == 1;
+        for (int i = 0; i < 180 && box != null; i++) box.Step(1f / 60f);
+        ChestMonster.ShipForTests = null;
+        Check("a box still up when the ship reaches the planet: no descent yet, it flies to the ship and opens",
+              wait && !p.Commit(rig.ship.transform) && DroneChestPickup.Alive == 0 && DronePicks.BoxPending);
         Check("... its reward shows", DronePicks.TryOpen() && DronePicks.IsOpen);
         Check("... and nothing commits while it is up", !p.Commit(rig.ship.transform));
         TakeRewards();
