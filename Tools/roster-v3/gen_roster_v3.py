@@ -69,7 +69,10 @@ EVOS = [
 # evolutions whose behaviour already exists in DroneForms / the guns (they only gain E-levels): the rest run on RosterAttacks
 EXISTING_EVO = {'BuzzsawHalo', 'Deadeye', 'Railgun', 'ClusterSwarm', 'StormFront'}
 
-# attack specs: kind, aim, fx(list), pattern, every, count, dmg, radius, dur, speed
+# attack specs: kind, aim, fx(list), pattern, every, count, dmg, radius, dur, speed[, e1]
+# e1 (evolutions only, default 1): AN EVOLUTION IS NEVER WEAKER THAN THE L7 DRONE IT CAME FROM. x damage at E1, tapering to x1 at E3
+# (RosterAttacks.Scaled), so the floor lifts the start of the evolution and not its strong end. Sized on the single-target model of
+# the 2026-12-24 module audit to put E1 at about 1.15x the L7 parent (holding the recipe module on both sides).
 # kinds: Aura Volley Beam Blade Ball Trap Zone Chain Support Summon Turret Pulse
 SPEC = {
   # the four new drones (L1..L7 scale in RosterAttacks.Scale)
@@ -78,20 +81,20 @@ SPEC = {
   'Pinball':     ('Ball',  'Screen',  [],                0, .4, 1, 1.0, .22, 0, 5),
   'ArcWelder':   ('Blade', 'Ship',    ['Shock'],         2, 1.8, 1, 1.0, 1.3, 0, 0),
   # the 15 evolutions that are new behaviour
-  'Spectrum':    ('Blade', 'Ship',    ['Shock'],         3, .2, 4, .5, 1.9, 0, 45),
-  'PlasmaMantle':('Aura',  'Ship',    ['Burn', 'Shock'], 1, .3, 1, .75, 1.8, 0, 0),
-  'Hyperball':   ('Ball',  'Screen',  ['Shock'],         1, .35, 3, 1.2, .24, 0, 8),
-  'PlasmaScythe':('Blade', 'Ship',    ['Burn'],          4, .4, 1, 1.0, 2.8, 0, 120),
+  'Spectrum':    ('Blade', 'Ship',    ['Shock'],         3, .2, 4, .3, 2.2, 0, 45, 1.8),      # reach 1.9 -> 2.2 (PRISM RING L7 reaches 2.13); each of its 12-18 lasers has its own hit gate now, so a hit is .3 (was .5)
+  'PlasmaMantle':('Aura',  'Ship',    ['Burn', 'Shock'], 1, .3, 1, .75, 1.8, 0, 0, 1.55),     # CORONA L7 ticks 1.16 every .35 s
+  'Hyperball':   ('Ball',  'Screen',  ['Shock'],         1, .35, 3, 1.6, .24, 0, 8, 1.6),     # PINBALL L7 flies 4 balls of 2.32; its speed-up tops at x1.5 now (every ball has its own hit gate) and is kept between worlds
+  'PlasmaScythe':('Blade', 'Ship',    ['Burn'],          4, .4, 1, 2.2, 2.8, 0, 120, 1.55),   # ARC WELDER L7 hits for 2.32
   'GatlingWing': ('Volley','Column',  [],                0, .22, 2, .4, 0, 0, 12),
   'SolarFlare':  ('Volley','Densest', ['Burn'],          3, 3.2, 1, 2.5, 1.6, 6, 6),
   'AbsoluteZero':('Pulse', 'Ship',    ['Freeze'],        0, 6, 1, .8, 2.6, 3.2, 0),
-  'EventHorizon':('Zone',  'Densest', ['Pull', 'Dust'],  1, 5, 1, .6, 2.2, 4, 0),
+  'EventHorizon':('Zone',  'Densest', ['Pull', 'Dust'],  1, 5, 1, .6, 2.2, 4, 0, 1.2),
   'DemolitionField':('Trap','Ahead',  [],                0, .7, 12, 3, 1.2, 8, 0),
-  'FlakCurtain': ('Volley','Rear',    [],                5, 1.4, 2, .8, .9, 0, 7),
+  'FlakCurtain': ('Volley','Rear',    [],                5, 1.4, 2, 1.2, 1.3, 0, 7, 1.67),    # TAILGUNNER L7 + TWIN L7 was 4.5 a second; the flak bursts now (radius over 1.2)
   'Fortress':    ('Turret','Pause',   [],                0, 1.0, 4, 1.0, 0, 0, 10),
   'SalvageFleet':('Summon','Ship',    ['Dust'],          1, 1.5, 3, .8, 0, 0, 7),
   'Vanguard':    ('Support','Ship',   ['Mark'],          0, 4, 1, .25, 0, 0, 0),
-  'Warhead':     ('Volley','Toughest',['Burn'],          3, 4.5, 1, 6, 1.7, 0, 5),
+  'Warhead':     ('Volley','Toughest',['Burn'],          3, 4.5, 1, 6, 1.7, 0, 5, 2.2),       # MISSILE POD L7: 4 missiles every 1.6 s
   'Pulsar':      ('Pulse', 'Ship',    ['Shock'],         0, 3, 1, 1.0, 3.2, 0, 0),
 }
 
@@ -240,7 +243,7 @@ def truthful(name, kind, aim, fx, pattern, every, count, dmg, radius, dur, speed
     if pattern == 3: return ('A fan of %d blades turns round the ship, cutting anything they sweep through.' % (count * 3)) + _hit_clause(fx)
     return 'One giant blade turns round the ship, cutting anything it sweeps through.' + _hit_clause(fx)
   if kind == 'Ball':
-    n = min(count, 4)
+    n = min(count, 7)   # (ModuleFit.MaxObjects: a drone flies seven balls at most)
     s = '%d ball%s bounce%s round the screen off every wall.' % (n, '' if n == 1 else 's', 's' if n == 1 else '')
     if pattern == 1: s += ' Each bounce speeds it up by 8% (up to three times as fast).'
     if 'Shock' in fx: s += ' Each bounce also rings out a small shock ring.'
@@ -319,8 +322,9 @@ def main():
   w('{')
   w('    public AtKind kind; public AtAim aim; public AtFx fx; public int pattern;')
   w('    public float every, dmg, radius, dur, speed; public int count;')
-  w('    public AtSpec(AtKind kind, AtAim aim, AtFx fx, int pattern, float every, int count, float dmg, float radius, float dur, float speed)')
-  w('    { this.kind = kind; this.aim = aim; this.fx = fx; this.pattern = pattern; this.every = every; this.count = count; this.dmg = dmg; this.radius = radius; this.dur = dur; this.speed = speed; }')
+  w('    public float e1;   // an evolution: x damage at E1, tapering to x1 at E3 (never weaker than the L7 drone it came from); 1 = none')
+  w('    public AtSpec(AtKind kind, AtAim aim, AtFx fx, int pattern, float every, int count, float dmg, float radius, float dur, float speed, float e1 = 1f)')
+  w('    { this.kind = kind; this.aim = aim; this.fx = fx; this.pattern = pattern; this.every = every; this.count = count; this.dmg = dmg; this.radius = radius; this.dur = dur; this.speed = speed; this.e1 = e1; }')
   w('}\n')
   w('public struct RosterRow')
   w('{')
@@ -335,7 +339,7 @@ def main():
   w('}\n')
   w('public static class RosterV3Data')
   w('{')
-  w('    static AtSpec S(AtKind k, AtAim a, AtFx f, int p, float every, int count, float dmg, float radius, float dur, float speed) { return new AtSpec(k, a, f, p, every, count, dmg, radius, dur, speed); }')
+  w('    static AtSpec S(AtKind k, AtAim a, AtFx f, int p, float every, int count, float dmg, float radius, float dur, float speed, float e1 = 1f) { return new AtSpec(k, a, f, p, every, count, dmg, radius, dur, speed, e1); }')
   w('    static RosterRow R(DroneType t, string name, string key, string art, DroneClass cls, Rarity3 r, string story, string effect, DroneType a, DroneType b, string ship, AtSpec spec)')
   w('    { return new RosterRow { type = t, name = name, key = key, artKey = art, cls = cls, rarity = r, story = story, effect = effect, a = a, b = b, ship = ship, spec = spec }; }')
   w('    static readonly AtSpec None = default(AtSpec);')
@@ -343,9 +347,10 @@ def main():
   w('    {')
   w('        R(DroneType.None, "", "", "", DroneClass.Form, Rarity3.Common, "", "", DroneType.None, DroneType.None, "", None),')
   def spec_cs(sp):
-    k, a, fx, p, ev, cnt, dmg, rad, dur, spd = sp
+    k, a, fx, p, ev, cnt, dmg, rad, dur, spd = sp[:10]
     fxs = ' | '.join('AtFx.' + x for x in fx) if fx else 'AtFx.None'
-    return 'S(AtKind.%s, AtAim.%s, %s, %d, %sf, %d, %sf, %sf, %sf, %sf)' % (k, a, fxs, p, ev, cnt, dmg, rad, dur, spd)
+    e1 = ', %sf' % sp[10] if len(sp) > 10 else ''
+    return 'S(AtKind.%s, AtAim.%s, %s, %d, %sf, %d, %sf, %sf, %sf, %sf%s)' % (k, a, fxs, p, ev, cnt, dmg, rad, dur, spd, e1)
   drone_story = {}
   for d in DRONES:
     sp = SPEC.get(d[1])
