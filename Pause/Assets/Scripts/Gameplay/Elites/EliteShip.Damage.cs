@@ -17,9 +17,9 @@ public partial class EliteShip
     {
         string by = HitBy;
         HitBy = null;
-        if (State == EliteState.Dead || !InPlay || amount <= 0f) return false;
-        if (GravityRun.Pulling) return false;   // (THE PULL: no elite takes damage while the ship is pulled down -- it flees)
-        if (EscapeBoosting) return false;   // (boosting away after the spool-up: out of reach, EliteShip.Exit.cs)
+        if (amount <= 0f || !Hittable) return false;
+        // (not joined yet, or on its way out: only the pilot's own weapons reach it, never the board)
+        if (!ContactLive && cause != EliteDamage.PlayerWeapon && cause != EliteDamage.Teleport) return false;
         // Weapon hits can land continuously. Physical collisions retain their existing contact guard.
         if (cause != EliteDamage.PlayerWeapon && grace > 0f && cause != EliteDamage.ShieldRam && cause != EliteDamage.Domino && cause != EliteDamage.Teleport) return false;
         // (a shield link or an armour plate soaks it: no heart)
@@ -63,12 +63,14 @@ public partial class EliteShip
         Vector2 away = pos - (Vector2)at;
         away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up;
         flinch = FlinchSeconds;
+        // (hurt on the way in or out: the flinch is seen, the path is not restarted, frozen or re-planned)
+        if (State != EliteState.Follow && State != EliteState.Attack && State != EliteState.Join) return;
         if (State == EliteState.Attack && attackPhase == 0) BreakOff();
         // (an action in progress finishes under the old phase's numbers: EndAttack takes the new phase)
         bool phased = State != EliteState.Attack && ApplyPhase();
         velocity += away * (phased ? PhaseKick : FlinchKick);
         if (phased) cooldown = Mathf.Max(Script.WaitSeconds(), EliteTuning.Gap(EliteScriptRunner.PhaseBreath));
-        if (ScriptHearts == 1 && Def.hurtHide && !Def.armored && !lastExitDone && State != EliteState.Retreat && !RushHeld)   // (never in the gravity run: it holds the board)
+        if (ScriptHearts == 1 && Def.hurtHide && !Def.armored && !lastExitDone && !RushHeld)   // (never in the gravity run: it holds the board)
         {
             lastExitDone = true;
             string how = Script.LastExit;
@@ -131,10 +133,12 @@ public partial class EliteShip
             if (State != EliteState.Retreat) { bossEscape = true; BeginRetreat(); }
             return;
         }
-        bool show = InPlay || State == EliteState.LiftOff;
+        bool show = Hittable || State == EliteState.LiftOff;
         Hearts = 0;
         if (heartsView != null) heartsView.Refresh();
         State = EliteState.Dead;
+        if (Bar != null) Bar.Refresh();
+        CancelEntryShadow();
         Dismissed++;
         Live.Remove(this);
         col.enabled = false;
@@ -156,6 +160,7 @@ public partial class EliteShip
         Kills++;
         LastKillCause = cause;
         if (cause == EliteDamage.Crash || cause == EliteDamage.Rail || cause == EliteDamage.FriendlyFire) CrashKills++;
+        CancelEntryShadow();
         Live.Remove(this);
         col.enabled = false;
         if (target != null) ClearTarget.Release(gameObject);
@@ -175,7 +180,7 @@ public partial class EliteShip
     // the red atom's free shot and the secret powers (ShipAttackHits).
     public void TakeShipAttack(int ship, float weight, Vector3 at)
     {
-        if (!InPlay || weight <= 0f) return;
+        if (!Hittable || weight <= 0f) return;
         Vector3 blast = Vector3.Lerp(transform.position, at, .5f);
         if (TakeHit(EliteDamage.PlayerWeapon, at))
             TargetExplosion.Spawn(blast, TargetExplosion.KindForWorld(Def != null ? Def.world : null), TargetExplosion.Size.Small, ship);
@@ -183,7 +188,7 @@ public partial class EliteShip
 
     public void TakeDroneAttack(int ship, float damage, Vector3 at)
     {
-        if (!InPlay || damage <= 0f) return;
+        if (!Hittable || damage <= 0f) return;
         Vector3 blast = Vector3.Lerp(transform.position, at, .5f);
         if (Dogfight) damage *= GravityRun.EliteGunDamage;   // (THE GRAVITY RUN: the guns hit a held elite harder)
         DroneScoring.InProgress = true;   // (a kill by this shot pays as a drone kill: DroneScoring)
@@ -207,7 +212,7 @@ public partial class EliteShip
         var elite = go.GetComponent<EliteShip>();
         if (elite != null)
         {
-            if (!elite.InPlay) return true;
+            if (!elite.Hittable) return true;
             if (elite.blinkGuard > 1e-4f) { BlinksGuarded++; return true; }
             // (the pause rules, enemy_hp_bars: a fixed share of its max HP per hit; otherwise two hearts)
             bool hit = elite.barMode && PauseAttackTuning.Active
@@ -217,7 +222,7 @@ public partial class EliteShip
             if (elite != null && elite.State != EliteState.Dead)
             {
                 if (hit) elite.ShowPauseBlocked();
-                elite.Shove(at, TeleportFx.BlastRadius + elite.Def.hullRadius + .1f);
+                if (elite.ContactLive) elite.Shove(at, TeleportFx.BlastRadius + elite.Def.hullRadius + .1f);
             }
             return true;
         }
@@ -279,7 +284,7 @@ public partial class EliteShip
 
     void Ram(Vector3 at, int ship)
     {
-        if (!InPlay) return;
+        if (!ContactLive) return;
         if (ramBlock > 1e-4f || hitBlock > 1e-4f) { ShowShieldBlocked(); return; }
         ramBlock = BossRam.EliteRamBlockSeconds;
         Rams++;

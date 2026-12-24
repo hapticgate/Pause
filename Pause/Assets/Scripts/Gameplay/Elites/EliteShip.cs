@@ -330,7 +330,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         ship.reentryPlanned = true; ship.reentryFrom = from; ship.reentryTo = to;
         ship.entryShadowCast = true;      // (the dogfight cast it when it called the ship in)
         ship.escapeLeft = 0f;
-        ship.SetHittable(false);
+        ship.SyncReach();
         return ship;
     }
 
@@ -360,7 +360,9 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
     {
         if (State == EliteState.Dead || Leaving) return;
         Leaving = true;
-        if (State == EliteState.Parked || State == EliteState.LiftOff) { Vanish(); return; }
+        // (a lift-off the pilot can already hit flies away instead of popping: hittable until it has left the view)
+        if (State == EliteState.Parked || (State == EliteState.LiftOff && !Hittable)) { Vanish(); return; }
+        if (State == EliteState.LiftOff) { hull.sortingOrder = PlayOrder; SetOrders(PlayOrder); BeginHide(-1); return; }
         if (State == EliteState.Hide) { if (hidePhase == 1) Vanish(); else if (hidePhase == 2) { hidePhase = 0; hideTo = reentryFrom; } return; }   // (on its way in: it turns back to where it came from)
         if (State == EliteState.Retreat) return;      // (already boosting out: Escape charges nothing while Leaving)
         BeginHide(-1);
@@ -372,6 +374,8 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         if (State == EliteState.Dead) return;
         State = EliteState.Dead;
         QuietExits++;
+        if (Bar != null) Bar.Refresh();
+        CancelEntryShadow();
         Live.Remove(this);
         col.enabled = false;
         if (target != null) ClearTarget.Release(gameObject);
@@ -535,16 +539,10 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         engageLeft = Def.engageSeconds;
         entryFrom = transform.position;
         entryInit = false;
-        gameObject.tag = "Enimey";
-        col.enabled = true;
         SetHullScale(1f);
         hull.color = Color.white;
         hull.sortingOrder = PlayOrder;
         SetOrders(PlayOrder);
-        target = ClearTarget.Ensure(gameObject);
-        target.enabled = true;
-        target.SetRadius(Def.hullRadius);
-        target.Elite = this;
         claim = transform.position;
         // (elites read the board on different frames: the plans never pile up in one)
         planIn = (Live.IndexOf(this) % 3) * EliteEvasion.ReactionFor(Def) / 3f;
@@ -552,17 +550,10 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         if (EliteEvasion.Enabled) velocity = Vector2.ClampMagnitude(velocity, Def.speed);
         footprint = SpawnFootprint.Attach(gameObject, new Vector2(Def.hullRadius, Def.hullRadius));
         SpawnFootprint.Bind(gameObject, this);
-        if (barMode) AttachHpBar();   // (enemy_hp_bars: a persistent health bar over the hull instead of orbiting hearts)
-        else if (heartsView == null)
-        {
-            heartsView = gameObject.AddComponent<EliteHearts>();
-            heartsView.Bind(this);
-        }
+        SyncReach();
         Physics2D.SyncTransforms();
         var p = EliteSystem.Player;
         if (p != null) { seen = p.position; lastPlayer = seen; follow = seen; aimSeen = seen; havePlayer = true; lost = false; }
-        AtlasLog.Discover(gameObject);
-        HeartAtlasLog.Meet(Shell);   // its heart layers, now that its hearts show
         Brain.OnJoin();
         Script.Begin();
     }
@@ -592,6 +583,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         if (blinkGuard > 0f) blinkGuard = Mathf.Max(0f, blinkGuard - dt);
         if (hitFlash > 0f) hitFlash = Mathf.Max(0f, hitFlash - dt);
         if (blinkCooldown > 0f) blinkCooldown -= dt;
+        if (flinch > 0f) flinch = Mathf.Max(0f, flinch - dt);
         exhaustClock += dt;
 
         switch (State)
@@ -608,6 +600,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         lastDt = dt;
         Animate(dt);
         Render();
+        SyncReach();
     }
 
     void StepParked(float dt)
@@ -685,7 +678,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         // the second half: it keeps reading the air it is about to join;
         // only if its join point turns unsafe does it pick a clearly better
         // one (once), easing over to it, and it eases into a hover just under
-        // the play layer (still out of reach) while the air is not clear
+        // the play layer (hittable from LiftHitShare on) while the air is not clear
         // (EliteLiftGlide: smooth on a chaotic board, unchanged in clear air)
         glide.From = liftFrom;
         if (EliteEvasion.Enabled && liftReader == null) liftReader = ReadJoin;
@@ -787,15 +780,6 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
     // Beyond the view's side edge (the rails' inner face at the least).
     float OffsideX => Mathf.Max(EliteSystem.RailEdge, EliteSystem.ViewHalfWidth) + Def.cellWorldSize * .7f;
 
-    // Untouchable and not attacking: no collider, no hazard tag, not a target.
-    void SetHittable(bool on)
-    {
-        gameObject.tag = on ? "Enimey" : "Untagged";
-        col.enabled = on;
-        if (target != null) target.enabled = on;
-        if (footprint != null) footprint.enabled = on;
-    }
-
     void BeginHide(int forcedSide = -1)
     {
         // (every way off the board -- a break-off, or hurt -- is a new way back in: the dogfight plans it and shadows it afresh)
@@ -818,7 +802,6 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         reachRise = false;
         sight.enabled = false;
         cooldown = EliteTuning.Gap(Def.attackGap * .5f);
-        SetHittable(false);
         // the nearest way out: the left or right edge, or the top
         Vector2 p = transform.position;
         float half = OffsideX;
@@ -828,12 +811,14 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         EliteSystem.Fx.Sparks(p, Def.EngineColor, 10);
         hideTo = hideSide == 2 ? new Vector2(p.x, EliteSystem.ViewTop + Def.cellWorldSize * .7f)
                                : new Vector2(hideSide == 0 ? -half : half, p.y);
+        SyncReach();
     }
 
     void StepHide(float dt)
     {
         Perceive(dt);   // (it keeps its eye on the pilot, so it does not come back "lost")
         float speed = Def.speed * HideSpeedScale;
+        GrowIn(dt);
         Vector2 pos = transform.position;
         if (hidePhase == 1)
         {
@@ -906,16 +891,17 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         hideSide = side;
         hidePhase = 2;
         hideTo = to;
+        reentryFrom = from;   // (sent home mid-way, it turns back to here)
         transform.position = new Vector3(from.x, from.y, 0f);
     }
 
-    // On the board again, hittable and hunting; a short breath before its next attack.
+    // On the board again and hunting; a short breath before its next attack.
     void EndHide()
     {
         offstage = false;
         State = EliteState.Follow;
         stateTime = 0f;
-        SetHittable(true);
+        SyncReach();
         escapeLeft = EscapeWindow;
         claim = transform.position;
         planIn = 0f;
@@ -923,7 +909,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         Brain.OnReturn();
     }
 
-    // A roamer: untouchable (no collider, not a target) while outside the board, hittable again when it flies back in.
+    // A roamer outside the board: no contact and no crashes (it stays hittable while still on screen).
     void StepOffstage()
     {
         Vector2 p = transform.position;
@@ -931,7 +917,7 @@ public partial class EliteShip : MonoBehaviour, IShipAttackTarget, IMovementFoot
         bool off = Mathf.Abs(p.x) > EliteSystem.RailEdge + r * .3f || p.y > EliteSystem.ViewTop + r * .5f || p.y < EliteSystem.ViewBottom - r * .5f;
         if (off == offstage) return;
         offstage = off;
-        SetHittable(!off);
+        SyncReach();
         if (!off) Physics2D.SyncTransforms();
     }
 

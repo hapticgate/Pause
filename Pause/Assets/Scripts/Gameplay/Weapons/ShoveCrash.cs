@@ -181,7 +181,7 @@ public static class ShoveCrash
         if (RunScore.IsHostileShot(go)) return false;
         if (go.TryGetComponent(out BossProjectile _) || go.TryGetComponent(out BossBeam _) || go.TryGetComponent(out BossActor _)) return false;
         if (go.GetComponentInParent<BossActor>() != null) return false;
-        if (go.TryGetComponent(out EliteShip elite) && !elite.InPlay) return false;
+        if (go.TryGetComponent(out EliteShip elite) && !elite.ContactLive) return false;
         return true;
     }
 
