@@ -132,7 +132,7 @@ public static class PlayerPower
                 for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++) atoms += ShotAtoms.Level(d, (ShotAtom)a);
             }
             // (DUST LEVEL-UPS: the types that are not a core or an atom, in atom levels; a core level past 4 counts too)
-            if (RunLevel.Active) { atoms += DroneBuild.HiddenPowerAtoms; cores = 0; for (int d = 0; d < DroneSquad.Slots; d++) if (DroneSquad.IsActive(d)) cores += DroneSquad.CoreLevel(d); }
+            if (RunLevel.Active) { atoms += DroneBuild.HiddenPowerAtoms; cores = 0; for (int d = 0; d < DroneSquad.Slots; d++) if (DroneSquad.IsActive(d)) cores += DroneBuild.PowerCore(d); }   // (PowerCore: an evolution keeps counting the level of the drone it came from, so evolving never makes enemies softer)
             return LevelsFor(active, cores, atoms, ShipWeaponUpgrades.Level(ShipId.Equipped()), ShotAtoms.Level(ShotAtom.Rapid));
         }
     }
