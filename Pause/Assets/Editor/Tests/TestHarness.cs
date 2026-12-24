@@ -258,9 +258,9 @@ public static class TestHarness
             // Elites carry double hearts in the game (EliteDef.HealthScale); the suites written for the authored counts run at 1:
             // ToughEnemiesTest (and any suite about the doubling) sets the override back to 0 for itself.
             EliteDef.ScaleOverride = 1;
-            // Bosses carry double health in the game (BossConfig.BossHealthScale, user Dec 22 2026); the suites written for one hit = one heart run at 1
-            // (restored on Dispose with every other static). BossHealthScaleTest puts the shipped 2 back for itself.
-            BossConfig.BossHealthScale = 1f;
+            // Bosses carry four times health in the game (BossConfig.WorldHealthScale); the suites written for one hit = one heart run at 1
+            // (restored on Dispose with every other static). BossHealthScaleTest puts the shipped 4 back for itself.
+            BossConfig.HealthScaleOverride = 1f;
             // Heart tiers (HeartTiers.cs): every suite starts at power 0 and not in a live run, so no boss, enemy or elite carries a blue / crystal bar and
             // no hazard scales unless the suite asks (HeartTiersTest and EnemyThreatTest set their own power and put it back).
             PlayerPower.Override = 0f; HeartTierRun.Live = false; HeartTierRun.ForceTier = -1;

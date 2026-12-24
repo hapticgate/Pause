@@ -178,7 +178,7 @@ public static class FriendlyFire
             lastBossHit = clock;
             HostileBossHits++;
             Popup(go.transform.position);
-            BossEncounter.Instance?.TakePlayerHit(BossFriendlyFireWeight, at);   // (a real hit: the boss's 2x health counts it)
+            BossEncounter.Instance?.TakePlayerHit(BossFriendlyFireWeight, at);   // (a real hit: the boss's health scale counts it)
             return true;
         }
         var elite = t.Elite;

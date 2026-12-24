@@ -11,7 +11,7 @@ Flags (FeatureFlags, 1.5.0 group, both PULL, both OFF by default; developer mode
 |---|---|
 | Ordinary | 100 x hearts(def) x Growth(w,p) x (1 + 0.25 q); hearts(def) is 2 (3 veteran, 4 armoured); Growth is the product of the EnemyHp.WorldStep table (1.10, 1.12, 1.15, 1.17, 1.18, 1.18, 1.18; repeats each loop) |
 | Elite | 100 x MaxHearts x (1 + min(0.50, 0.06 w + 0.10 q)) |
-| Boss | 100 x HeartsForWorld x (1 + 0.15 q) x BossConfig.BossHealthScale (2, user Dec 22 2026: bosses 2x health; implemented as hits counting half against the same hearts, the bar and the pause attack's 8 % read the doubled max) |
+| Boss | 100 x HeartsForWorld x (1 + 0.15 q) x BossConfig.BossHealthScale (4: user Dec 22 2026 bosses 2x health, Dec 24 2026 another 100 %; implemented as hits counting a quarter against the same hearts, the bar and the pause attack's 8 % read the scaled max; tune per world in `BossConfig.WorldHealthScale`, measure with `-executeMethod BossFightTimeTest.Report`) |
 
 The base hearts stay the red bar (elite phases and boss phases read it); everything above is armour (blue up to the base, then crystal), shown as the bar's fill colour.
 
@@ -26,7 +26,9 @@ Ultimates keep their rules (-25 % on bosses via ShipAttackHits.BossScale) and ar
 
 ## Bars (EnemyHpBar)
 
-Two sprite renderers (back + fill) on one shared sprite from one shared pool (24 at most), drawn only when the owner is hit, parented to the owner while shown. Ordinary enemies show a bar once damaged; elites and the boss always. Fill = world cue colour (pink only in Space), blue then pale crystal while that armour layer is outermost. No outlines.
+Two sprite renderers (back + fill) on one shared sprite from one shared pool (24 at most), drawn only when the owner is hit, parented to the owner while shown. Ordinary enemies show a bar once damaged; elites always. Fill = world cue colour (pink only in Space), blue then pale crystal while that armour layer is outermost. No outlines.
+
+The boss has its own bar (`BossSectionBar`): three sections, each a third of the whole health (armour included), drained right to left, each in its world's HUD board frame, hung under the HUD's top elements (the boss rests lower to leave it room). The current section is bright, the waiting ones dimmed; an emptied one breaks (flash, pieces, the boss's impact burst, `gate_crack`) and stays as a cracked dark socket. Same colour rule as above. Attack phases are unchanged: they follow the red hearts in thirds (or the clock), so with 13 or more hearts the heart-driven change lands within one heart after a section breaks on an unarmoured boss.
 
 ## Damage numbers (DamageNumbers)
 

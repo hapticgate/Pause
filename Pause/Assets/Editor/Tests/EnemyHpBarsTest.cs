@@ -319,7 +319,7 @@ public static class EnemyHpBarsTest
         Flags(true, false);
         var b = StartBoss();
         var host = new GameObject("BossHost");
-        var bar = EnemyHpBar.Attach(host, b, HpBarKind.Boss, 0, 0f);
+        var bar = BossSectionBar.Attach(host, b, 0, "Space");
         bool ok = true; string why = "";
         foreach (string id in new[] { "flip7-1080x2520", "flip7-cover-948x1048", "and-1080x1920", "and-480x854", "tab-1600x2560", "fold-1812x2176", "ipad-9", "iphone-se" })
         {
@@ -332,7 +332,7 @@ public static class EnemyHpBarsTest
                 bar.Refresh();
                 Rect view = ShipTargets.View();
                 float w = bar.LastWidth; var c = bar.LastCentre;
-                bool fit = bar.Showing && w > 0f && w <= view.width * EnemyHpBar.BossWidthShare + .001f && c.x - w * .5f >= view.xMin - .001f && c.x + w * .5f <= view.xMax + .001f &&
+                bool fit = bar.Showing && w > 0f && w <= Mathf.Min(view.width, BossSectionBar.MaxWidth) + .001f && c.x - w * .5f >= view.xMin - .001f && c.x + w * .5f <= view.xMax + .001f &&
                            c.y <= view.yMax && c.y >= view.yMin;
                 if (!fit) { ok = false; why += " " + id; }
             }

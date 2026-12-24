@@ -476,6 +476,7 @@ public static class AllTests
         ("TeleportKillTest", TeleportKillTest.Execute),
         ("EnemyHpBarsTest", EnemyHpBarsTest.Execute),
         ("BossHealthScaleTest", BossHealthScaleTest.Execute),
+        ("BossSectionBarTest", BossSectionBarTest.Execute),
         ("TitleScreenTrafficTest", TitleScreenTrafficTest.Execute),
         ("TitleScreenCombatTest", TitleScreenCombatTest.Execute),
         ("TitleScreenEliteTest", TitleScreenEliteTest.Execute),

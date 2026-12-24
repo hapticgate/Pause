@@ -1,12 +1,12 @@
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// BOSSES: 2x HEALTH (BossConfig.BossHealthScale, user Dec 22 2026). Every other suite runs at 1 (TestHarness.Sandbox); this one runs the shipped value.
-//   * shipped scale is 2
-//   * the hearts, the armour bars, the damage stages and the phases are unchanged (same count, same fractions): a boss takes twice the hits
-//   * a real hit (TakePlayerHit) counts half; the raw bookkeeping calls (OnShipAttackHit) stay in heart units
-//   * the bar reads the doubled max, and the pause attack's 8 % is of the doubled max
-//   * ultimates keep their -25 % on bosses (applied before the halving) and i-frames stay 0
+// BOSSES: 4x HEALTH (BossConfig.WorldHealthScale: 2x user Dec 22 2026, another 100% Dec 24 2026). Every other suite runs at 1 (TestHarness.Sandbox); this one runs the shipped value.
+//   * every world's shipped scale is 4
+//   * the hearts, the armour bars, the damage stages and the phases are unchanged (same count, same fractions): a boss takes four times the hits
+//   * a real hit (TakePlayerHit) counts a quarter; the raw bookkeeping calls (OnShipAttackHit) stay in heart units
+//   * the bar reads the scaled max, and the pause attack's 8 % is of the scaled max
+//   * ultimates keep their -25 % on bosses (applied before the scale) and i-frames stay 0
 public static class BossHealthScaleTest
 {
     static int fails;
@@ -24,10 +24,10 @@ public static class BossHealthScaleTest
         using var sandbox = new TestHarness.Sandbox();
         try
         {
-            Check("the shipped scale is 2 and the i-frames stay 0", BossConfig.ShippedBossHealthScale == 2f && BossConfig.HitInvulnerableSeconds == 0f);
-            BossConfig.BossHealthScale = BossConfig.ShippedBossHealthScale;
+            Check("every world ships at 4 and the i-frames stay 0", BossConfig.HealthScaleOverride == 1f && System.Array.TrueForAll(BossConfig.WorldHealthScale, s => s == 4f) && BossConfig.WorldHealthScale.Length == WorldManager.Worlds.Length && BossConfig.HitInvulnerableSeconds == 0f);
+            BossConfig.HealthScaleOverride = null;
             EveryWorld();
-            HitsCountHalf();
+            HitsCountAQuarter();
             BarAndPauseAttack();
             UltimateKeepsItsQuarterCut();
         }
@@ -66,44 +66,44 @@ public static class BossHealthScaleTest
 
     static float Max(int world, float scale)
     {
-        BossConfig.BossHealthScale = scale;
+        BossConfig.HealthScaleOverride = scale;
         var e = Start(world);
         float m = e.MaxHp;
-        BossConfig.BossHealthScale = BossConfig.ShippedBossHealthScale;
+        BossConfig.HealthScaleOverride = null;
         return m;
     }
 
     static void EveryWorld()
     {
         int n = WorldManager.LiveWorldCount;
-        var sb = new System.Text.StringBuilder("[BOSSHP2X] max HP by world (power 0), x1 -> x2:");
+        var sb = new System.Text.StringBuilder("[BOSSHP2X] max HP by world (power 0), x1 -> x4:");
         bool all = true;
         for (int w = 0; w < n; w++)
         {
-            float one = Max(w, 1f), two = Max(w, 2f);
-            sb.Append(' ').Append(w).Append(':').Append(one.ToString("0")).Append("->").Append(two.ToString("0"));
-            all &= one > 0f && Mathf.Abs(two - 2f * one) < .01f;
+            float one = Max(w, 1f), four = Max(w, 4f);
+            sb.Append(' ').Append(w).Append(':').Append(one.ToString("0")).Append("->").Append(four.ToString("0"));
+            all &= one > 0f && Mathf.Abs(four - 4f * one) < .01f;
             var e = BossEncounter.Instance;
             all &= e != null && e.MaxHearts == BossConfig.HeartsForWorld(w);   // the heart count is unchanged
         }
         Debug.Log(sb.ToString());
-        Check("every world's boss has exactly twice the max HP, with the same hearts", all);
+        Check("every world's boss has exactly four times the max HP, with the same hearts", all);
     }
 
-    static void HitsCountHalf()
+    static void HitsCountAQuarter()
     {
         var e = Start(0);
         int hearts = e.HeartsLeft, hp = e.HitPointsLeft, stages = e.MaxHearts;
+        for (int i = 0; i < 3; i++) e.TakePlayerHit(1f, Vector3.zero);
+        Check("three full real hits take three quarters of a heart (hearts still " + e.HeartsLeft + " of " + stages + ")", e.HeartsLeft == hearts && hp - e.HitPointsLeft == 0 && Mathf.Abs(e.Damage - .75f) < 1e-3f);
         e.TakePlayerHit(1f, Vector3.zero);
-        Check("one full real hit takes half a heart (hearts still " + e.HeartsLeft + " of " + stages + ")", e.HeartsLeft == hearts && hp - e.HitPointsLeft == 0 && Mathf.Abs(e.Damage - .5f) < 1e-3f);
-        e.TakePlayerHit(1f, Vector3.zero);
-        Check("the second takes the first heart", e.HeartsLeft == hearts - 1 && hp - e.HitPointsLeft == 1);
+        Check("the fourth takes the first heart", e.HeartsLeft == hearts - 1 && hp - e.HitPointsLeft == 1);
         e.OnShipAttackHit(1f);
         Check("raw bookkeeping hits stay in heart units", e.HeartsLeft == hearts - 2);
         int hits = 0;
         e = Start(0);
-        while (!e.Destroyed && hits < 1000) { e.TakePlayerHit(.25f, Vector3.zero); hits++; }
-        Check("a weight-.25 stream needs 2 x 4 x hearts hits to kill (" + hits + " of " + 8 * e.MaxHearts + ")", hits == 8 * e.MaxHearts && e.Destroyed);
+        while (!e.Destroyed && hits < 2000) { e.TakePlayerHit(.25f, Vector3.zero); hits++; }
+        Check("a weight-.25 stream needs 4 x 4 x hearts hits to kill (" + hits + " of " + 16 * e.MaxHearts + ")", hits == 16 * e.MaxHearts && e.Destroyed);
         Check("the damage stage still follows the hearts' share", BossArt.DamageStage(e.MaxHearts, e.MaxHearts) == 0);
     }
 
@@ -111,10 +111,10 @@ public static class BossHealthScaleTest
     {
         var e = Start(0);
         e.ReadHp(out float red, out float blue, out float crystal, out float max);
-        Check("the bar's max is the doubled max (" + max + " vs " + e.MaxHp + ")", Mathf.Abs(max - e.MaxHp) < .01f && red + blue + crystal <= max + .01f && Mathf.Abs(e.HpLeft - e.MaxHp) < .01f);
+        Check("the bar's max is the scaled max (" + max + " vs " + e.MaxHp + ")", Mathf.Abs(max - e.MaxHp) < .01f && red + blue + crystal <= max + .01f && Mathf.Abs(e.HpLeft - e.MaxHp) < .01f);
         bool landed = e.PauseHit(Vector3.zero);
         float expect = e.MaxHp * (1f - PauseAttackTuning.BossShare * (1f + RosterModules.PauseCellBonus));
-        Check("the pause attack takes 8 % of the DOUBLED max (" + e.HpLeft + " vs " + expect + ")", landed && Mathf.Abs(e.HpLeft - expect) <= 26f * BossConfig.BossHealthScale);
+        Check("the pause attack takes 8 % of the SCALED max (" + e.HpLeft + " vs " + expect + ")", landed && Mathf.Abs(e.HpLeft - expect) <= 26f * BossConfig.HealthScale(0));
     }
 
     static void UltimateKeepsItsQuarterCut()
@@ -122,6 +122,6 @@ public static class BossHealthScaleTest
         var e = Start(0);
         float was = e.HpLeft;
         e.TakePlayerHit(4f * ShipAttackHits.UltimateBossDamageScale, Vector3.zero);
-        Check("an ultimate's weight-4 hit (x0.75 = 3) still shows 300 HP off the bar (half of it in hearts)", Mathf.Abs((was - e.HpLeft) - 3f * EnemyHp.PerHeart) <= 26f * BossConfig.BossHealthScale);
+        Check("an ultimate's weight-4 hit (x0.75 = 3) still shows 300 HP off the bar (a quarter of it in hearts)", Mathf.Abs((was - e.HpLeft) - 3f * EnemyHp.PerHeart) <= 26f * BossConfig.HealthScale(0));
     }
 }

@@ -154,15 +154,16 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     float shellBank;     // fractional quarter units not yet spent on the shell
     int maxQuarters;     // red + armour at the start (health bar mode: 25 HP each)
     // ---- health bar (flag enemy_hp_bars, EnemyHp): HP = 100 per heart ----
-    // (the bar and the pause attack read real HP: the hearts' HP times BossConfig.BossHealthScale)
-    public float MaxHp => maxQuarters * EnemyHp.PerQuarter * BossConfig.BossHealthScale;
-    public float HpLeft => Mathf.Max(0f, TotalQuarters * EnemyHp.PerQuarter - shellBank * EnemyHp.PerQuarter) * BossConfig.BossHealthScale;
+    // (the bar and the pause attack read real HP: the hearts' HP times this world's BossConfig.HealthScale)
+    float HealthScale => BossConfig.HealthScale(world);
+    public float MaxHp => maxQuarters * EnemyHp.PerQuarter * HealthScale;
+    public float HpLeft => Mathf.Max(0f, TotalQuarters * EnemyHp.PerQuarter - shellBank * EnemyHp.PerQuarter) * HealthScale;
     public bool BarAlive => this != null && (state == Phase.Fight || state == Phase.Intro) && hp > 0;   // (shown from the landing)
     bool killNumbered;
     public void ReadHp(out float red, out float blue, out float crystal, out float max)
     {
         EnemyHp.Read(QuartersLeft, Shell, shellBank * EnemyHp.PerQuarter, maxQuarters, out red, out blue, out crystal, out max);
-        float k = BossConfig.BossHealthScale;
+        float k = HealthScale;
         red *= k; blue *= k; crystal *= k; max *= k;
     }
 
@@ -530,10 +531,10 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     {
         if (state != Phase.Fight || weight <= 0f) return;
         hits++;
-        // user Dec 22 2026: bosses 2x health. The hearts, bars and stages stay as they are; a REAL hit (the player's weapons, the pause
-        // attack, friendly fire: `real`) counts 1 / BossHealthScale against them (`weight` itself stays the hit's real size: the impact
+        // bosses' health is their world's BossConfig.HealthScale times their hearts'. The hearts, bars and stages stay as they are; a REAL hit (the player's weapons, the pause
+        // attack, friendly fire: `real`) counts 1 / HealthScale against them (`weight` itself stays the hit's real size: the impact
         // feel, the flash and the damage number). The raw bookkeeping calls (OnShipAttackHit / OnUltimateHit) stay in heart units.
-        float dealt = real ? weight / BossConfig.BossHealthScale : weight;
+        float dealt = real ? weight / HealthScale : weight;
         // the blue / crystal bars first: only what is left over reaches the red hearts
         float redWeight = dealt;
         int shellBroken = 0;

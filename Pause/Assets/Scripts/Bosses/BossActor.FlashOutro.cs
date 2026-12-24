@@ -50,6 +50,7 @@ public partial class BossActor
     public void BeginOutro(bool explode)
     {
         if (markers != null) markers.Clear();
+        RefreshHpBar();   // (an escaping boss takes its bar with it; a killed one's last section is already breaking)
         runner.Stop();
         musicDirector?.Suspend();
         specials?.Suspend();
