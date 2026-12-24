@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // OUT OF THE WAY WHILE FLYING: while the player's finger is on the screen the score board goes away so they can see
-// incoming enemies, leaving one slim line at the top of the board's place: hearts, pauses and ULT (only when ready).
+// incoming enemies, leaving one slim line at the top of the board's place: hearts, pauses and ULT (only when ready), with the level bar
+// under it (LevelBarHud).
 //
 // One CanvasGroup on the board's panel (the read-out's rows, plate and STATUS row; never the popups, which live on the
 // canvas) takes its alpha down to 0 while the pilot's FINGER IS DOWN (FingerDown) over FadeOutSeconds, and back to

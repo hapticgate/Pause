@@ -7,6 +7,10 @@ using UnityEngine.UI;
 //   SPEED  46      LV 4      SPD x1.5
 //   [=========-------------]              a slim gold bar along the TOP of the row, filling with the dust caught
 //
+// WHILE FLYING the board goes (ScoreHud.Fade) and these same three parts slide up with the hearts / pauses strip to
+// sit as a thin second deck of the slim line: [LV 12][======----]. One set of parts, moved by ScoreHud.LineAmount, so
+// pausing and flying never show two bars.
+//
 // The row's bottom strip belongs to the resume spool bar (ResumeSpeedRow) and the SCORE row's to the x2 streak
 // (ScoreX2Cue). The LV plate sits between the speed figure and the SPD badge's column (ScoreHud.SpeedBadgeReserve).
 // On a level-up the bar stays full and flashes bone for FlashSeconds while the plate punches, then drops to the
@@ -18,6 +22,9 @@ public sealed class LevelBarHud : MonoBehaviour
     public const float PlateWidth = 70f, PlateHeight = 20f, PlateGap = 6f;
     public const int LabelFontSize = 18;   // (7 pt on the narrowest phone, where the read-out is drawn smallest)
     public const float FlashSeconds = .6f;
+    public const string GroupName = "LevelGroup";
+    // the slim line's deck (units): its gap under the strip, the bar's height, the plate-to-bar gap, the narrowest it runs
+    public const float LineGap = 3f, LineBarHeight = 9f, LineBarGap = 5f, LineMinWidth = 220f, LineEdge = 1.5f;
 
     static readonly Color BarColour = TagPalette.Reward;
     static readonly Color BackColour = AkiraPalette.WithAlpha(AkiraPalette.Indigo1, .9f);
@@ -27,7 +34,11 @@ public sealed class LevelBarHud : MonoBehaviour
     ScoreHud board;
     public const float ClearMargin = 3f;   // the bar's ends keep this inside the frame's clear inside (ScoreHud.BoardClear)
     Text label;
-    int shownVersion = -1;
+    int shownVersion = -1, shownLevel = -1;
+    CanvasGroup group;
+    Outline backEdge, plateEdge;
+    float line;
+    Rect lineBar, linePlate;   // where the slim line puts them, in the group's local units
     bool wasFlashing, wasFlashingFill;
     float targetFill, lastNow;
     public const float CreepPerSecond = 1.2f;
@@ -52,7 +63,12 @@ public sealed class LevelBarHud : MonoBehaviour
     void Init(Text speedText)
     {
         if (plate != null) return;
-        var row = speedText.transform;
+        var holder = new GameObject(GroupName, typeof(RectTransform), typeof(CanvasGroup));
+        holder.transform.SetParent(speedText.transform, false);
+        var row = (RectTransform)holder.transform;
+        row.anchorMin = Vector2.zero; row.anchorMax = Vector2.one; row.offsetMin = row.offsetMax = Vector2.zero;
+        group = holder.GetComponent<CanvasGroup>();
+        group.blocksRaycasts = false; group.interactable = false;
         back = Strip(row, BackName, BackColour, 1f);
         bar = Strip(row, BarName, BarColour, 0f);
         var go = new GameObject(PlateName, typeof(RectTransform), typeof(Image));
@@ -79,7 +95,37 @@ public sealed class LevelBarHud : MonoBehaviour
         label.verticalOverflow = VerticalWrapMode.Overflow;
         label.raycastTarget = false;
         label.color = AkiraPalette.Ink;
+        backEdge = Edge(back); plateEdge = Edge(plate);
         Refresh(Time.unscaledTime, true);
+    }
+
+    // The ink edge the bar and plate wear in the slim line (no board behind them there).
+    static Outline Edge(Image img)
+    {
+        var o = img.gameObject.AddComponent<Outline>();
+        o.effectColor = AkiraPalette.Ink;
+        o.effectDistance = new Vector2(LineEdge, -LineEdge);
+        o.enabled = false;
+        return o;
+    }
+
+    // Where the slim line's deck sits: right under the hearts / pauses / ULT strip, from its left edge.
+    void PlaceLine()
+    {
+        var strip = board != null ? board.StatusStrip : null;
+        line = strip != null ? Mathf.SmoothStep(0f, 1f, board.LineAmount) : 0f;
+        bool slim = line > 0f;
+        if (group.ignoreParentGroups != slim) group.ignoreParentGroups = slim;
+        if (backEdge.enabled != slim) { backEdge.enabled = slim; plateEdge.enabled = slim; }
+        if (!slim) return;
+        var own = (RectTransform)group.transform;
+        Vector2 foot = own.InverseTransformPoint(strip.TransformPoint(new Vector3(strip.rect.xMin, strip.rect.yMin)));
+        float width = Mathf.Max(LineMinWidth, board.StripRight);
+        if (board.BoardPanel != null) width = Mathf.Min(width, board.BoardPanel.rect.width - 2f * ScoreHud.LineInset);
+        float top = foot.y - LineGap;
+        linePlate = new Rect(foot.x, top - PlateHeight, PlateWidth, PlateHeight);
+        lineBar = new Rect(linePlate.xMax + LineBarGap, linePlate.center.y - LineBarHeight * .5f,
+                           Mathf.Max(0f, width - PlateWidth - LineBarGap), LineBarHeight);
     }
 
     // A flat strip along the row's top (crisp pixel edges, like the plate): the dark track, and the gold fill over it,
@@ -109,11 +155,19 @@ public sealed class LevelBarHud : MonoBehaviour
             if (clear.width > 8f) { left = Mathf.Max(left, clear.xMin + ClearMargin); right = Mathf.Min(right, clear.xMax - ClearMargin); }
         }
         float span = Mathf.Max(0f, right - left);
+        float x0 = left, x1 = left + span, lift = 0f, drop = 0f;
+        if (line > 0f)
+        {
+            x0 = Mathf.Lerp(x0, lineBar.xMin, line);
+            x1 = Mathf.Lerp(x1, lineBar.xMax, line);
+            lift = (lineBar.yMin - (r.yMin + BarBottom * r.height)) * line;
+            drop = (lineBar.yMax - (r.yMin + BarTop * r.height)) * line;
+        }
         rt.anchorMin = new Vector2(0f, BarBottom);
         rt.anchorMax = new Vector2(0f, BarTop);
         rt.pivot = new Vector2(0f, .5f);
-        rt.offsetMin = new Vector2(left - r.xMin, 0f);
-        rt.offsetMax = new Vector2(left - r.xMin + span * Mathf.Clamp01(fill), 0f);
+        rt.offsetMin = new Vector2(x0 - r.xMin, lift);
+        rt.offsetMax = new Vector2(x0 - r.xMin + (x1 - x0) * Mathf.Clamp01(fill), drop);
     }
 
     public float ShownFill { get; private set; }
@@ -134,12 +188,21 @@ public sealed class LevelBarHud : MonoBehaviour
             // (a level-up snaps: full for the flash, then down to what carried over; a catch creeps)
             if (force || flashing != wasFlashingFill || targetFill < ShownFill) ShownFill = targetFill;
             wasFlashingFill = flashing;
-            label.text = LabelFor(RunLevel.Level);
+            if (force || RunLevel.Level != shownLevel) { shownLevel = RunLevel.Level; label.text = LabelFor(shownLevel); }
         }
         // the bar CREEPS up to a catch instead of jumping (CreepPerSecond of the bar a second, unscaled)
         if (ShownFill < targetFill) ShownFill = Mathf.Min(targetFill, ShownFill + CreepPerSecond * Mathf.Max(0f, now - lastNow));
         lastNow = now;
-        // (every frame: the row's width settles with the layout, and the board can widen)
+        // (every frame: the row's width settles with the layout, the board can widen, and the line slides)
+        PlaceLine();
+        var at = new Vector2(-(ScoreHud.SpeedBadgeReserve + PlateGap), -2f);
+        if (line > 0f)
+        {
+            Rect r = ((RectTransform)group.transform).rect;
+            // (the plate is anchored at the row's right middle, its pivot the same)
+            at = Vector2.Lerp(at, new Vector2(linePlate.xMax - r.xMax, linePlate.center.y - r.center.y), line);
+        }
+        plate.rectTransform.anchoredPosition = at;
         SetFill(back, 1f);
         SetFill(bar, ShownFill);
         bar.color = flashing ? Color.Lerp(AkiraPalette.Bone, BarColour, since / FlashSeconds) : BarColour;

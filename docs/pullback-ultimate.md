@@ -263,7 +263,8 @@ suite runs as it always has.
   the 351-wide board in a normal run.
 - While the finger is down (also with no PAUSES left) the board (rows, plate, frame; not the popups) goes, over 0.2 s,
   and the strip slides up to the panel's top left as one slim line with no plate: hearts and pauses (with an ink edge) at
-  full, ULT only when ready, no drone count. A change punches that icon alone. It all returns over 0.12 s when the finger
+  full, ULT only when ready, no drone count. Under it, a thin second deck: the `LV n` plate and level bar (`LevelBarHud`,
+  the same objects as on the paused board). A change punches that icon alone. It all returns over 0.12 s when the finger
   lifts, on unscaled time; raycasts are untouched. Always full in the tutorial run and on death (`ScoreHud.Fade`).
 - The drone strip (`ShotAtomHud`) is hidden, flying or paused, and shows for 1.2 s when a drone is gained or levels up, or
   an upgrade is caught. The drones round the ship are untouched.
