@@ -24,7 +24,8 @@ Drones and modules level L1 - L7. The `drone_wave2` flag no longer holds anythin
 
 ## Evolutions and fusions
 
-* EVOLVE: `DroneBuild.Fuse`: drone at L7, its module flying (any level) -> the drone's own slot becomes the evolution at E1. No new slot, the module stays.
+* EVOLVE: `DroneBuild.Fuse`: drone at L7 holding its module at L7 -> the drone's own slot becomes the evolution at E1. No new slot. The modules keep
+  working on the new form by the one table (`ModuleFit`); one that cannot act on it leaves and its socket is free again.
   E2, E3 come from level-up cards and elite / boss drops.
 * FUSE: `DroneBuild.FuseLegendary`: two evolutions at E3 + a kept pair -> `DroneSquad.AddFusionSlot` opens a slot (up to Capacity) for the
   fusion; both evolutions stay. The pair is found for good in the ATLAS LOG (`DroneDiscoveryStore`, one more key in `droneLog`; "???" until found).
@@ -35,13 +36,26 @@ The four new drones, fifteen new evolutions and all 100 fusions are DATA (`AtSpe
 shared primitives: Aura, Volley, Beam, Blade, Ball, Trap, Zone, Chain, Support, Summon, Turret, Pulse; statuses Freeze, Burn, Shock, Pull, Mark, Dust.
 The fusion specs are derived from the vet's per-fusion delivery / target / shape / cadence table (`fusion_rows.json`); every number is a STARTING
 VALUE in the generated table. Drones ride the existing wave-2 forms and guns. Five evolutions (Buzzsaw Halo, Deadeye, Storm Front, Cluster Swarm,
-Railgun) keep their older `DroneForms` behaviour and only gain E-levels in the cards.
+Railgun) keep their older `DroneForms` behaviour; their E2 and E3 are +35% damage a step (+15% for Deadeye).
+
+Since 2026-12-24 (the module audit; the full rules are in [dust-levelup.md](dust-levelup.md), "Modules and drones: one table"):
+
+* EVERY PRIMITIVE READS ITS DRONE'S MODULES (`RosterAttacks.LiveFor`, `ModuleFit`): Twin adds objects at a share, Big Shot size, Rapid and Overclock
+  rate, Crit, and the on-hit extras Split, Arc and Echo; Pierce and Ricochet ride on shots. Fusions get all of it through the same primitives.
+  The older forms strike through `RosterAttacks.ModHit`, so the same modules (and Amplifier) reach them.
+* THE HIT GATE is per enemy, per drone, per object, with the drone's own period. A fusion keeps the gaps it had.
+* NO SILENT CAPS: 7 balls or lasers a drone (Hyperball 8), 24 balls a squad, pools sized to what can be alive, the rest paid as damage.
+* AN EVOLUTION IS NEVER WEAKER than the L7 drone it came from: an `e1` column in the spec (x damage at E1, tapering to x1 at E3). Vanguard
+  keeps the Picket's gun on top of its squad bonus and mark.
+* A fusion's strength against its two E3 parents is NOT rebalanced (open question: a fusion has one tier and no level scaling).
 
 ## Modules
 
 Plating (a hit is shrugged off with a chance), Afterburner (the next world starts faster), Phase Coil (longer i-frames), Pause Cell (the pause attack hits
 elites and bosses harder: the pause attack has no recharge in the code), Tractor (dust and pickups drawn in; widens the ship's own dust pull, DustReach; the Scavenger's L5+ tiers and Salvage Fleet pull star dust from near the whole screen, 85% of the view height from the ship), Amplifier (+10% damage a level to every drone;
 Big Shot is size and blast only now). `RosterModules` reads them.
+
+Which module may land on which drone, and what it does there, is one table: `ModuleFit` (see dust-levelup.md). A module never lands on a drone it does nothing for.
 
 ## Hints
 

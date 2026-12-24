@@ -166,8 +166,10 @@ frames. With the flag off the pools are as before (12 trail stars, a cap of 48).
 
 Unchanged machinery: `PlayerPower.Levels` (enemy hearts, `HeartTiers`) and `ShotAtoms.PowerLevel` (spawn pressure,
 `PowerCreep`). The build writes through, so both already see the active drones, a form's core level, a shot drone's
-atom level and the shared Rapid level. `DroneBuild.HiddenPowerAtoms` adds the rest in shot-atom levels: Big Shot, Crit
-and Overclock 1 a level; Stardust Siphon and Lucky Star half a level; a fusion its hidden part's levels plus 2. A
+atom level and the shared Rapid level. `DroneBuild.HiddenPowerAtoms` adds the rest in shot-atom levels, and ONLY FOR MODULES THAT ACT
+(the one table, `ModuleFit`, below): a drone module on a drone it acts on 1 a level; a squad or ship module once, at its best flying copy
+(Stardust Siphon and Lucky Star half a level); a fusion its hidden part's levels plus 2. An evolution keeps counting the core level of the
+drone it came from (`DroneBuild.PowerCore`). A
 form's fifth level and a Mastery count as core levels (the old cap of 4 does not apply with the flag on).
 
 ## Random upgrades
@@ -262,14 +264,16 @@ are upgrades for drones: every drone has up to `DroneBuild.Sockets` (3) sockets 
   socket: a module's chip and level, a dim empty square for an open one, a dim square marked L4 / L7 for one the drone has not unlocked yet.
 - NO MORE THAN SIX DRONES for any ship (`DroneSquad.Capacity`): a Limit Break only starts the run with 4 or 5 of the six, bosses recruit nothing,
   vaults give modules and level-ups, never drones; a fusion at six merges in place (the second evolution's slot returns as an open drone).
-- SHOT modules may sit on several drones (never twice on one; each copy levels on its own); PERK modules are once per run, afterwards only level-ups are dealt.
+- SHOT modules may sit on several drones (never twice on one; each copy levels on its own); PERK modules are once per run, afterwards only level-ups are dealt
+  (except a copy for the drone whose evolution needs it, which arrives at the squad's level: a squad or ship module has one level for all its copies).
+- A MODULE ONLY LANDS WHERE IT ACTS: see "Modules and drones: one table" below.
 - A NEW module card goes to a RANDOM drone when it is taken (the card says RANDOM DRONE): among the FLYING drones (never a knocked-out one)
   with a free socket that do not hold it already, the ones with the FEWEST modules; a tie is random (`DroneBuild.ModuleTarget`). A drone whose
   evolution needs the module counts `DroneBuild.RecipeWeight` (3) times in the tie, so evolutions stay reachable (1 = pure random).
   No drone with a free socket for it: the module is not dealt as a new card.
 - Modules LEVEL UP L1..L7 (`DroneTypes.MaxLevel`) like drones; every card is +1 level (a new module starts at L1). A level-up card levels the LOWEST
   copy (a tie is random) and says where: ON DRONE n.
-- A SHOT module changes only the bullets of the drone that holds it (`ShotAtoms` per-drone atom levels; Big Shot and Crit are read per drone).
+- A SHOT module changes only the drone that holds it: a gun's bullets (`ShotAtoms` per-drone atom levels; Big Shot and Crit are read per drone), any other drone's own attack (`ModuleFit.For`).
   A SQUAD module (Rapid, Overclock, Siphon, Lucky Star, Amplifier, Echo, Time Shard, Plating, Afterburner, Phase Coil, Pause Cell, Tractor) works for the
   whole squad while a drone that holds it is flying and PAUSES while that drone is knocked out (its modules come back with it); copies do not stack,
   the best copy on a flying drone counts (`DroneBuild.ActiveLevel`).
@@ -280,6 +284,84 @@ are upgrades for drones: every drone has up to `DroneBuild.Sockets` (3) sockets 
   module chips with levels (there is no RAPID line: it is a chip). Nothing about a build is saved (a run's build lives in memory); the Atlas Log keeps
   per-type discovery levels as before. With everything at max and no room, an old-style card (a chest pick) pays star dust and a Legendary offers a Mastery; a LEVEL-UP of a squad that is truly maxed out pays the three dust cards below. A knocked-out drone
 sits out its 14 s and returns with its type and level.
+
+### Modules and drones: one table (2026-12-24)
+
+**THE RULE: a module either does something the pilot can SEE on the drone that holds it, or it never lands there.**
+`Gameplay/Roster/ModuleFit.cs` is the one table. Placement (`DroneBuild.CanHold`, `ModuleTarget`), the deck, the attacks
+(`RosterAttacks`, `DroneForms`, the guns), the toughness count (`DroneBuild.HiddenPowerAtoms`) and the module parts drawn on a drone
+(`DroneModuleLooks.MaskOf`) all ask it, so they cannot drift apart. `ModuleFitTest` loops every drone type x every module.
+
+A drone type has a SHAPE (how it attacks: gun, missile pod, saw, coil, lance, beacon, mines, and the v3 primitives). Three families of module:
+
+| family | modules | where it may land |
+|---|---|---|
+| drone | Twin, Pierce, Big Shot, Split, Ricochet, Crit, Arc | only on a drone it acts on |
+| squad | Rapid, Overclock, Echo, Time Shard, Amplifier, Stardust Siphon | on a drone it acts on; the best flying copy then works for every drone it acts on |
+| ship | Lucky Star, Plating, Afterburner, Phase Coil, Pause Cell, Tractor | any drone |
+
+What does NOT land: Pierce anywhere but guns, shots, pods' homing shots and the Lancer; Ricochet anywhere but guns, straight shots, turrets and the
+saw; every damage module (Crit, Split, Arc, Echo, Amplifier, Siphon) on a Beacon or a marking support (they deal no damage); Time Shard on a saw
+(no body in the formation); nothing but squad and ship modules on a marking support. A drone's own evolution module always fits it, and all 20 of
+them now act on their drone before it evolves.
+
+**GUNS ARE UNCHANGED.** A gun reads its modules as shot atoms, with today's tables (Twin 2, 3, 4, 4, 5, 5, 6 bullets at 75%; Rapid +25% a
+level; the 0.5 s cooldown floor). The one gun change: Big Shot draws the slug bigger on the five guns that draw their own bolt.
+
+**EVERY OTHER DRONE IS "BASE PLUS EXTRAS".** Its own level sets the base (count, damage, size, period). A module adds to ONE lane; inside a lane
+everything adds, nothing multiplies:
+
+| lane | module | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
+|---|---|---|---|---|---|---|---|---|
+| COUNT (extra objects at a share of the damage) | Twin | +1 at 50% | +1 at 65% | +1 at 80% | +2 at 50% | +2 at 60% | +2 at 70% | +3 at 55% |
+| SIZE (radius, reach, blast, shot) | Big Shot | +6% | +12% | +18% | +24% | +30% | +36% | +42% |
+| RATE (period / (1 + r)) | Rapid; Overclock while held | +8% | +16% | +24% | +32% | +40% | +48% | +56% |
+| POWER | Amplifier (every drone) | +10% | +20% | +30% | +40% | +50% | +60% | +70% |
+| POWER | Crit (a share of its hits x3) | 10% | 13% | 17% | 20% | 23% | 27% | 30% |
+| on hit | Split: shards at a share to near enemies | 2 at 25% | 2 at 30% | 3 at 25% | 3 at 30% | 4 at 25% | 4 at 30% | 5 at 30% |
+| on hit | Arc: links at a share | 1 at 40% | 1 at 50% | 2 at 40% | 2 at 50% | 3 at 40% | 3 at 50% | 4 at 50% |
+| on hit | Echo: every Nth hit again at a share | 4th, 50% | 4th, 65% | 4th, 80% | 3rd, 70% | 3rd, 85% | 3rd, 100% | 2nd, 80% |
+
+- Twin's extra objects are the drone's own: balls, lasers, blades, bolts, beams, rings, mines, missiles, shots, pods, fields.
+- The rate lane is x2 at most and never under 0.1 s a beat; what a cap cannot show is paid as damage. A ball flies faster and a patrol saw
+  sweeps faster (they have no beat); a coil and a mine have nothing to quicken, so their whole lane is paid as damage.
+- Split and Arc fire at most once every 0.35 s a drone. Pierce (shots pass through L enemies) and Ricochet (L bounces off the screen edge) ride on
+  projectiles; on a Lancer Pierce widens the beam 5% a level and runs it through L more enemies; on a saw Ricochet lets a cut skip on (Twin's ladder).
+- Time Shard hangs its shards from every drone with a body, not only from guns.
+
+**NO SILENT CAPS.** A drone flies 7 balls or lasers at most (Hyperball 8), a squad 24 balls; the damage of what does not fly is shared out over
+what does (`RosterAttacks.ShareOfLost`). The pools are as big as what can be alive (96 shots, 40 mines, 32 fields, 96 missiles, 24 turn mines,
+every orb drawn, lasers drawn from state instead of taking a line a frame); a shot, mine, echo or missile that still finds no room pays its damage
+to the drone's next hit (`RosterAttacks.Owe`).
+
+**THE HIT GATE** is one hit per enemy, per drone, per object of that drone (ball k, laser k), with the drone's own period as the gap (never under
+0.1 s, so never a hit a frame). It was one gate per enemy for all drones with fixed gaps: drones blocked each other and a second ball or laser on
+a big target added nothing. A fusion keeps the gaps it had (0.4 s a ball, its beat but at least 0.25 s a blade). A hitting ring strikes an enemy
+once a pass, carrying what the frames added up to at 60 fps (it struck every frame, so it did half the damage at 30 fps).
+
+**Placement.** A new module still goes to a random flying drone with a free socket, fewest modules first, but only among drones it fits; the drone
+whose evolution needs it is always in the draw (x3). The LAST socket a drone will ever have is kept for its evolution module while it holds none
+(`KeepsRecipeSocket`), so three other modules can no longer lock an evolution out. A squad or ship module has ONE level for all its copies: a second
+copy (dealt only to the drone whose evolution needs it) arrives at the squad's level, and a level-up lifts all copies. A level-up card never goes to
+a copy that does nothing.
+
+**After evolving or fusing** the modules keep working on the new form by the same table (a Tailgunner's Twin adds three flak shots). One that cannot
+act on the new form leaves and its socket is free again (`FreeDeadSockets`; a squad module stays while any flying drone uses it).
+
+**Toughness** counts only modules that act: a drone module on the drone it acts on (a gun's Twin / Pierce / Split / Ricochet / Arc as shot atoms, as
+before), a squad or ship module once at its best flying copy, a squad module only while some flying drone uses it. An evolution keeps counting the
+core level of the drone it came from (`DroneBuild.PowerCore`), so evolving no longer makes enemies 0.69 power levels softer.
+
+**Levels.** The six levels that changed nothing each give a small step (Missile Pod L2 blast .55 -> .60, Sentry L2 takes 4 hits and L5 takes 6,
+Minelayer L5 blast -> 1.0, Lancer L5 damage -> 2.6, Beacon L5 ring -> 2.28). Pinball's and Prism Ring's cadence is their hit gate (it was a fixed
+0.4 s and a 0.25 s floor). Arc Welder's saw line is as wide as its reach. E2 and E3 give +35% damage a step on Buzzsaw Halo, Storm Front, Railgun and
+Cluster Swarm and +15% on Deadeye (they gave nothing); every evolution's E2 and E3 card says what the level gives.
+
+**An evolution is never weaker than the L7 drone it came from** (x1.15 at E1 on the audit's single-target model, the evolution module held on both
+sides). The roster data's `e1` lifts E1's damage and tapers to nothing at E3, so the strong end is not made stronger: Spectrum x1.8 (hit .3, reach
+2.2), Plasma Mantle x1.55, Hyperball x1.6 (hit 1.6; its speed-up tops at x1.5, is kept between worlds and through a knock-out), Plasma Scythe x1.55
+(hit 2.2), Event Horizon x1.2, Flak Curtain x1.67 (hit 1.2, radius 1.3: it bursts), Warhead x2.2. Vanguard keeps the Picket's gun (it had no attack
+at all). Absolute Zero needed no change once its ring was made frame-rate independent.
 
 Built so far (14 types, 2 fusions); the build writes through to `DroneSquad` and `ShotAtoms`, so the guns, the HUD
 strip and enemy scaling read it unchanged:
