@@ -658,7 +658,12 @@ public static class PickupPoolTest
         int end = start < 0 ? -1 : col.IndexOf("public void RaiseShield", start, StringComparison.Ordinal);
         string pickups = start >= 0 && end > start ? col.Substring(start, end - start) : "";
         Check("the pickup branch of collisionDetection is found", pickups.Length > 1000);
-        Check("every pickup in it is removed through Pooled.Destroy (9 sites, none raw)", RawDestroys(pickups) == 0 && Regex.Matches(pickups, @"Pooled\.Destroy\(hit\.gameObject\)").Count == 9);
+        int dustStart = col.IndexOf("bool TakeDust(GameObject piece)", StringComparison.Ordinal);
+        int dustEnd = dustStart < 0 ? -1 : col.IndexOf("public bool CatchDust", dustStart, StringComparison.Ordinal);
+        string dust = dustStart >= 0 && dustEnd > dustStart ? col.Substring(dustStart, dustEnd - dustStart) : "";   // (star dust: taken by TakeDust)
+        Check("every pickup in it is removed through Pooled.Destroy (6 sites, and dust's 3 in TakeDust, none raw)",
+              RawDestroys(pickups) == 0 && RawDestroys(dust) == 0 && Regex.Matches(pickups, @"Pooled\.Destroy\(hit\.gameObject\)").Count == 6 &&
+              Regex.Matches(dust, @"Pooled\.Destroy\(piece\)").Count == 3);
         Check("the generic destroyers (below-camera strip, spawn overlap) release through the funnel", RawDestroys(Src("Gameplay/destoryAnything.cs")) == 0 &&
               RawDestroys(Src("Gameplay/Spawning/spawnCorrectly.cs")) == 0 && Src("Gameplay/destoryAnything.cs").Contains("Pooled.Destroy(") && Src("Gameplay/Spawning/spawnCorrectly.cs").Contains("Pooled.Destroy("));
         Check("the green atom and the atom mover remove themselves through the funnel", RawDestroys(Src("Gameplay/Pickups/HealAtom.cs")) == 0 && RawDestroys(Src("Gameplay/moveItemEnmInStrightLine.cs")) == 0);
