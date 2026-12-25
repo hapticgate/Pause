@@ -393,6 +393,7 @@ public static class AllTests
         ("ModuleSocketsTest", ModuleSocketsTest.Execute),
         ("ModuleFitTest", ModuleFitTest.Execute),
         ("DustLingerTest", DustLingerTest.Execute),
+        ("DustFieldTest", DustFieldTest.Execute),
         ("DockDroneProgressionTest", DockDroneProgressionTest.Execute),
         ("HeartQuarterFramesTest", HeartQuarterFramesTest.Execute),
         ("QuarterHeartsTest", QuarterHeartsTest.Execute),

@@ -217,7 +217,7 @@ public class MagnetPull : MonoBehaviour
                 if (dx * dx + dy * dy > r2 && !(rush && view.Contains(p))) continue;
                 if (!IsDustTarget(t)) continue;
                 // not before it has left the death point (a pouring piece's collider is off until it is out)
-                if (!t.TryGetComponent(out Collider2D body) || !body.enabled) continue;
+                if (!DustPourPiece.CanCatch(t.gameObject)) continue;
                 t.GatherLatched = true;
                 t.GatherSeed = DustGather.SeedFor(t.GetInstanceID());
                 t.GatherAge = 0f;
@@ -292,7 +292,8 @@ public class MagnetPull : MonoBehaviour
             if (i >= live.Count) continue;   // (collecting pools pieces, which leave the registry)
             var t = live[i];
             if (t == null || !t.GatherLatched || !t.isActiveAndEnabled) continue;
-            if (owner != null && t.TryGetComponent(out Collider2D c) && owner.CollectPickup(c))
+            if (owner != null && (t.TryGetComponent(out DustPourPiece dust) && dust.Managed
+                    ? owner.CatchDust(dust) : t.TryGetComponent(out Collider2D c) && owner.CollectPickup(c)))
             {
                 n++; RushCollected++;
                 ClearTarget.Release(t.gameObject);   // (its destroy waits for the frame's end: never collected twice)

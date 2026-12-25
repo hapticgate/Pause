@@ -80,6 +80,8 @@ public class PerfScenarioRunner : MonoBehaviour
     IEnumerator Run()
     {
         yield return null;
+        DustField.OldPhysics = Environment.GetEnvironmentVariable("PS_OLDDUST") == "1";   // (dust on colliders again, for a comparison)
+        DustField.MaxAlive = (int)Env("PS_MAXALIVE", DustField.DefaultMaxAlive);
         pilot = gameObject.AddComponent<MarketingAutopilot>();
         pilot.HandlePicks = true;
         pilot.PickReadSeconds = .6f;
@@ -428,6 +430,24 @@ public class PerfScenarioRunner : MonoBehaviour
     // THE CROWD: the board is kept at 'crowdTarget' hazards (the squad clears a natural board as fast as it spawns, so the natural
     // flight phase before it shows the squad idle and this one shows it working): the world's own enemies, dropped in above the view.
     int crowdWorld, crowdTarget, crowdN;
+
+    // KILLS (what the dust is poured for): every payment of a kill, the bodies paid, and a body paid twice or already dead.
+    int crowdSpawned, awards, awardsTwice, awardsDead;
+    readonly HashSet<int> awarded = new HashSet<int>();
+    void CountAward(GameObject go)
+    {
+        awards++;
+        // (bodies are pooled: the mark is one LIFE's -- the pool strips it off with the other extras on release)
+        awarded.Add(go.GetInstanceID());
+        if (go.TryGetComponent(out AwardMark _)) awardsTwice++; else go.AddComponent<AwardMark>();
+        if (ShipAttackHits.AlreadyHit(go)) awardsDead++;
+    }
+    void Kills(string what)
+    {
+        Debug.Log("[PERFSCN] kills " + what + ": spawned=" + crowdSpawned + " awards=" + awards + " distinct=" + awarded.Count + " twice=" + awardsTwice + " alreadyDead=" + awardsDead +
+                  " clusters=" + Stat("DustDrops", "Clusters") + " hazardClusters=" + Stat("DustDrops", "HazardClusters") + " piecesDropped=" + Stat("DustDrops", "PiecesDropped") +
+                  " pointsDropped=" + Stat("DustDrops", "PointsDropped") + " alive=" + (Object.FindObjectsByType<DustPourPiece>(FindObjectsSortMode.None).Length) + " held=" + DustDrops.HeldPieces);
+    }
     static readonly EnemyRole[] CrowdRoles = { EnemyRole.Rock, EnemyRole.Fighter, EnemyRole.Chaser, EnemyRole.Fighter, EnemyRole.Big, EnemyRole.Rock, EnemyRole.Alien };
     void Update()
     {
@@ -439,7 +459,7 @@ public class PerfScenarioRunner : MonoBehaviour
             float half = Mathf.Max(1f, AtomWander.LaneHalfWidth - .4f);
             float x = Mathf.Sin(crowdN * 2.399f) * half;
             var go = EnemyFactory.Create(def, new Vector3(x, CameraFit.ViewTop + .6f + (crowdN % 5) * .5f, 0f), Quaternion.identity);
-            if (go != null) ClearTarget.Ensure(go);
+            if (go != null) { ClearTarget.Ensure(go); crowdSpawned++; }
         }
     }
 
@@ -454,7 +474,7 @@ public class PerfScenarioRunner : MonoBehaviour
         int col = Object.FindObjectsByType<Collider2D>(FindObjectsSortMode.None).Length;
         int tr = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Length;
         Debug.Log("[PERFSCN] census " + what + " T=" + Time.time.ToString("F1", CultureInfo.InvariantCulture) + ": activeTransforms=" + tr + " behaviours=" + mb + " spritesOn=" + sr + " spritesAll=" + srAll +
-                  " lines=" + lr + " particles=" + ps + " colliders=" + col + " hazards=" + ClearTarget.Hazards.Count + " live=" + ClearTarget.Live.Count + " dustLingering=" + DustPourPiece.LingeringCount +
+                  " lines=" + lr + " particles=" + ps + " colliders=" + col + " hazards=" + ClearTarget.Hazards.Count + " live=" + ClearTarget.Live.Count + " dustLingering=" + DustPourPiece.LingeringCount + " dustPieces=" + Object.FindObjectsByType<DustPourPiece>(FindObjectsSortMode.None).Length + " dustField=" + DustField.Count + " dustJoins=" + DustField.Joins +
                   " heapMB=" + (UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576f).ToString("F1", CultureInfo.InvariantCulture) + " texMB=" + (Texture.currentTextureMemory / 1048576f).ToString("F0", CultureInfo.InvariantCulture));
         skip = 3;
     }
@@ -477,11 +497,16 @@ public class PerfScenarioRunner : MonoBehaviour
         yield return Phase("settle", 3f);
         crowdWorld = 0; crowdTarget = (int)Env("PS_HAZARDS", 40f);
         float secs = Env("PS_CROWD", 20f);
+        crowdSpawned = awards = awardsTwice = awardsDead = 0; awarded.Clear();
+        collisionDetection.AwardProbe = CountAward;
         yield return Phase("dustCrowd", secs);
         Census("after dust crowd");
+        Kills("after dust crowd");
         yield return Phase("dustCrowd2", secs);
         crowdTarget = 0;
         Census("after dust crowd 2");
+        Kills("after dust crowd 2");
+        collisionDetection.AwardProbe = null;
     }
 
     // (3) an elite chest caught and opened (x3), and a boss vault of the biggest tier (x2)
@@ -553,4 +578,6 @@ public class PerfScenarioRunner : MonoBehaviour
         Census("20 s later");
     }
 }
+// Editor only: this life of a body has been paid for (PerfScenarioRunner's kill count).
+public sealed class AwardMark : MonoBehaviour { }
 #endif

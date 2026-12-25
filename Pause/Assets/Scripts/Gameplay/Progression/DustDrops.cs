@@ -115,6 +115,15 @@ public static class DustDrops
         if (burstIds.Count == 0 && burstCaught == burstTotal && burstTotal > 0) LevelUpAchievements.OnBossBurstCleared();
     }
 
+    // A burst piece is joining another (DustField): it is no longer looked for by itself; whoever takes it counts it.
+    public static bool TakeBurstMember(GameObject piece) { return piece != null && burstIds.Count > 0 && burstIds.Remove(piece.GetInstanceID()); }
+    public static void OnBurstPartsCaught(int parts)
+    {
+        if (parts <= 0 || burstTotal <= 0 || Time.unscaledTime > burstUntil) return;
+        burstCaught += parts;
+        if (burstIds.Count == 0 && burstCaught == burstTotal) LevelUpAchievements.OnBossBurstCleared();
+    }
+
     public static void BeginRun() { bankedQuarters = 0; held.Clear(); builtThisFrame = 0; HazardClusters = 0; burstIds.Clear(); burstTotal = burstCaught = 0; BossesThisRun = 0; Clusters = 0; PiecesDropped = 0; PointsDropped = 0; Last = default(Cluster); }
 
     // An ordinary enemy's cluster. `siphon`: STARDUST SIPHON's bonus (0..), for a drone's kill; `lucky`: LUCKY STAR's chance
