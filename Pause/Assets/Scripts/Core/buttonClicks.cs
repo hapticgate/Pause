@@ -43,6 +43,9 @@ public class buttonClicks : MonoBehaviour {
 
     void ReplayNow()
     {
+        // (the forced Replay ad ended after the pilot had left for the menu -- MENU and Back stay live until the ad covers the
+        //  screen: this scene is gone, and nothing restarts a run from the home screen)
+        if (this == null) return;
         PrepareReplay();
         SceneManager.LoadScene(gameS1);
     }
