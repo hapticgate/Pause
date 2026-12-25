@@ -9,15 +9,21 @@ public static class FreezeWatch
     public static int Releases { get; private set; }
     public static string Last { get; private set; }
     static float since = -1f;
+    static Why was;
+    static int step;
+    enum Why { Nothing, NoChip, NoCard, Opening, Queue, Finger }
 
-    public static void Reset() { since = -1f; Releases = 0; Last = null; }
+    public static void Reset() { since = -1f; was = Why.Nothing; Releases = 0; Last = null; }
 
     // `shown`: a card or vault screen is up; `now`: real seconds.
     public static void Tick(bool shown, float now)
     {
-        if (!Orphaned(shown)) { since = -1f; return; }
-        if (since < 0f) since = now;
-        if (now - since < (DroneChestOpening.Showing ? OpeningSeconds : OrphanSeconds)) return;
+        var why = Orphaned(shown);
+        // (each way of being stuck is timed on its own, and anything moving starts it again: a drain passes through several in
+        // turn, and in Random Mode it takes its whole list with no card ever up)
+        int at = unchecked(DronePicks.Version * 31 + DronePicks.PendingCount * 1009 + UpgradeQueue.Count * 10007 + DronePicks.AutoTaken * 100003 + DroneChestOpening.Playing);
+        if (why != was || at != step) { was = why; step = at; since = now; return; }
+        if (why == Why.Nothing || now - since < (why == Why.Opening ? OpeningSeconds : OrphanSeconds)) return;
         since = -1f;
         Releases++;
         Last = "open=" + DronePicks.IsOpen + " shown=" + shown + " pending=" + DronePicks.PendingCount + " awaiting=" + DronePicks.AwaitingResume +
@@ -30,12 +36,13 @@ public static class FreezeWatch
     }
 
     // Held by the game, and nothing on screen or under way that would let go. (The player's own pause is never this.)
-    static bool Orphaned(bool shown)
+    static Why Orphaned(bool shown)
     {
-        if (!RunLevel.Active || buttonClicks.playerDied || ReviveOffer.IsOpen || FirstTimeHints.HoldsWorld || BossSlowMo.Running) return false;
-        if (UpgradeQueue.ForcedHold) return UpgradeQueue.ChipCount == 0;   // (one item must be taken: there has to be one to tap)
-        if (DronePicks.IsOpen) return !shown;
-        if (DroneChestOpening.Showing || UpgradeQueue.HoldsWorld) return true;   // (both pass in seconds: far under their limits)
-        return DronePicks.WaitingForPress && TouchInput.IsPressed;
+        if (!RunLevel.Active || buttonClicks.playerDied || ReviveOffer.IsOpen || FirstTimeHints.HoldsWorld || BossSlowMo.Running) return Why.Nothing;
+        if (UpgradeQueue.ForcedHold) return UpgradeQueue.ChipCount == 0 ? Why.NoChip : Why.Nothing;   // (one item must be taken: there has to be one to tap)
+        if (DronePicks.IsOpen) return shown ? Why.Nothing : Why.NoCard;
+        if (DroneChestOpening.Showing) return Why.Opening;          // (both pass in seconds: far under their limits)
+        if (UpgradeQueue.HoldsWorld) return Why.Queue;
+        return DronePicks.WaitingForPress && TouchInput.IsPressed ? Why.Finger : Why.Nothing;
     }
 }
