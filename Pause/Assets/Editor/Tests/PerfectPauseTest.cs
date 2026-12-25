@@ -37,6 +37,8 @@ public static class PerfectPauseTest
             NoFarming();
             NotSpent();
             WithNoneLeft();
+            ALentPauseBuysNothing();
+            TappingFarmsNothing();
             TheSlamSaysSo();
             TheWordKeepsOffTheShip();
             TheRoll();
@@ -91,6 +93,8 @@ public static class PerfectPauseTest
         PerfectPause.VulnerableOverride = () => true;
         PerfectPause.BeginRun();
         score.pauseCounter = pauses;
+        PerfectPause.NotePress();   // (the finger has been flying a second: what a lift with no pauses asks for)
+        clock += 1f;
         var ship = new GameObject("ship1", typeof(SpriteRenderer));
         ship.transform.position = Ship;
         AltitudeShipFx.ShipOverride = ship;
@@ -276,6 +280,80 @@ public static class PerfectPauseTest
         t = Threat(Ship + new Vector2(0f, 3f));
         Fly(t, Ship + new Vector2(0f, 1.9f), new Vector2(0f, -6f));
         Check("none left and NOT perfect: nothing is lent, the world runs on", !PerfectPause.OnLift() && score.pauseCounter == 0);
+    }
+
+    static void ALentPauseBuysNothing()
+    {
+        Fresh(0);
+        var t = Threat(Ship + new Vector2(0f, 3f));
+        Fly(t, Ship + new Vector2(0f, 1.2f), new Vector2(0f, -6f));
+        PerfectPause.OnLift();
+        Check("a lent pause buys no reroll and pays for no pick", score.pauseCounter == 1 && !DronePicks.RerollHasPause && !score.SpendPauseForPick() && score.pauseCounter == 1);
+        Press();
+        score.pauseCounter = 2;
+        Check("... a pause of the pilot's own still does", DronePicks.RerollHasPause);
+
+        Fresh(0);
+        t = Threat(Ship + new Vector2(0f, 3f));
+        PerfectPause.BeginRun();
+        PerfectPause.NotePress();
+        clock += PerfectPause.ZeroPauseHold * .5f;
+        Fly(t, Ship + new Vector2(0f, 1.2f), new Vector2(0f, -6f));
+        Check("none left, a finger down under " + PerfectPause.ZeroPauseHold + " s: no", !PerfectPause.OnLift());
+        Press();
+        clock += 1f;
+        Fly(t, Ship + new Vector2(0f, 1.2f), new Vector2(0f, -6f));
+        Check("... and that refused lift started the cooldown", !PerfectPause.OnLift() && score.pauseCounter == 0);
+        Press();
+        clock += PerfectPause.Cooldown + .1f;
+        Fly(t, Ship + new Vector2(0f, 1.2f), new Vector2(0f, -6f));
+        Check("... flying normally again, one good lift saves", PerfectPause.OnLift());
+    }
+
+    // A finger tapping (one frame up, the rest of each period down) while shots rain on the hull, in an ordinary run and in a
+    // boss fight, with none and with three pauses. The spend is score's own order: a perfect resume, else one pause.
+    static void TappingFarmsNothing()
+    {
+        const float dt = 1f / 60f;
+        foreach (bool boss in new[] { false, true })
+            foreach (int pauses in new[] { 0, 3 })
+                foreach (int ms in new[] { 60, 100, 200, 400 })
+                {
+                    Fresh(pauses);
+                    PerfectPause.BeginRun();   // (a cold finger: nothing but the tapping)
+                    var fight = boss ? PauseFunFixture.Boss() : null;
+                    float hp = fight != null ? fight.HpLeft : 0f;
+                    int period = Mathf.Max(2, Mathf.RoundToInt(ms / 1000f / dt));
+                    var shots = new System.Collections.Generic.List<GameObject>();
+                    bool lifted = false;
+                    for (int f = 0; f < 600; f++)
+                    {
+                        frame++; clock += dt;
+                        if (f % 9 == 0) shots.Add(Threat(Ship + new Vector2(0f, 1.6f)));
+                        if (f % period == period - 1)
+                        {
+                            lifted = true;
+                            if (PerfectPause.OnLift() && fight != null) TeleportFx.Play(new Vector3(-2f, -3f, 0f), fight.Actor.transform.position, PauseBlink.Current());
+                            continue;
+                        }
+                        foreach (var s in shots) if (s != null) s.transform.position += new Vector3(0f, -6f * dt, 0f);
+                        for (int k = shots.Count - 1; k >= 0; k--)
+                            if (shots[k] == null || shots[k].transform.position.y < Ship.y - .3f) { if (shots[k] != null) Object.DestroyImmediate(shots[k]); shots.RemoveAt(k); }
+                        if (lifted)
+                        {
+                            if (PerfectPause.TakeForResume(out bool lent)) { if (lent) score.pauseCounter--; }
+                            else if (score.pauseCounter > 0) score.pauseCounter--;
+                            lifted = false;
+                        }
+                        else PerfectPause.Track(Ship, dt);
+                        PerfectPause.NotePress();
+                    }
+                    int most = pauses > 0 ? 1 : 0;
+                    Check((boss ? "boss, " : "") + pauses + " pauses, tapping every " + ms + " ms for 10 s: " + PerfectPause.Count + " perfects (at most " + most + ")" +
+                          (fight != null ? ", boss health lost " + (hp - fight.HpLeft) : ""),
+                          PerfectPause.Count <= most && score.pauseCounter == 0 && (fight == null || hp - fight.HpLeft <= most * hp * PauseAttackTuning.BossShare + 26f));
+                    foreach (var s in shots) if (s != null) Object.DestroyImmediate(s);
+                }
     }
 
     static void TheSlamSaysSo()

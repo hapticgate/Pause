@@ -608,7 +608,8 @@ public static class DronePicks
     public static float RerollDustSpent { get; private set; }   // this run
     public static int RerollPausesSpent { get; private set; }   // this run
 
-    public static bool RerollHasPause { get { return score.pauseCounter >= RerollPauseCost; } }
+    // (a pause lent for a PERFECT lift is not the pilot's to spend)
+    public static bool RerollHasPause { get { return score.pauseCounter - PerfectPause.Lent >= RerollPauseCost; } }
     public static bool RerollHasDust { get { return score.RunDust + 1e-4f >= RerollCost; } }
     public static bool CanReroll { get { return IsOpen && !IsGift && !IsOffer && !IsVault && !IsDustPick && RerollHasPause && RerollHasDust; } }
 

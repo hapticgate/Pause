@@ -103,7 +103,9 @@ public static class ChestOpenCapture
             float[] pull = { .1f, .3f, .5f, .65f, .76f, .84f };
             float[] elite = { .09f, .2f, .35f, .44f, .63f, .7f, .86f, .93f, 1.02f, 1.1f, 1.22f, 1.4f, 1.7f };
             float[] vault = { .11f, .33f, .55f, .65f, .85f, .95f, 1.12f, 1.2f, 1.28f, 1.38f, 1.5f, 1.7f, 2.05f };
-            Strip(dir, "pull-elite", ids[0], pull, (rig, t) => Pull(rig, PickSource.EliteChest, t));
+            Strip(dir, "pull-elite", ids[0], pull, (rig, t) => Pull(rig, PickSource.EliteChest, t, 0));
+            Strip(dir, "pull-elite-frost", ids[0], pull, (rig, t) => Pull(rig, PickSource.EliteChest, t, 1));
+            Strip(dir, "pull-elite-ember", ids[0], pull, (rig, t) => Pull(rig, PickSource.EliteChest, t, 3));
             Strip(dir, "shake-elite", ids[0], elite, (rig, t) => Open(rig, PickSource.EliteChest, t, false, 0));
             Strip(dir, "shake-vault", ids[0], vault, (rig, t) => Open(rig, PickSource.BossVault, t, false, 0));
             Strip(dir, "inflight-elite", ids[0], elite, (rig, t) => Open(rig, PickSource.EliteChest, t, true, 3));
@@ -167,9 +169,9 @@ public static class ChestOpenCapture
         DroneChestPickup.ClearLive(); DroneChestOpening.ResetForRun(); DronePicks.BeginRun();
     }
 
-    static void Pull(ScreenFitRig rig, PickSource source, float t)
+    static void Pull(ScreenFitRig rig, PickSource source, float t, int world)
     {
-        Flight(rig, 0);
+        Flight(rig, world);
         Rect view = rig.WorldView;
         var go = DroneChestPickup.Spawn(source, new Vector3(view.xMin + view.width * .2f, view.yMax - 2f, 0f));
         var box = go.GetComponent<DroneChestPickup>();

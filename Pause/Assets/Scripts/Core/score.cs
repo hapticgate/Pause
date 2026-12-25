@@ -343,7 +343,7 @@ public class score : MonoBehaviour {
     // pause may be spent, as on a resume: the run then flies on without pausing.
     public static bool SpendPauseForPick()
     {
-        if (pauseCounter <= 0) return false;
+        if (pauseCounter - PerfectPause.Lent <= 0) return false;   // (a lent pause pays for nothing)
         int before = pauseCounter;
         pauseCounter = pauseCounter - 1;
         OutOfPausesFlash.OnPauseSpent(before, pauseCounter);

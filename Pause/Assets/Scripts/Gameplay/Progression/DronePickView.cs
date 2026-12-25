@@ -806,7 +806,7 @@ public sealed class DronePickRunner : MonoBehaviour
             if (vaultView != null && vaultView.Shown) vaultView.Hide();
             if (view == null) view = DronePickView.Build();
             view.SetGift(DronePicks.IsGift, DronePicks.Cards.Length, DronePicks.IsOffer, DronePicks.VaultOf > 1 && DronePicks.VaultIndex < DronePicks.VaultOf);
-            view.Show(DronePicks.Cards, DronePicks.Source, DronePicks.VaultIndex, DronePicks.VaultOf, RunLevel.Level, DronePicks.Version, DronePicks.CanReroll, DronePicks.RerollCost, score.RunDust, score.pauseCounter);
+            view.Show(DronePicks.Cards, DronePicks.Source, DronePicks.VaultIndex, DronePicks.VaultOf, RunLevel.Level, DronePicks.Version, DronePicks.CanReroll, DronePicks.RerollCost, score.RunDust, score.pauseCounter - PerfectPause.Lent);
             float now = Time.unscaledTime, dealt = DronePicks.RevealSince(now);
             view.Animate(now - DronePicks.StampedAt, dealt);
             // a tick as each reel stops, left to right (a skipped reveal ticks none: it is already over)

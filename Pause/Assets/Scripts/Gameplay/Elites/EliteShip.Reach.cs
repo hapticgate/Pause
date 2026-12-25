@@ -63,7 +63,8 @@ public partial class EliteShip
         bool changed = hit != reachOn;
         reachOn = hit;
         contactOn = contact;
-        gameObject.tag = hit ? "Enimey" : "Untagged";
+        string wanted = hit ? "Enimey" : "Untagged";
+        if (!gameObject.CompareTag(wanted)) gameObject.tag = wanted;
         if (col.enabled != hit) col.enabled = hit;
         if (target != null && target.enabled != hit) target.enabled = hit;
         if (footprint != null && footprint.enabled != contact) footprint.enabled = contact;

@@ -30,7 +30,8 @@ public static class PauseLine
     public const float StrayDistance = 1.6f;   // a queued victim that is no longer near where it was cut is another body (a pooled reuse): left alone
     static readonly Color SlashColour = new Color(1f, .96f, .82f, 1f);
 
-    static readonly RaycastHit2D[] hits = new RaycastHit2D[48];
+    // (a list that grows: dust, pickups and shots on the path must not crowd the enemies out of a fixed buffer)
+    static readonly System.Collections.Generic.List<RaycastHit2D> hits = new System.Collections.Generic.List<RaycastHit2D>(512);
     static ContactFilter2D filter = NoFilter();
     static ContactFilter2D NoFilter() { var f = new ContactFilter2D(); f.NoFilter(); return f; }
 
@@ -83,7 +84,11 @@ public static class PauseLine
         d /= length;
         Physics2D.SyncTransforms();
         int n = Physics2D.CircleCast(a, HalfWidth, d, filter, hits, reach);
-        // nearest first (the cast's order is not promised across engine versions; n is small)
+        // only what can be cut, then nearest first (the cast's order is not promised across engine versions)
+        int kept = 0;
+        for (int i = 0; i < n; i++)
+            if (hits[i].collider != null && ClearTarget.IsHazard(hits[i].collider.gameObject)) hits[kept++] = hits[i];
+        n = kept;
         for (int i = 1; i < n; i++)
         {
             var h = hits[i]; int j = i - 1;
@@ -94,10 +99,7 @@ public static class PauseLine
         int count = 0;
         for (int i = 0; i < n; i++)
         {
-            var col = hits[i].collider;
-            if (col == null) continue;
-            var go = col.gameObject;
-            if (!ClearTarget.IsHazard(go)) continue;
+            var go = hits[i].collider.gameObject;
             Vector3 at = hits[i].point;
             EliteShip elite;
             if (go.TryGetComponent(out elite))
@@ -125,7 +127,7 @@ public static class PauseLine
             due[count] = clock + Stagger * (count + 1);
             count++;
         }
-        System.Array.Clear(hits, 0, n);
+        hits.Clear();
         pending = count;
         LastQueued = count;
         if (count > 0) EnsureRunner();

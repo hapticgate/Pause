@@ -16,6 +16,10 @@ using UnityEngine;
 //   * Cooldown seconds between perfects
 //   * a perfect pause feeds no power-up refund (it was not spent)
 //
+//   * WITH NO PAUSES a lift costs nothing and does not stop the world, so tapping would be a free test for a threat. There
+//     the finger must have been down ZeroPauseHold seconds before the lift, and every refused lift starts the Cooldown.
+//     (With pauses left a tap that misses spends one.)
+//
 // WITH NO PAUSES LEFT a lift does not stop the world. A PERFECT lift does: one pause is lent for this lift and taken
 // back by the resume, so the count stays at 0. It is the same skill, the pilot who is out of pauses needs the save most,
 // and the guards above are the same -- so it is the one way to stop time again, never a way to bank pauses.
@@ -30,6 +34,7 @@ public static class PerfectPause
     public const float HullRadius = .28f;      // the secret powers' own hull radius (SecretPowerController)
     public const float NearRadius = 2.2f;      // threats this close are tracked
     public const float Cooldown = 1.5f;        // s between two perfects
+    public const float ZeroPauseHold = .5f;    // with no pauses: s the finger must have been down before the lift
     public const float MemorySeconds = 12f;    // a threat that gave a perfect gives no other for this long
     public const int MaxTracked = 16, MaxRemembered = 8;
 
@@ -48,6 +53,9 @@ public static class PerfectPause
     static readonly float[] usedAt = new float[MaxRemembered];
     static int usedNext;
     static float lastPerfectAt = -100f;
+    static float refusedAt = -100f;      // the last refused lift with no pauses
+    static bool down;                    // the finger has been seen down (NotePress) since the last lift
+    static float downAt;                 // ... first at this time
 
     // ---- this lift ----
     static bool evaluated, armed, lent, taken;
@@ -77,7 +85,8 @@ public static class PerfectPause
         trackedFrame = -100;
         for (int i = 0; i < MaxRemembered; i++) { usedIds[i] = 0; usedAt[i] = -100f; }
         usedNext = 0;
-        lastPerfectAt = -100f;
+        lastPerfectAt = refusedAt = -100f;
+        down = false;
         evaluated = armed = lent = taken = false;
         pressFrame = -1;
         Count = 0;
@@ -168,13 +177,19 @@ public static class PerfectPause
         evaluated = true;
         armed = lent = taken = false;
         pressFrame = -1;
+        bool wasDown = down;
+        down = false;
         if (!score.RunHasStarted || buttonClicks.playerDied || KillCam.Playing) return false;
         if (PauseBlink.GameFreePress || FirstTimeHints.FreePress) return false;   // the game's own freezes are not the pilot's timing
         float now = Now;
-        if (now - lastPerfectAt < Cooldown) return false;
-        if (!Vulnerable) return false;
-        int i = ThreatOnCourse();
-        if (i < 0) return false;
+        bool broke = score.pauseCounter <= 0 && AtomFusions.StasisFreeLeft <= 0;
+        bool held = wasDown && now - downAt >= ZeroPauseHold;
+        int i = now - Mathf.Max(lastPerfectAt, refusedAt) < Cooldown || (broke && !held) || !Vulnerable ? -1 : ThreatOnCourse();
+        if (i < 0)
+        {
+            if (broke) refusedAt = now;   // (a tapping finger keeps itself out)
+            return false;
+        }
         usedIds[usedNext] = ids[i]; usedAt[usedNext] = now;
         usedNext = (usedNext + 1) % MaxRemembered;
         lastPerfectAt = now;
@@ -186,7 +201,7 @@ public static class PerfectPause
         LastRollDirection = at[i].x - shipAt.x >= 0f ? 1 : -1;
         LastThreatAt = at[i]; LastThreatRadius = radii[i];   // (the PERFECT!! word keeps off it: PauseSlam)
         if (AltitudeShipFx.BeginPerfectRoll(LastRollDirection)) Rolls++;
-        if (score.pauseCounter <= 0 && AtomFusions.StasisFreeLeft <= 0)
+        if (broke)
         {
             // none left: the world would not stop. One pause is lent for this lift; the resume takes it back.
             score.pauseCounter = 1;
@@ -211,6 +226,7 @@ public static class PerfectPause
     public static void NotePress()
     {
         evaluated = false;
+        if (!down) { down = true; downAt = Now; }
         if (!armed) return;
         int frame = Frame;
         if (pressFrame < 0) { pressFrame = frame; return; }

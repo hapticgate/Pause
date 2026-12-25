@@ -31,6 +31,7 @@ public static class PauseLineTest
             TheBossOncePerJump();
             ShotsAreNotCut();
             BoundedAndScored();
+            ACrowdedBoard();
             TheSlash();
         }
         finally { PauseLine.Reset(); PauseFunFixture.Cleanup(); }
@@ -188,6 +189,23 @@ public static class PauseLineTest
         Debug.Log("[PLINE] the longest line (" + dead + " aliens, a rising chain, the pause's x2 window): " + line + " points; the same kills by gunfire in that window: " + shot);
         Check("a cut pays what the same kill by gunfire pays in the pause's window, no more (" + line + " vs " + shot + ")", line <= shot + ScoreRules.Teleport + 1 && line > 0);
         Check("no blink bonus on a cut (only what the ship lands on is blinked onto)", TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/Ship/TeleportFx.cs")).Contains("collisionDetection.AwardDestroyedTarget(go, 0);"));
+    }
+
+    static void ACrowdedBoard()
+    {
+        Fresh();
+        for (int i = 0; i < 200; i++)
+        {
+            var dust = new GameObject("dust", typeof(CircleCollider2D));
+            dust.tag = "pickUp";
+            dust.GetComponent<CircleCollider2D>().isTrigger = true;
+            dust.GetComponent<CircleCollider2D>().radius = .1f;
+            dust.transform.position = On(.05f + .6f * i / 200f);
+        }
+        var far = PauseFunFixture.Enemy(On(.75f));
+        TeleportFx.Play(From, To, BlinkKind.Paid);
+        PauseLine.Advance(1f);
+        Check("200 dust pieces on the line do not crowd out the enemy past them (" + PauseLine.LastQueued + " queued)", far == null && PauseLine.Cuts == 1);
     }
 
     static void TheSlash()
