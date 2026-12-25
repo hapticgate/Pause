@@ -133,7 +133,8 @@ public static class DroneTypes
     public static bool IsEvolution(DroneType t) { return ClassOf(t) == DroneClass.Evolution; }
     public static bool IsFusion(DroneType t) { return ClassOf(t) == DroneClass.Fusion; }
     // The top level of a type: L7 for a drone or module, E3 for an evolution, one tier for a fusion.
-    public static int MaxOf(DroneType t) { return IsFusion(t) ? 1 : IsEvolution(t) ? EvoMaxLevel : MaxLevel; }
+    // (a fusion levels F1..F3 since 2026-12-25: it grows from the merge with its own levels, FusionPower)
+    public static int MaxOf(DroneType t) { return IsFusion(t) ? FusionPower.MaxLevel : IsEvolution(t) ? EvoMaxLevel : MaxLevel; }
 
     public static string Name(DroneType t) { return Row(t).name; }
     public static string Key(DroneType t) { return Row(t).key; }
@@ -223,8 +224,10 @@ public static class DroneTypes
         {
             case DroneType.MissilePod: return level >= FromOld(2) ? 2 : 1;
             case DroneType.Sentry: return level >= MasteryLevel ? 3 : level >= FromOld(3) ? 2 : 1;
-            case DroneType.Deadeye: return Mathf.Max(1, partA);
-            case DroneType.Vanguard: return Mathf.Max(1, partA);   // (it keeps the Picket's gun at the level it evolved from: DroneWave2.IsGun)
+            // (an evolution always comes from an L7 drone: armed directly, with no part recorded, it still fires at that rate)
+            case DroneType.Deadeye: return partA > 0 ? partA : MaxLevel;
+            case DroneType.Vanguard: return partA > 0 ? partA : MaxLevel;   // (it keeps the Picket's gun at the level it evolved from: DroneWave2.IsGun)
+            case DroneType.Warhawk: return MaxLevel;               // (a fusion of two guns keeps a gun, at the rate its parents had)
             case DroneType.ClusterSwarm: return 2;
         }
         if (ClassOf(t) == DroneClass.Evolution || ClassOf(t) == DroneClass.Fusion) return 1;
@@ -305,6 +308,55 @@ public static class DroneBuild
     // ENEMY TOUGHNESS NEVER DROPS WHEN A DRONE EVOLVES: the core level the drone had when it evolved (its L7) keeps counting for the power
     // sums (PowerCore), though the evolution itself starts again at E1.
     static readonly int[] coreFloor = new int[DroneSquad.Capacity];
+    // THE BOOST OF A MERGED DRONE (FusionPower). A fusion: fixed at the merge, x1.25 its stronger parent as that parent stood. An evolution:
+    // the floor it is held to (x1.15 what the drone landed with its modules), as the power it must reach, on which arena, and what its
+    // kept modules multiplied at the merge; the boost is worked out again when its level changes (RefreshBoost) and fades to 1.
+    static readonly float[] boost = new float[DroneSquad.Capacity], floorPower = new float[DroneSquad.Capacity], floorMods = new float[DroneSquad.Capacity],
+                            supportFloor = new float[DroneSquad.Capacity];
+    static readonly bool[] floorCrowd = new bool[DroneSquad.Capacity], shielded = new bool[DroneSquad.Capacity];
+    public static float Boost(int slot) { return !NoBoostForTests && slot >= 0 && slot < DroneSquad.Slots && boost[slot] > 0f ? boost[slot] : 1f; }
+    // (tests, the calibrator, the boss report: fly the merged drones as they were before the boost; and was the fusion on a slot RAISED by the table?)
+    public static bool NoBoostForTests;
+    static readonly bool[] raised = new bool[DroneSquad.Capacity];
+    public static bool Raised(int slot) { return slot >= 0 && slot < DroneSquad.Capacity && raised[slot]; }
+    public static float SupportFloor(int slot) { return slot >= 0 && slot < DroneSquad.Slots ? supportFloor[slot] : 0f; }
+    public static bool Shielded(int slot) { return slot >= 0 && slot < DroneSquad.Slots && shielded[slot]; }
+    static void ClearBoost(int slot) { boost[slot] = 1f; raised[slot] = false; floorPower[slot] = 0f; floorMods[slot] = 1f; supportFloor[slot] = 0f; floorCrowd[slot] = false; shielded[slot] = false; }
+    static void RefreshBoost(int slot)
+    {
+        if (slot < 0 || slot >= DroneSquad.Capacity || !DroneTypes.IsEvolution(types[slot]) || floorPower[slot] <= 0f) return;
+        boost[slot] = FusionPower.EvolutionBoost(floorPower[slot], FusionPower.Base(types[slot], levels[slot], floorCrowd[slot], true) * floorMods[slot]);
+    }
+    // What the drone on a slot lands now, on one target or in a crowd: the measured table x its modules x its boost.
+    // (low: on the worse of the two berths it was flown on -- a merged drone's own measure; else the better -- a parent's)
+    public static float PowerOf(int slot, bool crowd, bool low = false)
+    {
+        if (!IsTyped(slot)) return 0f;
+        float mods = FusionPower.ModMul(types[slot], levels[slot], ModuleFit.ModsAs(slot, types[slot]), crowd);
+        if (!low) mods = 1f + (mods - 1f) * FusionPower.ModuleMargin;   // (a parent's modules are a model: taken a little high, so the merged drone is not left short)
+        return FusionPower.Base(types[slot], levels[slot], crowd, low) * mods * Boost(slot);
+    }
+    // The fusion a pair would make now, as its card says it: x its stronger parent on the job it is built for (and which parent that is).
+    public static float FusionGain(DroneTypes.Combo f, out DroneType stronger)
+    {
+        stronger = f.a;
+        int a = SlotOf(f.a), b = SlotOf(f.b);
+        if (a < 0 || b < 0) return FusionPower.Target;
+        bool crowd = FusionPower.CrowdJob(f.type);
+        float ps = Mathf.Max(PowerOf(a, false), PowerOf(b, false)), pc = Mathf.Max(PowerOf(a, true), PowerOf(b, true));
+        bool inPlace = DroneSquad.Slots >= DroneSquad.Capacity;
+        var mods = inPlace ? ModuleFit.ModsAs(a, f.type) : ModuleFit.ModsAs(-1, f.type);
+        float fs = FusionPower.Base(f.type, 1, false, true) * FusionPower.ModMul(f.type, 1, mods, false), fc = FusionPower.Base(f.type, 1, true, true) * FusionPower.ModMul(f.type, 1, mods, true);
+        int strongSlot = PowerOf(b, crowd) > PowerOf(a, crowd) ? b : a;
+        float bst = FusionPower.FusionBoost(crowd, fs, fc, ps, pc) *
+                    FusionPower.Trim(f.type, types[strongSlot], levels[strongSlot], FusionPower.ModMul(types[strongSlot], levels[strongSlot], ModuleFit.ModsAs(strongSlot, types[strongSlot]), crowd), crowd);
+        float job = crowd ? fc : fs, parent = crowd ? pc : ps;
+        if (job <= 1e-4f || parent <= 1e-4f) { crowd = !crowd; job = crowd ? fc : fs; parent = crowd ? pc : ps; }
+        stronger = PowerOf(b, crowd) > PowerOf(a, crowd) ? f.b : f.a;
+        // (a fusion the table raises is trimmed in flight to FusionPower.Aim: that is what it lands; one that is above it by itself keeps its own)
+        if (job <= 1e-4f || parent <= 1e-4f || FusionPower.FusionBoost(FusionPower.CrowdJob(f.type), fs, fc, ps, pc) > 1.001f) return FusionPower.Aim;
+        return Mathf.Clamp(bst * job / parent, FusionPower.Aim, FusionPower.NaturalTop);
+    }
     // Sockets freed because their module could not act on the drone's new form (an evolution, a fusion, a new type on an open drone).
     public static int SocketsFreed { get; private set; }
     // The weight a drone gets in the random placement when the module is the one its evolution needs (1 = plain random, no pull).
@@ -317,7 +369,7 @@ public static class DroneBuild
 
     public static void BeginRun()
     {
-        for (int i = 0; i < DroneSquad.Capacity; i++) { types[i] = DroneType.None; levels[i] = 0; open[i] = false; partA[i] = partB[i] = 0; coreFloor[i] = 0; }
+        for (int i = 0; i < DroneSquad.Capacity; i++) { types[i] = DroneType.None; levels[i] = 0; open[i] = false; partA[i] = partB[i] = 0; coreFloor[i] = 0; ClearBoost(i); }
         for (int i = 0; i < modTypes.Length; i++) { modTypes[i] = DroneType.None; modLevels[i] = 0; modStamp[i] = 0; }
         SocketsFreed = 0;
         for (int i = 0; i < boltModule.Length; i++) boltModule[i] = DroneType.None;
@@ -546,7 +598,7 @@ public static class DroneBuild
     public static bool SetType(int slot, DroneType t, int level)
     {
         if (slot < 0 || slot >= DroneSquad.Slots || t == DroneType.None || DroneTypes.IsModule(t) || !IsOpen(slot) || Owns(t)) return false;   // (a module has AddModule)
-        types[slot] = t; levels[slot] = Mathf.Clamp(level, 1, DroneTypes.MasteryLevel); open[slot] = false; partA[slot] = partB[slot] = 0; coreFloor[slot] = 0;
+        types[slot] = t; levels[slot] = Mathf.Clamp(level, 1, DroneTypes.MasteryLevel); open[slot] = false; partA[slot] = partB[slot] = 0; coreFloor[slot] = 0; ClearBoost(slot);
         FreeDeadSockets(slot);   // (an open drone can carry modules from the evolution it was: the ones the new type cannot use go)
         Apply(slot);
         DroneSquad.Select(slot);
@@ -573,8 +625,9 @@ public static class DroneBuild
 
     public static bool SetLevel(int slot, int level)
     {
-        if (!IsTyped(slot) || DroneTypes.IsFusion(types[slot])) return false;
-        levels[slot] = Mathf.Clamp(level, 1, DroneTypes.IsEvolution(types[slot]) ? DroneTypes.EvoMaxLevel : DroneTypes.MaxLevel);
+        if (!IsTyped(slot)) return false;
+        levels[slot] = Mathf.Clamp(level, 1, DroneTypes.MaxOf(types[slot]));
+        RefreshBoost(slot);
         Apply(slot);
         DroneSquad.Select(slot);
         Version++;
@@ -638,7 +691,7 @@ public static class DroneBuild
     {
         int slot = DroneSquad.AddPlainDrone();
         if (slot < 0) return -1;
-        types[slot] = DroneType.Gunner; levels[slot] = 1; open[slot] = true; partA[slot] = partB[slot] = 0; coreFloor[slot] = 0;
+        types[slot] = DroneType.Gunner; levels[slot] = 1; open[slot] = true; partA[slot] = partB[slot] = 0; coreFloor[slot] = 0; ClearBoost(slot);
         for (int k = 0; k < Sockets; k++) { modTypes[slot * Sockets + k] = DroneType.None; modLevels[slot * Sockets + k] = 0; }
         Apply(slot);
         Version++;
@@ -662,8 +715,21 @@ public static class DroneBuild
         if (comboSlot < 0 || Owns(c.type) || ModuleLevelOn(comboSlot, c.b) <= 0) return false;
         partA[comboSlot] = levels[comboSlot]; partB[comboSlot] = ModuleLevelOn(comboSlot, c.b);
         coreFloor[comboSlot] = Mathf.Max(coreFloor[comboSlot], DroneSquad.CoreLevel(comboSlot));   // (toughness keeps counting the drone it was)
+        // what the drone lands now, with its modules: the evolution is held to FusionPower.EvolutionFloor x that (a gun with TWIN lost damage here)
+        float wasSingle = PowerOf(comboSlot, false), wasCrowd = PowerOf(comboSlot, true);
         types[comboSlot] = c.type; levels[comboSlot] = 1; open[comboSlot] = false;
         FreeDeadSockets(comboSlot);   // (the modules keep working on the new form by the one table; one that cannot leaves its socket)
+        ClearBoost(comboSlot);
+        if (RosterAttacks.Has(c.type) && !DroneWave2.IsGun(c.type))
+        {
+            var kept = ModuleFit.ModsAs(comboSlot, c.type);
+            bool crowd = !(wasSingle > 1e-4f && FusionPower.Base(c.type, 1, false, true) > 1e-4f);
+            floorCrowd[comboSlot] = crowd;
+            floorPower[comboSlot] = FusionPower.EvolutionTarget * FusionPower.EvolutionTrim(c.type) * (crowd ? wasCrowd : wasSingle);
+            floorMods[comboSlot] = FusionPower.ModMul(c.type, 1, kept, crowd);
+            RefreshBoost(comboSlot);
+            raised[comboSlot] = boost[comboSlot] > 1.001f;
+        }
         Apply(comboSlot);
         DroneSquad.Select(comboSlot);
         Version++;
@@ -688,17 +754,38 @@ public static class DroneBuild
         if (!CanFuseLegendary(f)) return false;
         int a = SlotOf(f.a), b = SlotOf(f.b);
         int la = levels[a], lb = levels[b];
+        // the parents as they stand, with their levels and modules: the fusion is measured against the stronger of the two (FusionPower)
+        float parentSingle = Mathf.Max(PowerOf(a, false), PowerOf(b, false)), parentCrowd = Mathf.Max(PowerOf(a, true), PowerOf(b, true));
+        // (which parent is the stronger on the fusion's job, and what its modules multiply: the fusion's trim is flown for empty and for full sockets)
+        bool jobCrowd = FusionPower.CrowdJob(f.type);
+        int strong = PowerOf(b, jobCrowd) > PowerOf(a, jobCrowd) ? b : a;
+        DroneType strongType = types[strong]; int strongLevel = levels[strong];
+        float strongMods = FusionPower.ModMul(strongType, strongLevel, ModuleFit.ModsAs(strong, strongType), jobCrowd);
+        float parentSupport = 0f;
+        if (DroneTypes.Row(f.a).spec.kind == AtKind.Support) parentSupport = Mathf.Max(parentSupport, RosterAttacks.SupportBonus(a, f.a, la));
+        if (DroneTypes.Row(f.b).spec.kind == AtKind.Support) parentSupport = Mathf.Max(parentSupport, RosterAttacks.SupportBonus(b, f.b, lb));
         if (DroneSquad.Slots < DroneSquad.Capacity) slot = DroneSquad.AddFusionSlot();
         else
         {
             slot = a; freedSlot = b;
-            types[b] = DroneType.Gunner; levels[b] = 1; open[b] = true; partA[b] = partB[b] = 0; coreFloor[b] = 0;   // (the freed drone returns as an open one: room for a new type)
+            types[b] = DroneType.Gunner; levels[b] = 1; open[b] = true; partA[b] = partB[b] = 0; coreFloor[b] = 0; ClearBoost(b);   // (the freed drone returns as an open one: room for a new type)
             Apply(b);
         }
         if (slot < 0) return false;
         if (slot != a) { coreFloor[slot] = 0; for (int k = 0; k < Sockets; k++) { modTypes[slot * Sockets + k] = DroneType.None; modLevels[slot * Sockets + k] = 0; modStamp[slot * Sockets + k] = 0; } }   // (a new berth starts with empty sockets)
         types[slot] = f.type; levels[slot] = 1; open[slot] = false; partA[slot] = la; partB[slot] = lb;
         FreeDeadSockets(slot);   // (merged in place it inherits the first evolution's modules: the ones a fusion of its kind cannot use go)
+        ClearBoost(slot);
+        {
+            var own = ModuleFit.ModsAs(slot, f.type);
+            boost[slot] = FusionPower.FusionBoost(FusionPower.CrowdJob(f.type),
+                                                  FusionPower.Base(f.type, 1, false, true) * FusionPower.ModMul(f.type, 1, own, false), FusionPower.Base(f.type, 1, true, true) * FusionPower.ModMul(f.type, 1, own, true),
+                                                  parentSingle, parentCrowd);
+            raised[slot] = boost[slot] > 1.001f;
+            boost[slot] *= FusionPower.Trim(f.type, strongType, strongLevel, strongMods, jobCrowd);
+            if (DroneTypes.Row(f.type).spec.kind == AtKind.Support) supportFloor[slot] = FusionPower.SupportGain * parentSupport;
+            shielded[slot] = f.a == DroneType.Pulsar || f.b == DroneType.Pulsar;
+        }
         Apply(slot);
         DroneSquad.Select(slot);
         Version++;
@@ -786,7 +873,9 @@ public static class DroneBuild
     public static float DamageScale(int slot)
     {
         // AMPLIFIER (+10% a level) and a VANGUARD's support lift EVERY drone's damage; BIG SHOT is size and area only now (SizeScale)
-        return (1f + RosterAttacks.AmplifierBonus() + Mathf.Max(0f, RosterAttacks.SquadBonus)) * (TypeOf(slot) == DroneType.Deadeye ? EvoStep(slot) : 1f);
+        // (a gun that is a merged drone -- WARHAWK -- carries its boost and its own levels in its bullets)
+        float merged = DroneTypes.IsFusion(TypeOf(slot)) ? Boost(slot) * (1f + FusionPower.LevelDamage * (Mathf.Clamp(LevelOf(slot), 1, FusionPower.MaxLevel) - 1)) : 1f;
+        return (1f + RosterAttacks.AmplifierBonus() + Mathf.Max(0f, RosterAttacks.SquadBonus)) * (TypeOf(slot) == DroneType.Deadeye ? EvoStep(slot) : 1f) * merged;
     }
 
     // AN EVOLUTION'S OWN LEVELS ARE REAL FOR THE FIVE THAT RUN ON THE OLDER CODE (they used to read only the level of the drone they came from, so E2

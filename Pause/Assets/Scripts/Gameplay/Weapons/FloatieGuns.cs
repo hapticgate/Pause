@@ -442,7 +442,13 @@ public class FloatieBullet : MonoBehaviour
         bool nudge = hit.TryGetComponent(out EnemyHearts _);
         var struck = hit.gameObject;
         int before = GunImpactFeedback.Quarters(struck);
-        bool dead = Damage(struck, ship, mods.damage, impact);
+        // (a FUSION that is a gun -- WARHAWK -- beats its stronger parent on a boss too: FusionPower.BossTrim. Every other gun: as it was.)
+        float landed = mods.damage;
+        bool onBoss = ShipTargets.IsBossTarget(hit);
+        if (onBoss && !RosterAttacks.AsOnMasterForTests && DroneTypes.IsFusion(DroneBuild.TypeOf(mods.source))) landed *= FusionPower.BossTrim(DroneBuild.TypeOf(mods.source), 1);
+        if (onBoss) RosterAttacks.NoteBossDamage(mods.source, landed);
+        bool dead = Damage(struck, ship, landed, impact);
+        RosterAttacks.NoteDamage(mods.source, landed);   // (the drones' damage meter: tests and the fusion arena read it)
         int after = GunImpactFeedback.Quarters(struck);
         bool fullHeart = HeartDamage.WholeHearts(before) > HeartDamage.WholeHearts(after);
         bool killed = before > 0 && after == 0;

@@ -474,6 +474,8 @@ public static class DroneAfflictions
             if (due > 0f)
             {
                 BurnTicks++;
+                // (a boss takes RosterAttacks.BossWeight of a burn, as of every other roster hit)
+                if (!RosterAttacks.AsOnMasterForTests && ShipTargets.IsBossTarget(t)) due *= RosterAttacks.BossWeight;
                 DroneForms.Strike(t.gameObject, ship, due, p + Vector3.down * .2f, DroneWave2Art.Flame);
                 if (t == null || !t.isActiveAndEnabled) continue;
             }
