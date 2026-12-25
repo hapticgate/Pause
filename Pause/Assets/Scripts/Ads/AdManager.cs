@@ -115,6 +115,8 @@ public static class AdManager
     }
 
     // The revive card's WATCH AD (ReviveOffer): the same rewarded unit. onEarned runs once, from the reward callback only.
+    // The revive card went up with WATCH AD on it, or came down: while it is up the rewarded ad may be (re)loaded mid-run.
+    public static void ReviveCardUp(bool up) { if (Controller != null) Controller.ReviveWaiting = up; }
     public static bool TryShowRevive(Action onEarned, Action onDone)
     {
         return EnsureBooted() && Controller.TryShowRevive(onEarned, onDone);

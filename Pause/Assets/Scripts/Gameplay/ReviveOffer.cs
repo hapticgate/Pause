@@ -98,6 +98,7 @@ public static class ReviveOffer
             canvas.SetActive(false);
             return false;
         }
+        AdManager.ReviveCardUp(options.ad);
         Debug.Log("[Revive] offered: ad=" + options.ad + " perk=" + options.perk + " rez=" + options.rez + " held=" + options.held);
         return true;
     }
@@ -117,6 +118,7 @@ public static class ReviveOffer
         if (canvas != null) canvas.SetActive(false);   // (the run's own canvas is kept off until the results)
         card = null;
         IsOpen = false;
+        AdManager.ReviveCardUp(false);
         if (kind == ReviveKind.None) { Decline(); return; }
         Complete(kind);
     }
@@ -181,6 +183,7 @@ public static class ReviveOffer
         declinedOnce = false;
         ship = null;
         heldHit = null;
+        AdManager.ReviveCardUp(false);
         if (card != null) { card.Dismiss(); Discard(card.gameObject); card = null; }
         if (runner != null) { Discard(runner.gameObject); runner = null; }
     }
