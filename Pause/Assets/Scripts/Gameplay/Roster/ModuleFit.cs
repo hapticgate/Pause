@@ -73,6 +73,7 @@ public static class ModuleFit
             case DroneType.NovaPulse: return FitShape.Nova;
             case DroneType.MineLayer: return FitShape.Mines;
             case DroneType.Vanguard: return FitShape.Gun;   // (it keeps the Picket's gun: DroneWave2.IsGun)
+            case DroneType.Warhawk: return FitShape.Gun;    // (... and so does the fusion made from it and a Deadeye: it had no attack at all)
         }
         var row = DroneTypes.Row(t);
         if (row.cls == DroneClass.Shot || row.cls == DroneClass.Perk) return FitShape.None;
@@ -203,6 +204,19 @@ public static class ModuleFit
         echo = run == 1 ? DroneBuild.ActiveModuleLevel(DroneType.Echo) : 0;
     }
     static int Held(int slot, FitShape shape, DroneType m) { return Acts(shape, m) ? DroneBuild.ModuleLevelOn(slot, m) : 0; }
+
+    // What the modules in a slot's sockets would be for a drone of another shape (FusionPower: the fusion a drone is about to become).
+    public static Mods ModsAs(int slot, DroneType asType)
+    {
+        var m = new Mods { size = 1f, shape = ShapeOf(asType) };
+        if (slot < 0 || slot >= DroneSquad.Slots) return m;
+        m.twin = Held(slot, m.shape, DroneType.Twin); m.pierce = Held(slot, m.shape, DroneType.Pierce); m.big = Held(slot, m.shape, DroneType.BigShot);
+        m.split = Held(slot, m.shape, DroneType.Split); m.ricochet = Held(slot, m.shape, DroneType.Ricochet); m.crit = Held(slot, m.shape, DroneType.Crit);
+        m.arc = Held(slot, m.shape, DroneType.Arc);
+        if (m.shape != FitShape.Gun) { m.extra = Extras(m.twin); m.share = ExtraShare(m.twin); m.size = Size(m.big); }
+        m.critChance = Damages(m.shape) && m.crit > 0 ? DroneTypes.CritChance[Mathf.Clamp(m.crit, 0, DroneTypes.MasteryLevel)] : 0f;
+        return m;
+    }
 
     static readonly Mods none = new Mods { size = 1f };
     public static Mods For(int slot)

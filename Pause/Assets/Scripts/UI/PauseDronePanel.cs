@@ -81,7 +81,7 @@ public class PauseDronePanel : MonoBehaviour
     // The word for a level: "L3", "MASTERY", an evolution "E2", a fusion "FUSION".
     public static string LevelLabel(DroneType type, int level)
     {
-        if (DroneTypes.IsFusion(type)) return "FUSION";
+        if (DroneTypes.IsFusion(type)) return level >= 2 ? "F" + Mathf.Min(level, FusionPower.MaxLevel) : "FUSION";   // (F2, F3 once it has levelled)
         if (DroneTypes.IsEvolution(type)) return "E" + Mathf.Clamp(level, 1, DroneTypes.EvoMaxLevel);
         return DroneTypes.LevelWord(Mathf.Max(1, level));
     }
