@@ -192,17 +192,18 @@ master and its PR. Version code 10043 (1.4.0, 10041, was the last store release)
 Refreshed Dec 22 through #722 (Spire roster, elites, no-halo drones, speed carry). Not yet approved by the owner. If #704 (lured elites pay full star dust) merges before release, the friendly-fire line still holds for
 ordinary kills; revisit it for elites.
 
-Google Play (493 of 500 characters, with the REVIVE line):
+Google Play (496 of 500 characters):
 
 ```
 NEW IN 2.0.0
 • A new world: SPIRE, a tower city above the clouds, with five elites to hunt.
-• Level up: pick cards, or get them at random.
+• Upgrades wait for you: open them when you pause, and cash in everything when a boss falls.
+• New Random Mode: every upgrade is a surprise.
 • 18 drones, 19 modules, 20 evolutions, 100 fusions.
-• Enemies get health bars.
-• Bigger star dust that follows your ship until you gather it.
-• Level-ups end with a shield burst. Speed carries into the next world.
-• Crashed? Revive: watch an ad in your first loop, or use a Rez. Remove Ads: 1 free.
+• Enemy health bars.
+• Star dust follows your ship until you gather it.
+• Speed carries into the next world.
+• Crashed? Watch an ad in loop 1 or use a Rez.
 • Season 3: fresh leaderboards and a star dust refund.
 ```
 
@@ -218,9 +219,11 @@ NEW WORLD: SPIRE
 • The painted skyline is alive: blinking lamps, waterfalls, furnaces, drums and a gondola on its cable.
 
 LEVEL UP MID-RUN
-• Star dust from kills fills your level bar. Early upgrades arrive as you fly; after 15 minutes (or via Settings) each level-up stops time and deals 3 cards.
+• Star dust from kills fills your level bar.
+• Upgrades wait for you: open them when you pause, and cash in everything when a boss falls.
+• Random Mode, picked in the Space Dock: every upgrade is a surprise.
 • A run starts with your ship's own drone. Every other drone comes from level-ups.
-• Elite chests and boss vaults hand out picks.
+• Elite chests and boss vaults hand out upgrades.
 • 22 achievements for leveling, evolving and fusing.
 
 DRONES

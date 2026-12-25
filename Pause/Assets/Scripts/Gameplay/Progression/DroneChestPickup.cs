@@ -212,7 +212,7 @@ public sealed class DroneChestPickup : MonoBehaviour
         if (!RunLevel.Active || buttonClicks.playerDied) return false;
         VaultsDropped++;
         // the queue: the vault flies straight in and joins the end of it (the drain opens it last)
-        if (BoxesGift && UpgradeQueue.Banking)
+        if (BoxesGift && UpgradeQueue.Active)   // (Random Mode too: its pages are the boss's payday)
         {
             UpgradeQueue.BankBox(PickSource.BossVault, BoxGifts.RollTier(Random.value));
             if (Application.isPlaying) UpgradeQueueRunner.Bank(PickSource.BossVault, at);
@@ -255,8 +255,8 @@ public sealed class DroneChestPickup : MonoBehaviour
         return go;
     }
 
-    // Does opening this box stop the flight? Not an elite chest under RANDOM UPGRADES: that one breaks open in flight.
-    public static bool Freezes(PickSource source) { return source == PickSource.BossVault || !RandomUpgrades.Enabled; }
+    // Does opening this box stop the flight? Not an elite chest in Random Mode: that one breaks open in flight.
+    public static bool Freezes(PickSource source) { return source == PickSource.BossVault || !RandomMode.InRun; }
 
     // It reached the ship, or the ship touched it (collisionDetection): queues its pick(s). `silent` (BoardSweep: the world is changing under it): no
     // opening animation to hold the world; the rewards are queued all the same.

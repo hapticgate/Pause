@@ -296,6 +296,8 @@ public static class TestHarness
             // ... and level-ups and chests stop the flight as before: UpgradeQueueTest turns the queue on itself
             UpgradeQueue.ForceOffForTests = true;
             PlayerPrefs.DeleteKey(UpgradeQueue.PrefKey);
+            RandomMode.InRun = false;
+            PlayerPrefs.DeleteKey(RandomMode.Key);
 
             // Every ship starts in its stock skin: suites that check
             // the hull art read the stock sheet's source pixels, and a skin
@@ -587,8 +589,9 @@ public static class TestHarness
         keys.Add(LeaderboardService.BoostedBestKey);
         keys.AddRange(Boosters.AllKeys);
         keys.AddRange(UltimateSettings.AllKeys);
-        keys.Add(RandomUpgrades.ChoiceKey);
-        keys.Add(RandomUpgrades.StageKey);
+        keys.Add(RandomMode.Key);
+        keys.Add("randomUpgrades");        // (the old setting's saved fields: the mode's test writes them)
+        keys.Add("randomUpgradesStage");
         keys.AddRange(PullBackHint.AllKeys);
         keys.AddRange(FirstTimeHints.AllKeys());   // every first-time hint's bit (MarkSeen writes the file at once)
         keys.Add(FirstFlightRamp.PrefsKey);

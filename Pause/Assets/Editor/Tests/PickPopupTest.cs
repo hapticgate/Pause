@@ -48,7 +48,6 @@ public static class PickPopupTest
     public static int Execute()
     {
         using var mode = new TestHarness.Sandbox();
-        RandomUpgrades.Enabled = false;   // these are the card flow's tests (RandomUpgradesTest has the random one)
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
         try

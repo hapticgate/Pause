@@ -81,7 +81,7 @@ public static class HomeButtonFit
         float need = 0f;
         foreach (var t in button.GetComponentsInChildren<Text>(false))
         {
-            if (string.IsNullOrEmpty(t.text) || t.font == null) continue;
+            if (string.IsNullOrEmpty(t.text) || t.font == null || t.name == startMenu.RandomTagName) continue;
             var r = t.rectTransform;
             float h = rowHeight * (r.anchorMax.y - r.anchorMin.y) + (r.offsetMax.y - r.offsetMin.y);
             int low, top;
@@ -109,7 +109,7 @@ public static class HomeButtonFit
         float w = 0f;
         foreach (var t in button.GetComponentsInChildren<Text>(false))
         {
-            if (string.IsNullOrEmpty(t.text) || t.font == null) continue;
+            if (string.IsNullOrEmpty(t.text) || t.font == null || t.name == startMenu.RandomTagName) continue;
             int size = t.resizeTextForBestFit ? Mathf.Max(t.resizeTextMaxSize, t.resizeTextMinSize) : t.fontSize;
             w = Mathf.Max(w, PreferredWidth(t, size) + EffectReach(t));
         }

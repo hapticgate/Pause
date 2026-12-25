@@ -20,8 +20,8 @@ using System.Collections.Generic;
 //                                    stays acknowledged
 //   Remove Ads (adFree)              true if either side has it (never lost)
 //   play time (playTimeSeconds)      max
-//   randomUpgradesChoice             the newer side's, unless the player never touched it there
-//   randomUpgradesStage              max (a side without one is read from its play time)
+//   randomUpgradesChoice             (old setting, carried only) the newer side's, unless never touched there
+//   randomUpgradesStage              (old setting, carried only) max
 //   upgradeQueueChoice               the newer side's, unless the player never touched it there
 //   boosters (8 counters)            per counter the LARGER (never summed, never lowered):
 //                                    dust-multiplier purchases, milliseconds of
@@ -141,10 +141,9 @@ public static class ProgressMerge
             droneLog = DroneDiscoveryStore.Merge(local.droneLog, cloud.droneLog),
             adFree = local.adFree || cloud.adFree,
             playTimeSeconds = PlayTime.Merge(local.playTimeSeconds, cloud.playTimeSeconds),
-            randomUpgradesChoice = RandomUpgrades.MergeChoice(newer.randomUpgradesChoice, other.randomUpgradesChoice),
-            upgradeQueueChoice = RandomUpgrades.MergeChoice(newer.upgradeQueueChoice, other.upgradeQueueChoice),
-            randomUpgradesStage = Math.Max(RandomUpgrades.StageOf(local.randomUpgradesStage, local.playTimeSeconds),
-                                           RandomUpgrades.StageOf(cloud.randomUpgradesStage, cloud.playTimeSeconds)),
+            randomUpgradesChoice = UpgradeQueue.MergeChoice(newer.randomUpgradesChoice, other.randomUpgradesChoice),
+            upgradeQueueChoice = UpgradeQueue.MergeChoice(newer.upgradeQueueChoice, other.upgradeQueueChoice),
+            randomUpgradesStage = Math.Max(local.randomUpgradesStage, cloud.randomUpgradesStage),
             boostDustBought = Math.Max(local.boostDustBought, cloud.boostDustBought),
             boostDustUsedMs = Math.Max(local.boostDustUsedMs, cloud.boostDustUsedMs),
             boostClearBought = Math.Max(local.boostClearBought, cloud.boostClearBought),
