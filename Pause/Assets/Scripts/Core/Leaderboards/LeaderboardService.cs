@@ -130,6 +130,10 @@ public sealed class LeaderboardService
         NewBestReset.Run();
         MigrateRetiredBoards();
         MigrateSeason();
+        // The normal best is pinned NOW, from what this device itself has seen: a fresh install has no key yet (nothing above
+        // writes one for it), and the cloud save that lands after sign-in restores RunScore.SavedBest -- boosted and paid-Rez
+        // runs included -- which LocalBest(false) would otherwise read and the account-bind backfill post to Top Score.
+        SeedLocalBests();
         SharedLeaderboardService.Install();
         SocialBridge.SignedIn -= OnSignedInStatic;
         SocialBridge.SignedIn += OnSignedInStatic;
