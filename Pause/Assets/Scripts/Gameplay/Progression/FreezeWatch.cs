@@ -8,12 +8,13 @@ public static class FreezeWatch
     public const float OrphanSeconds = 5f, OpeningSeconds = 20f;
     public static int Releases { get; private set; }
     public static string Last { get; private set; }
-    static float since = -1f;
+    const float MaxStep = .25f;   // (a frame's worth: time the app spent in the background is not time stuck)
+    static float stuck, last;
     static Why was;
     static int step;
     enum Why { Nothing, NoChip, NoCard, Opening, Queue, Finger }
 
-    public static void Reset() { since = -1f; was = Why.Nothing; Releases = 0; Last = null; }
+    public static void Reset() { stuck = 0f; was = Why.Nothing; Releases = 0; Last = null; }
 
     // `shown`: a card or vault screen is up; `now`: real seconds.
     public static void Tick(bool shown, float now)
@@ -22,9 +23,11 @@ public static class FreezeWatch
         // (each way of being stuck is timed on its own, and anything moving starts it again: a drain passes through several in
         // turn, and in Random Mode it takes its whole list with no card ever up)
         int at = unchecked(DronePicks.Version * 31 + DronePicks.PendingCount * 1009 + UpgradeQueue.Count * 10007 + DronePicks.AutoTaken * 100003 + DroneChestOpening.Playing);
-        if (why != was || at != step) { was = why; step = at; since = now; return; }
-        if (why == Why.Nothing || now - since < (why == Why.Opening ? OpeningSeconds : OrphanSeconds)) return;
-        since = -1f;
+        if (why != was || at != step) { was = why; step = at; stuck = 0f; last = now; return; }
+        stuck += Mathf.Clamp(now - last, 0f, MaxStep);
+        last = now;
+        if (why == Why.Nothing || stuck < (why == Why.Opening ? OpeningSeconds : OrphanSeconds)) return;
+        stuck = 0f;
         Releases++;
         Last = "open=" + DronePicks.IsOpen + " shown=" + shown + " pending=" + DronePicks.PendingCount + " awaiting=" + DronePicks.AwaitingResume +
                " opening=" + DroneChestOpening.Playing + " session=" + UpgradeQueue.Session + " draining=" + UpgradeQueue.Draining +
