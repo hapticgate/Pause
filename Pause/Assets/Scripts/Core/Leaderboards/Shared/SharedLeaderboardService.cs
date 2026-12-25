@@ -330,7 +330,7 @@ public sealed class SharedLeaderboardService
         if (LeaderboardService.SubmissionBlocked()) return 0;
         var table = run.PoweredUp ? SharedTable.Power : SharedTable.Main;
         RecordSeasonBest(table, SharedRun.From(run));   // kept whatever the sharing switch says (the backfill's source), and while a delete is out: it is the device's own
-        if (deleting || DeleteOwed) return 0;           // nothing is queued for a board the player asked to be taken off
+        if (Deleting || DeleteOwed) return 0;           // nothing is queued for a board the player asked to be taken off
         if (!Enabled) return 0;
         if (finished) CountRound(table);
         return OfferCandidate(table, SharedRun.From(run));
@@ -480,7 +480,7 @@ public sealed class SharedLeaderboardService
     // Sends what is queued, if sharing is live and the player is signed in. Safe to call any time.
     public void Flush()
     {
-        if (!Enabled || parked || deleting || DeleteOwed || Disconnected() || LeaderboardService.CloudSettling()) return;
+        if (!Enabled || parked || Deleting || DeleteOwed || Disconnected() || LeaderboardService.CloudSettling()) return;
         if (!Backend.IsSignedIn)
         {
             // Sign in to Firebase when something is queued, or once per install to put the device's bests up.
@@ -644,12 +644,16 @@ public sealed class SharedLeaderboardService
             string own = PlayerPrefs.GetString(SeasonBestKey + "." + id, "");
             if (own.Length > 0) PlayerPrefs.SetString(SeasonBestKey, own); else PlayerPrefs.DeleteKey(SeasonBestKey);
             PlayerPrefs.DeleteKey(PendingKey);
+            // ... nor is the sharing switch: each account on a shared device finds its own setting again.
+            PlayerPrefs.SetInt(SharedDeviceKey, 1);
+            PlayerPrefs.SetInt(SharingKey + "." + last, SharingOn ? 1 : 0);
+            if (PlayerPrefs.HasKey(SharingKey + "." + id)) SharingOn = PlayerPrefs.GetInt(SharingKey + "." + id) == 1;
         }
         foreach (var lane in lanes) lane.roundsStuck = false;
         SaveStore(SubmittedKey, new Store());
         PlayerPrefs.SetString(BoundUidKey, id);
         PrefsSaver.SaveNow();
-        QueueDeviceBests();
+        if (!DeleteOwedFor(id)) QueueDeviceBests();
     }
 
     // ---- sync now ----
@@ -658,7 +662,7 @@ public sealed class SharedLeaderboardService
     // queued. Nothing happens while sharing is off or the session is blocked.
     public int SyncNow()
     {
-        if (!Enabled || deleting || DeleteOwed || LeaderboardService.SubmissionBlocked()) return 0;
+        if (!Enabled || Deleting || DeleteOwed || LeaderboardService.SubmissionBlocked()) return 0;
         int n = QueueDeviceBests();
         FlushNow();
         return n;
@@ -870,21 +874,38 @@ public sealed class SharedLeaderboardService
     // While it is owed nothing is uploaded or queued. A call that does not answer (offline: Firestore acknowledges a delete only
     // from the server) is given DeleteTimeoutSeconds, then the panel is told and the session goes on recording its own bests;
     // the delete is tried again every DeleteRetrySeconds, and an acknowledgement that arrives late settles it too.
-    public const string DeleteOwedKey = "sharedlb_delete_owed";
+    // It is owed to an ACCOUNT: it runs only while that account is signed in, and another one on the same device is left alone.
+    public const string DeleteOwedKey = "sharedlb_delete_uids";          // the uids that asked, ';' between
+    public const string LegacyDeleteOwedKey = "sharedlb_delete_owed";    // a flag without an account: nobody can be shown to have asked, so it is dropped
+    public const string SharedDeviceKey = "sharedlb_shared_device";      // a second account has been bound on this device
     public const float DeleteTimeoutSeconds = 20f, DeleteRetrySeconds = 60f;
-    public static bool DeleteOwed { get { return PlayerPrefs.GetInt(DeleteOwedKey, 0) != 0; } }
+    static List<string> OwedUids() { return new List<string>(PlayerPrefs.GetString(DeleteOwedKey, "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)); }
+    public static bool DeleteOwedFor(string uid) { return !string.IsNullOrEmpty(uid) && PlayerPrefs.HasKey(DeleteOwedKey) && OwedUids().Contains(uid); }
+    static void SetDeleteOwed(string uid, bool owed)
+    {
+        var uids = OwedUids();
+        uids.Remove(uid);
+        if (owed) uids.Add(uid);
+        if (uids.Count == 0) PlayerPrefs.DeleteKey(DeleteOwedKey); else PlayerPrefs.SetString(DeleteOwedKey, string.Join(";", uids.ToArray()));
+    }
+    // The account signed in now, or (signed out) the one this device's records belong to.
+    string CurrentUid { get { return Backend.IsSignedIn ? Backend.UserId : PlayerPrefs.GetString(BoundUidKey, ""); } }
+    public bool DeleteOwed { get { return DeleteOwedFor(CurrentUid); } }
+    bool Deleting { get { return deleting && CurrentUid == deletingUid; } }
+    string deletingUid;
     float deleteStartedAt, nextDeleteTryAt;
     int deleteCall;
     Action<DeleteReport> deleteDone;
 
-    void StartDelete()
+    void StartDelete(string uid)
     {
         deleting = true;
+        deletingUid = uid;
         deleteStartedAt = clock();
         int call = ++deleteCall;
         Backend.DeleteMine((docs, auth) =>
         {
-            if (docs) FinishDelete(auth);
+            if (docs) FinishDelete(uid, auth);
             else if (call != deleteCall) return;   // an older call's refusal: the newer one decides
             if (call == deleteCall) { deleting = false; nextDeleteTryAt = clock() + DeleteRetrySeconds; }
             AnswerDelete(new DeleteReport { docsDeleted = docs, authDeleted = docs && auth, pending = !docs });
@@ -898,19 +919,23 @@ public sealed class SharedLeaderboardService
         if (done != null) done(report);
     }
 
-    void FinishDelete(bool auth)
+    void FinishDelete(string uid, bool auth)
     {
-        PlayerPrefs.DeleteKey(DeleteOwedKey);
+        SetDeleteOwed(uid, false);
+        string bound = PlayerPrefs.GetString(BoundUidKey, "");
+        // another account has the device by now: its records and its settings are not this delete's
+        if (bound.Length > 0 && bound != uid) { PrefsSaver.SaveNow(); return; }
         PlayerPrefs.DeleteKey(PendingKey);
         PlayerPrefs.DeleteKey(SubmittedKey);
         PlayerPrefs.DeleteKey(RoundsKey);
-        PlayerPrefs.DeleteKey(BoundUidKey);
+        // (on a shared device the binding stays, so the next account gets its own bests back and not the ones left here)
+        if (!PlayerPrefs.HasKey(SharedDeviceKey)) PlayerPrefs.DeleteKey(BoundUidKey);
         PlayerPrefs.DeleteKey(LastSeenKey);
         touchLoaded = true; lastTouchUnix = 0; touchUid = "";
         InvalidateCache(SharedTable.Main);
         InvalidateCache(SharedTable.Power);
         SharingOn = false;
-        if (!auth) Backend.SignOut();
+        if (!auth && Backend.UserId == uid) Backend.SignOut();
         PrefsSaver.SaveNow();
     }
 
@@ -923,14 +948,20 @@ public sealed class SharedLeaderboardService
             nextDeleteTryAt = clock() + DeleteRetrySeconds;
             AnswerDelete(new DeleteReport { pending = true });
         }
-        if (deleting || !DeleteOwed || clock() < nextDeleteTryAt || !Backend.IsAvailable) return;
+        if (PlayerPrefs.HasKey(LegacyDeleteOwedKey)) PlayerPrefs.DeleteKey(LegacyDeleteOwedKey);
+        if (deleting || !PlayerPrefs.HasKey(DeleteOwedKey) || clock() < nextDeleteTryAt || !Backend.IsAvailable) return;
         if (!Backend.IsSignedIn)
         {
             nextDeleteTryAt = clock() + DeleteRetrySeconds;
             if (!Disconnected()) EnsureSignedIn();
             return;
         }
-        StartDelete();
+        string uid = Backend.UserId;
+        if (!DeleteOwedFor(uid)) { nextDeleteTryAt = clock() + 1f; return; }   // (owed to someone else: look again in a moment)
+        BindUid();   // the device's records are this account's before any of them are cleared
+        string bound = PlayerPrefs.GetString(BoundUidKey, "");
+        if (bound.Length > 0 && bound != uid) return;
+        StartDelete(uid);
     }
 
     // Removes the player's documents in both tables (live and the Season 2 archive) and the Firebase user, forgets every local shared record
@@ -938,10 +969,12 @@ public sealed class SharedLeaderboardService
     public void DeleteMyScores(Action<DeleteReport> done)
     {
         if (!Backend.IsAvailable || !Backend.IsSignedIn) { done(new DeleteReport()); return; }
-        PlayerPrefs.SetInt(DeleteOwedKey, 1);
+        BindUid();
+        string uid = Backend.UserId;
+        SetDeleteOwed(uid, true);
         PrefsSaver.SaveNow();
         deleteDone = done;
-        StartDelete();
+        StartDelete(uid);
     }
 }
 

@@ -28,6 +28,7 @@ public static class DustFieldTest
         try
         {
             Made();
+            EverySizeAdopted();
             Shapes();
             Flights();
             Joining();
@@ -118,6 +119,33 @@ public static class DustFieldTest
     {
         var r = new System.Random(seed);
         return () => (float)r.NextDouble();
+    }
+
+    // ------------------------------------------------------------------ every star there is leaves physics
+
+    // Adopt leaves a piece on physics, silently, when its collider is neither a circle nor a box.
+    static void EverySizeAdopted()
+    {
+        var w = Open(false);
+        string left = "";
+        foreach (int q in DustPourPiece.Sizes)
+        {
+            var go = Drop(w, q, new Vector3(0f, 2f, 0f));
+            var piece = go.GetComponent<DustPourPiece>();
+            if (!piece.Managed || go.GetComponent<Collider2D>() != null || piece.Quarters != q) left += " " + go.name + "(" + q + ")";
+        }
+        Check("every dust piece of every size is taken out of physics, worth what it was dropped as" + (left.Length > 0 ? " -- LEFT:" + left : ""), left.Length == 0);
+        int stars = 0; left = "";
+        foreach (var prefab in Resources.LoadAll<GameObject>("Prefabs"))
+        {
+            if (!PickupArt.IsStarDust(prefab)) continue;
+            stars++;
+            var go = Object.Instantiate(prefab);
+            if (!DustPourPiece.Ensure(go).Managed) left += " " + prefab.name;
+            Object.DestroyImmediate(go);
+        }
+        Check("every star dust prefab is taken out of physics (" + stars + ")" + (left.Length > 0 ? " -- LEFT:" + left : ""), stars >= 3 && left.Length == 0);
+        w.Close();
     }
 
     // ------------------------------------------------------------------ what a piece is made of

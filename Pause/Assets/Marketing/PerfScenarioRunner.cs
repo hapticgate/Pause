@@ -389,6 +389,19 @@ public class PerfScenarioRunner : MonoBehaviour
         Census("after crowd " + worldName);
     }
 
+    // The killing hit's slow motion as the player gets it: real seconds, frames and the biggest jump of the time scale.
+    IEnumerator SlowMoWatch()
+    {
+        while (!BossSlowMo.Running) yield return null;
+        float from = Time.unscaledTime - Time.unscaledDeltaTime, before = 1f, jump = 0f;
+        int frames = 0;
+        while (BossSlowMo.Running) { frames++; jump = Mathf.Max(jump, Mathf.Abs(Time.timeScale - before)); before = Time.timeScale; yield return null; }
+        float seconds = Time.unscaledTime - from;
+        jump = Mathf.Max(jump, Mathf.Abs(Time.timeScale - before));
+        Debug.Log("[PERFSCN] slow motion: " + seconds.ToString("F2") + " s over " + frames + " frames, " + FindObjectsByType<moveBackGround>(FindObjectsSortMode.None).Length +
+                  " walls, biggest step " + jump.ToString("F2") + ", ends at " + Time.timeScale.ToString("F2") + ", draining " + UpgradeQueue.Draining);
+    }
+
     // (2) the boss, (4) its death, the vault, the gateway and the next world's entry
     IEnumerator World(int ship, int world)
     {
@@ -406,6 +419,7 @@ public class PerfScenarioRunner : MonoBehaviour
         if (!started) yield break;
         float fight0 = Time.time;
         int lashes0 = RosterAttacks.Reaches;
+        StartCoroutine(SlowMoWatch());
         yield return Phase("boss", 180f, BossTag, () => !BossEncounter.Running, 420f);
         Debug.Log("[PERFSCN] boss " + worldName + " ended after " + (Time.time - fight0).ToString("F1") + " s (running " + BossEncounter.Running + "), " + (RosterAttacks.Reaches - lashes0) + " lashes at it");
         BossConfig.HealthScaleOverride = null;

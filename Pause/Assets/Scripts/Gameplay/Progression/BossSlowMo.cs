@@ -21,10 +21,24 @@ public static class BossSlowMo
     public static void Begin()
     {
         if (startMenu.youAreInTutorial || buttonClicks.playerDied) return;
-        clock = 0f; decided = false; toFreeze = false; Begun++;
+        clock = 0f; decided = false; toFreeze = false; lastFrame = int.MinValue; Begun++;
     }
 
-    public static void Reset() { clock = -1f; decided = toFreeze = false; }
+    public static void Reset() { clock = -1f; decided = toFreeze = false; lastFrame = int.MinValue; }
+
+    // moveBackGround sits on both side walls and every one of them asks: the clock steps once a frame and each gets that
+    // frame's scale (as SpeedRamp.Tick). Stepped by every wall it ran twice as fast as docs/upgrade-queue.md says.
+    public static System.Func<int> FrameOverride;   // tests: the frame counter
+    static int lastFrame = int.MinValue;
+    static float lastScale = 1f;
+
+    public static float Tick(float dt)
+    {
+        int frame = FrameOverride != null ? FrameOverride() : Time.frameCount;
+        if (frame == lastFrame) return lastScale;
+        lastFrame = frame;
+        return lastScale = Step(dt);
+    }
 
     // Time.timeScale at `t` real seconds in (pure).
     public static float ScaleAt(float t, bool freeze)

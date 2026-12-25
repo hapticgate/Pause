@@ -163,7 +163,8 @@ public sealed class DustField : MonoBehaviour
     static readonly List<Vector2> path = new List<Vector2>(64);
 
     // The ship's own colliders (hull or shield) against the pieces: what the trigger messages did.
-    public static int Touch() { return Touch(Catcher); }
+    // (an empty board first: with no ship in the scene, a menu, looking for the catcher searches the whole scene every step)
+    public static int Touch() { return pieces.Count == 0 ? 0 : Touch(Catcher); }
     public static int Touch(collisionDetection ship)
     {
         if (ship == null || pieces.Count == 0) return 0;
@@ -235,7 +236,13 @@ public sealed class DustField : MonoBehaviour
     static readonly List<Joiner> joiners = new List<Joiner>(128);
     public static int Joining { get { return joiners.Count; } }
     static float[] keys = new float[1024];
-    static DustPourPiece[] order = new DustPourPiece[1024];
+    struct Candidate { public DustPourPiece piece; public int at; }
+    static Candidate[] order = new Candidate[1024];
+    // the pieces that can take part, read once a Merge: every partner search walks these, not the live pieces
+    static DustPourPiece[] near = new DustPourPiece[1024];
+    static Vector2[] spot = new Vector2[1024];
+    static int[] worth = new int[1024];
+    static int nears;
 
     // Keeps the board at MaxAlive pieces, and a long fight's old heap at DustLinger.MaxLingering, by joining pieces.
     // Public for tests; returns how many joined this call.
@@ -249,60 +256,69 @@ public sealed class DustField : MonoBehaviour
         Vector2 at = ship != null ? (Vector2)ship.transform.position : new Vector2(0f, CameraFit.ViewBottom);
         float keep = Mathf.Clamp(DustReach.Radius + 1f, KeepOut, KeepOutMax);
         Rect view = ShipTargets.View();
-        if (keys.Length < pieces.Count) { keys = new float[pieces.Count * 2]; order = new DustPourPiece[pieces.Count * 2]; }
+        if (keys.Length < pieces.Count)
+        {
+            int size = pieces.Count * 2;
+            keys = new float[size]; order = new Candidate[size]; near = new DustPourPiece[size]; spot = new Vector2[size]; worth = new int[size];
+        }
         int n = 0;
+        nears = 0;
         for (int i = 0; i < pieces.Count; i++)
         {
             var p = pieces[i];
-            if (p == null || !p.CanJoin) continue;
-            if (agedOnly && p.Age < DustLinger.CullFloorSeconds) continue;
+            if (p == null || !p.CanJoin) continue;   // (who can join is who can receive)
             Vector2 c = p.tr.position;
+            int slotHere = nears++;
+            near[slotHere] = p; spot[slotHere] = c; worth[slotHere] = p.Quarters;
+            if (agedOnly && p.Age < DustLinger.CullFloorSeconds) continue;
             float d = (c - at).magnitude;
             if (d < keep) continue;
             // (sorted ascending: off the screen first, then farthest from the ship, then oldest)
             keys[n] = -(d + (view.Contains(c) ? 0f : 1000f) + Mathf.Min(p.Age, 60f) * .01f);
-            order[n++] = p;
+            order[n++] = new Candidate { piece = p, at = slotHere };
         }
-        if (n == 0) return 0;
+        if (n == 0) { System.Array.Clear(near, 0, nears); return 0; }
         System.Array.Sort(keys, order, 0, n);
         int want = Mathf.Min(MaxJoinsPerFrame, agedOnly ? aged : over), done = 0;
         for (int k = 0; k < n && done < want; k++)
         {
-            var p = order[k];
-            if (p == null || !p.CanJoin) continue;   // (already someone's survivor this pass is fine; gone is not)
-            var into = Partner(p);
-            if (into == null) continue;
-            Join(p, into);
+            var p = order[k].piece;
+            int mine = order[k].at;
+            // (already someone's survivor this pass is fine; gone, or redrawn as another piece, is not)
+            if (near[mine] != p || p == null || !p.CanJoin) continue;
+            int j = Partner(mine);
+            if (j < 0) continue;
+            var into = Join(p, near[j]);
+            near[mine] = null;
+            near[j] = into; worth[j] = into.Quarters;
             done++;
         }
         System.Array.Clear(order, 0, n);
+        System.Array.Clear(near, 0, nears);
         return done;
     }
 
     // The nearest piece to join, preferring one whose worth then makes an existing size (DustPourPiece.Sizes).
-    static DustPourPiece Partner(DustPourPiece p)
+    static int Partner(int mine)
     {
-        Vector2 at = p.tr.position;
-        int q = p.Quarters;
-        DustPourPiece best = null;
+        Vector2 at = spot[mine];
+        int q = worth[mine], best = -1;
         float bestD = float.MaxValue;
-        for (int i = 0; i < pieces.Count; i++)
+        for (int i = 0; i < nears; i++)
         {
-            var o = pieces[i];
-            if (o == p || o == null || !o.CanReceive) continue;
-            Vector2 c = o.tr.position;
-            float dx = c.x - at.x, dy = c.y - at.y;
+            if (i == mine || (object)near[i] == null) continue;   // (a plain null check: these were alive when read)
+            float dx = spot[i].x - at.x, dy = spot[i].y - at.y;
             float d = dx * dx + dy * dy;
             if (d >= bestD) continue;
-            if (!DustPourPiece.IsSize(q + o.Quarters)) d = d * 4f + 1f;   // (an exact size wins unless it is far)
+            if (!DustPourPiece.IsSize(q + worth[i])) d = d * 4f + 1f;   // (an exact size wins unless it is far)
             if (d >= bestD) continue;
-            bestD = d; best = o;
+            bestD = d; best = i;
         }
         return best;
     }
 
     // `p`'s worth moves into `into` now; what is left of `p` flies into it and is gone.
-    public static void Join(DustPourPiece p, DustPourPiece into)
+    public static DustPourPiece Join(DustPourPiece p, DustPourPiece into)
     {
         Joins++;
         into.Absorb(p);
@@ -310,6 +326,7 @@ public sealed class DustField : MonoBehaviour
         var from = p.tr.position;
         into = Redraw(into);
         joiners.Add(new Joiner { piece = p, into = into, from = from, to = into.tr.position, scale = p.tr.localScale });
+        return into;
     }
 
     // A survivor whose worth has reached a bigger size is drawn as one (the same pooled pickup), where it lies.

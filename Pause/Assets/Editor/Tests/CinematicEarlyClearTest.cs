@@ -97,9 +97,7 @@ public static class CinematicEarlyClearTest
         typeof(ShipPowerController).GetMethod("CheckCleared", Inst).Invoke(c, null);
     }
 
-    // One frame of the state under test with NO time for the attack itself. Update() steps the attack by Time.deltaTime, which in the
-    // editor is however long the last frame happened to take: on a slow one the ultimate's own shots can clear a hazard a check relies on.
-    static void Tick(ShipPowerController c) => c.Step(0f);
+    static void Tick(ShipPowerController c) => c.SendMessage("Update");
 
     // Edit-mode unscaled time barely moves; push the ease's start into the
     // past so the next tick sees it as complete.
@@ -220,14 +218,14 @@ public static class CinematicEarlyClearTest
 
         MissileHits(ship, a);
         Tick(ship);
-        Check("a target spawned on screen during the state keeps it running",
+        // (it failed twice with the cause unknown: a failure says where the state stood)
+        object Field(string name) => typeof(ShipPowerController).GetField(name, Inst).GetValue(ship);
+        string state = " -- active " + ShipPowerController.CinematicClearActive + ", exiting " + ShipPowerController.CinematicExiting + ", ended early " + ShipPowerController.LastCinematicEndedEarly +
+            ", on screen " + ClearTarget.CountOnScreen(CameraFit.Main) + ", late " + (late != null && late.GetComponent<ClearTarget>() != null ? "registered" : "gone") +
+            ", clock " + PauseClock.Now + ", hold until " + Field("holdUntil") + ", launches done " + Field("launchesDone") + ", player died " + buttonClicks.playerDied +
+            ", camera " + (CameraFit.Main != null ? CameraFit.Main.orthographicSize + " x " + CameraFit.Main.aspect : "none");
+        Check("a target spawned on screen during the state keeps it running" + (ShipPowerController.CinematicClearActive && !ShipPowerController.CinematicExiting ? "" : state),
               ShipPowerController.CinematicClearActive && !ShipPowerController.CinematicExiting);
-
-        // (logged, not held: what one long frame of the attack does to the late hazard -- the suspected cause of this case failing now and then)
-        ship.Step(.333f);
-        Debug.Log("[CEPROBE] after a .333 s frame of the attack: late hazard " + (late != null && late.GetComponent<ClearTarget>() != null ? "registered" : "gone") +
-                  ", on screen " + ClearTarget.CountOnScreen(CameraFit.Main) + ", exiting " + ShipPowerController.CinematicExiting + ", ended early " + ShipPowerController.LastCinematicEndedEarly);
-        if (late == null || ShipPowerController.CinematicExiting) { if (late != null) Object.DestroyImmediate(late); Object.DestroyImmediate(above); Teardown(ship); return; }
 
         // Scrolling or despawning off screen counts as gone.
         late.transform.position = new Vector3(1.5f, -20f, 0f);

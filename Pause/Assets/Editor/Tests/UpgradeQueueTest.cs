@@ -578,6 +578,23 @@ public static class UpgradeQueueTest
 
     static void SlowMotion()
     {
+        // two walls in the scene ask in the same frame: the clock runs as long as the doc says, not half of it
+        Fresh(3);
+        int frame = 0;
+        BossSlowMo.FrameOverride = () => frame;
+        BossSlowMo.Begin();
+        int frames = 0; bool same = true; float last = 1f, biggest = 0f;
+        for (; frames < 400 && BossSlowMo.Running; frames++)
+        {
+            frame++;
+            float a = BossSlowMo.Tick(Dt), b = BossSlowMo.Running ? BossSlowMo.Tick(Dt) : a;
+            same &= a == b; biggest = Mathf.Max(biggest, Mathf.Abs(a - last)); last = a;
+        }
+        BossSlowMo.FrameOverride = null;
+        Check("asked twice a frame it still lasts " + BossSlowMo.Seconds + " s (" + frames + " frames at 60), both get the same scale, and the scale never jumps (biggest step " + biggest.ToString("0.00") + ")",
+              Mathf.Abs(frames * Dt - BossSlowMo.Seconds) <= 2.5f * Dt && same && biggest < .2f);
+        BossSlowMo.Reset();
+
         Check("the curve: 1 -> " + BossSlowMo.Slow + " in " + BossSlowMo.EaseInSeconds + " s, held, then down to the freeze or back to 1",
               Mathf.Approximately(BossSlowMo.ScaleAt(0f, true), 1f) && Mathf.Approximately(BossSlowMo.ScaleAt(.15f, true), .2f) && Mathf.Approximately(BossSlowMo.ScaleAt(.9f, false), .2f) &&
               Mathf.Approximately(BossSlowMo.ScaleAt(BossSlowMo.Seconds, true), 0f) && Mathf.Approximately(BossSlowMo.ScaleAt(BossSlowMo.Seconds, false), 1f));

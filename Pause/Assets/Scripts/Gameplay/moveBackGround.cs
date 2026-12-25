@@ -84,7 +84,7 @@ public class moveBackGround : MonoBehaviour {
         // into the freeze of the upgrade queue's drain. The clock is BossSlowMo's; the time scale is written here alone.
         if (BossSlowMo.Running && !buttonClicks.playerDied && !ReviveOffer.HoldsWorld && !ReviveOffer.WaitingForPress)
         {
-            Time.timeScale = BossSlowMo.Step(Time.unscaledDeltaTime);
+            Time.timeScale = BossSlowMo.Tick(Time.unscaledDeltaTime);
             if (Time.timeScale > 0f) moveBackground();
             return;
         }
