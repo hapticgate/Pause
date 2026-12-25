@@ -216,6 +216,7 @@ public static class AllTests
         ("RandomUpgradesTest", RandomUpgradesTest.Execute),
         ("UpgradeOfferTest", UpgradeOfferTest.Execute),
         ("UpgradeQueueTest", UpgradeQueueTest.Execute),
+        ("FreezeFuzzTest", FreezeFuzzTest.Execute),
         ("ShipOfferTest", ShipOfferTest.Execute),
         ("DeathHapticsTest", DeathHapticsTest.Execute),
         ("PrivacyLinkTest", PrivacyLinkTest.Execute),

@@ -115,7 +115,7 @@ public static class DronePicks
     public static bool RevealDone(float now) { return RevealSince(now) >= RevealLength; }
     public static bool SkipReveal()
     {
-        if (!IsOpen || RevealSkipped || RevealDone(Time.unscaledTime)) return false;
+        if (!IsOpen || RevealSkipped || RevealDone(Now)) return false;
         RevealSkipped = true; Skips++;
         return true;
     }
@@ -123,9 +123,13 @@ public static class DronePicks
     public const float ResolveGap = .6f;
     static float closedUnscaled = -100f;
     // The last pick's card is still flying: the next one waits (in play, or when a test gives the clock).
-    public static bool ResolveHeld { get { return (Application.isPlaying || ResolveClock != null) && (ResolveClock != null ? ResolveClock() : Time.unscaledTime) - closedUnscaled < resolveGap / UpgradeQueue.Speed; } }
+    public static bool ResolveHeld { get { return (Application.isPlaying || ResolveClock != null || ClockForTests != null) && (ResolveClock != null ? ResolveClock() : Now) - closedUnscaled < resolveGap / UpgradeQueue.Speed; } }
     static float resolveGap = ResolveGap;   // (a vault's items fly longer than one card: CollectVault lengthens it)
     public static System.Func<float> ResolveClock;   // tests (null: Time.unscaledTime, and only in play: edit-mode time does not advance)
+
+    // The pick screens' real-time clock: deals, holds, flights and the box openings all read it (tests drive it).
+    public static System.Func<float> ClockForTests;
+    public static float Now { get { return ClockForTests != null ? ClockForTests() : Time.unscaledTime; } }
 
     // THE FORTUNE METER (docs/drone-v3-design.md 5.3): the deck has no pity yet, so it reads 0 of 0 and the popup draws nothing.
     // The deck's pity PR sets FortuneMax (14) and FortunePips; the popup already draws one pip per count.
@@ -148,7 +152,7 @@ public static class DronePicks
         Opened = Taken = Rerolls = Banishes = AutoTaken = 0;
         ShotAtomHud.ClearGains();
         RerollDustSpent = 0f; RerollPausesSpent = 0;
-        awaitingResume = false; cardPress = false; resumeHeld = false; fingerWasDown = false; revealPress = false;
+        awaitingResume = false; cardPress = false; resumeHeld = false; fingerWasDown = false; revealPress = false; heldSince = -1f;
         RevealSkipped = false; Skips = 0; closedUnscaled = -100f;
         DroneChestOpening.ResetForRun();
         Version++;
@@ -323,7 +327,7 @@ public static class DronePicks
         DropDeadOffers();
         if (IsOpen || queue.Count == 0) return false;
         Deal();
-        IsOpen = true; OpenedAt = StampedAt = Time.unscaledTime;
+        IsOpen = true; OpenedAt = StampedAt = Now;
         // PAUSED! slams as a box's first card comes out (never over the box as it opens); its later cards carry it, settled
         StampCarried = Source != PickSource.LevelUp && VaultIndex > 1;
         if (StampCarried) StampedAt = OpenedAt - 60f;
@@ -367,7 +371,7 @@ public static class DronePicks
         }
         IsGift = false; IsOffer = false; IsDustPick = false; Cards = null; Rarities = null;
         lastClosedAt = Clock;
-        closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;
+        closedUnscaled = ResolveClock != null ? ResolveClock() : Now;
         Version++;
     }
 
@@ -577,7 +581,7 @@ public static class DronePicks
         Record(card, result);
         IsOpen = false; Cards = null;
         lastClosedAt = Clock;
-        closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;
+        closedUnscaled = ResolveClock != null ? ResolveClock() : Now;
         awaitingResume = true;
         Version++;
         Celebrate(card, result);
@@ -703,7 +707,7 @@ public static class DronePicks
     {
         IsOpen = false; IsGift = false; IsOffer = false; IsVault = false; Cards = null;
         lastClosedAt = Clock;
-        closedUnscaled = ResolveClock != null ? ResolveClock() : Time.unscaledTime;
+        closedUnscaled = ResolveClock != null ? ResolveClock() : Now;
         awaitingResume = true;
         resolveGap = ResolveGap;
         Version++;
@@ -777,7 +781,7 @@ public static class DronePicks
         Rerolls++;
         LevelUpAchievements.OnReroll();
         Cards = DronePickDeck.Fill(Rarities, R, Source == PickSource.EliteChest || Source == PickSource.BossVault);
-        OpenedAt = Time.unscaledTime;
+        OpenedAt = Now;
         RevealSkipped = false; revealPress = false;
         Version++;
         return true;
@@ -829,12 +833,48 @@ public static class DronePicks
     // The press that is down belongs to the pick (it began while it was up): the ship stays where it is.
     public static bool PressOnCard { get { return cardPress || (IsOpen && TouchInput.IsPressed); } }
 
+    // HOLD TO FLY is meant literally. A press that was already down when the world began to wait (put there while a page was
+    // still playing, or rested there through the vault's line) is no new press, and nothing else would ever answer it: once it
+    // has stayed this long under the prompt it flies on.
+    public const float HeldResumeSeconds = .6f;
+    static float heldSince = -1f;
+
+    static void TickHeld(bool pressed, bool began)
+    {
+        // (queued picks that are about to open are not waited through; one held back for a box still flying in is)
+        bool waiting = awaitingResume && !IsOpen && !HoldsWorld && !ReviveOffer.HoldsWorld && !FirstTimeHints.HoldsWorld &&
+                       (queue.Count == 0 || !CanOpen || (!NextIsBox && DroneChestPickup.Incoming));
+        if (!pressed || began || !waiting) { heldSince = -1f; return; }
+        if (heldSince < 0f) { heldSince = Now; return; }
+        if (Now - heldSince < HeldResumeSeconds) return;
+        heldSince = -1f;
+        cardPress = false; revealPress = false;
+        resumeHeld = true; awaitingResume = false;
+        LevelUpBurst.OnResume();
+    }
+
+    // THE SAFETY NET (FreezeWatch): whatever is up is finished with the least harm (nothing earned is thrown away) and no
+    // press is owed any more.
+    public static void Release()
+    {
+        if (IsOpen)
+        {
+            if (IsVault) CollectVault();
+            else if (IsGift) CollectGift(true);
+            else if (IsOffer) SkipOffer();
+            else for (int i = 0; i < DronePickDeck.Cards && IsOpen; i++) Choose(i);
+            if (IsOpen) Close();
+        }
+        awaitingResume = false; cardPress = false; resumeHeld = false; revealPress = false; heldSince = -1f;
+    }
+
     // One frame of the finger (DronePickRunner; tests call it too).
     public static void TickFinger(bool pressed)
     {
         bool began = pressed && !fingerWasDown, ended = !pressed && fingerWasDown;
         fingerWasDown = pressed;
-        if (IsOpen && began) { cardPress = true; if (!RevealDone(Time.unscaledTime)) revealPress = true; }
+        TickHeld(pressed, began);
+        if (IsOpen && began) { cardPress = true; if (!RevealDone(Now)) revealPress = true; }
         else if (!IsOpen && began && awaitingResume && !cardPress && !UpgradeQueue.HoldsWorld) { resumeHeld = true; awaitingResume = false; LevelUpBurst.OnResume(); }
         // a tap that began AND ended while the cards were still dealing skips the reveal; it never picks
         if (ended && revealPress) { revealPress = false; if (IsOpen) SkipReveal(); }

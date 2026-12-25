@@ -96,6 +96,7 @@ public static class UpgradeQueue
         HideChips();
         pressing = false;
         BossSlowMo.Reset();
+        FreezeWatch.Reset();
         runOn = !ForceOffForTests && (Enabled || RandomMode.InRun);   // (Random Mode always has the boss's pages)
         TouchInput.UiHoldAlso = runOn ? (System.Func<Vector2, bool>)ClaimPress : null;
         if (runOn && Application.isPlaying) UpgradeQueueRunner.Ensure();
@@ -389,6 +390,17 @@ public static class UpgradeQueue
         if (Session) return;
         if (Draining) DrainStep();
         else Settle();
+    }
+
+    // THE SAFETY NET (FreezeWatch): the queue gives the screen back. What waits is kept; this pause forces nothing more.
+    public static void Release()
+    {
+        Session = Draining = false;
+        speed = 1f; beatAt = -1f;
+        tookThisPause = true;
+        pressing = false;
+        TouchInput.ReleaseUiHold();
+        HideChips();
     }
 
     // ---- the boss drain ----
