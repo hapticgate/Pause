@@ -1091,6 +1091,8 @@ public static class HazardMovers
         count = Add(line, into, count);
         go.TryGetComponent(out ChaserEnemy chaser);
         count = Add(chaser, into, count);
+        go.TryGetComponent(out DustHold dust);   // (managed star dust: DustField)
+        count = Add(dust, into, count);
         return count;
     }
 

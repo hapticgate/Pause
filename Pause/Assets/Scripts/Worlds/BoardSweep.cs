@@ -139,10 +139,11 @@ public static class BoardSweep
             if (MagnetPull.IsDust(go))
             {
                 bool poured = go.TryGetComponent(out DustPourPiece piece) && (piece.Pouring || piece.Lingering);
-                if (pull != null && body != null && (poured || view.Contains(go.transform.position)))
+                bool managed = piece != null && piece.Managed;   // (no collider: DustField)
+                if (pull != null && (body != null || managed) && (poured || view.Contains(go.transform.position)))
                 {
                     if (poured) piece.SettleNow();
-                    body.enabled = true;
+                    if (managed) piece.Catchable = true; else body.enabled = true;
                     pull.Latch(t);
                     continue;
                 }

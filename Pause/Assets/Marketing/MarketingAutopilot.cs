@@ -429,6 +429,16 @@ public class MarketingAutopilot : MonoBehaviour
                 cost -= 1.2f;   // a pickup in this lane
             }
         }
+        // (star dust has no colliders: DustField)
+        if (!NextMoveIsRed)
+            for (int i = 0; i < DustField.Count; i++)
+            {
+                var piece = DustField.At(i);
+                if (piece == null || !piece.Catchable) continue;
+                Vector3 at = piece.transform.position;
+                float ahead = at.y - piece.BoundRadius() - shipY;
+                if (Mathf.Abs(x - at.x) - (piece.BoundRadius() + Margin) < -Margin * .5f && ahead < 3f && ahead > .2f) cost -= 1.2f;
+            }
         return cost;
     }
 }

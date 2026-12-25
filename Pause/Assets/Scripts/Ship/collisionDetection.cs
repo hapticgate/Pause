@@ -126,11 +126,76 @@ public class collisionDetection : MonoBehaviour {
     // Where a caught 1 / 3 / 5's score "+N" pops: at the piece -- but not with dust level-ups on, where the caught dust's
     // running total over the ship (DustTally) is its number; a second amber "+N" over the piece would only be clutter.
     // (The points are paid either way.)
-    static Vector3? DustScorePopupAt(Collider2D hit)
+    static Vector3? DustScorePopupAt(GameObject piece)
     {
         if (RunLevel.Active) return null;
-        return hit.transform.position;
+        return piece.transform.position;
     }
+
+    // STAR DUST was caught: what a 1, a 3, a 5 or a fraction pays. False: `piece` is not star dust.
+    bool TakeDust(GameObject piece)
+    {
+        // (DUST LEVEL-UPS: a fractional piece of star dust, 0.25 / 0.5 / 0.75: DustBitPickup)
+        if (piece.TryGetComponent(out DustBitPickup bit)) bitCaught(bit);
+        else if (PrefabName.Is(piece, "smStar1"))
+        {
+            awardDust(smallStarValue);
+            starCaught(DustSize.Small, piece);
+            RunScore.OnDust(DustSize.Small, DustScorePopupAt(piece));
+            BoostUltimate(dust: true);
+            SecretPowerController.OnDust(large: false);
+            Pooled.Destroy(piece);   // (pooled pickups go back to their pool: PrefabPool)
+        }
+        else if (PrefabName.Is(piece, PickupArt.MediumStar))
+        {
+            awardDust(mediumStarValue);
+            starCaught(DustSize.Medium, piece);
+            RunScore.OnDust(DustSize.Medium, DustScorePopupAt(piece));
+            BoostUltimate(dust: true);
+            SecretPowerController.OnDust(DustSize.Medium);
+            Pooled.Destroy(piece);
+        }
+        else if (PrefabName.Is(piece, "LargeStar1"))
+        {
+            awardDust(largeStarValue);
+            starCaught(DustSize.Large, piece);
+            RunScore.OnDust(true, DustScorePopupAt(piece));
+            BoostUltimate(dust: true, bright: true);
+            SecretPowerController.OnDust(large: true);
+            Pooled.Destroy(piece);   // (pooled pickups go back to their pool: PrefabPool)
+        }
+        else return false;
+        return true;
+    }
+
+    // A MANAGED piece of star dust (DustField: it has no collider) was reached: taken exactly as a pickup that touched the
+    // hull, and then every piece that had joined it is paid as if it had been caught with it.
+    public bool CatchDust(DustPourPiece piece)
+    {
+        if (piece == null || piece.spent) return false;
+        piece.spent = true;
+        DustField.Remove(piece);
+        var go = piece.gameObject;
+        // (read before it is taken: taking it releases the object)
+        int burst = piece.BurstParts;
+        for (int i = 0; i < extras.Length; i++) extras[i] = piece.Extra(i);
+        AtlasLog.Discover(go);
+        PickupBurst.Play(go);
+        if (PickupArt.IsStarDust(go)) AchievementTracker.OnStar();
+        TakeDust(go);
+        for (int i = 0; i < DustPourPiece.Sizes.Length; i++)
+            for (int n = extras[i]; n > 0; n--)
+            {
+                int quarters = DustPourPiece.Sizes[i];
+                CreditDust(quarters);
+                if (!RunLevel.Active) continue;
+                DustStreak.OnCatch(quarters >= 16 || quarters == 12 ? DustSize.Medium : DustSize.Small, silent: true);
+                LevelUpAchievements.OnPieceCaught(DustStreak.Streak);
+            }
+        DustDrops.OnBurstPartsCaught(burst);
+        return true;
+    }
+    static readonly int[] extras = new int[8];   // (one per DustPourPiece.Sizes)
 
     // DUST LEVEL-UPS: a FRACTION was caught (0.25 / 0.5 / 0.75, DustBitPickup). The level gets its face value in quarters;
     // the wallet is paid through the quarter bank: every four quarters pay exactly what a caught 1 pays (the same call),
@@ -192,11 +257,17 @@ public class collisionDetection : MonoBehaviour {
     // kill achievements and a little star dust.
     static collisionDetection killPayer;
 
+#if UNITY_EDITOR
+    public static System.Action<GameObject> AwardProbe;   // (PerfScenarioRunner: counts the kills paid)
+#endif
     public static void AwardDestroyedTarget(GameObject target, int bonusPoints = 0)
     {
         if (target == null || (!target.CompareTag("Enimey") && !target.CompareTag("Astr"))) return;
         // An enemy's weapon did it (FriendlyFire hostile fire): the pilot is paid nothing.
         if (FriendlyFire.HostileKillInProgress && !FriendlyFire.HostileFireAwardsPlayerCredit) return;
+#if UNITY_EDITOR
+        AwardProbe?.Invoke(target);
+#endif
         // Score first: nothing below (an atlas log toast, the meter) may cost points.
         RunScore.OnKill(target, bonusPoints);   // run score (ScoreRules), with the kill chain
         AdaptiveDifficulty.OnKill();
@@ -582,36 +653,8 @@ public class collisionDetection : MonoBehaviour {
                 AchievementTracker.OnStar();
             }
 
-                // calculate different scores for each items.
-                // (DUST LEVEL-UPS: a fractional piece of star dust, 0.25 / 0.5 / 0.75: DustBitPickup)
-                if (hit.gameObject.TryGetComponent(out DustBitPickup bit)) bitCaught(bit);
-                else if (PrefabName.Is(hit.gameObject, "smStar1"))
-            {
-                awardDust(smallStarValue);
-                starCaught(DustSize.Small, hit.gameObject);
-                RunScore.OnDust(DustSize.Small, DustScorePopupAt(hit));
-                BoostUltimate(dust: true);
-                SecretPowerController.OnDust(large: false);
-                Pooled.Destroy(hit.gameObject);   // (pooled pickups go back to their pool: PrefabPool)
-            }
-            else if (PrefabName.Is(hit.gameObject, PickupArt.MediumStar))
-            {
-                awardDust(mediumStarValue);
-                starCaught(DustSize.Medium, hit.gameObject);
-                RunScore.OnDust(DustSize.Medium, DustScorePopupAt(hit));
-                BoostUltimate(dust: true);
-                SecretPowerController.OnDust(DustSize.Medium);
-                Pooled.Destroy(hit.gameObject);
-            }
-            else if(PrefabName.Is(hit.gameObject, "LargeStar1"))
-            {
-                awardDust(largeStarValue);
-                starCaught(DustSize.Large, hit.gameObject);
-                RunScore.OnDust(true, DustScorePopupAt(hit));
-                BoostUltimate(dust: true, bright: true);
-                SecretPowerController.OnDust(large: true);
-                Pooled.Destroy(hit.gameObject);   // (pooled pickups go back to their pool: PrefabPool)
-            }
+            // calculate different scores for each items.
+            if (TakeDust(hit.gameObject)) { }   // (star dust)
             else if (PrefabName.Is(hit.gameObject, HealAtom.ObjectName))
             {
                 healAtomPickups++;

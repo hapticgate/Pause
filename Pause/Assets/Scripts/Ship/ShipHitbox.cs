@@ -276,6 +276,7 @@ public class ShipHitbox : MonoBehaviour
             if (c == null || !c.enabled || !c.CompareTag("pickUp")) continue;
             if (owner.CollectPickup(c)) caught++;
         }
+        caught += DustField.CatchCircle(transform.position, Radius, owner);   // (star dust has no colliders)
         return caught;
     }
 }
