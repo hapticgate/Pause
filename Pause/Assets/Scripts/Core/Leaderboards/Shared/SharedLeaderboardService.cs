@@ -644,10 +644,7 @@ public sealed class SharedLeaderboardService
             string own = PlayerPrefs.GetString(SeasonBestKey + "." + id, "");
             if (own.Length > 0) PlayerPrefs.SetString(SeasonBestKey, own); else PlayerPrefs.DeleteKey(SeasonBestKey);
             PlayerPrefs.DeleteKey(PendingKey);
-            // ... nor is the sharing switch: each account on a shared device finds its own setting again.
             PlayerPrefs.SetInt(SharedDeviceKey, 1);
-            PlayerPrefs.SetInt(SharingKey + "." + last, SharingOn ? 1 : 0);
-            if (PlayerPrefs.HasKey(SharingKey + "." + id)) SharingOn = PlayerPrefs.GetInt(SharingKey + "." + id) == 1;
         }
         foreach (var lane in lanes) lane.roundsStuck = false;
         SaveStore(SubmittedKey, new Store());

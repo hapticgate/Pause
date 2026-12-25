@@ -41,7 +41,7 @@ public static class SharedLeaderboardTest
         SharedLeaderboardService.SeasonBestKey, SharedLeaderboardService.SeasonBestKey + ".uid-local", SharedLeaderboardService.SeasonBestKey + ".uid-second",
         SharedLeaderboardService.SeasonBestKey + ".uid-someone-else", SharedLeaderboardService.BoardSeasonKey,
         SharedLeaderboardService.LastSeenKey, SharedLeaderboardService.DeleteOwedKey, SharedLeaderboardService.LegacyDeleteOwedKey,
-        SharedLeaderboardService.SharedDeviceKey, SharedLeaderboardService.SharingKey + ".uid-local", SharedLeaderboardService.SharingKey + ".uid-second", SharedLeaderboardService.SharingKey + ".uid-someone-else", LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
+        SharedLeaderboardService.SharedDeviceKey, LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
         LeaderboardService.BoundPlayerKey, LeaderboardService.SeasonKey, RunScore.BestScoreKey, AccountLink.DisconnectedKey,
     };
 
@@ -804,25 +804,28 @@ public static class SharedLeaderboardTest
         Advance(s, 30f);
         int asked = fake.DeleteCalls;
         fake.DeleteNeverAnswers = false;
-        fake.SignedIn = false; fake.Uid = "uid-second"; fake.SignedIn = true;
+        // (accounts change as in the game: signed out, and the service signs the next one in itself)
         fake.Seed(SharedTable.Main, "uid-second", Row(700, 100, 1, SeasonConfig.BoardSeason));
-        for (int i = 0; i < 8; i++) Advance(s, 30f);
-        Check("owed delete: another account signs in: nothing of its is deleted", fake.DeleteCalls == asked && fake.Get(SharedTable.Main, "uid-second") != null);
+        fake.SignedIn = false; fake.Uid = "uid-second";
+        for (int i = 0; i < 8; i++) Advance(s, 70f);
+        Check("owed delete: another account signs in: nothing of its is deleted", fake.IsSignedIn && fake.DeleteCalls == asked && fake.Get(SharedTable.Main, "uid-second") != null);
         Check("owed delete: ... its sharing stays on and nothing of the first account's is owed to it", SharedLeaderboardService.SharingOn && !s.DeleteOwed);
         s.OfferRun(Stats(1200, 1f, 1));
         Advance(s, 3f); Advance(s, 13f);
         Check("owed delete: ... it uploads its own runs, not the first account's best (" + fake.Get(SharedTable.Main, "uid-second").score + ")",
               fake.Get(SharedTable.Main, "uid-second").score == 1200);
         Check("owed delete: ... and it is still owed to the first", SharedLeaderboardService.DeleteOwedFor("uid-local") && fake.Get(SharedTable.Main, "uid-local") != null);
-        fake.SignedIn = false; fake.Uid = "uid-local"; fake.SignedIn = true;
-        for (int i = 0; i < 4; i++) Advance(s, 30f);
+        fake.SignedIn = false; fake.Uid = "uid-local";
+        for (int i = 0; i < 4; i++) Advance(s, 70f);
         Check("owed delete: the first account is back: its row goes, its sharing is off, nothing is owed",
               fake.Get(SharedTable.Main, "uid-local") == null && !SharedLeaderboardService.SharingOn && !SharedLeaderboardService.DeleteOwedFor("uid-local"));
         Check("owed delete: ... and the other account's row is still there", fake.Get(SharedTable.Main, "uid-second").score == 1200);
-        fake.SignedIn = false; fake.Uid = "uid-second"; fake.SignedIn = true;
-        Advance(s, 30f); s.Flush(); Advance(s, 16f);
-        Check("owed delete: the other account returns to its own setting and its own best (" + s.SeasonBest(SharedTable.Main).score + ")",
-              SharedLeaderboardService.SharingOn && s.SeasonBest(SharedTable.Main).score == 1200 && fake.Get(SharedTable.Main, "uid-second").score == 1200);
+        // the other one again: the switch is the device's, and it is turned back on as after any delete
+        fake.SignedIn = false; fake.Uid = "uid-second";
+        SharedLeaderboardService.SharingOn = true;
+        Advance(s, 70f); s.Flush(); Advance(s, 16f);
+        Check("owed delete: the other account has its own best back, not the deleted account's (" + s.SeasonBest(SharedTable.Main).score + ")",
+              fake.IsSignedIn && s.SeasonBest(SharedTable.Main).score == 1200 && fake.Get(SharedTable.Main, "uid-second").score == 1200);
 
         // a flag from before it named an account: dropped, nobody's rows are touched
         s = Service();

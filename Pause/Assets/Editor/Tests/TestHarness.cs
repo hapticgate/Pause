@@ -606,8 +606,6 @@ public static class TestHarness
         keys.Add(SharedLeaderboardService.DeleteOwedKey);   // DELETE MY DATA owed: a suite must never leave the editor's own save owing one
         keys.Add(SharedLeaderboardService.LegacyDeleteOwedKey);
         keys.Add(SharedLeaderboardService.SharedDeviceKey);
-        keys.Add(SharedLeaderboardService.SharingKey + ".uid-local");
-        keys.Add(SharedLeaderboardService.SharingKey + ".uid-second");
         // The Remove Ads entitlement: a suite that grants it must not leave later suites ad-free.
         keys.Add(AdFree.Key);
         // The real-money dust ledger (IapDustLedger) and the dust packs' unconsumed tokens.

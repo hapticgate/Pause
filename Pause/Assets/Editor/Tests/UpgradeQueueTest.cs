@@ -591,7 +591,7 @@ public static class UpgradeQueueTest
             same &= a == b; biggest = Mathf.Max(biggest, Mathf.Abs(a - last)); last = a;
         }
         BossSlowMo.FrameOverride = null;
-        Check("asked twice a frame it still lasts " + BossSlowMo.Seconds + " s (" + frames + " frames at 60), both get the same scale, and the scale never jumps (biggest step " + biggest.ToString("0.00") + ")",
+        Check("asked twice a frame it still lasts " + BossSlowMo.Seconds + " s (" + frames + " frames of " + Dt.ToString("0.000") + " s), both get the same scale, and the scale never jumps (biggest step " + biggest.ToString("0.00") + ")",
               Mathf.Abs(frames * Dt - BossSlowMo.Seconds) <= 2.5f * Dt && same && biggest < .2f);
         BossSlowMo.Reset();
 
