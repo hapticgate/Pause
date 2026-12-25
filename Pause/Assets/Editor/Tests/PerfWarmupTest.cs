@@ -28,6 +28,7 @@ public static class PerfWarmupTest
             Physics();
             Transitions();
             CloudTones();
+            SkyOnTheWayRound();
         }
         finally
         {
@@ -56,6 +57,20 @@ public static class PerfWarmupTest
         bool b = EntryClouds.Sample("Storm", ref whole);   // ... is finished by whoever needs the tones first
         Check("... and a half-done warm is finished when the tones are asked for, to the same four",
               a && b && staged.light.Equals(whole.light) && staged.mid.Equals(whole.mid) && staged.shadow.Equals(whole.shadow) && staged.deep.Equals(whole.deep));
+    }
+
+    // ---- the way on that ends in Space itself holds Space's run sky (else 4096 px of it loaded on the lift-off's swap) ----
+    static void SkyOnTheWayRound()
+    {
+        var asked = new List<string>();
+        WorldArtPreload.Clear();
+        WorldArtPreload.SyncLoader = (type, path) => { if (type == typeof(Sprite)) asked.Add(path); return null; };
+        WorldArtPreload.QueueNext(WorldManager.LiveWorldCount - 1, WorldManager.LoopWorld, true, WorldManager.Worlds[WorldManager.LoopWorld].displayName);
+        for (int i = 0; i < 50 && !WorldArtPreload.Done; i++) WorldArtPreload.Pump();
+        string sky = BackdropCatalog.Folder("Space") + SpaceSkySelection.Texture;
+        Check("round the chain to Space: the run's sky is asked for before the lift-off", asked.Contains(sky), sky);
+        WorldArtPreload.SyncLoader = null;
+        WorldArtPreload.Clear();
     }
 
     // ---- what a world warms: exactly the paths its lazy loaders read ----
