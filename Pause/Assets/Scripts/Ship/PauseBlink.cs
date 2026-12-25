@@ -49,7 +49,7 @@ public static class PauseBlink
         {
             if (GameFreeOverride != null) return GameFreeOverride();
             return BossEncounter.FreePress || Planetfall.FreePress || Liftoff.FreePress || PortalArrival.FreePress ||
-                   OrbitSling.FreePress || DronePicks.FreePress || ReviveOffer.FreePress;
+                   OrbitSling.FreePress || DronePicks.FreePress || ReviveOffer.FreePress || BossSlowMo.Running;
         }
     }
 

@@ -113,6 +113,23 @@ public class PauseQuickActions : MonoBehaviour
 
     static PauseQuickActions live;
 
+    // The top buttons on screen (the upgrade queue's row keeps off them).
+    public static void ScreenRects(System.Collections.Generic.List<Rect> into)
+    {
+        if (live == null) live = Object.FindFirstObjectByType<PauseQuickActions>();
+        if (live == null) return;
+        Add(into, live.replayClone); Add(into, live.leaveClone); Add(into, live.dronesClone);
+    }
+
+    static void Add(System.Collections.Generic.List<Rect> into, GameObject button)
+    {
+        var rt = button != null && button.activeInHierarchy ? button.transform as RectTransform : null;
+        if (rt == null) return;
+        var c = new Vector3[4];
+        rt.GetWorldCorners(c);
+        into.Add(Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y));
+    }
+
     void OnDestroy()
     {
         if (live == this) live = null;

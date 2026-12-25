@@ -215,6 +215,7 @@ public static class AllTests
         ("ReviveRezTest", ReviveRezTest.Execute),
         ("RandomUpgradesTest", RandomUpgradesTest.Execute),
         ("UpgradeOfferTest", UpgradeOfferTest.Execute),
+        ("UpgradeQueueTest", UpgradeQueueTest.Execute),
         ("ShipOfferTest", ShipOfferTest.Execute),
         ("DeathHapticsTest", DeathHapticsTest.Execute),
         ("PrivacyLinkTest", PrivacyLinkTest.Execute),

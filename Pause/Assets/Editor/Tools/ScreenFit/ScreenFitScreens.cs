@@ -601,6 +601,7 @@ public static class ScreenFitScreens
         LeaderboardService.Instance = new LeaderboardService(new FakeLeaderboards(), () => 0f) { Ios = rig.device.ios };
         rig.Sync();
         Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
+        Add<UpgradeQueueOptions>("~UpgradeQueueOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
@@ -636,6 +637,7 @@ public static class ScreenFitScreens
         // every build shows the player's column; a build that offers developer mode adds its two rows on top
         Add<DeveloperOptions>("~DeveloperOptions");
         Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
+        Add<UpgradeQueueOptions>("~UpgradeQueueOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");

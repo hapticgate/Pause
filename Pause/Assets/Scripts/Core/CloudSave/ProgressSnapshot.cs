@@ -113,6 +113,7 @@ public class ProgressSnapshot
     // RANDOM UPGRADES (RandomUpgrades): the pilot's own switch (0 never touched) and how far they are on the way to the
     // upgrade cards. Additive, no schema bump (an older blob lacks both = 0).
     public int randomUpgradesChoice, randomUpgradesStage;
+    public int upgradeQueueChoice;   // UPGRADE QUEUE switch: 0 never touched, 1 off, 2 on
     // Boosters (Boosters): four monotonic counters -- dust-multiplier purchases and milliseconds of boosted play spent, hazard-clear
     // charges bought and fired. Additive, no schema bump (an older blob lacks them = 0). Merged per counter by MAX: never summed (no
     // duplicated paid item), never lowered (a used charge or spent minute stays used); see ProgressMerge.
@@ -228,6 +229,7 @@ public class ProgressSnapshot
         s.ultimateMode = UltimateSettings.SyncValue;
         s.randomUpgradesChoice = RandomUpgrades.SyncChoice;
         s.randomUpgradesStage = RandomUpgrades.Stage;
+        s.upgradeQueueChoice = UpgradeQueue.SyncChoice;
 
         var ships = new List<int>();
         for (int i = 0; i <= MaxShipIndex; i++)
@@ -383,6 +385,7 @@ public class ProgressSnapshot
         if (adFree) PlayerPrefs.SetInt(AdFree.Key, 1);   // never cleared: a snapshot without it (older save, other account) can't take the purchase away
         PlayTime.RestoreAtLeast(playTimeSeconds);   // never lowered: the larger value wins
         RandomUpgrades.ApplySync(randomUpgradesChoice, randomUpgradesStage, playTimeSeconds);
+        UpgradeQueue.ApplySync(upgradeQueueChoice);
         SetOrDelete(Boosters.DustBoughtLegacyKey, boostDustBought);
         SetOrDelete(Boosters.DustBoughtKey, boostDustBought5m);
         SetOrDelete(Boosters.DustUsedMsKey, boostDustUsedMs);

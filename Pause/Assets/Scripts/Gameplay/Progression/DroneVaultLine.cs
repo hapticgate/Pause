@@ -249,7 +249,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
             for (int s = 0; s < shines.Length; s++) if (shines[s].enabled) shines[s].enabled = false;
             for (int d = 0; d < dust.Length; d++) if (dust[d].enabled) dust[d].enabled = false;
             for (int c = 0; c < confetti.Length; c++) if (confetti[c].enabled) confetti[c].enabled = false;
-            head.text = (boxTier == BoxTier.Normal ? "" : BoxGifts.TierWord(boxTier) + " ") + "BOSS VAULT";
+            head.text = DronePicks.LineTitle ?? (boxTier == BoxTier.Normal ? "" : BoxGifts.TierWord(boxTier) + " ") + "BOSS VAULT";
             for (int i = 0; i < slots.Length; i++)
             {
                 bool on = i < count;

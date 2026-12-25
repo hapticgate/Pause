@@ -27,6 +27,7 @@ public static class SoClose
         public string fusionName;
         public bool evolutionReady;
         public string evolutionName;
+        public int unopenedChests;     // boxes still shut in the upgrade queue
         public bool hasNextPrice;
         public float wallet, nextPrice;
     }
@@ -49,6 +50,7 @@ public static class SoClose
             string line = Fit("1 CARD FROM " + f.evolutionName.ToUpperInvariant());
             if (line != null) return line;
         }
+        if (f.unopenedChests > 0) return f.unopenedChests == 1 ? "1 CHEST UNOPENED" : f.unopenedChests + " CHESTS UNOPENED";
         if (f.ranked && !f.newBest && f.bestAtStart > 0 && f.score < f.bestAtStart)
         {
             long gap = f.bestAtStart - f.score;
@@ -75,6 +77,7 @@ public static class SoClose
             f.bossFight = true;
             f.bossLeft01 = boss.HpLeft / boss.MaxHp;
         }
+        if (UpgradeQueue.Banking) f.unopenedChests = UpgradeQueue.Boxes;
         if (RunLevel.Active)
         {
             PickCard card;

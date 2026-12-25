@@ -82,6 +82,13 @@ public sealed class DroneChestPickup : MonoBehaviour
         for (int i = live.Count - 1; i >= 0; i--) { var c = live[i]; if (c != null && c.Open() > 0) return 1; }
         return 0;
     }
+    // A boss is down and the queue is draining: every box still on its way goes in now.
+    public static void BankAll()
+    {
+        if (!UpgradeQueue.Banking) return;
+        for (int i = live.Count - 1; i >= 0; i--) if (live[i] != null) live[i].Open(true);
+        live.RemoveAll(c => c == null);
+    }
     void OnEnable() { if (!live.Contains(this)) live.Add(this); }
     void OnDisable() { live.Remove(this); }
     // (edit-mode tests add and drop components without Unity's enable / disable callbacks: Spawn and Open keep the list themselves)
@@ -204,6 +211,13 @@ public sealed class DroneChestPickup : MonoBehaviour
     {
         if (!RunLevel.Active || buttonClicks.playerDied) return false;
         VaultsDropped++;
+        // the queue: the vault flies straight in and joins the end of it (the drain opens it last)
+        if (BoxesGift && UpgradeQueue.Banking)
+        {
+            UpgradeQueue.BankBox(PickSource.BossVault, BoxGifts.RollTier(Random.value));
+            if (Application.isPlaying) UpgradeQueueRunner.Bank(PickSource.BossVault, at);
+            return true;
+        }
         Spawn(PickSource.BossVault, at);
         return true;
     }
@@ -255,6 +269,17 @@ public sealed class DroneChestPickup : MonoBehaviour
         Opened++;
         int n;
         var tier = BoxTier.Normal;
+        // THE UPGRADE QUEUE: it does not break open now; it goes into the queue, still shut (a shake, then into the icon)
+        if (BoxesGift && UpgradeQueue.Banking)
+        {
+            tier = BoxGifts.RollTier(Random.value);
+            UpgradeQueue.BankBox(source, tier);
+            if (!silent && Application.isPlaying) UpgradeQueueRunner.Bank(source, transform.position);
+            ReleaseTrail();
+            if (Application.isPlaying) Pooled.Destroy(gameObject);
+            else Object.DestroyImmediate(gameObject);
+            return 1;
+        }
         if (BoxesGift)
         {
             tier = BoxGifts.RollTier(Random.value);

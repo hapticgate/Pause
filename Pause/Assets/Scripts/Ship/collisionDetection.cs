@@ -405,7 +405,7 @@ public class collisionDetection : MonoBehaviour {
             if (SecretPowerController.Ghosted && !atomCheck) return;
             // A planetfall's descent: nothing can touch the ship (the board
             // was cleared at the commit; this is the guarantee).
-            if (Planetfall.ShieldsShip || Liftoff.ShieldsShip || PortalArrival.ShieldsShip || OrbitSling.ShieldsShip) return;
+            if (Planetfall.ShieldsShip || Liftoff.ShieldsShip || PortalArrival.ShieldsShip || OrbitSling.ShieldsShip || BossSlowMo.ShieldsShip) return;
             // A boss's entrance, from its first frame to the fight: the same
             // guarantee (BossEncounter.ShieldsShip; derived from the phase,
             // so it ends with the intro, a death or the scene). A shield or

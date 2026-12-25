@@ -118,6 +118,8 @@ public class score : MonoBehaviour {
         if (OrbitSling.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
         // ... and a first-time hint's self-pause, or a tap on its chip (FirstTimeHints).
         if (FirstTimeHints.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
+        // ... and a boss's slow motion (BossSlowMo): a lift and a press inside it are not the pilot's pause.
+        if (BossSlowMo.Running && TouchInput.IsPressed) pauseCounterBool = true;
         // ... and a drone pick (DronePicks): any press while it is up, and the one that flies on after it.
         if (DronePicks.FreePress && TouchInput.IsPressed) pauseCounterBool = true;
         // ... and the revive offer (ReviveOffer): a press while its card is up, and the one that flies on after the revive.

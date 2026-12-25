@@ -262,6 +262,11 @@ public static class RosterAttacks
             if (every > 0f && slots[s].acc < every) slots[s].acc = Mathf.Min(every, slots[s].acc + share * every);
         }
     }
+    // (Exhale: a free pause gives its wind-up back)
+    static readonly float[] savedAcc = new float[Cap];
+    public static void SaveCadence() { for (int s = 0; s < Cap; s++) savedAcc[s] = slots[s].acc; }
+    public static void RestoreCadence() { for (int s = 0; s < Cap; s++) slots[s].acc = savedAcc[s]; }
+
     // The cadence accumulator of slot `s` and its length (tests).
     public static float Acc(int s) { return s >= 0 && s < Cap ? slots[s].acc : 0f; }
 

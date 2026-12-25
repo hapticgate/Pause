@@ -107,7 +107,8 @@ public static class RunLevel
             XpQuarters -= 4 * Need(Level);
             Level++; LevelUps++; ups++;
             LevelledAt = Time.unscaledTime;
-            DronePicks.Queue(PickSource.LevelUp);
+            if (UpgradeQueue.Banking) UpgradeQueue.BankLevel();   // (the queue: the flight does not stop)
+            else DronePicks.Queue(PickSource.LevelUp);
             LevelUpAchievements.OnLevel(Level);
         }
         Version++;

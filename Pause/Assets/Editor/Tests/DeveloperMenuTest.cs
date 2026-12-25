@@ -400,6 +400,7 @@ public static class DeveloperMenuTest
             rig.Sync();
             Add<DeveloperOptions>("~DeveloperOptions");
             Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
+            Add<UpgradeQueueOptions>("~UpgradeQueueOptions");
             Add<VibrationOptions>("~VibrationOptions");
             Add<PerchOptions>("~PerchOptions");
             Add<UpgradeOfferOptions>("~UpgradeOfferOptions");

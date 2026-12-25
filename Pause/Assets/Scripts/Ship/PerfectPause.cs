@@ -100,7 +100,7 @@ public static class PerfectPause
         {
             if (VulnerableOverride != null) return VulnerableOverride();
             return !collisionDetection.Invulnerable && !PlayerInvuln.Active && !SecretPowerController.Ghosted && !BossEncounter.ShieldsShip &&
-                   !Planetfall.ShieldsShip && !Liftoff.ShieldsShip && !PortalArrival.ShieldsShip && !OrbitSling.ShieldsShip;
+                   !Planetfall.ShieldsShip && !Liftoff.ShieldsShip && !PortalArrival.ShieldsShip && !OrbitSling.ShieldsShip && !BossSlowMo.ShieldsShip;
         }
     }
 
@@ -180,7 +180,8 @@ public static class PerfectPause
         bool wasDown = down;
         down = false;
         if (!score.RunHasStarted || buttonClicks.playerDied || KillCam.Playing) return false;
-        if (PauseBlink.GameFreePress || FirstTimeHints.FreePress) return false;   // the game's own freezes are not the pilot's timing
+        // (the queue's forced hold at zero pauses is not one of the game's freezes: a perfect lift lends its pause as ever)
+        if ((PauseBlink.GameFreePress && !UpgradeQueue.ForcedHold) || FirstTimeHints.FreePress) return false;   // the game's own freezes are not the pilot's timing
         float now = Now;
         bool broke = score.pauseCounter <= 0 && AtomFusions.StasisFreeLeft <= 0;
         bool held = wasDown && now - downAt >= ZeroPauseHold;
@@ -208,6 +209,16 @@ public static class PerfectPause
             lent = true;
         }
         return true;
+    }
+
+    // The upgrade queue took something in this pause: the pause is free, so a lent pause goes straight back and nothing is
+    // left armed for the resume.
+    public static void Refund()
+    {
+        if (!armed) return;
+        if (lent && !taken && score.pauseCounter > 0) score.pauseCounter--;
+        armed = lent = taken = false;
+        pressFrame = -1;
     }
 
     // score.pauseCounterFunction: the resume of a perfect lift spends nothing. True when it was one (`wasLent`: take the lent pause back).

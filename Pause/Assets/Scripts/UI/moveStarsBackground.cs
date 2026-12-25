@@ -108,6 +108,8 @@ public class moveStarsBackground : MonoBehaviour {
         if (buttonClicks.playerDied || pauseText == null) return;
         // a drone pick or a chest opening holds the world for free: that is not a pause, so no PAUSED slam or icon
         if (DronePicks.HoldsWorld) show = false;
+        // ... a boss's slow motion is not one either (the world still runs)
+        if (BossSlowMo.Running) show = false;
         // ... and so does the revive card (ReviveOffer): the world is held for it, not paused
         if (ReviveOffer.HoldsWorld) show = false;
 

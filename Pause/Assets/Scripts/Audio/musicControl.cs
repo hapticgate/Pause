@@ -27,7 +27,7 @@ public class musicControl : MonoBehaviour {
         // A boss's entrance is scripted, not a pause: its song plays at full
         // level from the first frame even with the finger up (BossEncounter).
         // the kill cam's replay plays the song at full level (the finger is up, which would dim it)
-        if (TouchInput.IsPressed || BossEncounter.ScriptedEntrance || score.pauseCounter <= 0 || KillCam.Playing)
+        if (TouchInput.IsPressed || BossEncounter.ScriptedEntrance || score.pauseCounter <= 0 || KillCam.Playing || BossSlowMo.ShieldsShip)
         {
             level = Mathf.Clamp01(level + .25f);
         }
