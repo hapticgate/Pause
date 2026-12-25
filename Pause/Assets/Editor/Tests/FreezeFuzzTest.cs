@@ -40,6 +40,7 @@ public static class FreezeFuzzTest
         using var sandbox = new TestHarness.Sandbox();
         try
         {
+            clock = 100f;
             HeldThroughTheVault();
             PressedInTheBeat();
             SafetyNet();
@@ -117,7 +118,7 @@ public static class FreezeFuzzTest
         DroneChestPickup.OpensForTests = openings;
         DroneChestOpening.ResetForRun();
         rng = new System.Random(seed);
-        clock = 100f;
+        clock += 100f;   // (time only goes forward, as in the game: the picks remember when the last card closed)
         UpgradeQueue.ForceOffForTests = false;
         UpgradeQueue.Enabled = queueOn;
         UpgradeQueue.ClockOverride = () => clock;
@@ -178,18 +179,13 @@ public static class FreezeFuzzTest
         var boss = BossEncounter.Instance;
         if (boss != null && BossEncounter.Running) boss.Step(Dt, Time.timeScale);
         worlds.StepHold(Dt);
+        // (a box dropped with the queue off flies to the ship while the world runs, as in play)
+        if (DroneChestPickup.Alive > 0 && Time.timeScale > 0f)
+            foreach (var c in Object.FindObjectsByType<DroneChestPickup>(FindObjectsSortMode.None)) c.Step(Dt);
     }
 
     static void Frames(int n) { for (int i = 0; i < n; i++) Frame(); }
     static bool Flying { get { return Time.timeScale > 0f; } }
-    static bool Quiet
-    {
-        get
-        {
-            return !DronePicks.IsOpen && !UpgradeQueue.Draining && !UpgradeQueue.Session && !BossSlowMo.Running && !BossEncounter.Running &&
-                   DroneChestOpening.Playing == 0 && DronePicks.PendingCount == 0 && !DronePicks.ResolveHeld;
-        }
-    }
     static bool NeedsChoice { get { return DronePicks.IsOpen && !DronePicks.IsVault && !DronePicks.IsGift; } }
 
     // The player's tap on the card that is up (once its cards are down).
@@ -258,6 +254,9 @@ public static class FreezeFuzzTest
         return "scale=" + Time.timeScale + " open=" + DronePicks.IsOpen + " vault=" + DronePicks.IsVault + " gift=" + DronePicks.IsGift + " offer=" + DronePicks.IsOffer +
                " pending=" + DronePicks.PendingCount + " awaiting=" + DronePicks.AwaitingResume + " waiting=" + DronePicks.WaitingForPress + " holds=" + DronePicks.HoldsWorld +
                " opening=" + DroneChestOpening.Playing + " session=" + UpgradeQueue.Session + " draining=" + UpgradeQueue.Draining + " queued=" + UpgradeQueue.Count +
+               " pressed=" + TouchInput.IsPressed + " claimed=" + TouchInput.UiHeld + " revive=" + ReviveOffer.IsOpen + "/" + ReviveOffer.WaitingForPress +
+               " hint=" + FirstTimeHints.HoldsWorld + " showing=" + DroneChestOpening.Showing + " canOpen=" + DronePicks.CanOpen + " resolve=" + DronePicks.ResolveHeld +
+               " heldSince=" + typeof(DronePicks).GetField("heldSince", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null) + " clock=" + clock + " boxes=" + DroneChestPickup.Alive +
                " forced=" + UpgradeQueue.ForcedHold + " slow=" + BossSlowMo.Running + " boss=" + BossEncounter.Running + " finger=" + down + " pauses=" + score.pauseCounter;
     }
 
@@ -326,8 +325,9 @@ public static class FreezeFuzzTest
 
     static void Fuzz()
     {
-        int killed = 0, stuck = 0, ways = 0, landingFails = 0, revived = 0, ended = 0, slowest = 0;
+        int killed = 0, stuck = 0, landingFails = 0, revived = 0, ended = 0, slowest = 0, netted = 0;
         var seen = new HashSet<int>();
+        FreezeWatch.Reset();   // (the named check above used it on purpose)
         for (int k = 0; k < Kills; k++)
         {
             int seed = 1000 + k;
@@ -339,6 +339,7 @@ public static class FreezeFuzzTest
             int items = pick.Next(13), chests = Mathf.Min(items, pick.Next(4)), vaultIn = items > 0 && pick.Next(5) == 0 ? 1 : 0, levels = Mathf.Max(0, items - chests - vaultIn);
             bool queueOn = mode != Mode.SwitchOff, random = mode == Mode.Random;
             int pauses = mode == Mode.NoPauses ? 0 : 1 + pick.Next(3);
+            if (FreezeWatch.Releases > 0) Netted(ref netted);
             trace = "kill " + k + " seed " + seed + " world " + world + " " + mode + " " + hand + " " + death + " levels " + levels + " chests " + chests + " vault " + vaultIn;
 
             Fresh(world, queueOn, random, pauses, seed, pick.Next(3) == 0);
@@ -404,39 +405,54 @@ public static class FreezeFuzzTest
             bool held = hand == Hand.Held, flew = false;
             int sincePress = -1, took = 0;
             if (held) down = true;
-            for (int i = 0; i < 2400 && !flew; i++)
+            for (int i = 0; i < 3000 && !flew; i++)
             {
                 Frame();
-                if (NeedsChoice) { if (++took % 20 == 0) TakeCard(); continue; }
-                if (!Quiet) continue;
-                if (UpgradeQueue.ForcedHold) { if (UpgradeQueue.ChipCount > 0 && UpgradeQueue.Armed) TapChip(); else if (!held) down = false; continue; }
-                if (held)
+                // (the bound runs from a press with nothing left on screen: a card, a box or the boss's slow motion starts it again)
+                if (NeedsChoice) { sincePress = -1; if (++took % 20 == 0) TakeCard(); continue; }
+                if (Busy) { sincePress = -1; continue; }
+                if (UpgradeQueue.ForcedHold) { sincePress = -1; if (UpgradeQueue.ChipCount > 0 && UpgradeQueue.Armed) TapChip(); else down = false; continue; }
+                if (sincePress < 0)
                 {
-                    // never lifted: it must fly by itself
-                    if (sincePress < 0) sincePress = 0;
-                    sincePress++;
-                    down = true;
+                    // the next press: the finger that never lifted stays where it is, any other lifts and comes down again
+                    if (!held) { down = false; Frame(); Frame(); if (Busy || DronePicks.IsOpen || UpgradeQueue.ForcedHold) continue; }
+                    down = true; sincePress = 0; continue;
                 }
-                else if (sincePress < 0) { down = false; Frame(); Frame(); if (Quiet && !UpgradeQueue.ForcedHold) { down = true; sincePress = 0; } }
-                else sincePress++;
-                if (sincePress > 0 && Flying && down && !DronePicks.WaitingForPress) flew = true;
-                if (sincePress > Mathf.CeilToInt(2f / Dt)) break;
+                sincePress++;
+                if (Flying && !DronePicks.WaitingForPress) { flew = true; slowest = Mathf.Max(slowest, sincePress); }
+                else if (sincePress > Mathf.CeilToInt(2f / Dt)) break;
             }
-            slowest = Mathf.Max(slowest, sincePress);
             if (!flew) { stuck++; if (stuck <= 8) Check("the world flies again (" + trace + " | " + State() + ")", false); continue; }
 
             // ... and there is one way on, once
-            for (int i = 0; i < 400 && Ways(world) == 0; i++) { Frame(); if (NeedsChoice) TakeCard(); if (!Flying && Quiet) { down = false; Frame(); down = true; } }
+            for (int i = 0; i < 600 && Ways(world) == 0; i++)
+            {
+                Frame();
+                if (NeedsChoice) TakeCard();
+                else if (!Flying && !Busy && !DronePicks.IsOpen) { down = false; Frame(); down = true; Frame(); }
+            }
             worlds.EndLevel();
             Frames(30);
             int n = Ways(world);
-            ways += n;
             if (n != 1) { landingFails++; if (landingFails <= 8) Check("exactly one way on (" + n + ") (" + trace + " | " + State() + ")", false); }
         }
-        Debug.Log("[FREEZE] fuzz: " + killed + " kills over " + seen.Count + " worlds, " + revived + " revived, " + ended + " ended at the card, slowest resume " + (slowest * Dt).ToString("F2") + " s, safety net " + FreezeWatch.Releases);
+        if (FreezeWatch.Releases > 0) Netted(ref netted);
+        Debug.Log("[FREEZE] fuzz: " + killed + " kills over " + seen.Count + " worlds, " + revived + " revived, " + ended + " ended at the card, slowest resume " + (slowest * Dt).ToString("F2") + " s, safety net used in " + netted);
         Check(killed + " boss kills flown over " + seen.Count + " worlds", killed >= 200 && seen.Count == WorldManager.Worlds.Length);
         Check("the world flew again after every one (" + stuck + " stuck)", stuck == 0);
         Check("one way on after every one (" + landingFails + " wrong)", landingFails == 0);
+        Check("the safety net was never needed (" + netted + ")", netted == 0);
+    }
+
+    static void Netted(ref int netted)
+    {
+        if (++netted <= 8) Debug.Log("[FREEZE] net used in " + trace + " | " + FreezeWatch.Last);
+    }
+
+    // The game has the screen for itself: nothing for the player to do but wait.
+    static bool Busy
+    {
+        get { return UpgradeQueue.Draining || UpgradeQueue.Session || BossSlowMo.Running || DroneChestOpening.Playing > 0 || DronePicks.ResolveHeld || (DronePicks.IsOpen && !NeedsChoice); }
     }
 
     static void Card(bool up)
