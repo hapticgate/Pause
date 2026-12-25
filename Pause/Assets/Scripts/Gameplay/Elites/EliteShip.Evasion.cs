@@ -113,7 +113,6 @@ public partial class EliteShip
         Perceive(dt);
         // the engagement runs out: it is still here, so it goes home (once it is between attacks)
         if (State != EliteState.Retreat && !RushHeld) engageLeft -= dt;   // (the gravity run: a held elite never times out)
-        if (flinch > 0f) flinch = Mathf.Max(0f, flinch - dt);
         StepExitWarning();
         if (engageLeft <= 0f && State == EliteState.Follow && !RushHeld) BeginRetreat();
 
@@ -205,7 +204,7 @@ public partial class EliteShip
         transform.position = new Vector3(next.x, next.y, 0f);
         Face(dt);
         if (Roaming) StepOffstage(); else KeepInView(dt);
-        if (!Roaming && offstage && State != EliteState.Hide) { offstage = false; SetHittable(true); Physics2D.SyncTransforms(); }   // (a roamer held by the gravity run: back on the board)
+        if (!Roaming && offstage && State != EliteState.Hide) { offstage = false; SyncReach(); Physics2D.SyncTransforms(); }   // (a roamer held by the gravity run: back on the board)
         Collide();
         if (State != EliteState.Dead && State != EliteState.Retreat) Attack.Passive(dt);
         if (State != EliteState.Retreat) thrust = Mathf.Lerp(thrust, Mathf.Clamp01(velocity.magnitude / Mathf.Max(.1f, Def.speed)) * .8f + .25f, 1f - Mathf.Exp(-6f * dt));
@@ -420,6 +419,7 @@ public partial class EliteShip
         {
             var t = live[i];
             if (t == null || !t.isActiveAndEnabled || t.gameObject == gameObject || t.Mother == this || !ClearTarget.IsHazard(t.gameObject)) continue;
+            if (t.Elite != null && !t.Elite.ContactLive) continue;   // (one still on its way in or out is not a body on the board)
             Vector2 hp = t.transform.position;
             // (what it was measured doing this step, when the sensor has it: a body that holds a
             // station in the world does not ride the scroll)
@@ -524,6 +524,7 @@ public partial class EliteShip
         {
             var t = live[i];
             if (t == null || !t.isActiveAndEnabled || t.gameObject == gameObject || t.Mother == this || !ClearTarget.IsHazard(t.gameObject)) continue;
+            if (t.Elite != null && !t.Elite.ContactLive) continue;   // (one still on its way in or out is not a body on the board)
             Vector2 hp = t.transform.position;
             float R = Def.hullRadius * .85f + t.Radius * .8f;
             if ((hp - pos).sqrMagnitude > R * R) continue;

@@ -40,6 +40,9 @@ public static class BossFightTimeTest
 
     const float Dt = 1f / 60f;
     public const int MidLevel = 2;
+    // Report() only: the weapon level and the squad a fight is flown with (null squad: the MidLevel one below).
+    static int level = MidLevel;
+    static System.Action squad;
     public const float PilotSpeed = 5f;          // world units a second the pilot slides to stay under the boss
     public const float PilotRow = -.6f;          // share of the view's half height (the usual row)
     public const float EngageGap = 3.5f;         // ... and how far under the boss it climbs to use its ultimate (world units)
@@ -137,6 +140,104 @@ public static class BossFightTimeTest
               " hearts off the world-1 boss", droneMax - droneMin < .01f);
     }
 
+    // ---- time to kill, every world (a report, not a test) ----------------------
+    //   scripts/unity-batch.sh -projectPath <repo>/Pause -executeMethod BossFightTimeTest.Report     (lines tagged [BFTR] in the log)
+    // Time each boss takes to die with the escape clock out of the way (ReportCap s), at a flat x2 (before Dec 24) and at
+    // BossConfig.WorldHealthScale: median of six ships, and how many of the six would have killed it before it escapes.
+    // THE SQUADS are built by the game's own cards (Upgrades), as many upgrades as a run of that quality has had by the boss of world w
+    // (0 based): about 2.4 level-up picks, 1.5 elite chest gifts and 3.4 vault items a world, the vault of a boss paid after its fight.
+    //   weak      1 + 3.5 w upgrades, each card at random, weapon level 0
+    //   average   4 + 7 w,           each card at random, weapon level MidLevel
+    //   strong    6 + 9 w,           fusions, evolutions and recruits first, weapon level max
+    // Modules, evolutions and fusions therefore count as dealt. Not modelled (the times are a floor for a real player): the pause
+    // blink's share of the boss (PauseAttackTuning.BossShare), secret powers, Exhale (at most one early shot per drone per pause,
+    // under 2% of a squad's fire), rams and shot-atom pickups.
+    public const float ReportCap = 600f;
+    static readonly float[] UpgradeBase = { 1f, 4f, 6f }, UpgradePerWorld = { 3.5f, 7f, 9f };
+    public static int UpgradesAt(int quality, int world) { return Mathf.RoundToInt(UpgradeBase[quality] + UpgradePerWorld[quality] * world); }
+
+    public static void Report()
+    {
+        int[] ships = { 0, 3, 6, 9, 12, 15 };
+        string[] names = { "weak", "average", "strong" };
+        int[] weapon = { 0, MidLevel, ShipWeaponUpgrades.MaxLevel };
+        var table = new StringBuilder("\n[BFTR] world squad | x2: median s (of 6 killed before " + BossConfig.EscapeSeconds + " s) | WorldHealthScale: the same\n");
+        float powerWas = EnemyHp.PowerOverride;
+        using (new TestHarness.Sandbox())
+        {
+            try
+            {
+                WorldManager.SpireEnabled = true;
+                BossConfig.FightSeconds = ReportCap;
+                for (int w = 0; w < WorldManager.LiveWorldCount; w++)
+                for (int q = 0; q < names.Length; q++)
+                {
+                    var line = new StringBuilder("[BFTR] " + w + " " + WorldManager.Worlds[w].displayName + " " + names[q]);
+                    foreach (float? scale in new float?[] { 2f, null })
+                    {
+                        var times = new float[ships.Length];
+                        int inTime = 0, hearts = 0;
+                        for (int i = 0; i < ships.Length; i++)
+                        {
+                            BossConfig.HealthScaleOverride = scale;
+                            EnemyHp.PowerOverride = -1f;   // (the boss reads the squad actually flown)
+                            level = weapon[q];
+                            int ship = ships[i], upgrades = UpgradesAt(q, w), seed = 100 * w + ship, quality = q;
+                            squad = () => Upgrades(ship, upgrades, seed, quality == 2);
+                            var r = Fight(ships[i], w, Mode.Full);
+                            times[i] = r.killed ? r.seconds : ReportCap;
+                            if (times[i] <= BossConfig.EscapeSeconds) inTime++;
+                            hearts = r.hearts;
+                        }
+                        System.Array.Sort(times);
+                        float median = (times[2] + times[3]) * .5f;
+                        line.Append(" | " + (scale ?? BossConfig.HealthScale(w)) + "x " + hearts + " hearts: " + median.ToString("0") + (median >= ReportCap ? "+" : "") + " s (" + inTime + "/6)");
+                    }
+                    Debug.Log(line.ToString());
+                    table.AppendLine(line.ToString());
+                }
+            }
+            finally
+            {
+                BossConfig.FightSeconds = BossConfig.EscapeSeconds;
+                EnemyHp.PowerOverride = powerWas;
+                level = MidLevel;
+                squad = null;
+            }
+        }
+        Debug.Log(table.ToString());
+        TestHarness.Exit(0);
+    }
+
+    // The squad after `upgrades` cards: the run's three berths and the ship's own drone, then each upgrade is a level-up's three cards
+    // with one taken (at random; `best`: a fusion, evolution or recruit first), and a ready evolution or fusion merges at once as a
+    // vault does. The same seed gives the same squad at every scale.
+    static void Upgrades(int ship, int upgrades, int seed, bool best)
+    {
+        PlayerPrefs.SetInt("spawnShip", ship);
+        DroneBuild.BeginRun();
+        DroneSquad.BeginRun(DroneSquad.BaseStartingSlots);
+        DroneBuild.SetType(0, DroneStarters.TypeFor(ship), 1);
+        var random = new System.Random(seed);
+        System.Func<float> roll = () => (float)random.NextDouble();
+        for (int i = 0; i < upgrades; i++)
+        {
+            var cards = DronePickDeck.Deal(PickSource.LevelUp, roll);
+            int take = random.Next(cards.Length);
+            if (best)
+                for (int c = cards.Length - 1; c >= 0; c--)
+                    if (cards[c].kind == PickKind.Fusion || cards[c].kind == PickKind.Combo || cards[c].kind == PickKind.Recruit) take = c;
+            DronePickDeck.Apply(cards[take]);
+            PickCard ready;
+            for (int k = 0; k < 4 && DronePickDeck.ReadyCard(out ready); k++) if (!DronePickDeck.Apply(ready).ok) break;
+        }
+        ShotAtoms.SetDroneCount(DroneSquad.ActiveCount);
+        // the boss's health grows with the pilot's run power: a live run, and not the test sandbox's pinned 0
+        startMenu.youAreInTutorial = false;
+        HeartTierRun.BeginRun(true);
+        PlayerPower.Override = -1f;
+    }
+
     // ---- one fight ----------------------------------------------------------
 
     static readonly MethodInfo finishCinematic = typeof(ShipPowerController).GetMethod("FinishCinematic", BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance);
@@ -152,13 +253,17 @@ public static class BossFightTimeTest
         ShotAtoms.BeginRun();
         // the weapon level: the first MidLevel colours owned, developer mode off
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
-        for (int skin = 1; skin < ShipSkins.PerShip; skin++) PlayerPrefs.SetInt(ShipSkins.OwnedKey(id, skin), skin <= MidLevel ? 1 : 0);
+        for (int skin = 1; skin < ShipSkins.PerShip; skin++) PlayerPrefs.SetInt(ShipSkins.OwnedKey(id, skin), skin <= level ? 1 : 0);
         PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, world);
         WorldManager.PinStartWorld(0);   // the run started on world 1: its boss has BossConfig.HeartsAt(0, 0) hearts, later ones more
-        int slots = DroneSquad.UnlockedAtLevel(MidLevel);
-        DroneSquad.BeginRun(slots);
-        ShotAtoms.SetDroneCount(slots);
-        if (mode != Mode.UltimateOnly) DroneSquad.CollectCore(DroneSquad.StarterMode);   // the starter core every run is offered
+        if (squad != null) squad();
+        else
+        {
+            int slots = DroneSquad.UnlockedAtLevel(MidLevel);
+            DroneSquad.BeginRun(slots);
+            ShotAtoms.SetDroneCount(slots);
+            if (mode != Mode.UltimateOnly) DroneSquad.CollectCore(DroneSquad.StarterMode);   // the starter core every run is offered
+        }
 
         PlayerPrefs.SetInt("spawnShip", id);
         var rig = new ShotFeelTest.Rig();
@@ -172,7 +277,7 @@ public static class BossFightTimeTest
         rig.gun = rig.ship.GetComponentInChildren<UltimateGun>();
         if (rig.gun != null) rig.gun.SendMessage("Awake");
         rig.battery = rig.ship.GetComponent<FloatieBattery>();
-        if (rig.battery != null) rig.battery.SetLevel(MidLevel);
+        if (rig.battery != null) rig.battery.SetLevel(level);
 
         int frame = 0;
         PauseClock.Reset();
@@ -188,14 +293,14 @@ public static class BossFightTimeTest
             r.hearts = e.MaxHearts;
             int startQ = e.TotalQuarters;
             Random.InitState(7000 + id * 31 + world);
-            float charge = UltimateAudit.MidCooldownSeconds * ShipWeaponUpgrades.CooldownScaleAt(id, MidLevel);
+            float charge = UltimateAudit.MidCooldownSeconds * ShipWeaponUpgrades.CooldownScaleAt(id, level);
             rig.power.Arm(mode == Mode.DronesOnly ? 1e6f : .5f * charge);
             if (rig.battery != null) rig.battery.ResetTimers();
             int freeNext = 0, firedSeen = 0;
             var per = new StringBuilder();
             float sinceFire = 0f;
             var ship = rig.ship.transform;
-            for (int n = 0; n < 200 * 60 && e.State == BossEncounter.Phase.Fight; n++)
+            for (int n = 0; n < Mathf.CeilToInt(Mathf.Max(200f, BossConfig.FightSeconds) * 60) && e.State == BossEncounter.Phase.Fight; n++)
             {
                 frame++;
                 Time.timeScale = 1f;
@@ -212,7 +317,7 @@ public static class BossFightTimeTest
                     ship.position = p;
                 }
                 float d0 = ShipAttackHits.BossDamageDealt;
-                if (mode != Mode.DronesOnly && freeNext < FreeShotAt.Length && e.FightClock >= FreeShotAt[freeNext] * BossConfig.FightSeconds)
+                if (mode != Mode.DronesOnly && freeNext < FreeShotAt.Length && e.FightClock >= FreeShotAt[freeNext] * BossConfig.EscapeSeconds)
                 {
                     freeNext++;
                     rig.power.FreeShot();   // (an instant ultimate lands right here: counted with the ultimate)
@@ -239,7 +344,7 @@ public static class BossFightTimeTest
             r.killed = e.Destroyed;
             if (firedSeen > 0) per.Append(sinceFire.ToString("0.00"));
             r.perFiring = per.ToString();
-            float total = (startQ - e.TotalQuarters) * HeartDamage.Quarter * BossConfig.BossHealthScale;   // (BossDamageDealt counts hits at full size: the boss takes 1 / BossHealthScale of each)
+            float total = (startQ - e.TotalQuarters) * HeartDamage.Quarter * BossConfig.HealthScale(world);   // (BossDamageDealt counts hits at full size: the boss takes 1 / its scale of each)
             r.other = Mathf.Max(0f, total - r.ult - r.drones);
             r.left = e.TotalQuarters * HeartDamage.Quarter;
             r.firings = rig.power.UltimatesFired + rig.power.FreeShotsFired;

@@ -196,7 +196,7 @@ Shared mode only. The shared board keeps one row per player across seasons, tagg
 
 ## Season 3 console checklist
 
-Season 3 (1.5.0, version code 10042) resets every board, like Season 2 did. Platform boards cannot be wiped, so Play Games and
+Season 3 (2.0.0, version code 10043) resets every board, like Season 2 did. Platform boards cannot be wiped, so Play Games and
 Game Center get NEW boards. The shared Firebase board and the device records reset in code (nothing to click). Old seasons stay
 viewable: Play Games and Game Center list every board of the game in their own screens, and the in-game board has an S3 | S2 switch.
 **Status (2026-12-20): the store boards are created.** The Play Games ids are in `SeasonConfig.PlayGamesBoardIds`

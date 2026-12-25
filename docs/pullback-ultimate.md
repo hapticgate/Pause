@@ -191,7 +191,7 @@ straight-down weaves; the aggressive pace bounded (under 2.5 and 7). The aggress
 an aimed hand does; their rates come from fast straight-down moves. (Before the device-log retune the casual and brisk
 paces were asserted 0; the slower pull the user asked for costs what the table above shows.)
 
-## The setting (`UltimateSettings`, Options > ULTIMATE)
+## The setting (`UltimateSettings`, Settings > ULTIMATE)
 
 `ULTIMATE  PULL BACK` / `ULTIMATE  AUTO`, the last row of the SWITCHES group, over SHIP PERCH (`UltimateOptions`). In
 builds that offer developer mode it sits on top of the developer block and shows with developer mode on.
@@ -200,7 +200,7 @@ The default is decided once per install, the first time anything asks (`Resolve`
 
 - the save already has the tutorial flag (`HasDoneTut`, the real one under developer mode): an **existing pilot**. AUTO,
   and `ultimatePullOffer` is set: the first time their ultimate fires in a real run a chip says
-  "New: pull back to fire. Options > ULTIMATE", once.
+  "New: pull back to fire. Settings > ULTIMATE", once.
 - otherwise a **new pilot**: PULL BACK, taught by the cold open. `ColdOpen.Build` resolves before the tutorial flag can
   be set, so a first launch is always "new".
 
@@ -234,7 +234,7 @@ unchanged, banking, one pull one shot, pips, hint backoff, the cold open pure an
 `TestHarness.Sandbox` pins AUTO and the one-lesson cold open, so every older
 suite runs as it always has.
 
-## The score board's icon strip and see-through flying (2026-12-13)
+## The score board's icon strip and the slim flying line (2026-12-13, line 2026-12-23)
 
 - The PAUSES row is drawn as an icon strip (`ScoreHud.Status`): the hull hearts' heart + hearts left, the pause
   pickup's drawing + pauses left, the flown ship's drone drawing + drones flying, all as large icons (up to 24-26 units drawn,
@@ -261,7 +261,17 @@ suite runs as it always has.
   stays inside the frame's clear inside (`LoopInset`). `ScoreHudStatusTest` checks every ScreenFit device (44) for the
   0.9x floor, the clearance, the widened board inside the safe area and clear of the quick actions and booster slots, and
   the 351-wide board in a normal run.
-- While the world runs (`WorldManager.Flying`: the finger down, or no PAUSES left) the whole board (rows, plate, strip;
-  not the popups) fades to 25 % over 0.2 s through one CanvasGroup on its panel, and comes back to full over 0.12 s on
-  PAUSE, on unscaled time; raycasts are untouched. A heart lost or gained, or the ULT lamp lighting, shows it at full for
-  0.8 s. Always full in the tutorial run and on death (`ScoreHud.Fade`).
+- While the finger is down (also with no PAUSES left) the board (rows, plate, frame; not the popups) goes, over 0.2 s,
+  and the strip slides up to the panel's top left as one slim line with no plate: hearts and pauses (with an ink edge) at
+  full, ULT only when ready, no drone count. Under it, a thin second deck: the `LV n` plate and level bar (`LevelBarHud`,
+  the same objects as on the paused board). A change punches that icon alone. It all returns over 0.12 s when the finger
+  lifts, on unscaled time; raycasts are untouched. Always full in the tutorial run and on death (`ScoreHud.Fade`).
+- The drone strip (`ShotAtomHud`) is hidden, flying or paused, and shows for 1.2 s when a drone is gained or levels up, or
+  an upgrade is caught. The drones round the ship are untouched.
+- The paused screen has a DRONES button (`HudSkins/hud_drones`) directly left of Home, same row, size and spacing as
+  the pair; the score board shrinks for it (`HudStyler.DronesFit`), and only a screen too narrow for that even at
+  `TopBand.ReadoutMinScale` puts it under Replay. It opens and closes the squad list (`PauseDronePanel`), holding its
+  pressed look while open; each pause starts closed. A press that lands on it is not the game's
+  (`TouchInput.UiHoldAt`): no resume, pause spent, teleport or ultimate. Hidden with no pauses left.
+- Under the REVIVE card there is no slim line, drone strip, pause drone panel or booster column; the board stays (dimmed,
+  as when paused) unless the card reaches it.

@@ -16,12 +16,12 @@ public static class SeasonConfig
 {
     public const int CurrentSeason = 3;
 
-    // The version code of the release that ships Season 3 (2.0.0, planned as 1.5.0 = AndroidBundleVersionCode 10042; 10041 shipped as
+    // The version code of the release that ships Season 3 (2.0.0, AndroidBundleVersionCode 10043; 10041 shipped as
     // 1.4.0). A save whose last-run version code is at or above it is already in Season 3; a save below it that has
     // data is reset once (Season2Migration). THE RELEASE STEP MUST CONFIRM THIS (release-android step 3): if the
     // release ends up with another code, set this to that code in the same version-bump PR. BuildScript refuses a
     // release build whose bundleVersionCode is below it. iOS CFBundleVersion defaults to the same number.
-    public const int Season3VersionCode = 10042;
+    public const int Season3VersionCode = 10043;
 
     // HISTORY: the version code of the release that shipped Season 2 (its reset ran for saves below it).
     public const int Season2VersionCode = 10035;

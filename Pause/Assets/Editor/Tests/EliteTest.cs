@@ -302,11 +302,11 @@ public static class EliteTest
             guard = 0;
             while (e.State == EliteState.LiftOff && guard++ < 200)
             {
-                colliderOff &= !e.Collider.enabled && !e.CompareTag("Enimey");
+                colliderOff &= e.Collider.enabled == (e.LaunchPhase - 1f >= EliteShip.LiftHitShare && e.InView) && e.Collider.enabled == e.CompareTag("Enimey") && !e.ContactLive;
                 EliteSystem.Step(Dt);
                 if (e.State == EliteState.LiftOff) { scaleUp &= e.HullScale >= lastScale - 1e-4f; lastScale = e.HullScale; }
             }
-            Check(k + "lift-off: collider stays off until it is fully in the play layer", colliderOff);
+            Check(k + "lift-off: collider off until it reads as in play (early hits), no contact until it joins", colliderOff);
             Check(k + "lift-off: grows from background size towards play size", scaleUp);
             Check(k + "joins: collider on, a hazard, sorted in the play layer, full size",
                   e.State == EliteState.Join && e.Collider.enabled && e.CompareTag("Enimey") && e.Hull.sortingOrder == EliteShip.PlayOrder &&

@@ -198,7 +198,7 @@ public static class ModuleSocketsTest
 
         DroneBuild.AddModule(1, DroneType.Twin, 1);
         n = new int[3];
-        for (int i = 0; i < 1000; i++) n[DroneBuild.ModuleTarget(DroneType.Pierce, roll)]++;
+        for (int i = 0; i < 1000; i++) n[DroneBuild.ModuleTarget(DroneType.BigShot, roll)]++;   // (was PIERCE: it no longer lands on a Missile Pod, where it does nothing: ModuleFit)
         Check("the drone with the FEWEST modules first: drone 2 holds one, so the two empty drones take every new module (" + n[0] + " / " + n[1] + " / " + n[2] + ")",
               n[1] == 0 && n[0] > 350 && n[2] > 350);
 
@@ -311,11 +311,14 @@ public static class ModuleSocketsTest
         Check("the knocked-out drone keeps its modules (they are back with it)", DroneBuild.ModuleLevelOn(1, DroneType.Overclock) == 4 && DroneBuild.ModuleLevelOn(1, DroneType.Rapid) == 3);
         DroneSquad.TickKnockOuts(DroneSquad.KnockOutSeconds + 1f);
         Check("it flies again: the perks come back at the same levels", DroneSquad.IsActive(1) && DroneBuild.ActiveLevel(DroneType.Overclock) == 4 && ShotAtoms.Level(ShotAtom.Rapid) == 3);
-        // a second copy on another drone keeps the perk while the first is out; copies do not stack (the best one counts)
+        // a second copy on another drone keeps the perk while the first is out; copies do not stack, and (2026-12-24) a squad module has ONE
+        // level for all its copies: the second copy arrives at the level the squad already has, never as a dead low copy that needs its own cards
         DroneBuild.AddModule(0, DroneType.Overclock, 2);
-        Check("a second copy does not stack: the best copy on a flying drone counts", DroneBuild.ActiveLevel(DroneType.Overclock) == 4);
+        Check("a second copy does not stack and arrives at the squad's level (L4, not the L2 it was dealt at)", DroneBuild.ActiveLevel(DroneType.Overclock) == 4 && DroneBuild.ModuleLevelOn(0, DroneType.Overclock) == 4);
         DroneSquad.KnockOut(1, out lost);
-        Check("with the L4 holder out the L2 copy still works", DroneBuild.ActiveLevel(DroneType.Overclock) == 2);
+        Check("with the first holder out the second copy still works, at the same level", DroneBuild.ActiveLevel(DroneType.Overclock) == 4);
+        DroneBuild.SetModuleLevel(0, DroneType.Overclock, 5);
+        Check("levelling one copy of a squad module levels them all (L5 on both drones)", DroneBuild.ModuleLevelOn(0, DroneType.Overclock) == 5 && DroneBuild.ModuleLevelOn(1, DroneType.Overclock) == 5);
     }
 
     // ---- 5. evolutions: the drone and its module at L7, on the same drone ----

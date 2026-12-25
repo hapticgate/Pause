@@ -137,7 +137,7 @@ public static class ShopScreenTest
         Check("no price for it (its store product not created yet): its row is hidden, the others are not",
               rows[5].hidden && !rows[2].hidden && !rows[3].hidden && !rows[4].hidden && !rows[5].Tappable);
         Check("QUICK AD is offered only with a short rewarded format", ShopCatalog.QuickAdOffered == AdProviderChoice.HasQuickFormat);
-        Check("Remove Ads row says what it does", rows[0].subtitle == "Support the devs by removing the ads");
+        Check("Remove Ads row says what it does", rows[0].subtitle == "No ads, and one free revive every run");
 
         // unavailable (iOS, the editor, no Play price): shown, never buyable (the gate is open: 5 ships owned)
         OwnShips(5);

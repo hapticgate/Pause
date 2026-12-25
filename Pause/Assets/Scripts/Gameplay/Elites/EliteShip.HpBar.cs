@@ -14,7 +14,7 @@ public partial class EliteShip
     // What it began with, in HP (100 per heart, plus its armour).
     public float MaxHp => maxQuarters * EnemyHp.PerQuarter;
     public float HpLeft => Mathf.Max(0f, TotalQuarters * EnemyHp.PerQuarter - hpBank);
-    public bool BarAlive => this != null && State != EliteState.Dead && InPlay;
+    public bool BarAlive => this != null && Hittable;
 
     public void ReadHp(out float red, out float blue, out float crystal, out float max)
     {

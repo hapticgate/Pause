@@ -17,7 +17,7 @@ public static class HomeSignIn
 {
     public const string ButtonName = "HomeSignInButton";
     public const string Caption = "SIGN IN";
-    public const string GameCenterSettingsToast = "Sign in to Game Center in Settings";
+    public const string GameCenterSettingsToast = "Sign in to Game Center in device Settings";
     public const float Width = 150f, MarkSize = 24f, MarkInset = 14f;
 
     // Tests: the toast text of the last failed tap.

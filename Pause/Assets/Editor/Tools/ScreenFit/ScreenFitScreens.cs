@@ -129,6 +129,7 @@ public static class ScreenFitScreens
         new FitScreen { id = "game-ship-offer", scene = "gameS1", title = "Post-run ship offer card", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ShipOffer) },
         new FitScreen { id = "game-upgrade-offer", scene = "gameS1", title = "Post-run upgrade offer card", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.UpgradeOffer) },
         new FitScreen { id = "game-revive-loop1", scene = "gameS1", title = "Revive card, loop 1: WATCH AD and a Rez to use", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ReviveLoop1) },
+        new FitScreen { id = "game-revive-owner", scene = "gameS1", title = "Revive card for a Remove Ads owner: the free revive and a Rez", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ReviveOwner) },
         new FitScreen { id = "game-revive-loop2", scene = "gameS1", title = "Revive card, loop 2 and later: a Rez to buy (none held)", gameplayView = true, fullBleed = true, stage = r => Game(r, GameShot.ReviveLoop2) },
     };
 
@@ -599,6 +600,7 @@ public static class ScreenFitScreens
         MenuStyler.StyleScene();
         LeaderboardService.Instance = new LeaderboardService(new FakeLeaderboards(), () => 0f) { Ios = rig.device.ios };
         rig.Sync();
+        Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
@@ -633,6 +635,7 @@ public static class ScreenFitScreens
         rig.Sync();
         // every build shows the player's column; a build that offers developer mode adds its two rows on top
         Add<DeveloperOptions>("~DeveloperOptions");
+        Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
@@ -1510,7 +1513,7 @@ public static class ScreenFitScreens
         styler.SendMessage("Update");
         var actions = new GameObject("~PauseQuickActions").AddComponent<PauseQuickActions>();
         actions.SendMessage("Start");
-        foreach (var name in new[] { "replayQuickAction", "leaveQuickAction" })
+        foreach (var name in new[] { "replayQuickAction", "leaveQuickAction", PauseQuickActions.DronesName })
         {
             var go = SceneUtil.FindAny(name);
             if (go != null) go.SetActive(paused);
@@ -1576,6 +1579,8 @@ public static class ScreenFitScreens
         if (board.xMin < band.left - 1f || board.yMax > band.top + 1f) problems.Add("the read-out left its place at the band's left end" + wide + ": " + board);
         if (frame.xMax > safe.xMax + 1f) problems.Add("the widened frame runs past the safe area's right edge" + wide + ": " + frame);
         if (Overlap(frame, actions)) problems.Add("the widened frame runs into the quick actions" + wide + ": " + frame + " vs " + actions);
+        Rect drones = PauseQuickActions.DronesRect(band, screen);
+        if (Overlap(frame, drones)) problems.Add("the widened frame runs into the DRONES button" + wide + ": " + frame + " vs " + drones);
         var parts = new List<KeyValuePair<string, Rect>> { new KeyValuePair<string, Rect>("the frame", frame) };
         if (hud.LoopBadge != null && !string.IsNullOrEmpty(hud.LoopBadge.text) && rig.MeasureText(hud.LoopBadge, out Rect loop, out _, out _))
         {
@@ -1583,6 +1588,7 @@ public static class ScreenFitScreens
             if (!safe.Overlaps(loop) || loop.xMin < safe.xMin - 1f || loop.xMax > safe.xMax + 1f || loop.yMax > safe.yMax + 1f)
                 problems.Add("the LOOP badge is outside the safe area" + wide + ": " + loop);
             if (Overlap(loop, actions)) problems.Add("the LOOP badge runs into the quick actions" + wide + ": " + loop);
+            if (Overlap(loop, drones)) problems.Add("the LOOP badge runs into the DRONES button" + wide + ": " + loop);
         }
         for (int i = 0; i < BoosterHud.MaxSlots; i++)
         {
@@ -1621,6 +1627,7 @@ public static class ScreenFitScreens
         }
         Rect hud = rig.PixelRect(styler.HudRoot);
         rig.AddImportant("HUD read-out", hud);
+        DronesChecks(rig, styler, hud);
         if (fit < TopBand.ReadoutMinScale - .001f)
             rig.Fail("BAND", "HUD read-out", "shrunk to " + fit.ToString("F2") + ", under TopBand.ReadoutMinScale " + TopBand.ReadoutMinScale, hud);
         if (hud.xMin < band.left - 1f || hud.yMax > band.top + 1f)
@@ -1660,6 +1667,45 @@ public static class ScreenFitScreens
             if (pt < ScreenFitRig.MinTextPt)
                 rig.Fail("BAND", "HUD read-out " + t.name + " \"" + t.text + "\"", "type " + pt.ToString("F1") + "pt under the " + ScreenFitRig.MinTextPt + " floor", glyphs);
         }
+    }
+
+    // The paused screen's DRONES button: finger-sized, on screen, clear of the pair, the board, the boss warning and the boosters.
+    static void DronesChecks(ScreenFitRig rig, HudStyler styler, Rect hud)
+    {
+        var screen = new Vector2(rig.W, rig.H);
+        Rect safe = rig.device.Safe;
+        var band = Band(rig);
+        Rect drones = PauseQuickActions.DronesRect(band, screen);
+        var frameT = styler.HudRoot.Find(HudStyler.SkinFrameName) as RectTransform;
+        var warn = BossWarningHud.ComputeLayout(safe, screen, hud, band, drones);
+        var others = new List<KeyValuePair<string, Rect>>
+        {
+            new KeyValuePair<string, Rect>("home", PauseQuickActions.ButtonScreenRect(band, screen, 1)),
+            new KeyValuePair<string, Rect>("replay", PauseQuickActions.ButtonScreenRect(band, screen, 0)),
+            new KeyValuePair<string, Rect>("the board", frameT != null ? rig.PixelRect(frameT) : hud),
+            new KeyValuePair<string, Rect>("the boss chip", warn.chip),
+            new KeyValuePair<string, Rect>("the boss banner", warn.banner),
+        };
+        for (int i = 0; i < BoosterHud.MaxSlots; i++) others.Add(new KeyValuePair<string, Rect>("booster slot " + i, BoosterHud.SlotRect(band, safe, screen, hud, i)));
+        // left of Home, same row, size and spacing as Home to Replay; under Replay only where the board cannot give way enough
+        Rect home = others[0].Value, replay = others[1].Value;
+        if (HudStyler.DronesBeside(band, screen))
+        {
+            float gap = PauseQuickActions.ButtonGap * PauseQuickActions.CanvasScaleFor(screen);
+            if (Mathf.Abs(drones.xMax - (home.xMin - gap)) > .5f || Mathf.Abs(drones.y - home.y) > .5f || Mathf.Abs(drones.width - home.width) > .5f || Mathf.Abs(drones.height - home.height) > .5f)
+                rig.Fail("BAND", "quick action drones", "not directly left of Home: " + drones + " vs " + home, drones);
+        }
+        else
+        {
+            Debug.Log("[DRONES] fallback (under Replay) on " + rig.device.id + ": fit beside " + HudStyler.DronesFit(band, screen).ToString("0.00"));
+            if (Mathf.Abs(drones.x - replay.x) > .5f || drones.yMax > replay.yMin + .5f) rig.Fail("BAND", "quick action drones", "not under Replay: " + drones + " vs " + replay, drones);
+        }
+        foreach (var o in others)
+            if (Overlap(drones, o.Value)) rig.Fail("BAND", "quick action drones", "overlaps " + o.Key + ": " + drones + " vs " + o.Value, drones);
+        if (drones.width < rig.device.MinTapPx - .5f) rig.Fail("BAND", "quick action drones", "under the tap floor: " + drones, drones);
+        if (drones.xMin < safe.xMin - 1f || drones.xMax > safe.xMax + 1f || drones.yMax > safe.yMax + 1f || drones.yMin < safe.yMin)
+            rig.Fail("BAND", "quick action drones", "outside the safe area: " + drones, drones);
+        rig.AddImportant("quick action drones", drones);
     }
 
     // The top band as the device lays it out: inside the rails, under its cutouts.
@@ -1743,7 +1789,7 @@ public static class ScreenFitScreens
 
     // ---- the run ---------------------------------------------------------------------------------
 
-    enum GameShot { Launch, Paused, Popups, Banner, DangerLock, DangerDescent, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, ReviveLoop1, ReviveLoop2, Hint, HintLow }
+    enum GameShot { Launch, Paused, Popups, Banner, DangerLock, DangerDescent, BossIntro, BossFight, PortalPressure, Death, ShipOffer, UpgradeOffer, ReviveLoop1, ReviveLoop2, ReviveOwner, Hint, HintLow }
 
     // HUD vetting: every world's score board + quick-action panel with the worst-case
     // text (7-digit score, 3-digit speed, 2-digit pauses). Not part of All.
@@ -2279,6 +2325,7 @@ public static class ScreenFitScreens
 
             case GameShot.ReviveLoop1:
             case GameShot.ReviveLoop2:
+            case GameShot.ReviveOwner:
                 {
                     // The crash card the fatal hit holds (ReviveOffer): loop 1 offers the ad and a held Rez, loop 2 and later only a Rez (none held
                     // here, so its button is the $2.99 buy). Built straight on PopUpCanvas like the upgrade offer.
@@ -2289,16 +2336,17 @@ public static class ScreenFitScreens
                     RezPurchase.ResetSession();
                     RezPurchase.LaunchFlow = () => { };
                     RezPurchase.SetPrice("$2.99");
-                    bool first = shot == GameShot.ReviveLoop1;
+                    bool owner = shot == GameShot.ReviveOwner;
+                    bool first = shot == GameShot.ReviveLoop1 || owner;
                     PlayerPrefs.SetInt(RezStore.UsedKey, 0);
                     PlayerPrefs.SetString(RezStore.PurchasesKey, first ? string.Join(",", RezStore.Normalize(new[] { IapDustLedger.IdOf("fit-rez-1"), IapDustLedger.IdOf("fit-rez-2") })) : "");
-                    var options = new ReviveOffer.Options { ad = first, rez = true, held = RezStore.Held, buyable = true };
+                    var options = new ReviveOffer.Options { ad = first && !owner, perk = owner, rez = true, held = RezStore.Held, buyable = true };
                     var reviveCard = ReviveOfferCard.Show(reviveCanvas.transform, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), options, k => { });
                     Call(reviveCard, "Apply", 1f);
                     rig.Sync();
                     Canvas.ForceUpdateCanvases();
                     var reviveFrame = (RectTransform)reviveCard.transform.Find("Panel/Frame");
-                    if (PopupMeasured != null) PopupMeasured(first ? "revive-loop1" : "revive-loop2", rig.PixelRect(reviveFrame));
+                    if (PopupMeasured != null) PopupMeasured(owner ? "revive-owner" : first ? "revive-loop1" : "revive-loop2", rig.PixelRect(reviveFrame));
                     break;
                 }
 

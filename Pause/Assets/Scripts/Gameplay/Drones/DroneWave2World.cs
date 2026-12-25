@@ -38,12 +38,14 @@ sealed class Wave2Pool
 // ================================ MISSILE POD ================================
 public static class DroneMissiles
 {
-    public const int Max = 48;
+    // (96: a CLUSTER SWARM at full rate with TWIN asks for about 80 at once -- 48 used to drop its seekers without a word. A launch that
+    //  still finds no room pays its damage to the drone's next hit: RosterAttacks.Owe.)
+    public const int Max = 96;
     struct M
     {
         public bool on, mini, breaks, cluster;
         public Vector2 at, dir;
-        public float life, damage, blast, speed;
+        public float life, damage, blast, speed, size;
         public ClearTarget target;
         public int ship, slot;
     }
@@ -52,7 +54,7 @@ public static class DroneMissiles
     public static int Launched, Blasts, Minis;
     public static int LiveCount { get { int n = 0; for (int i = 0; i < Max; i++) if (ms[i].on) n++; return n; } }
 
-    public static bool Launch(Vector2 at, Vector2 dir, int ship, int slot, float damage, float blast, bool breaks, bool cluster, bool mini)
+    public static bool Launch(Vector2 at, Vector2 dir, int ship, int slot, float damage, float blast, bool breaks, bool cluster, bool mini, float size = 1f)
     {
         for (int i = 0; i < Max; i++)
         {
@@ -61,12 +63,13 @@ public static class DroneMissiles
             {
                 on = true, mini = mini, breaks = breaks, cluster = cluster, at = at, dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector2.up,
                 life = mini ? DroneWave2Tuning.MiniLife : DroneWave2Tuning.MissileLife, damage = damage, blast = blast,
-                speed = mini ? DroneWave2Tuning.MiniSpeed : DroneWave2Tuning.MissileSpeed, ship = ship, slot = slot,
+                speed = mini ? DroneWave2Tuning.MiniSpeed : DroneWave2Tuning.MissileSpeed, ship = ship, slot = slot, size = size,
             };
             Launched++;
             if (mini) Minis++;
             return true;
         }
+        RosterAttacks.Owe(slot, damage * RosterAttacks.AmpMul * DroneBuild.EvoStep(slot));
         return false;
     }
 
@@ -114,7 +117,8 @@ public static class DroneMissiles
             if (t == null) continue;
             float reach = m.blast + t.Radius;
             if (((Vector2)t.transform.position - at).sqrMagnitude > reach * reach || !FloatieAim.Valid(t) || !t.isActiveAndEnabled) continue;
-            DroneForms.Strike(t.gameObject, m.ship, m.damage, at, c);
+            // (through the modules: AMPLIFIER, the evolution's level, CRIT, and for the missile itself SPLIT / ARC)
+            RosterAttacks.ModHit(m.slot, t, m.damage, at, c, !m.mini);
         }
         if (m.breaks) HostileShots.ClearWithin(at, m.blast);
         DroneAfflictions.Flash(at, m.blast, c);
@@ -123,7 +127,7 @@ public static class DroneMissiles
             {
                 float a = 45f + 90f * j;
                 Vector2 d = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
-                Launch(at + d * .15f, d, m.ship, m.slot, DroneWave2Tuning.MiniDamage, DroneWave2Tuning.MiniBlast, false, false, true);
+                Launch(at + d * .15f, d, m.ship, m.slot, DroneWave2Tuning.MiniDamage, DroneWave2Tuning.MiniBlast * m.size, false, false, true, m.size);
             }
     }
 
@@ -136,7 +140,7 @@ public static class DroneMissiles
             sr.transform.position = new Vector3(ms[i].at.x, ms[i].at.y, 0f);
             sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(ms[i].dir.y, ms[i].dir.x) * Mathf.Rad2Deg - 90f);
             float flick = (Time.frameCount + i) % 4 < 2 ? 1f : .92f;
-            sr.transform.localScale = new Vector3(1f, flick, 1f) * (ms[i].mini ? 1.1f : 1.6f);
+            sr.transform.localScale = new Vector3(1f, flick, 1f) * ((ms[i].mini ? 1.1f : 1.6f) * Mathf.Max(1f, ms[i].size));
             sr.color = ms[i].mini ? new Color(1f, .85f, .6f) : Color.white;
         }
     }
@@ -153,7 +157,7 @@ public static class DroneMissiles
 public static class DroneMines
 {
     const int Max = DroneWave2Tuning.MaxMines;
-    struct Mine { public bool on, napalm; public Vector2 at; public float age; public int level, slot; }
+    struct Mine { public bool on, napalm; public Vector2 at; public float age, share, size; public int level, slot; }
     static readonly Mine[] mines = new Mine[Max];
     static readonly Wave2Pool pool = new Wave2Pool("mine", Max, 70);
     static int layerSlot = -1, layerLevel, seenTurns;
@@ -185,13 +189,15 @@ public static class DroneMines
 
     static void Lay()
     {
-        int n = DroneWave2Tuning.MinesPerTurn[Mathf.Clamp(layerLevel, 1, DroneTypes.MasteryLevel)];
+        // THE MODULES (ModuleFit): TWIN lays more mines a turn at a share of the blast, BIG SHOT widens the blast and the trigger
+        var mods = ModuleFit.For(layerSlot);
+        int own = DroneWave2Tuning.MinesPerTurn[Mathf.Clamp(layerLevel, 1, DroneTypes.MasteryLevel)], n = own + mods.extra;
         for (int k = 0; k < n; k++)
         {
             int i = next; next = (next + 1) % Max;
             if (mines[i].on) Burst(i, -1, false);   // the oldest makes room (it goes off quietly)
-            float side = n == 1 ? 0f : Mathf.Lerp(-.35f, .35f, k / (float)(n - 1));
-            mines[i] = new Mine { on = true, napalm = layerNapalm, at = shipAt + new Vector2(side, -.2f), age = 0f, level = layerLevel, slot = layerSlot };
+            float side = n == 1 ? 0f : Mathf.Lerp(-.35f, .35f, k / (float)(n - 1)) * (1f + .25f * mods.extra);
+            mines[i] = new Mine { on = true, napalm = layerNapalm, at = shipAt + new Vector2(side, -.2f), age = 0f, level = layerLevel, slot = layerSlot, share = k < own ? 1f : mods.share, size = mods.size };
             DroneForms.MinesLaid++;
         }
     }
@@ -216,7 +222,7 @@ public static class DroneMines
             if (m.age > .25f)
             {
                 var live = ClearTarget.Hazards;
-                float trig = DroneWave2Tuning.MineTrigger[l];
+                float trig = DroneWave2Tuning.MineTrigger[l] * Mathf.Max(1f, m.size);
                 for (int k = 0; k < live.Count; k++)
                 {
                     var t = live[k];
@@ -238,7 +244,7 @@ public static class DroneMines
         if (!loud) return;
         DroneForms.MineBursts++;
         int l = Mathf.Clamp(m.level, 1, DroneTypes.MasteryLevel);
-        float blast = DroneWave2Tuning.MineBlast[l];
+        float blast = DroneWave2Tuning.MineBlast[l] * Mathf.Max(1f, m.size);
         Color c = m.napalm ? (Color)DroneWave2Art.Flame : (Color)DroneWave2Art.MineRed;
         var live = ClearTarget.Hazards;
         for (int k = live.Count - 1; k >= 0; k--)
@@ -248,7 +254,8 @@ public static class DroneMines
             if (t == null) continue;
             float reach = blast + t.Radius;
             if (((Vector2)t.transform.position - m.at).sqrMagnitude > reach * reach || !FloatieAim.Valid(t) || !t.isActiveAndEnabled) continue;
-            DroneForms.Strike(t.gameObject, shipId, DroneWave2Tuning.MineDamage, m.at, c);
+            // (through the modules: AMPLIFIER, CRIT, SPLIT, ARC, ECHO; a mine waits, so the rate lane is paid as damage)
+            RosterAttacks.ModHit(m.slot, t, DroneWave2Tuning.MineDamage * (m.share > 0f ? m.share : 1f), m.at, c, true, true);
         }
         if (DroneWave2Tuning.MinesClear(l)) HostileShots.ClearWithin(m.at, blast);
         DroneAfflictions.Flash(m.at, blast, c);
@@ -264,7 +271,7 @@ public static class DroneMines
             sr.transform.position = new Vector3(mines[i].at.x, mines[i].at.y, 0f);
             sr.transform.rotation = Quaternion.Euler(0f, 0f, mines[i].age * 40f);
             bool blink = Mathf.Repeat(mines[i].age, .5f) < .25f;
-            sr.transform.localScale = Vector3.one * 1.7f;
+            sr.transform.localScale = Vector3.one * (1.7f * Mathf.Max(1f, mines[i].size) * (mines[i].share > 0f && mines[i].share < 1f ? .7f + .3f * mines[i].share : 1f));
             sr.color = mines[i].napalm ? (blink ? new Color(1f, .8f, .4f) : new Color(1f, .6f, .3f)) : (blink ? Color.white : new Color(1f, .7f, .7f));
         }
     }

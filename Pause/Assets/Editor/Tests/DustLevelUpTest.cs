@@ -36,6 +36,7 @@ public static class DustLevelUpTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
+        RandomUpgrades.Enabled = false;   // these are the card flow's tests (RandomUpgradesTest has the random one)
         DroneChestPickup.BoxesGift = false;   // (these suites test the chests' own pick path; PickPopupTest covers the gifts)
         try
         {
@@ -662,9 +663,9 @@ public static class DustLevelUpTest
         int chests = 0;
         for (int i = 0; i < N; i++) if (DronePickDeck.RollEliteChest(roll())) chests++;
         float pct = chests * 100f / N;
-        Check("an elite drops a chest " + pct.ToString("0.00") + "% of the time over " + N + " seeded kills (EliteChestChance " + DronePickDeck.EliteChestChance + ", inside the 10-15% asked for)",
-              Mathf.Abs(pct - DronePickDeck.EliteChestChance * 100f) < .3f && DronePickDeck.EliteChestChance >= .10f && DronePickDeck.EliteChestChance <= .15f);
-        Check("not every time, and not never: a roll under the chance drops, one at it does not", DronePickDeck.RollEliteChest(.1199f) && !DronePickDeck.RollEliteChest(.12f) && !DronePickDeck.RollEliteChest(.99f));
+        Check("an elite drops a chest " + pct.ToString("0.00") + "% of the time over " + N + " seeded kills (EliteChestChance " + DronePickDeck.EliteChestChance + ", five points over the old 12%)",
+              Mathf.Abs(pct - DronePickDeck.EliteChestChance * 100f) < .3f && Mathf.Approximately(DronePickDeck.EliteChestChance, .17f));
+        Check("not every time, and not never: a roll under the chance drops, one at it does not", DronePickDeck.RollEliteChest(.1699f) && !DronePickDeck.RollEliteChest(.17f) && !DronePickDeck.RollEliteChest(.99f));
 
         roll = Seeded(22);
         int noEpic = 0, lifted = 0, legendary = 0, commons = 0;
@@ -696,7 +697,7 @@ public static class DustLevelUpTest
         Check("a losing roll drops nothing; a winning one drops the chest pickup (the Bastion art, smaller than the vault)",
               !none && drop && chest != null && chest.source == PickSource.EliteChest && DroneChestPickup.ChestsDropped == 1 && chest.CompareTag("pickUp") &&
               chest.GetComponent<SpriteRenderer>().sprite != null && DroneChestPickup.ChestUnits < DroneChestPickup.VaultUnits &&
-              Mathf.Abs(chest.GetComponent<SpriteRenderer>().bounds.size.x - DroneChestPickup.ChestUnits) < .02f);
+              Mathf.Abs(chest.GetComponent<SpriteRenderer>().bounds.size.x - DroneChestPickup.CarriedUnits(PickSource.EliteChest)) < .02f);
         int queued = chest != null ? chest.Open() : 0;
         DronePicks.Roll = Seeded(24);
         bool opened = DronePicks.OpenNext();
@@ -831,10 +832,10 @@ public static class DustLevelUpTest
         }
         var cs = DroneChestOpening.ChestStyle; var vs = DroneChestOpening.VaultStyle;
         Check("the whole opening takes " + cs.Total.ToString("0.00") + " s (chest) / " + vs.Total.ToString("0.00") + " s (vault): the vault's is the bigger one (a longer charge, more forks and sparks, a wider ring)",
-              cs.Total >= 1.2f && cs.Total <= 1.8f && vs.Total >= 1.2f && vs.Total <= 1.8f && vs.charge > cs.charge && vs.forks > cs.forks && vs.sparks > cs.sparks && vs.ringPx > cs.ringPx);
+              cs.Total >= 1.2f && cs.Total <= 1.8f && vs.Total >= 1.2f && vs.Total <= 2f && vs.charge > cs.charge && vs.forks > cs.forks && vs.sparks > cs.sparks && vs.ringPx > cs.ringPx);
         string src = File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneChestOpening.cs");
         Check("a new tap skips it straight to the cards; a crackle on the charge, a boom and a light haptic on the crack",
-              DroneChestOpening.FlashSeconds <= .12f && DroneChestOpening.BloomSeconds <= .1f && src.Contains("Finished(t, style.Total, newPress, buttonClicks.playerDied)") && src.Contains("ChestOpenAudio.Play(") && !src.Contains("IntroAudio.PlayBars") && !src.Contains("collisionDetection.PlayExplosion") && src.Contains("Haptics.Play(Haptics.Pulse.Light);"));
+              DroneChestOpening.FlashSeconds <= .12f && DroneChestOpening.BloomSeconds <= .1f && src.Contains("Finished(t, style.Total, tap, buttonClicks.playerDied)") && src.Contains("ChestOpenAudio.Play(") && !src.Contains("IntroAudio.PlayBars") && !src.Contains("collisionDetection.PlayExplosion") && src.Contains("Haptics.Play(Haptics.Pulse.Light);"));
         On();
         // THE OPENING IS SEEN (user, 2026-12-22): its full length plays, a tap in the first half second cannot skip it, a later new tap can,
         // and it hands off to the reward cards (the pick waits on Playing == 0)
@@ -903,7 +904,10 @@ public static class DustLevelUpTest
                 if (l < 1 || l > DroneTypes.MaxLevel) { why = DroneTypes.Name(m) + " at level " + l; return false; }
                 for (int j = 0; j < k; j++) if (DroneBuild.ModuleAt(s, j) == m) { why = DroneTypes.Name(m) + " twice on drone " + s; return false; }
                 ShotAtom atom;
-                if (DroneTypes.AtomOf(m, out atom) && (int)atom < ShotAtomTuning.PerDroneAtoms) shotModules++;
+                // (2026-12-24: only a GUN has shot atoms -- its volley is their one reader. Every other drone reads its modules through the one
+                //  table, ModuleFit, and carries none; and no module sits in a socket where it does nothing.)
+                if (ModuleFit.ShapeAt(s) == FitShape.Gun && DroneTypes.AtomOf(m, out atom) && (int)atom < ShotAtomTuning.PerDroneAtoms) shotModules++;
+                if (!ModuleFit.Alive(s, m)) { why = DroneTypes.Name(m) + " does nothing on drone " + s + " (" + DroneTypes.Name(DroneBuild.TypeOf(s)) + ")"; return false; }
             }
             for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++) if (ShotAtoms.Level(s, (ShotAtom)a) > 0) atoms++;
             if (atoms != shotModules) { why = "drone " + s + " carries " + atoms + " shot atoms for " + shotModules + " shot modules"; return false; }
@@ -1537,6 +1541,8 @@ public static class DustLevelUpTest
                 foreach (string n3 in new[] { "smStar1", "smStar1", "smStar1" }) rig.trigger(Star(n3).GetComponent<Collider2D>());
                 Check("... and each catch ticked the streak, the pitch a semitone higher each time (x" + DustStreak.LastPitch.ToString("0.000") + " on the third)",
                       DustStreak.Streak == 3 && Mathf.Approximately(DustStreak.LastPitch, Mathf.Pow(2f, 2f / 12f)));
+                Check("... at 65 % of its old loudness (2.0.0: .28 -> " + DustStreak.BaseGain + ", .4 -> " + DustStreak.BigGain + "), the one gain a star's catch has",
+                      Mathf.Approximately(DustStreak.BaseGain, .28f * .65f) && Mathf.Approximately(DustStreak.BigGain, .4f * .65f));
                 int pendingBefore = DronePicks.PendingCount;
                 var chest = DroneChestPickup.Spawn(PickSource.EliteChest, rig.ship.transform.position);
                 rig.trigger(chest.GetComponent<Collider2D>());

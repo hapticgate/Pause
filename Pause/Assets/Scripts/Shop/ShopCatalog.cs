@@ -53,7 +53,7 @@ public static class ShopCatalog
 {
     public const string Title = "SHOP";
     public const string RemoveAdsTitle = "REMOVE ADS";
-    public const string RemoveAdsText = "Support the devs by removing the ads";
+    public const string RemoveAdsText = "No ads, and one free revive every run";
     public const string ParagonTitle = "PARAGON";
     public const string ParagonText = "The prototype. Bought here, it joins your Space Dock.";
     public const string ParagonOwnedText = "In your Space Dock now.";

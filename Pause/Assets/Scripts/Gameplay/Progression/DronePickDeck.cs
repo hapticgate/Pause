@@ -58,10 +58,10 @@ public static class DronePickDeck
     // (A maxed squad's star dust cards: MaxedReward.)
 
     // THE ELITE CHEST: how often a killed elite drops one (EliteChestPickup), and its promise.
-    public const float EliteChestChance = .12f;
+    public const float EliteChestChance = .17f;
     public const PickRarity ChestGuarantee = PickRarity.Epic;
     // THE BOSS VAULT: how many picks it holds (70 / 25 / 5 %), one after another.
-    public static readonly int[] VaultPicks = { 2, 4, VaultLine.Max };   // boxes give MORE picks (roster v3) and lean rare
+    public static readonly int[] VaultPicks = { 2, 4, 5 };   // boxes give MORE picks (roster v3) and lean rare
     public static readonly float[] VaultOdds = { 70f, 25f, 5f };
 
     public static PickRarity RollRarity(PickSource source, float roll01)
@@ -523,7 +523,11 @@ public static class DronePickDeck
             case PickKind.Dust: return "SQUAD MAXED: PAID IN STAR DUST";
             case PickKind.Combo: return DroneTypes.Line(c.type, c.to);   // (the title and the hint carry the recipe: the line is authored to fit two lines on any card)
             case PickKind.Fusion: return DroneSquad.Slots >= DroneSquad.Capacity ? "SIX DRONES: IT TAKES ONE SLOT, THE OTHER IS FREED" : "A NEW SLOT OPENS FOR IT";
-            default: return DroneTypes.Line(c.type, c.to);
+            default:
+                // A MODULE'S LINE SAYS WHAT IT DOES ON THE DRONE IT GOES TO (ModuleFit: balls, lasers, mines ... not always bullets): a level-up
+                // names its drone; a new module lands on a random one, so its line is the one true for every drone it could land on
+                if (DroneTypes.IsModule(c.type)) return c.slot >= 0 ? ModuleFit.Line(ModuleFit.TypeAt(c.slot), c.type, c.to) : ModuleFit.NewLine(c.type, c.to);
+                return DroneTypes.Line(c.type, c.to);
         }
     }
 

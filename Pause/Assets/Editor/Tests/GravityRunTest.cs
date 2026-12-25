@@ -8,7 +8,7 @@ using UnityEngine;
 //   Elites      a GUNNER (the stock drone guns, straight-up fire, lining up under the nearest elite) flies the whole pass:
 //               after the pull every dogfight elite is on the board and inside the guns' reach for all but its way in, and
 //               each one dies to the guns within KillBound seconds of reaching the board -- none leaves alive at the wind-down.
-//   The pull    during the dive no elite takes a hit (guns, a pause jump, a ram) or starts an attack: it flees, immune.
+//   The pull    during the dive no elite starts an attack: it flees, and can be shot while it is still on screen.
 //   Rewards     3x star dust, 2x atoms of every kind, the faster guns: on exactly while the section runs, off at the boss
 //               approach (the wind-down; on a low boss world the denied climb's "ASCENDING"), sampled frame by frame.
 //   Clouds      the cloud cover (measured from the drawn banks and wisps: alpha x inked pixels x on-screen area) rises
@@ -96,6 +96,9 @@ public static class GravityRunTest
         EliteSystem.Clear();
         AltitudeChange.Reset();
         FloatieBullets.ReleaseAll();
+        DroneBuild.BeginRun();   // (the gunner flies the stock drone guns: no squad, module or shot atom left over from an earlier suite)
+        DroneSquad.BeginRun(Guns);
+        ShotAtoms.BeginRun();
         live = false;
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         Time.timeScale = 1f;
@@ -410,8 +413,8 @@ public static class GravityRunTest
         if (cause == EliteDamage.PlayerWeapon) killedByGuns.Add(e);
     }
 
-    // DURING THE PULL no elite takes or deals damage: one caught on the board through the dive is immune to the guns, a pause
-    // jump and a ram, starts no attack, and is gone (fled) by the bottom.
+    // DURING THE PULL no elite attacks: one caught on the board through the dive starts no attack, can be shot while it is
+    // still on screen, and is gone (fled, or shot down) by the bottom.
     static void PullImmunity(string world)
     {
         var wb = Fresh(world);
@@ -440,16 +443,19 @@ public static class GravityRunTest
             if (e == null || e.State == EliteState.Dead) break;
             pilot.position = new Vector3(e.Position.x, -3.2f, 0f);
             Guns_(Dt);
+            if (e == null || e.State == EliteState.Dead) break;   // (it can be shot down now: the guns may finish it mid-pull)
             if (e.TakeHit(EliteDamage.PlayerWeapon, e.Position)) taken++;
+            if (e == null || e.State == EliteState.Dead) break;
             if (e.TakeHit(EliteDamage.Teleport, e.Position, 1)) taken++;
+            if (e == null || e.State == EliteState.Dead) break;
             e.ForceAttack();
             if (e.State == EliteState.Attack) attackFrames++;
         }
         bool gone = e == null || e.State == EliteState.Dead || e.Hidden || e.Leaving;
         int lost = e != null ? hearts - e.TotalQuarters : 0;
-        Check(world + ": DURING THE PULL an elite takes no damage (" + taken + " hits landed, " + lost + " quarters lost over " + frames + " frames) and deals none (" +
+        Check(world + ": DURING THE PULL an elite on screen can be shot (" + taken + " hits landed, " + lost + " quarters lost over " + frames + " frames) and deals none (" +
               attackFrames + " frames attacking, " + (e != null ? e.Attacks - attacksBefore : 0) + " attacks started), and flees (" + (gone ? "gone" : "still there") + ")",
-              taken == 0 && lost == 0 && attackFrames == 0 && gone);
+              taken > 0 && attackFrames == 0 && gone);
         EliteDirector.WorldOverride = -1;
         EliteDogfight.EligibleOverride = null;
         Object.DestroyImmediate(director.gameObject);

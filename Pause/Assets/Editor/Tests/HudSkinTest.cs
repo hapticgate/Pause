@@ -60,7 +60,7 @@ public static class HudSkinTest
     // no per-world copies are left behind.
     static void SharedIcons()
     {
-        foreach (string path in new[] { HudSkin.SharedHomePath, HudSkin.SharedReplayPath })
+        foreach (string path in new[] { HudSkin.SharedHomePath, HudSkin.SharedReplayPath, HudSkin.SharedDronesPath })
         {
             var sprite = Resources.Load<Sprite>(path);
             Check(path + " loads", sprite != null);
@@ -71,7 +71,7 @@ public static class HudSkinTest
         for (int w = 0; w < HudSkin.WorldCount; w++)
         {
             string name = WorldManager.Worlds[w].displayName;
-            foreach (string leaf in new[] { "hud_home", "hud_replay" })
+            foreach (string leaf in new[] { "hud_home", "hud_replay", "hud_drones" })
                 Check(name + ": no per-world " + leaf + " copy", Resources.Load<Sprite>("HudSkins/" + name + "/" + leaf) == null);
             // full-colour pixel art: drawn untinted in every world (HudButtonsTest checks the art itself)
             Check(name + ": icon drawn untinted (white, opaque)", HudSkin.IconTint(w) == Color.white);
@@ -103,7 +103,7 @@ public static class HudSkinTest
         if (original) return;   // Space's glyphs are the original art, imported as they always were
         Check(world + ": " + path + " max size <= 1024", importer.maxTextureSize <= 1024);
         bool dp = path.EndsWith("dp_panel");
-        bool glyph = path == HudSkin.SharedHomePath || path == HudSkin.SharedReplayPath;
+        bool glyph = path == HudSkin.SharedHomePath || path == HudSkin.SharedReplayPath || path == HudSkin.SharedDronesPath;
         // the quick-action glyphs are hard pixel art: point-filtered and uncompressed (ASTC blocks smear the 4x pixels)
         // frames and death panels are soft painted art: ASTC 6x6 on phones (AndroidTextureDiet; the panels' metas are 6x6)
         var want = glyph ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_6x6;

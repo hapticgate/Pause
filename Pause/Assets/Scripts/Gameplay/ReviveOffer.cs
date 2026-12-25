@@ -17,9 +17,9 @@ public static class ReviveOffer
 {
     public struct Options
     {
-        public bool ad, rez, buyable;
+        public bool ad, rez, buyable, perk;
         public int held;
-        public bool Any { get { return ad || rez; } }
+        public bool Any { get { return ad || rez || perk; } }
     }
 
     public static bool IsOpen { get; private set; }
@@ -55,7 +55,9 @@ public static class ReviveOffer
         var o = new Options();
         o.held = RezStore.Held;
         o.buyable = RezPurchase.Available && !RezPurchase.Buying;
-        o.ad = ReviveRules.AdOffered(RunLoop.Index, ReviveRun.AdRevives, AdManager.ShopAdEnabled);
+        // a Remove Ads owner gets the free revive in the ad's place and is never asked to watch one
+        o.perk = ReviveRules.PerkOffered(AdFree.IsActive, ReviveRun.PerkRevives, ReviveRun.AdRevives);
+        o.ad = !AdFree.IsActive && ReviveRules.AdOffered(RunLoop.Index, ReviveRun.AdRevives + ReviveRun.PerkRevives, AdManager.ShopAdEnabled);
         o.rez = ReviveRules.RezOffered(o.held, RezPurchase.Available);
         return o;
     }
@@ -73,7 +75,7 @@ public static class ReviveOffer
         if (declinedOnce) { declinedOnce = false; return false; }
         if (who == null || !Eligible()) return false;
         var options = CurrentOptions();
-        if (!ReviveRules.ShouldOffer(true, options.ad, options.rez)) return false;
+        if (!ReviveRules.ShouldOffer(true, options.ad || options.perk, options.rez)) return false;
         var canvas = SceneUtil.FindAny("PopUpCanvas");
         var dead = Object.FindFirstObjectByType<playerIsDead>();
         if (canvas == null || dead == null || dead.deathHighScoreText == null) return false;
@@ -96,7 +98,7 @@ public static class ReviveOffer
             canvas.SetActive(false);
             return false;
         }
-        Debug.Log("[Revive] offered: ad=" + options.ad + " rez=" + options.rez + " held=" + options.held);
+        Debug.Log("[Revive] offered: ad=" + options.ad + " perk=" + options.perk + " rez=" + options.rez + " held=" + options.held);
         return true;
     }
 
@@ -141,7 +143,7 @@ public static class ReviveOffer
         awaitingPress = true;
         pressHeld = false;
         heldHit = null;
-        Debug.Log("[Revive] revived with " + kind + " (ad " + ReviveRun.AdRevives + ", rez " + ReviveRun.RezRevives + ")");
+        Debug.Log("[Revive] revived with " + kind + " (ad " + ReviveRun.AdRevives + ", rez " + ReviveRun.RezRevives + ", perk " + ReviveRun.PerkRevives + ")");
     }
 
     static void Decline()

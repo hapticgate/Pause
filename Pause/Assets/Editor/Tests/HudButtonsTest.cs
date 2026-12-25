@@ -43,6 +43,7 @@ public static class HudButtonsTest
         {
             { "Assets/Art/Resources/HudSkins/hud_home.png", "20b7ef20197c7b0a6321bfcafcbd2a0a" },
             { "Assets/Art/Resources/HudSkins/hud_replay.png", "991c57cd8ab19b0d2c0ee1eee4a39beb" },
+            { "Assets/Art/Resources/HudSkins/hud_drones.png", "fd36f152b05dade33d1f2263d26e9426" },
         };
         foreach (var kv in want)
         {
@@ -82,7 +83,7 @@ public static class HudButtonsTest
             Check(name + ": glyphs drawn untinted (white)", HudSkin.IconTint(w) == Color.white);
             Check(name + ": no halo (the keyline is in the art)", HudSkin.IconHalo(w).a <= 0f);
         }
-        foreach (string path in new[] { "Assets/Art/Resources/HudSkins/hud_home.png", "Assets/Art/Resources/HudSkins/hud_replay.png" })
+        foreach (string path in new[] { "Assets/Art/Resources/HudSkins/hud_home.png", "Assets/Art/Resources/HudSkins/hud_replay.png", "Assets/Art/Resources/HudSkins/hud_drones.png" })
         {
             int w, h; var px = Pixels(path, out w, out h);
             int opaque = 0, soft = 0, lime = 0, pink = 0, dark = 0, edge = 0, darkEdge = 0, blocky = 0, blocks = 0;

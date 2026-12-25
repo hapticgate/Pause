@@ -43,6 +43,7 @@ public class AndroidTextureDiet : AssetPostprocessor
     public static bool IsQuickActionGlyph(string path)
     {
         return path == "Assets/Art/Resources/HudSkins/hud_home.png" || path == "Assets/Art/Resources/HudSkins/hud_replay.png" ||
+               path == "Assets/Art/Resources/HudSkins/hud_drones.png" ||
                path == "Assets/Art/Resources/QuickActions/QuickAction_home_glyph.png" || path == "Assets/Art/Resources/QuickActions/QuickAction_replay_glyph.png";
     }
 

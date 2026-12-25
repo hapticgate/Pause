@@ -146,8 +146,8 @@ At launch (`LeaderboardRunTracker.Init` -> `Season2Migration.RunAtBoot`, before 
 
 | Device | Result |
 |---|---|
-| stamped season 3, or last version code at or above `SeasonConfig.Season3VersionCode` (10042 = 1.5.0) | untouched |
-| stamped season 2 (or none: Season 1), last version code below 10042, with save data | reset once, refund, message |
+| stamped season 3, or last version code at or above `SeasonConfig.Season3VersionCode` (10043 = 2.0.0) | untouched |
+| stamped season 2 (or none: Season 1), last version code below 10043, with save data | reset once, refund, message |
 | no save data (a fresh install) | stamped season 3, no refund, no message |
 
 A Season 1 save that skipped Season 2 goes straight to Season 3 with one refund (computed on what it owns). The cloud
@@ -237,6 +237,6 @@ Season 2 is offered to a Season 3 board. Old boards stay in the stores' own scre
 
 ### Release step
 
-`SeasonConfig.Season3VersionCode` is **10042** (1.5.0, `AndroidBundleVersionCode`). If the release ships with another
+`SeasonConfig.Season3VersionCode` is **10043** (2.0.0, `AndroidBundleVersionCode`). If the release ships with another
 code, set the constant to it in the version-bump PR (`BuildScript` refuses a build below it). The `release-android`
 skill's Season 2 line still says Season2VersionCode: it is Season3VersionCode now.

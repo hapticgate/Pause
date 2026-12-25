@@ -23,6 +23,7 @@ public static class PlayField
         public float safeBottom, safeTop;  // the safe area's edges (world y)
         public float bandBottom;           // the HUD top band's lowest edge (world y); = safeTop without a band
         public bool hasBand;               // false: no portrait screen to lay a band out on (editor, batch)
+        public float barRoom;              // no band but a HUD (a landscape window): how much lower the boss rests, under its health bar
         public float Height { get { return top - bottom; } }
         // A point `share` of the way up the view (0 its bottom, 1 its top).
         public float At(float share) { return bottom + share * (top - bottom); }
@@ -68,6 +69,8 @@ public static class PlayField
 
     // ---- live ---------------------------------------------------------------
 
+    public const float BarRoom = .35f;
+
     static Frame live;
     static bool liveValid;
     static float keyBottom, keyHeight, keyEdge;
@@ -107,8 +110,23 @@ public static class PlayField
             Rect readout = cam != null ? HudRect(screen, safe) : default(Rect);
             Rect[] cutouts = ScreenInfo.Overridden ? ScreenInfo.Cutouts : TopBand.CutoutsFor(safe, screen);
             live = For(bottom, height, screen, safe, cam != null && cam.orthographic ? BandBottomPx(safe, screen, readout, cutouts) : -1f);
+            if (!live.hasBand && readout.height > 0f) live.barRoom = BarRoom;
             return live;
         }
+    }
+
+    // The score read-out's rect on this screen (px; zero-sized with no HUD) down to everything it draws: the frame's
+    // painted bottom edge, and the LOOP badge when it sits under the board. What the boss's bar hangs under.
+    public static Rect ReadoutRect(Vector2 screen, Rect safe)
+    {
+        var f = Live;   // (finds the HUD)
+        Rect r = HudRect(screen, safe);
+        if (r.height <= 0f) return r;
+        float below = HudStyler.BoardVisibleBottomPx(r);
+        var board = styler != null ? styler.GetComponent<ScoreHud>() : null;
+        if (board != null && board.LoopUnderBoard) below += r.height * .22f;
+        r.yMin -= below;
+        return r;
     }
 
     // The score read-out's rect on this screen (px), if the HUD is up.

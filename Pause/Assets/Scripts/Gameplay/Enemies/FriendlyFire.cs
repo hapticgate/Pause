@@ -152,7 +152,7 @@ public static class FriendlyFire
         // has no collider for anyone) and its grace after a heart.
         var elite = t.Elite;
         if (elite != null || go.TryGetComponent(out elite))
-            return HostileFireElitesLoseOneHeart && elite.InPlay;
+            return HostileFireElitesLoseOneHeart && elite.ContactLive;
         return !SpawnProtected(t, graceSeconds);
     }
 
@@ -178,7 +178,7 @@ public static class FriendlyFire
             lastBossHit = clock;
             HostileBossHits++;
             Popup(go.transform.position);
-            BossEncounter.Instance?.TakePlayerHit(BossFriendlyFireWeight, at);   // (a real hit: the boss's 2x health counts it)
+            BossEncounter.Instance?.TakePlayerHit(BossFriendlyFireWeight, at);   // (a real hit: the boss's health scale counts it)
             return true;
         }
         var elite = t.Elite;
@@ -232,6 +232,7 @@ public static class FriendlyFire
         if (elite != null || go.TryGetComponent(out elite))
         {
             if (elite.State == EliteState.Dead) return false;
+            if (elite.Hittable && !elite.ContactLive) return false;   // (on its way in or out: not a body on the board)
             if (!elite.InPlay)
             {
                 // still parked / rising in the backdrop: it is the board's, it simply goes

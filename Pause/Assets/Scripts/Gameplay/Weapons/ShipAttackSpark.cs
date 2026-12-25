@@ -13,7 +13,7 @@ using UnityEngine;
 //     shots), or anything that is (or sits under) an IHostileShot, a BossProjectile or an IHostileZone;
 //   * not a mine laser (RailMineLaserHitbox) or a themed area hazard's hitbox (AttackHazardHitbox);
 //   * not a rail mine (RailMineMount, RailBombAnimator, the "mine" role);
-//   * an elite only while it is in play (InPlay: not parked / lifting off / hidden / dead);
+//   * an elite only while it can be hit (EliteShip.Hittable: on screen and not far below);
 //   * the boss body (BossTarget) counts, and takes the hit under its own 0.25 s hit window.
 // The player's own objects (Saboteur / Warden mines and sentries, projectiles) are never ClearTargets.
 public static class ShipAttackTargets
@@ -31,7 +31,7 @@ public static class ShipAttackTargets
         if (go.GetComponentInParent<IHostileShot>() != null || go.GetComponentInParent<BossProjectile>() != null ||
             go.GetComponentInParent<IHostileZone>() != null) return false;
         if (go.TryGetComponent(out EliteShip elite) || (elite = t.Elite) != null)
-            return elite.State != EliteState.Dead && elite.InPlay;
+            return elite.Hittable;
         return true;
     }
 

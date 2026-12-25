@@ -214,10 +214,12 @@ public static class DroneWave2Test
         DroneSquad.CollectCore(DroneMode.Straight); DroneSquad.CollectCore(DroneMode.Straight);
         DroneBuild.Sync();
         DroneBuild.SetType(0, DroneType.OrbitBlade, 1);
-        bool noGun = !DroneWave2.CanDeal(DroneType.FrostRounds, 1) && !DroneWave2.CanDeal(DroneType.Echo, 1) && DroneWave2.CanDeal(DroneType.NovaPulse, 1) && DroneWave2.CanDeal(DroneType.Twin, 1);
+        // (2026-12-24: TIME SHARD and ECHO are no longer gun-bound here. They act on every drone with a body / that deals damage now, and where
+        //  a module may land is one table's call: ModuleFit, tested in ModuleFitTest.)
+        bool noGun = !DroneWave2.CanDeal(DroneType.FrostRounds, 1) && DroneWave2.CanDeal(DroneType.Echo, 1) && DroneWave2.CanDeal(DroneType.TimeShard, 1) && DroneWave2.CanDeal(DroneType.NovaPulse, 1) && DroneWave2.CanDeal(DroneType.Twin, 1);
         DroneBuild.SetType(1, DroneType.Hunter, 1);
         bool withGun = DroneWave2.CanDeal(DroneType.FrostRounds, 0) && DroneWave2.CanDeal(DroneType.Echo, 0);
-        Check("shot mods (Frost, Burn, Gravity) and the bullet perks (Time Shard, Echo) are dealt only while another drone is a gun", noGun && withGun);
+        Check("the gun-bound drones (Cryo Caster, Solar Mortar, Singularity) are dealt only while another drone is a gun; Time Shard and Echo are not gun-bound (the module table decides where they land)", noGun && withGun);
     }
 
     // ---- 3. the pure models -----------------------------------------------------------------------------------

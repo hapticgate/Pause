@@ -56,11 +56,27 @@ public sealed class DroneModuleLooks : MonoBehaviour
     {
         var m = ModuleLook.None;
         if (slot < 0) return m;
-        if (ShotAtoms.Level(slot, ShotAtom.Twin) > 0) m |= ModuleLook.Twin;
-        if (ShotAtoms.Level(slot, ShotAtom.Pierce) > 0) m |= ModuleLook.Pierce;
-        if (ShotAtoms.Level(slot, ShotAtom.Split) > 0) m |= ModuleLook.Split;
-        if (ShotAtoms.Level(slot, ShotAtom.Ricochet) > 0) m |= ModuleLook.Ricochet;
-        if (ShotAtoms.Level(slot, ShotAtom.Arc) > 0) m |= ModuleLook.Arc;
+        if (RunLevel.Active)
+        {
+            // A PART IS DRAWN ONLY FOR A MODULE THAT ACTS ON THIS DRONE (the one table, ModuleFit.For: a level there is a module in a socket that
+            // changes what the drone does). The parts used to follow the shot atoms, which were written for any drone: a Pinball wore TWIN's
+            // second barrel while firing nothing extra.
+            var fit = ModuleFit.For(slot);
+            // (a shot atom is only ever written for a gun, DroneBuild.Apply: one that is set acts too)
+            if (fit.twin > 0 || ShotAtoms.Level(slot, ShotAtom.Twin) > 0) m |= ModuleLook.Twin;
+            if (fit.pierce > 0 || ShotAtoms.Level(slot, ShotAtom.Pierce) > 0) m |= ModuleLook.Pierce;
+            if (fit.split > 0 || ShotAtoms.Level(slot, ShotAtom.Split) > 0) m |= ModuleLook.Split;
+            if (fit.ricochet > 0 || ShotAtoms.Level(slot, ShotAtom.Ricochet) > 0) m |= ModuleLook.Ricochet;
+            if (fit.arc > 0 || ShotAtoms.Level(slot, ShotAtom.Arc) > 0) m |= ModuleLook.Arc;
+        }
+        else
+        {
+            if (ShotAtoms.Level(slot, ShotAtom.Twin) > 0) m |= ModuleLook.Twin;
+            if (ShotAtoms.Level(slot, ShotAtom.Pierce) > 0) m |= ModuleLook.Pierce;
+            if (ShotAtoms.Level(slot, ShotAtom.Split) > 0) m |= ModuleLook.Split;
+            if (ShotAtoms.Level(slot, ShotAtom.Ricochet) > 0) m |= ModuleLook.Ricochet;
+            if (ShotAtoms.Level(slot, ShotAtom.Arc) > 0) m |= ModuleLook.Arc;
+        }
         if (!RunLevel.Active) return m;
         // the wave-2 types only change the shot while wave 2 is on (FloatieBattery.Fire's Wave2Mods): never advertise an effect that is not there.
         // (BUZZSAW HALO never shows its RICOCHET: its body is out of formation, so no drone of it is drawn.)
@@ -73,8 +89,8 @@ public sealed class DroneModuleLooks : MonoBehaviour
             case DroneType.Railgun: m |= ModuleLook.Pierce; break;
             case DroneType.ClusterSwarm: m |= ModuleLook.Split; break;
         }
-        if (DroneWave2.Active && DroneBuild.HoldsModule(slot, DroneType.Echo)) m |= ModuleLook.Echo;   // (ECHO is a module on the drone now)
-        if (DroneBuild.CritChance(slot) > 0f) m |= ModuleLook.Crit;
+        if (DroneWave2.Active && DroneBuild.HoldsModule(slot, DroneType.Echo) && ModuleFit.ActsOn(slot, DroneType.Echo)) m |= ModuleLook.Echo;   // (ECHO is a module on the drone now)
+        if (DroneBuild.CritChance(slot) > 0f && ModuleFit.ActsOn(slot, DroneType.Crit)) m |= ModuleLook.Crit;
         return m;
     }
 
@@ -86,11 +102,12 @@ public sealed class DroneModuleLooks : MonoBehaviour
         int fused = RunLevel.Active && DroneTypes.IsCombo(DroneBuild.TypeOf(slot)) ? DroneBuild.PartBLevel(slot) : 0;
         switch (module)
         {
-            case ModuleLook.Twin: return Mathf.Max(1, ShotAtoms.Level(slot, ShotAtom.Twin));
-            case ModuleLook.Pierce: return Mathf.Max(1, ShotAtoms.Level(slot, ShotAtom.Pierce), fused);
-            case ModuleLook.Split: return Mathf.Max(1, ShotAtoms.Level(slot, ShotAtom.Split), fused);
-            case ModuleLook.Ricochet: return Mathf.Max(1, ShotAtoms.Level(slot, ShotAtom.Ricochet), fused);
-            case ModuleLook.Arc: return Mathf.Max(1, ShotAtoms.Level(slot, ShotAtom.Arc), fused);
+            // (the level of the module in the socket: a gun's is its shot atom, any other drone's is read from the build)
+            case ModuleLook.Twin: return Mathf.Max(1, AtomOrModule(slot, ShotAtom.Twin, DroneType.Twin));
+            case ModuleLook.Pierce: return Mathf.Max(1, AtomOrModule(slot, ShotAtom.Pierce, DroneType.Pierce), fused);
+            case ModuleLook.Split: return Mathf.Max(1, AtomOrModule(slot, ShotAtom.Split, DroneType.Split), fused);
+            case ModuleLook.Ricochet: return Mathf.Max(1, AtomOrModule(slot, ShotAtom.Ricochet, DroneType.Ricochet), fused);
+            case ModuleLook.Arc: return Mathf.Max(1, AtomOrModule(slot, ShotAtom.Arc, DroneType.Arc), fused);
         }
         if (RunLevel.Active)
         {
@@ -100,6 +117,11 @@ public sealed class DroneModuleLooks : MonoBehaviour
         }
         if (fused > 0) return fused;
         return RunLevel.Active ? Mathf.Max(1, DroneBuild.LevelOf(slot)) : 1;
+    }
+
+    static int AtomOrModule(int slot, ShotAtom atom, DroneType module)
+    {
+        return Mathf.Max(ShotAtoms.Level(slot, atom), RunLevel.Active ? DroneBuild.ModuleLevelOn(slot, module) : 0);
     }
 
     // The Crit glint's opacity at twinkle phase 0..1 (never past Alpha).

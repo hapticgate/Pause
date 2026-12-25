@@ -110,6 +110,9 @@ public class ProgressSnapshot
     public bool adFree;
     // Whole seconds of real play (PlayTime). Additive, no schema bump: an older blob lacks it (= 0). Merged by max.
     public int playTimeSeconds;
+    // RANDOM UPGRADES (RandomUpgrades): the pilot's own switch (0 never touched) and how far they are on the way to the
+    // upgrade cards. Additive, no schema bump (an older blob lacks both = 0).
+    public int randomUpgradesChoice, randomUpgradesStage;
     // Boosters (Boosters): four monotonic counters -- dust-multiplier purchases and milliseconds of boosted play spent, hazard-clear
     // charges bought and fired. Additive, no schema bump (an older blob lacks them = 0). Merged per counter by MAX: never summed (no
     // duplicated paid item), never lowered (a used charge or spent minute stays used); see ProgressMerge.
@@ -223,6 +226,8 @@ public class ProgressSnapshot
         s.startWorld = PlayerPrefs.HasKey(StartWorldKey) ? PlayerPrefs.GetInt(StartWorldKey, 0) + 1 : 0;
         s.hasDoneTut = RealString(TutorialKey) == "true";
         s.ultimateMode = UltimateSettings.SyncValue;
+        s.randomUpgradesChoice = RandomUpgrades.SyncChoice;
+        s.randomUpgradesStage = RandomUpgrades.Stage;
 
         var ships = new List<int>();
         for (int i = 0; i <= MaxShipIndex; i++)
@@ -377,6 +382,7 @@ public class ProgressSnapshot
         DroneDiscoveryStore.Reload();
         if (adFree) PlayerPrefs.SetInt(AdFree.Key, 1);   // never cleared: a snapshot without it (older save, other account) can't take the purchase away
         PlayTime.RestoreAtLeast(playTimeSeconds);   // never lowered: the larger value wins
+        RandomUpgrades.ApplySync(randomUpgradesChoice, randomUpgradesStage, playTimeSeconds);
         SetOrDelete(Boosters.DustBoughtLegacyKey, boostDustBought);
         SetOrDelete(Boosters.DustBoughtKey, boostDustBought5m);
         SetOrDelete(Boosters.DustUsedMsKey, boostDustUsedMs);

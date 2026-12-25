@@ -171,6 +171,7 @@ public static class ScoreHudStatusTest
             collisionDetection.MAXLIFE = 5; collisionDetection.lifeCounter = 2;
             hud.TickStatus(16f);
             Fade(hud, panel);
+            LineOnScreens();
         }
         finally
         {
@@ -257,65 +258,103 @@ public static class ScoreHudStatusTest
         ScreenFitScreens.ForgetStripChecks();
     }
 
-    // ---- 4. see-through while flying ----
+    // ---- 4. out of the way while flying: the board goes, the slim line stays ----
 
     static void Fade(ScoreHud hud, RectTransform panel)
     {
-        bool flying = false, blocked = false;
+        bool flying = false, blocked = false, ready = false;
         var flyingWas = ScoreHud.FlyingSource;
         var blockedWas = ScoreHud.FadeBlocked;
+        var shownWas = ScoreHud.LampShownSource;
+        var readyWas = ScoreHud.LampReadySource;
         ScoreHud.FlyingSource = () => flying;
         ScoreHud.FadeBlocked = () => blocked;
+        ScoreHud.LampShownSource = () => true;
+        ScoreHud.LampReadySource = () => ready;
         try
         {
             var g = hud.BoardGroup;
             Check("one CanvasGroup on the board's panel, at full, raycasts and interactable left on",
                   g != null && g.gameObject == panel.gameObject && g.alpha == 1f && g.blocksRaycasts && g.interactable && panel.GetComponents<CanvasGroup>().Length == 1);
             if (g == null) return;
+            var strip = hud.StatusStrip.GetComponent<CanvasGroup>();
+            var hearts = hud.HeartsIcon.GetComponent<Outline>();
+            var pauses = hud.PausesIcon.GetComponent<Outline>();
             const float step = 1f / 60f;
             float t = 50f;
-            System.Action<float, int, bool> run = (seconds, hearts, lit) =>
+            System.Action<float> run = seconds =>
             {
-                for (float x = 0f; x < seconds - 1e-5f; x += step) { t += step; hud.TickBoardFade(t, step, hearts, lit); }
+                for (float x = 0f; x < seconds - 1e-5f; x += step) { t += step; hud.TickStatus(t); hud.TickBoardFade(t, step); }
             };
+            System.Func<float> drones = () => hud.DronesIcon.canvasRenderer.GetAlpha() + hud.DronesText.canvasRenderer.GetAlpha();
+            System.Func<float> lamp = () => hud.UltimateLamp.canvasRenderer.GetAlpha();
 
-            run(.5f, 3, false);
-            Check("paused (finger up): the board at its full opacity", g.alpha == 1f);
+            run(.5f);
+            Vector3 rowAt = hud.HeartsIcon.transform.position, pausesRowAt = hud.PausesIcon.transform.position;
+            Check("paused (finger up): the full board, the strip on its row, drones drawn, no icon edges",
+                  g.alpha == 1f && hud.LineAmount == 0f && !strip.ignoreParentGroups && drones() == 2f && lamp() == 1f && !hearts.enabled && !pauses.enabled);
+
             flying = true;
-            run(.1f, 3, false);
+            run(.1f);
             float mid = g.alpha;
-            run(.15f, 3, false);
-            Check("flying (finger down): it fades to " + ScoreHud.FlyingAlpha + " over " + ScoreHud.FadeOutSeconds + " s (" + mid.ToString("0.00") + " half way, " + g.alpha.ToString("0.00") + ")",
-                  mid > .5f && mid < .75f && Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha));
+            run(.15f);
+            Check("flying (finger down): the board goes over " + ScoreHud.FadeOutSeconds + " s (" + mid.ToString("0.00") + " half way, " + g.alpha.ToString("0.00") + ")",
+                  mid > .3f && mid < .7f && g.alpha == 0f);
+            Check("... hearts and pauses stay at full (their group ignores the board's), with an ink edge",
+                  strip.ignoreParentGroups && strip.alpha == 1f && hud.HeartsIcon.canvasRenderer.GetAlpha() == 1f && hearts.enabled && pauses.enabled);
+            Check("... the drone count and the unlit ULT are gone", drones() == 0f && lamp() == 0f);
+            var corners = new Vector3[4];
+            panel.GetWorldCorners(corners);
+            float top = corners[1].y, left = corners[1].x;
+            hud.HeartsIcon.rectTransform.GetWorldCorners(corners);
+            Check("... the line is at the panel's top left, above where the row was (" + rowAt + " -> " + hud.HeartsIcon.transform.position + ")",
+                  hud.HeartsIcon.transform.position.y > rowAt.y && corners[0].x >= left - ScoreHud.LineInset && hud.HeartsIcon.transform.position.y < top);
+            Check("... no icon is drawn twice", Count(panel, ScoreHud.HeartsIconName) == 1 && Count(panel, ScoreHud.PausesIconName) == 1 && Count(panel, ScoreHud.UltimateLampName) == 1);
             Check("... and touches still go through it as before", g.blocksRaycasts && g.interactable);
+
+            ready = true;
+            run(step);
+            Check("ULT ready while flying: drawn, punching, and the board stays away", lamp() == 1f && hud.UltimateLamp.rectTransform.localScale.x > 1f && g.alpha == 0f);
+            run(.3f);
+            int lives = collisionDetection.lifeCounter;
+            collisionDetection.lifeCounter = lives + 1;
+            run(step);
+            Check("a heart lost while flying: the heart punches, the board stays away", hud.HeartsIcon.rectTransform.localScale.x > 1f && g.alpha == 0f &&
+                  hud.PausesIcon.rectTransform.localScale.x == 1f);
+            collisionDetection.lifeCounter = lives;
+            run(.3f);
+            score.pauseCounter++;
+            run(step);
+            Check("a pause gained while flying: the pause icon punches, the board stays away", hud.PausesIcon.rectTransform.localScale.x > 1f && g.alpha == 0f);
+            score.pauseCounter--;
+            run(.3f);
+            ready = false;
+            run(step);
+
             flying = false;
-            run(.06f, 3, false);
+            run(.06f);
             mid = g.alpha;
-            run(.08f, 3, false);
-            Check("the finger lifted (PAUSE): back to full over " + ScoreHud.FadeInSeconds + " s (" + mid.ToString("0.00") + " half way)", mid > .5f && mid < .75f && g.alpha == 1f);
+            run(.1f);
+            Check("the finger lifted (PAUSE): back to full over " + ScoreHud.FadeInSeconds + " s (" + mid.ToString("0.00") + " half way)", mid > .3f && mid < .7f && g.alpha == 1f);
+            Check("... the strip back on its row, nothing moved", (hud.HeartsIcon.transform.position - rowAt).sqrMagnitude < .01f &&
+                  (hud.PausesIcon.transform.position - pausesRowAt).sqrMagnitude < .01f && !strip.ignoreParentGroups && drones() == 2f && lamp() == 1f && !hearts.enabled);
 
-            flying = true;
-            run(.3f, 3, false);
-            t += step; hud.TickBoardFade(t, step, 2, false);
-            Check("a heart lost while faded: the board at full at once", g.alpha == 1f);
-            run(ScoreHud.NoticeSeconds - .1f, 2, false);
-            Check("... held for about " + ScoreHud.NoticeSeconds + " s", g.alpha == 1f);
-            run(.35f, 2, false);
-            Check("... then faded again", Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha));
-            t += step; hud.TickBoardFade(t, step, 3, false);
-            Check("a heart gained while faded: full again", g.alpha == 1f);
-            run(ScoreHud.NoticeSeconds + .3f, 3, false);
-            Check("... and faded after", Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha));
-            t += step; hud.TickBoardFade(t, step, 3, true);
-            Check("ULT READY lights while faded: full at once", g.alpha == 1f);
-            run(ScoreHud.NoticeSeconds + .3f, 3, true);
-            Check("... then faded again while it stays lit (one notice, not a board stuck at full)", Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha));
+            // a quick tap: partly out and straight back, no jump
+            flying = true; run(.05f); float part = g.alpha; flying = false; run(step);
+            Check("a quick tap: it turns round from where it was (" + part.ToString("0.00") + " -> " + g.alpha.ToString("0.00") + ")", part > 0f && part < 1f && g.alpha > part);
+            run(.3f);
 
-            blocked = true;
-            t += step; hud.TickBoardFade(t, step, 3, true);
-            run(.3f, 3, true);
-            Check("blocked (the tutorial, death): full, even with the finger down", g.alpha == 1f);
-            blocked = false;
+            flying = true; run(.3f);
+            blocked = true; run(step);
+            Check("blocked (the tutorial, death): the full board at once, even with the finger down", g.alpha == 1f && hud.LineAmount == 0f);
+            blocked = false; run(.3f);
+
+            var open = typeof(ReviveOffer).GetProperty("IsOpen").GetSetMethod(true);
+            open.Invoke(null, new object[] { true });
+            run(step);
+            Check("under the REVIVE card: no slim line (the board as paused, with no card over it here)", hud.LineAmount == 0f && !strip.ignoreParentGroups && g.alpha == 1f);
+            open.Invoke(null, new object[] { false });
+            flying = false; run(.3f);
 
             // the game's own rules for "blocked" and "flying"
             ScoreHud.FadeBlocked = blockedWas;
@@ -328,8 +367,8 @@ public static class ScoreHudStatusTest
             buttonClicks.playerDied = diedWas;
             startMenu.youAreInTutorial = tutWas;
             Check("the board stays opaque in the tutorial run and on death (the death panel)", tut && dead);
-            Check("full whatever the finger, in the tutorial (pure)", ScoreHud.BoardTarget(true, true, false) == 1f && ScoreHud.BoardTarget(true, false, false) == ScoreHud.FlyingAlpha &&
-                  ScoreHud.BoardTarget(false, false, false) == 1f && ScoreHud.BoardTarget(true, false, true) == 1f);
+            Check("full whatever the finger, when blocked (pure)", ScoreHud.BoardTarget(true, true) == 1f && ScoreHud.BoardTarget(true, false) == ScoreHud.FlyingAlpha &&
+                  ScoreHud.BoardTarget(false, false) == 1f);
 
             // OUT OF PAUSES: the world keeps running after a lift (WorldManager.Flying stays true), but the board still comes back
             ScoreHud.FlyingSource = flyingWas;
@@ -340,17 +379,17 @@ public static class ScoreHudStatusTest
             TouchInput.PressedOverride = () => down;
             try
             {
-                run(.3f, 3, false);
-                Check("0 pauses, finger down: the board fades to " + ScoreHud.FlyingAlpha, Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha));
+                run(.3f);
+                Check("0 pauses, finger down: the board is gone", g.alpha == 0f);
                 down = false;
                 bool worldRuns = WorldManager.Flying;
-                run(.2f, 3, false);
-                Check("0 pauses, finger LIFTED (the world still runs: " + worldRuns + "): the board is back at full opacity", worldRuns && g.alpha == 1f);
+                run(.2f);
+                Check("0 pauses, finger LIFTED (the world still runs: " + worldRuns + "): the board is back", worldRuns && g.alpha == 1f);
                 down = true;
-                run(.3f, 3, false);
-                Check("0 pauses, finger down again: it dims again", Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha));
+                run(.3f);
+                Check("0 pauses, finger down again: gone again", g.alpha == 0f);
                 down = false;
-                run(.2f, 3, false);
+                run(.2f);
                 Check("0 pauses, lifted again: full again", g.alpha == 1f);
             }
             finally { TouchInput.PressedOverride = null; score.pauseCounter = pausesWas; }
@@ -360,13 +399,11 @@ public static class ScoreHudStatusTest
             Time.timeScale = 0f;
             ScoreHud.FlyingSource = () => flying;
             ScoreHud.FadeBlocked = () => false;
-            flying = false;
-            run(ScoreHud.NoticeSeconds + .1f, 3, true);   // (the lamp is lit from here: its one notice has passed)
             flying = true;
-            run(.3f, 3, true);
-            bool fadedFrozen = Mathf.Approximately(g.alpha, ScoreHud.FlyingAlpha);
+            run(.3f);
+            bool fadedFrozen = g.alpha == 0f;
             flying = false;
-            run(.2f, 3, true);
+            run(.2f);
             Time.timeScale = scaleWas;
             string src = System.IO.File.ReadAllText("Assets/Scripts/UI/ScoreHud.cs");
             Check("unscaled time: it fades with time scale 0 (" + fadedFrozen + "), and the HUD feeds it the frame's unscaled time",
@@ -377,6 +414,84 @@ public static class ScoreHudStatusTest
         {
             ScoreHud.FlyingSource = flyingWas;
             ScoreHud.FadeBlocked = blockedWas;
+            ScoreHud.LampShownSource = shownWas;
+            ScoreHud.LampReadySource = readyWas;
         }
+    }
+
+    static int Count(RectTransform panel, string name)
+    {
+        int n = 0;
+        foreach (var t in panel.GetComponentsInChildren<Transform>(true)) if (t.name == name) n++;
+        return n;
+    }
+
+    // ---- 5. the slim line on real screens ----
+
+    static readonly string[] LineDevices = { "and-480x854", "flip7-1080x2520", "flip7-cover-948x1048", "iphone-15", "fold-1812x2176", "tab-1600x2560", "ipad-pro",
+                                             "tab-1024x768", "desk-1100x800", "desk-1920x1080" };
+
+    static void LineOnScreens()
+    {
+        var flyingWas = ScoreHud.FlyingSource;
+        var blockedWas = ScoreHud.FadeBlocked;
+        var shownWas = ScoreHud.LampShownSource;
+        var readyWas = ScoreHud.LampReadySource;
+        int pausesWas = score.pauseCounter;
+        try
+        {
+            foreach (var id in LineDevices)
+            {
+                var device = FitDevice.Find(id);
+                string bad = "not staged";
+                var screen = new FitScreen { id = "slim-line", scene = "gameS1", gameplayView = true, stage = rig => bad = StageLine(rig, device) };
+                var shot = ScreenFitRunner.Run(screen, device, null, 0);
+                Check(id + ": the slim line is inside the safe area, at the board's top, clear of Replay / Home and the boosters" +
+                      (shot.error != null ? " -- " + shot.error : bad != null ? " (" + bad + ")" : ""), shot.error == null && bad == null);
+            }
+        }
+        finally
+        {
+            score.pauseCounter = pausesWas;
+            ScoreHud.FlyingSource = flyingWas;
+            ScoreHud.FadeBlocked = blockedWas;
+            ScoreHud.LampShownSource = shownWas;
+            ScoreHud.LampReadySource = readyWas;
+        }
+    }
+
+    static string StageLine(ScreenFitRig rig, FitDevice device)
+    {
+        ScreenFitScreens.WorldBase(rig, 1, false);
+        score.pauseCounter = 15;
+        ScoreHud.FlyingSource = () => true;
+        ScoreHud.FadeBlocked = () => false;
+        ScoreHud.LampShownSource = () => true;
+        ScoreHud.LampReadySource = () => true;
+        var hud = Object.FindFirstObjectByType<ScoreHud>();
+        if (hud == null) return "no board";
+        float t = 500f;
+        for (int i = 0; i < 20; i++) { t += .05f; hud.TickStatus(t); hud.TickBoardFade(t, .05f); }
+        hud.TickStatus(t + 2f);
+        Canvas.ForceUpdateCanvases();
+        rig.Sync();
+
+        Vector2 size = ScreenInfo.Size;
+        var band = TopBand.FrameFor(ScreenInfo.SafeArea, size);
+        Rect board = rig.PixelRect(hud.BoardPanel);
+        var parts = new[] { hud.HeartsIcon.rectTransform, hud.HeartsText.rectTransform, hud.PausesIcon.rectTransform, hud.PausesText.rectTransform, hud.UltimateLamp.rectTransform };
+        foreach (var part in parts)
+        {
+            // (a count's box is the row's height: its middle is where the figure is drawn)
+            Rect r = rig.PixelRect(part);
+            var p = new Vector2(r.xMin + 1f, r.center.y);
+            var q = new Vector2(r.xMax - 1f, r.center.y);
+            if (!device.Safe.Contains(p) || !device.Safe.Contains(q)) return part.name + " outside the safe area " + r;
+            if (r.center.y < board.yMax - board.height * .34f) return part.name + " not at the board's top " + r + " of " + board;
+            if (PauseQuickActions.ScreenRectFor(band, size).Contains(p) || PauseQuickActions.ScreenRectFor(band, size).Contains(q)) return part.name + " under Replay / Home " + r;
+            for (int i = 0; i < BoosterHud.MaxSlots; i++)
+                if (BoosterHud.SlotRect(band, ScreenInfo.SafeArea, size, board, i).Overlaps(r)) return part.name + " under booster slot " + i;
+        }
+        return null;
     }
 }

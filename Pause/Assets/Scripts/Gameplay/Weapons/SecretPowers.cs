@@ -684,6 +684,17 @@ public class SecretPowerController : MonoBehaviour
 
     bool ShellDrawn => shellFx != null && shellFx.Active && shellFx.name == ShellAuraName;
 
+    // The shell's dome and the cloak's rim turn with the hull through a barrel roll (RollRider, AltitudeShipFx.Pose).
+    RollRider shellRoll, cloakRoll;
+    public bool ShellRolled => shellRoll.Rolled;
+    public bool CloakRolled => cloakRoll.Rolled;
+    void LateUpdate() { FollowRoll(); }
+    public void FollowRoll()
+    {
+        shellRoll.Follow(ShellDrawn ? shellFx.transform : null, transform);
+        cloakRoll.Follow(cloakFx != null && cloakFx.Active && cloakFx.name == CloakAuraName ? cloakFx.transform : null, transform);
+    }
+
     // The shell takes a hit: it shatters (a wide burst plus a bright inner
     // flash, distinct from every other power's), and the tight hull returns.
     void BreakShell()

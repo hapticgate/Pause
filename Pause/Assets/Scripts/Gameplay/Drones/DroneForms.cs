@@ -24,6 +24,8 @@ using UnityEngine;
 public class DroneForms : MonoBehaviour
 {
     const int Cap = DroneSquad.Capacity;
+    // a saw drone's blades: its own two at most, and TWIN's extras (ModuleFit.Extras: up to three)
+    public const int MaxBlades = 5;
     public const int BladeOrder = 73, PlateOrder = 73, RingOrder = 71, OrbOrder = 72, BadgeOrder = 76, LaneOrder = 70;
 
     public static DroneForms Current { get; private set; }
@@ -48,11 +50,14 @@ public class DroneForms : MonoBehaviour
     readonly float[] coilGrow = new float[Cap];
     // BUZZSAW HALO: each blade's flight
     enum Halo { Home, Out, Back }
-    readonly Halo[,] halo = new Halo[Cap, 2];
-    readonly Vector2[,] haloAt = new Vector2[Cap, 2];
-    readonly ClearTarget[,] haloTarget = new ClearTarget[Cap, 2];
-    readonly int[,] haloBounces = new int[Cap, 2];
-    readonly ClearTarget[,] haloLast = new ClearTarget[Cap, 2];
+    readonly Halo[,] halo = new Halo[Cap, MaxBlades];
+    readonly Vector2[,] haloAt = new Vector2[Cap, MaxBlades];
+    readonly ClearTarget[,] haloTarget = new ClearTarget[Cap, MaxBlades];
+    readonly int[,] haloBounces = new int[Cap, MaxBlades];
+    readonly ClearTarget[,] haloLast = new ClearTarget[Cap, MaxBlades];
+    // BEACON: TWIN's extra rings still to follow the burst, and the rate lane's share of a soaked shot carried over
+    readonly int[] novaExtra = new int[Cap];
+    readonly float[] novaScale = new float[Cap], novaCarry = new float[Cap];
     // SENTRY
     readonly bool[] sentryOut = new bool[Cap];
     readonly Vector3[,] sentrySpot = new Vector3[Cap, 2];
@@ -62,7 +67,7 @@ public class DroneForms : MonoBehaviour
     readonly SentryTurret[,] turrets = new SentryTurret[Cap, 2];
 
     // ---- the drawings, per slot (built on first use) ----
-    readonly SpriteRenderer[,] bladeSr = new SpriteRenderer[Cap, 2];
+    readonly SpriteRenderer[,] bladeSr = new SpriteRenderer[Cap, MaxBlades];
     readonly SpriteRenderer[,] plateSr = new SpriteRenderer[Cap, 2];
     readonly SpriteRenderer[] orbSr = new SpriteRenderer[Cap];
     readonly SpriteRenderer[] burstSr = new SpriteRenderer[Cap];
@@ -106,7 +111,7 @@ public class DroneForms : MonoBehaviour
     public int TurnsSeen { get { return turns.Turns; } }
 
     // ---- read-outs (tests, the GIF notes) ----
-    readonly Vector2[,] bladeAt = new Vector2[Cap, 2];
+    readonly Vector2[,] bladeAt = new Vector2[Cap, MaxBlades];
     public Vector2 BladeAt(int s, int k) { return halo[s, k] != Halo.Home || type[s] == DroneType.BuzzsawHalo ? haloAt[s, k] : bladeAt[s, k]; }
     public bool BladeOut(int s, int k) { return halo[s, k] != Halo.Home; }
     public float PlateAngle(int s) { return plates[s].Angle; }
@@ -216,7 +221,7 @@ public class DroneForms : MonoBehaviour
         {
             if (sentryOut[s]) RecallSentry(s, true);
             sentrySpots[s] = 0;
-            for (int k = 0; k < 2; k++) { halo[s, k] = Halo.Home; haloTarget[s, k] = null; haloLast[s, k] = null; }
+            for (int k = 0; k < MaxBlades; k++) { halo[s, k] = Halo.Home; haloTarget[s, k] = null; haloLast[s, k] = null; }
         }
         magnetHeld = 0; hungCount = 0;
         for (int i = 0; i < heldSr.Length; i++) Hide(heldSr[i]);
@@ -229,6 +234,7 @@ public class DroneForms : MonoBehaviour
         bool running = hold == FloatieBattery.Hold.None && dt > 0f;
         bool gone = hold == FloatieBattery.Hold.Dead || hold == FloatieBattery.Hold.Transition;
         Sync();
+        RosterAttacks.NoteShip(ship);
 
         // the finger: a pause starts (lifted) / ends (held again)
         if (hold == FloatieBattery.Hold.Frozen && lastHold == FloatieBattery.Hold.None) OnPauseStart(shipAt);
@@ -289,9 +295,9 @@ public class DroneForms : MonoBehaviour
                 if (type[s] == DroneType.Sentry || sentryOut[s]) RecallSentry(s, false);
                 blades[s] = default(BladeRing); blades[s].TurnsSeen = turns.Turns;
                 plates[s].Angle = 90f; nova[s] = default(NovaCharge); novaRing[s] = 0f; lance[s] = default(LanceLock);
-                coilGrow[s] = 0f;
+                coilGrow[s] = 0f; novaExtra[s] = 0; novaCarry[s] = 0f; novaScale[s] = 1f;
                 if (coil[s] != null) coil[s].Clear();
-                for (int k = 0; k < 2; k++) { halo[s, k] = Halo.Home; haloTarget[s, k] = null; haloLast[s, k] = null; }
+                for (int k = 0; k < MaxBlades; k++) { halo[s, k] = Halo.Home; haloTarget[s, k] = null; haloLast[s, k] = null; }
             }
             type[s] = t;   // (only wave 2's types have anything here: the rest fall to the default branch)
             level[s] = lv;
@@ -300,7 +306,8 @@ public class DroneForms : MonoBehaviour
 
     void HideSlot(int s)
     {
-        for (int k = 0; k < 2; k++) { Hide(bladeSr[s, k]); Hide(plateSr[s, k]); }
+        for (int k = 0; k < MaxBlades; k++) Hide(bladeSr[s, k]);
+        for (int k = 0; k < 2; k++) Hide(plateSr[s, k]);
         Hide(orbSr[s]); Hide(burstSr[s]); Hide(coilSr[s]); Hide(coilSr2[s]); Hide(laneSr[s]); Hide(beamSr[s]); Hide(reachSr[s]);
         if (type[s] == DroneType.None) { Hide(badgeSr[s]); }
     }
@@ -393,27 +400,38 @@ public class DroneForms : MonoBehaviour
 
     void StepBlades(int s, int lv, Vector3 shipAt, float dt, bool running)
     {
-        int n = DroneWave2Tuning.BladeCount[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)];
+        // THE MODULES (ModuleFit): TWIN adds blades at a share of the cut, BIG SHOT makes them bigger, the rate lane spins them faster (what
+        // its cap cannot show is paid as damage), RICOCHET lets a cut skip on (Cut)
+        var mods = ModuleFit.For(s);
+        float faster, paid;
+        ModuleFit.Rate(0f, out faster, out paid);
+        int own = DroneWave2Tuning.BladeCount[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)], n = Mathf.Min(MaxBlades, own + mods.extra);
         float ring = DroneWave2Tuning.BladeRing[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] * RingScale();
-        float r = DroneWave2Tuning.BladeRadius[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)];
-        if (running) blades[s].Step(dt, lv, turns.Turns);
+        float r = DroneWave2Tuning.BladeRadius[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] * mods.size;
+        if (running)
+        {
+            blades[s].Step(dt, lv, turns.Turns);
+            if (faster > 1f) blades[s].Angle = Mathf.Repeat(blades[s].Angle + DroneWave2Tuning.BladeSpin[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] * dt * (faster - 1f), 360f);
+        }
         Rect v = ShipTargets.View(0f);
         float edge = Mathf.Min(Mathf.Min(shipAt.x - v.xMin, v.xMax - shipAt.x), v.yMax - shipAt.y) - .2f;
         float reach = blades[s].Reach(ring, edge);
-        if (bladeTouch[s] == null) bladeTouch[s] = new[] { new EntryTracker(24), new EntryTracker(24) };
-        for (int k = 0; k < 2; k++)
+        if (bladeTouch[s] == null) { bladeTouch[s] = new EntryTracker[MaxBlades]; for (int k = 0; k < MaxBlades; k++) bladeTouch[s][k] = new EntryTracker(24); }
+        float damage = DroneWave2Tuning.BladeDamage[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] * paid;
+        for (int k = 0; k < MaxBlades; k++)
         {
             if (k >= n) { Hide(bladeSr[s, k]); continue; }
             float ang = BladeRing.BladeAngle(blades[s].Angle, k, n);
             Vector2 at = BladeRing.At(shipAt, ang, reach);
             bladeAt[s, k] = at;
-            if (running) Cut(s, k, at, r, DroneWave2Tuning.BladeDamage[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)]);
-            DrawBlade(s, k, at, r, blades[s].Flinging);
+            bool extra = k >= own;
+            if (running) Cut(s, k, at, r, extra ? damage * mods.share : damage, mods.ricochet);
+            DrawBlade(s, k, at, extra ? r * (.7f + .3f * mods.share) : r, blades[s].Flinging);
         }
     }
 
     // A blade at `at`: the shots it sweeps die, an enemy is cut once each time the blade reaches it.
-    void Cut(int s, int k, Vector2 at, float r, float damage)
+    void Cut(int s, int k, Vector2 at, float r, float damage, int ricochet = 0)
     {
         int shots = HostileShots.ClearWithin(at, r);
         if (shots > 0) { BladeShots += shots; FloatieFx.Spark(FloatieFx.Kind.Hit, at, Vector3.up, DroneWave2Art.SawCyan); }
@@ -430,7 +448,9 @@ public class DroneForms : MonoBehaviour
             if ((p - at).sqrMagnitude > reach * reach || !Enemy(t)) continue;
             if (!touch.Mark(t.GetInstanceID())) continue;
             BladeCuts++;
-            Strike(t.gameObject, ship, damage, at, DroneWave2Art.SawCyan);
+            RosterAttacks.ModHit(s, t, damage, at, DroneWave2Art.SawCyan);
+            // RICOCHET on a saw: the cut skips on to the nearest other enemies, each at a share of the cut
+            if (ricochet > 0) RosterAttacks.Skip(s, p, t, damage * RosterAttacks.AmpMul * ModuleFit.ExtraShare(ricochet), ModuleFit.Extras(ricochet), DroneWave2Tuning.HaloBounceReach, DroneWave2Art.SawCyan);
         }
         touch.End();
     }
@@ -453,14 +473,22 @@ public class DroneForms : MonoBehaviour
     void StepHalo(int s, Vector3 shipAt, float dt, bool running)
     {
         int lv = Mathf.Max(DroneTypes.FromOld(3), DroneBuild.PartALevel(s));
+        // THE MODULES (ModuleFit): TWIN adds blades at a share, BIG SHOT makes them bigger, the rate lane flies them faster; the evolution's
+        // own level (E2, E3) and AMPLIFIER reach the cut through RosterAttacks.ModHit
+        var mods = ModuleFit.For(s);
+        float faster, paid;
+        ModuleFit.Rate(0f, out faster, out paid);
+        int n = Mathf.Min(MaxBlades, 2 + mods.extra);
         float ring = DroneWave2Tuning.BladeRing[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] * RingScale();
-        float r = DroneWave2Tuning.BladeRadius[DroneTypes.FromOld(5)];   // (the old L5 slot = L7 now)
-        float damage = DroneWave2Tuning.BladeDamage[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] + .2f;
-        if (running) blades[s].Step(dt, DroneTypes.FromOld(5), turns.Turns);
-        if (bladeTouch[s] == null) bladeTouch[s] = new[] { new EntryTracker(24), new EntryTracker(24) };
-        for (int k = 0; k < 2; k++)
+        float r = DroneWave2Tuning.BladeRadius[DroneTypes.FromOld(5)] * mods.size;   // (the old L5 slot = L7 now)
+        float baseDamage = (DroneWave2Tuning.BladeDamage[Mathf.Clamp(lv, 0, DroneTypes.MasteryLevel)] + .2f) * paid;
+        if (running) blades[s].Step(dt * faster, DroneTypes.FromOld(5), turns.Turns);
+        if (bladeTouch[s] == null) { bladeTouch[s] = new EntryTracker[MaxBlades]; for (int k = 0; k < MaxBlades; k++) bladeTouch[s][k] = new EntryTracker(24); }
+        for (int k = 0; k < MaxBlades; k++)
         {
-            Vector2 home = BladeRing.At(shipAt, BladeRing.BladeAngle(blades[s].Angle, k, 2), ring);
+            if (k >= n) { Hide(bladeSr[s, k]); halo[s, k] = Halo.Home; haloTarget[s, k] = null; continue; }
+            float damage = k >= 2 ? baseDamage * mods.share : baseDamage;
+            Vector2 home = BladeRing.At(shipAt, BladeRing.BladeAngle(blades[s].Angle, k, n), ring);
             if (halo[s, k] == Halo.Home) haloAt[s, k] = home;
             if (running)
             {
@@ -469,11 +497,11 @@ public class DroneForms : MonoBehaviour
                     case Halo.Home:
                     {
                         // an enemy near the ship (and not the other blade's): out it flies
-                        var t = NearestEnemy(shipAt, DroneWave2Tuning.HaloReach, haloTarget[s, 1 - k]);
+                        var t = NearestEnemy(shipAt, DroneWave2Tuning.HaloReach, haloTarget[s, (k + 1) % n], n > 2 ? haloTarget[s, (k + 2) % n] : null);
                         if (t != null)
                         {
                             halo[s, k] = Halo.Out; haloTarget[s, k] = t; haloLast[s, k] = null;
-                            haloBounces[s, k] = DroneWave2Tuning.HaloBounces(DroneBuild.PartBLevel(s));
+                            haloBounces[s, k] = DroneWave2Tuning.HaloBounces(Mathf.Max(DroneBuild.PartBLevel(s), mods.ricochet));   // (its RICOCHET: the socket's copy, or the part it was made from: one and the same)
                             HaloLaunches++;
                         }
                         break;
@@ -484,12 +512,12 @@ public class DroneForms : MonoBehaviour
                         if (!Enemy(t)) { t = NearestEnemy(haloAt[s, k], DroneWave2Tuning.HaloBounceReach, haloLast[s, k]); haloTarget[s, k] = t; }
                         if (t == null) { halo[s, k] = Halo.Back; break; }
                         Vector2 to = t.transform.position;
-                        haloAt[s, k] = Vector2.MoveTowards(haloAt[s, k], to, DroneWave2Tuning.HaloSpeed * dt);
+                        haloAt[s, k] = Vector2.MoveTowards(haloAt[s, k], to, DroneWave2Tuning.HaloSpeed * faster * dt);
                         if ((haloAt[s, k] - to).sqrMagnitude <= (r + t.Radius) * (r + t.Radius))
                         {
                             BladeCuts++;
                             FloatieFx.Spark(FloatieFx.Kind.Bounce, to, Vector3.up, DroneWave2Art.SawCyan);
-                            Strike(t.gameObject, ship, damage, haloAt[s, k], DroneWave2Art.SawCyan);
+                            RosterAttacks.ModHit(s, t, damage, haloAt[s, k], DroneWave2Art.SawCyan);
                             haloLast[s, k] = t;
                             haloBounces[s, k]--;
                             haloTarget[s, k] = haloBounces[s, k] >= 0 ? NearestEnemy(to, DroneWave2Tuning.HaloBounceReach, t) : null;
@@ -498,7 +526,7 @@ public class DroneForms : MonoBehaviour
                         break;
                     }
                     case Halo.Back:
-                        haloAt[s, k] = Vector2.MoveTowards(haloAt[s, k], home, DroneWave2Tuning.HaloSpeed * 1.2f * dt);
+                        haloAt[s, k] = Vector2.MoveTowards(haloAt[s, k], home, DroneWave2Tuning.HaloSpeed * 1.2f * faster * dt);
                         if ((haloAt[s, k] - home).sqrMagnitude < .02f) { halo[s, k] = Halo.Home; haloTarget[s, k] = null; }
                         break;
                 }
@@ -506,7 +534,7 @@ public class DroneForms : MonoBehaviour
                 if (halo[s, k] == Halo.Home) Cut(s, k, haloAt[s, k], r, damage);
                 else { int shots = HostileShots.ClearWithin(haloAt[s, k], r); BladeShots += shots; }
             }
-            DrawBlade(s, k, haloAt[s, k], r, halo[s, k] != Halo.Home);
+            DrawBlade(s, k, haloAt[s, k], k >= 2 ? r * (.7f + .3f * mods.share) : r, halo[s, k] != Halo.Home);
         }
     }
 
@@ -577,23 +605,37 @@ public class DroneForms : MonoBehaviour
     {
         int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
         Vector3 at = Body(s);
-        float soak = DroneWave2Tuning.NovaSoak[l];
+        // THE MODULES (ModuleFit; a Beacon deals no damage, so only these three lanes reach it): BIG SHOT widens the soak and the ring; the rate
+        // lane makes every soaked shot count for more (+8% a level: it bursts sooner); TWIN sends more rings after the burst, each smaller
+        // by its share, clearing shots and stunning again.
+        var mods = ModuleFit.For(s);
+        float soak = DroneWave2Tuning.NovaSoak[l] * mods.size;
+        if (novaScale[s] <= 0f) novaScale[s] = 1f;
         if (running)
         {
             int n = HostileShots.ClearWithin(at, soak);
+            float rate = ModuleFit.RateBonus;
             for (int i = 0; i < n; i++)
             {
                 NovaSoaked++;
-                if (nova[s].Soak(l)) { novaRing[s] = .0001f; novaAt[s] = at; NovaBursts++; }
+                int counts = 1;
+                novaCarry[s] += rate;
+                while (novaCarry[s] >= 1f) { novaCarry[s] -= 1f; counts++; }
+                for (int c = 0; c < counts; c++)
+                    if (nova[s].Soak(l)) { novaRing[s] = .0001f; novaAt[s] = at; novaScale[s] = 1f; novaExtra[s] = mods.extra; NovaBursts++; }
             }
             if (novaRing[s] > 0f)
             {
                 novaRing[s] += dt / DroneWave2Tuning.NovaRingSeconds;
-                float maxR = DroneWave2Tuning.NovaToEdge(l) ? EdgeFrom(novaAt[s]) : DroneWave2Tuning.NovaRing[l];
+                float maxR = (DroneWave2Tuning.NovaToEdge(l) ? EdgeFrom(novaAt[s]) : DroneWave2Tuning.NovaRing[l] * mods.size) * novaScale[s];
                 float rNow = maxR * Mathf.Clamp01(novaRing[s]);
                 HostileShots.ClearWithin(novaAt[s], rNow);
                 Stun(novaAt[s], rNow, l, glacier);
-                if (novaRing[s] >= 1f) novaRing[s] = 0f;
+                if (novaRing[s] >= 1f)
+                {
+                    novaRing[s] = 0f;
+                    if (novaExtra[s] > 0) { novaExtra[s]--; novaRing[s] = .0001f; novaScale[s] = Mathf.Max(.3f, mods.share); }   // (TWIN: the next ring)
+                }
             }
         }
         // the orb swells as it fills
@@ -610,7 +652,7 @@ public class DroneForms : MonoBehaviour
         if (ring == null) burstSr[s] = ring = Sr("novaRing", DroneWave2Art.Ring, RingOrder);
         if (novaRing[s] > 0f)
         {
-            float maxR = DroneWave2Tuning.NovaToEdge(l) ? EdgeFrom(novaAt[s]) : DroneWave2Tuning.NovaRing[l];
+            float maxR = (DroneWave2Tuning.NovaToEdge(l) ? EdgeFrom(novaAt[s]) : DroneWave2Tuning.NovaRing[l] * mods.size) * novaScale[s];
             float rNow = maxR * Mathf.Clamp01(novaRing[s]);
             if (!ring.enabled) ring.enabled = true;
             ring.transform.position = novaAt[s];
@@ -656,8 +698,11 @@ public class DroneForms : MonoBehaviour
         int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
         Vector3 at = Body(s);
         if (coil[s] == null) coil[s] = new EntryTracker(32);
-        float r = DroneWave2Tuning.CoilRing[l] + (storm ? coilGrow[s] : 0f);
-        int chains = storm ? DroneWave2Tuning.StormChains : DroneWave2Tuning.CoilChains[l];
+        // THE MODULES (ModuleFit): BIG SHOT widens the ring, ARC adds chain links, TWIN throws extra bolts at a share on every zap. A coil
+        // has no beat to quicken (it zaps what crosses its ring), so the rate lane is paid as damage (RosterAttacks.ModHit).
+        var mods = ModuleFit.For(s);
+        float r = (DroneWave2Tuning.CoilRing[l] + (storm ? coilGrow[s] : 0f)) * mods.size;
+        int chains = (storm ? DroneWave2Tuning.StormChains : DroneWave2Tuning.CoilChains[l]) + ModuleFit.ArcJumps(mods.arc);
         float damage = DroneWave2Tuning.CoilDamage[storm ? DroneTypes.MasteryLevel : l];
         if (running)
         {
@@ -673,7 +718,19 @@ public class DroneForms : MonoBehaviour
                 float reach = r + t.Radius;
                 if (d.sqrMagnitude > reach * reach) continue;
                 if (!tr.Mark(t.GetInstanceID())) continue;
-                Zap(at, t, chains, damage, l >= DroneTypes.MasteryLevel || storm);
+                Zap(s, at, t, chains, damage, l >= DroneTypes.MasteryLevel || storm);
+                // TWIN: more bolts from the coil, at a share, to the next enemies near it (or the same one again when it is alone); they do not chain
+                ClearTarget last = t;
+                for (int e = 0; e < mods.extra; e++)
+                {
+                    var next = NearestEnemy(at, r + DroneWave2Tuning.CoilChainReach, t, last);
+                    if (next == null || next == last) next = Enemy(t) ? t : null;
+                    if (next == null) { RosterAttacks.Owe(s, damage * mods.share * RosterAttacks.AmpMul); continue; }
+                    VoltArcs.Begin(at, next.transform.position, VoltArcs.LinkLife * 1.1f, ShotAtomTuning.ArcCore, ShotAtomTuning.ArcOuter, ShotAtomTuning.ArcStar);
+                    CoilZaps++;
+                    RosterAttacks.ModHit(s, next, damage * mods.share, at, DroneWave2Art.CoilBlue, true, true);
+                    last = next;
+                }
             }
             tr.End();
             if (storm) coilGrow[s] = Mathf.MoveTowards(coilGrow[s], Mathf.Min(DroneWave2Tuning.StormGrowMax, tr.Inside * DroneWave2Tuning.StormGrowPerEnemy), dt * 1.5f);
@@ -697,10 +754,10 @@ public class DroneForms : MonoBehaviour
         Hide(orbSr[s]); Hide(burstSr[s]); Hide(laneSr[s]); Hide(beamSr[s]);
     }
 
-    static readonly ClearTarget[] zapped = new ClearTarget[8];
+    static readonly ClearTarget[] zapped = new ClearTarget[12];   // (STORM FRONT's 6 links, ARC's 4 more, the first enemy)
 
     // A zap on `first`, chaining on to the nearest un-zapped enemies (each a lightning link).
-    void Zap(Vector3 from, ClearTarget first, int chains, float damage, bool stun)
+    void Zap(int s, Vector3 from, ClearTarget first, int chains, float damage, bool stun)
     {
         int count = 0;
         zapped[count++] = first;
@@ -709,7 +766,7 @@ public class DroneForms : MonoBehaviour
         CoilZaps++;
         GameObject go = first.gameObject;
         Vector3 at = to;
-        bool dead = Strike(go, ship, damage, from, DroneWave2Art.CoilBlue);
+        bool dead = RosterAttacks.ModHit(s, first, damage, from, DroneWave2Art.CoilBlue, true, true);
         if (stun && !dead && go != null && Ordinary(go, true)) ShipSignatures.Stun(go, .8f);
         for (int j = 0; j < chains && count < zapped.Length; j++)
         {
@@ -732,7 +789,7 @@ public class DroneForms : MonoBehaviour
             VoltArcs.Begin(at, nt, VoltArcs.LinkLife * 1.3f, ShotAtomTuning.ArcCore, ShotAtomTuning.ArcOuter, ShotAtomTuning.ArcStar);
             zapped[count++] = next;
             CoilZaps++;
-            Strike(next.gameObject, ship, damage * .75f, at, DroneWave2Art.CoilBlue);
+            RosterAttacks.ModHit(s, next, damage * .75f, at, DroneWave2Art.CoilBlue, false, true);
             at = nt;
         }
         for (int i = 0; i < count; i++) zapped[i] = null;
@@ -745,8 +802,15 @@ public class DroneForms : MonoBehaviour
         int l = Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel);
         Vector3 at = Body(s);
         Rect v = ShipTargets.View(0f);
-        float laneHalf = rail ? DroneWave2Tuning.LanceLane[DroneTypes.MasteryLevel] : DroneWave2Tuning.LanceLane[l];
+        // THE MODULES (ModuleFit): BIG SHOT and PIERCE widen the lane and the beam, the rate lane shortens the lock (FireBeam: TWIN's extra
+        // beams, PIERCE's run through more enemies)
+        var mods = ModuleFit.For(s);
+        float wide = mods.size * (1f + ModuleFit.LancePierceWidth * mods.pierce);
+        float laneHalf = (rail ? DroneWave2Tuning.LanceLane[DroneTypes.MasteryLevel] : DroneWave2Tuning.LanceLane[l]) * wide;
         float lockSeconds = rail ? DroneWave2Tuning.RailgunLock : DroneWave2Tuning.LanceLock[l];
+        float faster, paid;
+        ModuleFit.Rate(lockSeconds, out faster, out paid);
+        lockSeconds /= faster;
         if (running)
         {
             bool inLane = false;
@@ -759,7 +823,7 @@ public class DroneForms : MonoBehaviour
                 if (p.y <= at.y || Mathf.Abs(p.x - at.x) > laneHalf + t.Radius || !v.Contains(p) || !Enemy(t)) continue;
                 inLane = true;
             }
-            if (lance[s].Step(dt, inLane, lockSeconds)) FireBeam(s, l, at, v, rail);
+            if (lance[s].Step(dt, inLane, lockSeconds)) FireBeam(s, l, at, v, rail, mods, wide, paid);
             if (beamLeft[s] > 0f) beamLeft[s] -= dt;
         }
         // the lane: a faint column that brightens as it locks on
@@ -779,7 +843,7 @@ public class DroneForms : MonoBehaviour
         {
             if (!bsr.enabled) bsr.enabled = true;
             float k = Mathf.Clamp01(beamLeft[s] / DroneWave2Tuning.LanceBeamSeconds);
-            float half = rail ? DroneWave2Tuning.LanceBeam[DroneTypes.MasteryLevel] * 1.4f : DroneWave2Tuning.LanceBeam[l];
+            float half = (rail ? DroneWave2Tuning.LanceBeam[DroneTypes.MasteryLevel] * 1.4f : DroneWave2Tuning.LanceBeam[l]) * wide;
             bsr.transform.position = at;
             bsr.transform.localScale = new Vector3(half * 2f / (7f / 64f) * (.6f + .4f * k), Mathf.Max(.1f, beamTop[s] - at.y) / (4f / 64f), 1f);
             bsr.color = rail ? new Color(1f, .75f, .65f, k) : new Color(1f, 1f, 1f, k);
@@ -790,38 +854,58 @@ public class DroneForms : MonoBehaviour
 
     static readonly ClearTarget[] beamHits = new ClearTarget[24];
 
-    void FireBeam(int s, int l, Vector3 at, Rect v, bool rail)
+    void FireBeam(int s, int l, Vector3 at, Rect v, bool rail, ModuleFit.Mods mods, float wide, float paid)
     {
         LanceBeams++;
-        float half = rail ? DroneWave2Tuning.LanceBeam[DroneTypes.MasteryLevel] * 1.4f : DroneWave2Tuning.LanceBeam[l];
+        float half = (rail ? DroneWave2Tuning.LanceBeam[DroneTypes.MasteryLevel] * 1.4f : DroneWave2Tuning.LanceBeam[l]) * wide;
         bool pierce = rail || DroneWave2Tuning.LancePierces(l);
+        // PIERCE on a beam that stops at the first enemy: it runs on through that many more
+        int through = pierce ? beamHits.Length : 1 + ModuleFit.PierceThrough(mods.pierce);
         float top = v.width > 1e4f ? at.y + 10f : v.yMax;
-        float damage = rail ? DroneWave2Tuning.RailgunDamage : DroneWave2Tuning.LanceDamage[l];
-        // what the beam reaches: everything in the lane (piercing), or the first thing up it
+        float damage = (rail ? DroneWave2Tuning.RailgunDamage : DroneWave2Tuning.LanceDamage[l]) * paid;
+        Color c = rail ? new Color(1f, .6f, .5f) : new Color(.7f, 1f, 1f);
+        float reached = BeamColumn(s, at, at.x, top, half, through, damage, c);
+        beamTop[s] = pierce ? top : reached;
+        beamLeft[s] = DroneWave2Tuning.LanceBeamSeconds;
+        if (rail || DroneWave2Tuning.LanceClears(l)) HostileShots.ShootDownAlong(at, new Vector2(at.x, beamTop[s]), half + .05f);
+        // TWIN: thinner beams beside the first (left, right, left), each hitting what stands in its own column at a share
+        for (int e = 0; e < mods.extra; e++)
+        {
+            float x = at.x + (half * 2f + .25f) * (1 + e / 2) * (e % 2 == 0 ? -1f : 1f);
+            float end = BeamColumn(s, new Vector3(x, at.y, 0f), x, top, half * .6f, through, damage * mods.share, c);
+            RosterAttacks.AddLine(new Vector2(x, at.y), new Vector2(x, pierce ? top : end), DroneWave2Tuning.LanceBeamSeconds, Mathf.Max(.04f, half * 1.2f), new Color(c.r, c.g, c.b, .85f));
+        }
+        FloatieFx.Spark(FloatieFx.Kind.UpgradeMuzzle, at, Vector3.up, c);
+    }
+
+    // One beam up a column from `from`: the lowest `through` enemies in it are hit (all of them for a piercing beam). Returns how high it reached.
+    float BeamColumn(int s, Vector3 from, float x, float top, float half, int through, float damage, Color c)
+    {
         int n = 0;
-        ClearTarget first = null;
         var live = ClearTarget.Hazards;
         for (int i = 0; i < live.Count; i++)
         {
             var t = live[i];
             if (t == null) continue;
             Vector3 p = t.transform.position;
-            if (p.y <= at.y || p.y > top || Mathf.Abs(p.x - at.x) > half + t.Radius || !Enemy(t)) continue;
-            if (pierce) { if (n < beamHits.Length) beamHits[n++] = t; }
-            else if (first == null || p.y < first.transform.position.y) first = t;
+            if (p.y <= from.y || p.y > top || Mathf.Abs(p.x - x) > half + t.Radius || !Enemy(t)) continue;
+            if (n < beamHits.Length) beamHits[n++] = t;
         }
-        if (!pierce && first != null) { beamHits[n++] = first; top = first.transform.position.y; }
-        beamTop[s] = top;
-        beamLeft[s] = DroneWave2Tuning.LanceBeamSeconds;
-        if (rail || DroneWave2Tuning.LanceClears(l)) HostileShots.ShootDownAlong(at, new Vector2(at.x, top), half + .05f);
-        Color c = rail ? new Color(1f, .6f, .5f) : new Color(.7f, 1f, 1f);
-        for (int i = 0; i < n; i++)
+        float reached = top;
+        int hits = Mathf.Min(n, through);
+        for (int h = 0; h < hits; h++)
         {
-            var t = beamHits[i];
-            beamHits[i] = null;
-            if (t != null && t.isActiveAndEnabled) Strike(t.gameObject, ship, damage, at, c);
+            // the lowest one not struck yet
+            int low = -1;
+            for (int i = 0; i < n; i++) if (beamHits[i] != null && (low < 0 || beamHits[i].transform.position.y < beamHits[low].transform.position.y)) low = i;
+            if (low < 0) break;
+            var t = beamHits[low];
+            beamHits[low] = null;
+            if (through < beamHits.Length) reached = t.transform.position.y;   // (a beam that does not pierce everything ends on the last enemy it strikes)
+            if (t.isActiveAndEnabled) RosterAttacks.ModHit(s, t, damage, from, c);
         }
-        FloatieFx.Spark(FloatieFx.Kind.UpgradeMuzzle, at, Vector3.up, c);
+        for (int i = 0; i < n; i++) beamHits[i] = null;
+        return reached;
     }
 
     // ================= SENTRY =================
@@ -1018,13 +1102,16 @@ public class DroneForms : MonoBehaviour
         hungCount = 0;
     }
 
+    static bool ShardSource(int slot) { return DroneSquad.IsActive(slot) && ModuleFit.HasBody(ModuleFit.ShapeAt(slot)); }
+
     void HangShards(int lv)
     {
         int n = DroneWave2Tuning.ShardBullets[Mathf.Clamp(lv, 1, DroneTypes.MasteryLevel)];
         bool fan = DroneWave2Tuning.ShardFan(lv);
-        // spread over the guns that are flying (an open Gunner counts)
+        // spread over the drones that are flying in the formation (ModuleFit: every drone with a body hangs shards from it now, not only the
+        // guns; a saw is out of the formation and hangs none)
         int guns = 0;
-        for (int i = 0; i < DroneSquad.Slots; i++) if (DroneSquad.IsActive(i) && Fires(i)) guns++;
+        for (int i = 0; i < DroneSquad.Slots; i++) if (ShardSource(i)) guns++;
         if (guns == 0) return;
         hungCount = 0;
         int k = 0;
@@ -1033,7 +1120,7 @@ public class DroneForms : MonoBehaviour
         {
             int slot = -1, seen = 0;
             for (int i = 0; i < DroneSquad.Slots; i++)
-                if (DroneSquad.IsActive(i) && Fires(i)) { if (seen == b % guns) { slot = i; break; } seen++; }
+                if (ShardSource(i)) { if (seen == b % guns) { slot = i; break; } seen++; }
             if (slot < 0) break;
             Vector3 from = battery != null ? battery.MuzzleFor(slot) : transform.position;
             Vector3 heading = fan ? Quaternion.Euler(0f, 0f, Mathf.Lerp(-40f, 40f, n > 1 ? b / (float)(n - 1) : .5f)) * Vector3.up : Toward(from);

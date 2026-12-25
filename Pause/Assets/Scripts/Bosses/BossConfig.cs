@@ -76,12 +76,25 @@ public static class BossConfig
     // Phase 3 (the last third) shortens every pattern's cooldown by this.
     public static float FinalPhaseCooldownScale = 0.75f;
 
-    // user Dec 22 2026: bosses 2x health. Every hit on a boss counts 1 / this against its hearts and armour bars (BossEncounter.ApplyHit),
-    // so each boss takes this many times the damage to kill at the same heart count, damage stages and phase fractions; the HP bar and the
+    // user Dec 22 2026: bosses 2x health; Dec 24 2026: up to 4x, tuned per world so an average squad wins in about 60-90 s
+    // and a strong one takes 40 s or more (BossFightTimeTest.Report); never under 2. Every hit on a boss counts 1 / its world's scale against its hearts and armour bars (BossEncounter.ApplyHit),
+    // so each boss takes that many times the damage to kill at the same heart count, damage stages and phase fractions; the HP bar and the
     // pause attack's 8 % read the scaled max (BossEncounter.MaxHp). Ordinary enemies and elites are untouched.
-    public const float ShippedBossHealthScale = 2f;
-    // (a static so the test sandbox can run the suites written for one-hit-one-heart at 1, like EliteDef.ScaleOverride; BossHealthScaleTest checks 2)
-    public static float BossHealthScale = ShippedBossHealthScale;
+    // TUNE A BOSS HERE, one entry per world (WorldManager.Worlds order).
+    public static readonly float[] WorldHealthScale =
+    {
+        2f,   // Space
+        2f,   // Frost
+        2.5f, // Verdant
+        2f,   // Ember
+        3f,   // Tide
+        3.5f, // Storm
+        2.5f, // Desert
+        3f,   // Spire
+    };
+    // null in the game. The test sandbox sets 1 for the suites written for one hit = one heart, like EliteDef.ScaleOverride.
+    public static float? HealthScaleOverride;
+    public static float HealthScale(int world) => HealthScaleOverride ?? WorldHealthScale[Mathf.Clamp(world, 0, WorldHealthScale.Length - 1)];
 
     // One heart is one hit point; all damage remains in quarter-heart units.
     public static int HitPoints => Hearts;
@@ -147,7 +160,7 @@ public static class BossConfig
     // false: the authored constants on every screen (rest 3.15, shots at their authored speed, lobs aimed at y -3.2):
     // for before / after comparisons.
     public static bool FitToView = true;
-    public static float BossTopMargin = .2f;     // world u between the cell's top (top of its sway) and the band
+    public static float BossTopMargin = .42f;    // world u between the cell's top (top of its sway) and the band: the health bar hangs there
     public const float AuthoredBossY = 3.15f;
     public const float AuthoredBossShare = (AuthoredBossY + 5f) / 10f;
     public static float BossWorldSize = 3.3f;   // one atlas cell, in world units
@@ -241,7 +254,7 @@ public static class BossConfig
     {
         if (!FitToView) return AuthoredBossY;
         float authored = f.At(AuthoredBossShare);
-        if (!f.hasBand) return authored;
+        if (!f.hasBand) return authored - f.barRoom;
         // never lower than the middle of the view (a squat window)
         return Mathf.Max(f.bandBottom - BossTopMargin - TopReach, f.At(.5f));
     }

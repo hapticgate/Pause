@@ -57,6 +57,7 @@ public class BoosterHud : MonoBehaviour
         return new[]
         {
             PauseQuickActions.ScreenRectFor(band, screen),
+            PauseQuickActions.DronesRect(band, screen),
             warning.chip,
             warning.banner,
             PortalPressureHud.ChipScreenRect(band, portalScale > 0f ? portalScale : 1f),
@@ -228,6 +229,8 @@ public class BoosterHud : MonoBehaviour
         int n = BoosterHudSource.Read(entries);
         if (n > 0 && canvas == null) Build();
         if (canvas == null) return;
+        // the column draws above the popup canvas: it goes while the REVIVE card asks
+        if (canvas.enabled == ReviveOffer.IsOpen) canvas.enabled = !ReviveOffer.IsOpen;
 
         bool kindsChanged = n != shownCount;
         for (int i = 0; i < n && !kindsChanged; i++) kindsChanged = shownKinds[i] != entries[i].kind;

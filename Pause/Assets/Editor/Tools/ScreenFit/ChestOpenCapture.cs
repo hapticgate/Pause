@@ -81,13 +81,119 @@ public static class ChestOpenCapture
         var go = DroneChestPickup.Spawn(PickSource.BossVault, bossAt);
         var box = go.GetComponent<DroneChestPickup>();
         if (!opening) { box.Apply(t); rig.Sync(); return; }
-        box.Apply(DroneChestPickup.ArriveSeconds + 2f);
+        box.Apply(ChestMonster.PopBeat);
         Vector3 at = go.transform.position;
         Object.DestroyImmediate(go);
         var o = DroneChestOpening.Play(PickSource.BossVault, at, DroneChestPickup.VaultUnits, null, BoxTier.Rare);
         if (o == null) throw new System.Exception("no opening built");
         o.Step(t);
-        var pv = DronePickView.Build(); pv.ShowStamp(t);
+        rig.Sync();
+    }
+
+    // SOMETHING INSIDE THE BOX, frame strips: the pull, the knocks and the break (elite and vault), the in-flight break under RANDOM
+    // UPGRADES, and six vault items in one line. CHESTOPEN_DIR, CHESTOPEN_DEVICES (the first: the strips; all: the six-item line).
+    //   scripts/unity-batch.sh -executeMethod ChestOpenCapture.RunMonster
+    public static void RunMonster()
+    {
+        string dir = System.Environment.GetEnvironmentVariable("CHESTOPEN_DIR") ?? "/private/tmp/pause-chest-open";
+        string[] ids = (System.Environment.GetEnvironmentVariable("CHESTOPEN_DEVICES") ?? "flip7-1080x2520,flip7-cover-948x1048").Split(',');
+        RunLevel.ForceForTests = true;
+        try
+        {
+            float[] pull = { .1f, .3f, .5f, .65f, .76f, .84f };
+            float[] elite = { .09f, .2f, .35f, .44f, .63f, .7f, .86f, .93f, 1.02f, 1.1f, 1.22f, 1.4f, 1.7f };
+            float[] vault = { .11f, .33f, .55f, .65f, .85f, .95f, 1.12f, 1.2f, 1.28f, 1.38f, 1.5f, 1.7f, 2.05f };
+            Strip(dir, "pull-elite", ids[0], pull, (rig, t) => Pull(rig, PickSource.EliteChest, t, 0));
+            Strip(dir, "pull-elite-frost", ids[0], pull, (rig, t) => Pull(rig, PickSource.EliteChest, t, 1));
+            Strip(dir, "pull-elite-ember", ids[0], pull, (rig, t) => Pull(rig, PickSource.EliteChest, t, 3));
+            Strip(dir, "shake-elite", ids[0], elite, (rig, t) => Open(rig, PickSource.EliteChest, t, false, 0));
+            Strip(dir, "shake-vault", ids[0], vault, (rig, t) => Open(rig, PickSource.BossVault, t, false, 0));
+            Strip(dir, "inflight-elite", ids[0], elite, (rig, t) => Open(rig, PickSource.EliteChest, t, true, 3));
+            if (ids.Length > 1) Strip(dir, "shake-elite-cover", ids[1], elite, (rig, t) => Open(rig, PickSource.EliteChest, t, false, 3));
+            var combo = DroneTypes.ActiveCombos[0];
+            var six = new[]
+            {
+                new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Gunner, slot = 0, from = 1, to = 2 },
+                new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 1, from = 1, to = 2 },
+                new PickCard { rarity = PickRarity.Epic, kind = PickKind.NewType, type = DroneType.Hunter, slot = 2, to = 1 },
+                new PickCard { rarity = PickRarity.Legendary, kind = PickKind.LevelUp, type = DroneType.Siphon, slot = 3, from = 3, to = 4 },
+                new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, slot = -1, dust = 12f },
+                new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = combo.type, slot = 0, otherSlot = 1, partA = combo.a, partB = combo.b, to = DroneTypes.MaxLevel },
+            };
+            foreach (string id in new[] { "flip7-cover-948x1048", "flip7-1080x2520", "and-480x854", "and-720x1280", "desk-1100x800" })
+                Strip(dir, "vault6-" + id, id, new[] { 9f }, (rig, t) =>
+                {
+                    ScreenFitScreens.GameInWorld(rig, 0);
+                    foreach (var n in new[] { "paused", "goText" }) { var g = SceneUtil.FindAny(n); if (g != null) g.SetActive(false); }
+                    Canvas.ForceUpdateCanvases();
+                    var view = DroneVaultLineView.Build();
+                    rig.Sync();
+                    view.Show(six, BoxTier.Legendary, 1); view.Snap(); rig.Sync(); view.Layout(); view.Snap(); rig.Sync();
+                });
+        }
+        finally { RunLevel.ForceForTests = false; DroneChestOpening.ResetForRun(); DroneChestPickup.ClearLive(); ChestMonster.ShipForTests = null; }
+        UnityEditor.EditorApplication.Exit(0);
+    }
+
+    static void Strip(string dir, string name, string id, float[] times, System.Action<ScreenFitRig, float> stage)
+    {
+        string sub = Path.Combine(dir, name); Directory.CreateDirectory(sub);
+        var device = FitDevice.Find(id);
+        if (device == null) foreach (var d in FitDevice.Desktops) if (d.id == id) device = d;
+        for (int i = 0; i < times.Length; i++)
+        {
+            float t = times[i];
+            using var sandbox = new TestHarness.Sandbox();
+            var screen = new FitScreen { id = "chest-" + name, scene = "gameS1", gameplayView = true, fullBleed = true, stage = rig => stage(rig, t) };
+            var result = ScreenFitRunner.Run(screen, device, Path.Combine(sub, "f_" + i.ToString("00") + ".png"), 0);
+            if (result.error != null) throw new System.Exception(result.error);
+        }
+        Debug.Log("[CHESTOPEN] wrote " + sub);
+    }
+
+    static void Flight(ScreenFitRig rig, int world)
+    {
+        ScreenFitScreens.GameInWorld(rig, world);
+        foreach (var n in new[] { "paused", "goText", "placeFingerHereText" }) { var g = SceneUtil.FindAny(n); if (g != null) g.SetActive(false); }
+        foreach (var stale in Resources.FindObjectsOfTypeAll<MeshRenderer>()) if (stale != null && stale.name == "chestPiece") Object.DestroyImmediate(stale.gameObject);   // (the last frame's pieces)
+        var ship = GameObject.Find("~FitShip");
+        if (ship == null) throw new System.Exception("no ship");
+        var art = ShipHullArt.Rest(10);
+        if (art == null) throw new System.Exception("no hull art");
+        var hull = ship.GetComponent<SpriteRenderer>();
+        hull.sprite = art; hull.sortingOrder = 0;
+        ship.transform.localScale = Vector3.one * (.9f / art.bounds.size.x);   // (about the drawn width in flight)
+        ship.transform.position = new Vector3(0f, rig.WorldView.yMin + rig.WorldView.height * .22f, 0f);
+        ChestMonster.ShipForTests = ship.transform;
+        foreach (var stale in Resources.FindObjectsOfTypeAll<SpriteRenderer>()) if (stale != null && (stale.name == "bit" || stale.name == "chestBit")) Object.DestroyImmediate(stale.gameObject);
+        DroneChestPickup.ClearLive(); DroneChestOpening.ResetForRun(); DronePicks.BeginRun();
+    }
+
+    static void Pull(ScreenFitRig rig, PickSource source, float t, int world)
+    {
+        Flight(rig, world);
+        Rect view = rig.WorldView;
+        var go = DroneChestPickup.Spawn(source, new Vector3(view.xMin + view.width * .2f, view.yMax - 2f, 0f));
+        var box = go.GetComponent<DroneChestPickup>();
+        for (float at = 0f; at < t && go != null; at += 1f / 60f) box.Step(1f / 60f);
+        rig.Sync();
+    }
+
+    static void Open(ScreenFitRig rig, PickSource source, float t, bool flight, int world)
+    {
+        Flight(rig, world);
+        var o = DroneChestOpening.Play(source, ChestMonster.ShipForTests.position + Vector3.up * 2f, flight ? DroneChestPickup.CarriedUnits(source) : source == PickSource.BossVault ? DroneChestPickup.VaultUnits : DroneChestPickup.ChestUnits, null, BoxTier.Normal, flight);
+        if (o == null) throw new System.Exception("no opening built");
+        o.Step(t);
+        // the order (user): PAUSED! and the cards only once the box is done -- the frame past its end shows them
+        if (!flight && t >= o.Timing.Total)
+        {
+            Object.DestroyImmediate(o.gameObject);
+            foreach (var bit in Resources.FindObjectsOfTypeAll<SpriteRenderer>()) if (bit != null && bit.name == "chestBit") bit.enabled = false;
+            var card = new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Hunter, slot = 1, to = 1 };
+            var pv = DronePickView.Build(); rig.Sync();
+            pv.SetGift(true, 1, false, true); pv.Show(new[] { card }, source, 1, 2, 4, 1, false, 15, 0f, 3); pv.Snap(); rig.Sync(); pv.Layout(); pv.Snap();
+        }
         Canvas.ForceUpdateCanvases();
         rig.Sync();
     }

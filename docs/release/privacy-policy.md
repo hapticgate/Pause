@@ -50,13 +50,13 @@ Pause has a leaderboard that Android and iOS players share, shown in the game an
 
 **How long we keep it.** Until you delete it or ask us to. We do not expire entries on a schedule.
 
-**Turn sharing off.** In the game, open Options > Leaderboard Settings and switch off *Share scores across platforms*. This stops new uploads. It does **not** delete what is already stored. *Sync now* in the same screen sends your latest bests when sharing is on.
+**Turn sharing off.** In the game, open Settings > Leaderboard Settings and switch off *Share scores across platforms*. This stops new uploads. It does **not** delete what is already stored. *Sync now* in the same screen sends your latest bests when sharing is on.
 
 ### Delete your leaderboard data (Pause by HapticGate)
 
 (Site anchor: `#delete-leaderboard-data`.)
 
-- **In the game:** Options > Leaderboard Settings > *Delete my shared scores*. This deletes both of your leaderboard entries (Main and Power-Ups) and your Firebase Authentication account, which removes the link between the Firebase ID and your Play Games / Game Center player. Uploads stay off until you turn sharing on again; if you do, a new, separate entry is created.
+- **In the game:** Settings > Leaderboard Settings > *Delete my shared scores*. This deletes both of your leaderboard entries (Main and Power-Ups) and your Firebase Authentication account, which removes the link between the Firebase ID and your Play Games / Game Center player. Uploads stay off until you turn sharing on again; if you do, a new, separate entry is created.
 - **By email, without the app:** if you no longer have the game installed, email dev@hapticgategames.com with your in-game display name and platform (Android or iOS), and we will delete your entries and account. We may ask a question to be sure the entry is yours.
 - Deleting here does not delete your scores on the Google Play Games or Apple Game Center boards; manage those through Google or Apple.
 

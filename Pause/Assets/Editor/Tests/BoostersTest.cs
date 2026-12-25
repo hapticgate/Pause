@@ -463,7 +463,7 @@ public static class BoostersTest
                     Rect icon = BoosterHud.IconRect(r, screen);
                     bool fit = r.xMin >= safe.xMin && r.xMax <= safe.xMax && r.yMin >= safe.yMin && r.yMax <= safe.yMax && r.xMax <= band.right;
                     float portalScale = Mathf.Min(screen.x / 800f, screen.y / 1200f);
-                    bool clash = r.Overlaps(actions) || r.Overlaps(warning.chip) || r.Overlaps(warning.banner) || (hud.height > 0f && r.Overlaps(hud)) ||
+                    bool clash = r.Overlaps(actions) || r.Overlaps(PauseQuickActions.DronesRect(band, screen)) || r.Overlaps(warning.chip) || r.Overlaps(warning.banner) || (hud.height > 0f && r.Overlaps(hud)) ||
                                  r.Overlaps(PortalPressureHud.ChipScreenRect(band, portalScale));
                     bool high = r.yMin >= screen.y * BoosterHud.LowestShare - .5f;
                     for (int j = 0; j < i; j++) apart &= !r.Overlaps(rects[j]);

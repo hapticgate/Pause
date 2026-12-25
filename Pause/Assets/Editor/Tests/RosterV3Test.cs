@@ -143,7 +143,7 @@ public static class RosterV3Test
         }
         Check("every card is exactly +1 level (a new item starts at L1), whatever its rarity (" + cards + " cards)", plusOne);
         Check("a card's rarity is its item's fixed rarity", rarityIsItems);
-        Check("boxes give more picks (2 / 4 / 5, never more than VaultLine.Max) and lean rarer than a level-up", DronePickDeck.VaultPicks[0] == 2 && DronePickDeck.VaultPicks[2] == 5 && VaultLine.Max == 5 &&
+        Check("boxes give more picks (2 / 4 / 5, never more than VaultLine.Max) and lean rarer than a level-up", DronePickDeck.VaultPicks[0] == 2 && DronePickDeck.VaultPicks[2] == 5 && VaultLine.Max == 6 &&
               DronePickDeck.Odds[(int)PickSource.EliteChest][(int)PickRarity.Common] == 0f && DronePickDeck.Odds[(int)PickSource.BossVault][(int)PickRarity.Legendary] > DronePickDeck.Odds[(int)PickSource.LevelUp][(int)PickRarity.Legendary]);
     }
 

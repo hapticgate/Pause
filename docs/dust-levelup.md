@@ -1,7 +1,7 @@
 # Dust level-ups and drone picks (flag `dust_levelup`, on by default since 1.5.0)
 
 **Shipped on in 1.5.0.** Everything on this page runs while the flag **DUST LEVEL-UPS + DRONE PICKS** is on
-(`FeatureFlags.DustLevelUp`, Options > developer > FEATURE FLAGS; `RunLevel.Active`), which is its default: every
+(`FeatureFlags.DustLevelUp`, Settings > developer > FEATURE FLAGS; `RunLevel.Active`), which is its default: every
 player gets it. The flag stays as a developer kill-switch. A developer's OFF override (it applies only in developer
 mode; release players always get the default) brings back the game exactly as described in [economy.md](economy.md)
 and [drone-progression.md](drone-progression.md); that old path is kept, not deleted. A flagged practice run keeps the
@@ -107,7 +107,9 @@ every enemy killed. Take-home per run: 362 before the feature, 394 with it (x1.0
 
 Every caught piece is experience, at face value (`RunLevel`). The bar sits on the score board's SPEED row
 (`LevelBarHud`): a slim gold strip along the row's top and an `LV n` plate between the speed figure and the SPD badge.
-No row is added, so the board keeps its size. The bar creeps up to each catch. A full bar levels up: the bar flashes, the overflow carries, and a pick
+No row is added, so the board keeps its size. WHILE FLYING the board clears and the same plate and bar slide up to sit
+as a thin second deck under the hearts / pauses / ULT line (ink edge, no board), so the next level-up is always in
+sight; lifting the finger slides them back. One set of parts: never two bars. The bar creeps up to each catch. A full bar levels up: the bar flashes, the overflow carries, and a pick
 opens. The level resets every run.
 
 Experience needed for the next level (`RunLevel.Need`; constants `FirstNeed` 10, `EarlyStep` 11, `EarlyCurve` 2,
@@ -164,9 +166,32 @@ frames. With the flag off the pools are as before (12 trail stars, a cap of 48).
 
 Unchanged machinery: `PlayerPower.Levels` (enemy hearts, `HeartTiers`) and `ShotAtoms.PowerLevel` (spawn pressure,
 `PowerCreep`). The build writes through, so both already see the active drones, a form's core level, a shot drone's
-atom level and the shared Rapid level. `DroneBuild.HiddenPowerAtoms` adds the rest in shot-atom levels: Big Shot, Crit
-and Overclock 1 a level; Stardust Siphon and Lucky Star half a level; a fusion its hidden part's levels plus 2. A
+atom level and the shared Rapid level. `DroneBuild.HiddenPowerAtoms` adds the rest in shot-atom levels, and ONLY FOR MODULES THAT ACT
+(the one table, `ModuleFit`, below): a drone module on a drone it acts on 1 a level; a squad or ship module once, at its best flying copy
+(Stardust Siphon and Lucky Star half a level); a fusion its hidden part's levels plus 2. An evolution keeps counting the core level of the
+drone it came from (`DroneBuild.PowerCore`). A
 form's fifth level and a Mastery count as core levels (the old cap of 4 does not apply with the flag on).
+
+## Random upgrades
+
+Settings > **RANDOM UPGRADES** (`RandomUpgrades`). While on, level-ups and elite chests never stop the flight: the same
+three cards are rolled and one is taken at even odds; a chest's items are applied as they land; a ready evolution or
+fusion is taken, not offered. No popup, no hold, no pause spent, no press to resume. An elite chest still flies in and breaks open,
+small, near the ship and under every shot (its items are applied then). A short line under
+the score board names each gain (icon, name, level; they queue). Boss vaults are unchanged, and the usual rules still
+hold a pick during entrances, transitions, a death and the revive card.
+
+* A new pilot starts with it **on**.
+* After 15 minutes of flight (`RandomUpgrades.CardsAfterPlaySeconds`, counted by `PlayTime`: real runs only, not
+  frozen time, entrances, menus or the tutorial) nothing changes until the run **ends** (after any revive). Then one
+  message, "YOU CHOOSE NOW", shows on the results or home screen; dismissing it hands the cards over. Quit first and it
+  shows next time; no cards are dealt before it is read.
+* A pilot who has touched the switch keeps their choice: no change, no message.
+* A save that already had 15 minutes when it first met this goes straight to the cards, silently (a season reset keeps
+  the flight time).
+* Cloud save: `randomUpgradesChoice` (newer side's unless untouched) and `randomUpgradesStage` (later wins; an older save
+  is read from its flight time). No schema bump.
+* The one-time "Level up! Pick one upgrade" hint waits for the first real card offer.
 
 ## The pick: one of three
 
@@ -240,14 +265,16 @@ are upgrades for drones: every drone has up to `DroneBuild.Sockets` (3) sockets 
   socket: a module's chip and level, a dim empty square for an open one, a dim square marked L4 / L7 for one the drone has not unlocked yet.
 - NO MORE THAN SIX DRONES for any ship (`DroneSquad.Capacity`): a Limit Break only starts the run with 4 or 5 of the six, bosses recruit nothing,
   vaults give modules and level-ups, never drones; a fusion at six merges in place (the second evolution's slot returns as an open drone).
-- SHOT modules may sit on several drones (never twice on one; each copy levels on its own); PERK modules are once per run, afterwards only level-ups are dealt.
+- SHOT modules may sit on several drones (never twice on one; each copy levels on its own); PERK modules are once per run, afterwards only level-ups are dealt
+  (except a copy for the drone whose evolution needs it, which arrives at the squad's level: a squad or ship module has one level for all its copies).
+- A MODULE ONLY LANDS WHERE IT ACTS: see "Modules and drones: one table" below.
 - A NEW module card goes to a RANDOM drone when it is taken (the card says RANDOM DRONE): among the FLYING drones (never a knocked-out one)
   with a free socket that do not hold it already, the ones with the FEWEST modules; a tie is random (`DroneBuild.ModuleTarget`). A drone whose
   evolution needs the module counts `DroneBuild.RecipeWeight` (3) times in the tie, so evolutions stay reachable (1 = pure random).
   No drone with a free socket for it: the module is not dealt as a new card.
 - Modules LEVEL UP L1..L7 (`DroneTypes.MaxLevel`) like drones; every card is +1 level (a new module starts at L1). A level-up card levels the LOWEST
   copy (a tie is random) and says where: ON DRONE n.
-- A SHOT module changes only the bullets of the drone that holds it (`ShotAtoms` per-drone atom levels; Big Shot and Crit are read per drone).
+- A SHOT module changes only the drone that holds it: a gun's bullets (`ShotAtoms` per-drone atom levels; Big Shot and Crit are read per drone), any other drone's own attack (`ModuleFit.For`).
   A SQUAD module (Rapid, Overclock, Siphon, Lucky Star, Amplifier, Echo, Time Shard, Plating, Afterburner, Phase Coil, Pause Cell, Tractor) works for the
   whole squad while a drone that holds it is flying and PAUSES while that drone is knocked out (its modules come back with it); copies do not stack,
   the best copy on a flying drone counts (`DroneBuild.ActiveLevel`).
@@ -258,6 +285,84 @@ are upgrades for drones: every drone has up to `DroneBuild.Sockets` (3) sockets 
   module chips with levels (there is no RAPID line: it is a chip). Nothing about a build is saved (a run's build lives in memory); the Atlas Log keeps
   per-type discovery levels as before. With everything at max and no room, an old-style card (a chest pick) pays star dust and a Legendary offers a Mastery; a LEVEL-UP of a squad that is truly maxed out pays the three dust cards below. A knocked-out drone
 sits out its 14 s and returns with its type and level.
+
+### Modules and drones: one table (2026-12-24)
+
+**THE RULE: a module either does something the pilot can SEE on the drone that holds it, or it never lands there.**
+`Gameplay/Roster/ModuleFit.cs` is the one table. Placement (`DroneBuild.CanHold`, `ModuleTarget`), the deck, the attacks
+(`RosterAttacks`, `DroneForms`, the guns), the toughness count (`DroneBuild.HiddenPowerAtoms`) and the module parts drawn on a drone
+(`DroneModuleLooks.MaskOf`) all ask it, so they cannot drift apart. `ModuleFitTest` loops every drone type x every module.
+
+A drone type has a SHAPE (how it attacks: gun, missile pod, saw, coil, lance, beacon, mines, and the v3 primitives). Three families of module:
+
+| family | modules | where it may land |
+|---|---|---|
+| drone | Twin, Pierce, Big Shot, Split, Ricochet, Crit, Arc | only on a drone it acts on |
+| squad | Rapid, Overclock, Echo, Time Shard, Amplifier, Stardust Siphon | on a drone it acts on; the best flying copy then works for every drone it acts on |
+| ship | Lucky Star, Plating, Afterburner, Phase Coil, Pause Cell, Tractor | any drone |
+
+What does NOT land: Pierce anywhere but guns, shots, pods' homing shots and the Lancer; Ricochet anywhere but guns, straight shots, turrets and the
+saw; every damage module (Crit, Split, Arc, Echo, Amplifier, Siphon) on a Beacon or a marking support (they deal no damage); Time Shard on a saw
+(no body in the formation); nothing but squad and ship modules on a marking support. A drone's own evolution module always fits it, and all 20 of
+them now act on their drone before it evolves.
+
+**GUNS ARE UNCHANGED.** A gun reads its modules as shot atoms, with today's tables (Twin 2, 3, 4, 4, 5, 5, 6 bullets at 75%; Rapid +25% a
+level; the 0.5 s cooldown floor). The one gun change: Big Shot draws the slug bigger on the five guns that draw their own bolt.
+
+**EVERY OTHER DRONE IS "BASE PLUS EXTRAS".** Its own level sets the base (count, damage, size, period). A module adds to ONE lane; inside a lane
+everything adds, nothing multiplies:
+
+| lane | module | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
+|---|---|---|---|---|---|---|---|---|
+| COUNT (extra objects at a share of the damage) | Twin | +1 at 50% | +1 at 65% | +1 at 80% | +2 at 50% | +2 at 60% | +2 at 70% | +3 at 55% |
+| SIZE (radius, reach, blast, shot) | Big Shot | +6% | +12% | +18% | +24% | +30% | +36% | +42% |
+| RATE (period / (1 + r)) | Rapid; Overclock while held | +8% | +16% | +24% | +32% | +40% | +48% | +56% |
+| POWER | Amplifier (every drone) | +10% | +20% | +30% | +40% | +50% | +60% | +70% |
+| POWER | Crit (a share of its hits x3) | 10% | 13% | 17% | 20% | 23% | 27% | 30% |
+| on hit | Split: shards at a share to near enemies | 2 at 25% | 2 at 30% | 3 at 25% | 3 at 30% | 4 at 25% | 4 at 30% | 5 at 30% |
+| on hit | Arc: links at a share | 1 at 40% | 1 at 50% | 2 at 40% | 2 at 50% | 3 at 40% | 3 at 50% | 4 at 50% |
+| on hit | Echo: every Nth hit again at a share | 4th, 50% | 4th, 65% | 4th, 80% | 3rd, 70% | 3rd, 85% | 3rd, 100% | 2nd, 80% |
+
+- Twin's extra objects are the drone's own: balls, lasers, blades, bolts, beams, rings, mines, missiles, shots, pods, fields.
+- The rate lane is x2 at most and never under 0.1 s a beat; what a cap cannot show is paid as damage. A ball flies faster and a patrol saw
+  sweeps faster (they have no beat); a coil and a mine have nothing to quicken, so their whole lane is paid as damage.
+- Split and Arc fire at most once every 0.35 s a drone. Pierce (shots pass through L enemies) and Ricochet (L bounces off the screen edge) ride on
+  projectiles; on a Lancer Pierce widens the beam 5% a level and runs it through L more enemies; on a saw Ricochet lets a cut skip on (Twin's ladder).
+- Time Shard hangs its shards from every drone with a body, not only from guns.
+
+**NO SILENT CAPS.** A drone flies 7 balls or lasers at most (Hyperball 8), a squad 24 balls; the damage of what does not fly is shared out over
+what does (`RosterAttacks.ShareOfLost`). The pools are as big as what can be alive (96 shots, 40 mines, 32 fields, 96 missiles, 24 turn mines,
+every orb drawn, lasers drawn from state instead of taking a line a frame); a shot, mine, echo or missile that still finds no room pays its damage
+to the drone's next hit (`RosterAttacks.Owe`).
+
+**THE HIT GATE** is one hit per enemy, per drone, per object of that drone (ball k, laser k), with the drone's own period as the gap (never under
+0.1 s, so never a hit a frame). It was one gate per enemy for all drones with fixed gaps: drones blocked each other and a second ball or laser on
+a big target added nothing. A fusion keeps the gaps it had (0.4 s a ball, its beat but at least 0.25 s a blade). A hitting ring strikes an enemy
+once a pass, carrying what the frames added up to at 60 fps (it struck every frame, so it did half the damage at 30 fps).
+
+**Placement.** A new module still goes to a random flying drone with a free socket, fewest modules first, but only among drones it fits; the drone
+whose evolution needs it is always in the draw (x3). The LAST socket a drone will ever have is kept for its evolution module while it holds none
+(`KeepsRecipeSocket`), so three other modules can no longer lock an evolution out. A squad or ship module has ONE level for all its copies: a second
+copy (dealt only to the drone whose evolution needs it) arrives at the squad's level, and a level-up lifts all copies. A level-up card never goes to
+a copy that does nothing.
+
+**After evolving or fusing** the modules keep working on the new form by the same table (a Tailgunner's Twin adds three flak shots). One that cannot
+act on the new form leaves and its socket is free again (`FreeDeadSockets`; a squad module stays while any flying drone uses it).
+
+**Toughness** counts only modules that act: a drone module on the drone it acts on (a gun's Twin / Pierce / Split / Ricochet / Arc as shot atoms, as
+before), a squad or ship module once at its best flying copy, a squad module only while some flying drone uses it. An evolution keeps counting the
+core level of the drone it came from (`DroneBuild.PowerCore`), so evolving no longer makes enemies 0.69 power levels softer.
+
+**Levels.** The six levels that changed nothing each give a small step (Missile Pod L2 blast .55 -> .60, Sentry L2 takes 4 hits and L5 takes 6,
+Minelayer L5 blast -> 1.0, Lancer L5 damage -> 2.6, Beacon L5 ring -> 2.28). Pinball's and Prism Ring's cadence is their hit gate (it was a fixed
+0.4 s and a 0.25 s floor). Arc Welder's saw line is as wide as its reach. E2 and E3 give +35% damage a step on Buzzsaw Halo, Storm Front, Railgun and
+Cluster Swarm and +15% on Deadeye (they gave nothing); every evolution's E2 and E3 card says what the level gives.
+
+**An evolution is never weaker than the L7 drone it came from** (x1.15 at E1 on the audit's single-target model, the evolution module held on both
+sides). The roster data's `e1` lifts E1's damage and tapers to nothing at E3, so the strong end is not made stronger: Spectrum x1.8 (hit .3, reach
+2.2), Plasma Mantle x1.55, Hyperball x1.6 (hit 1.6; its speed-up tops at x1.5, is kept between worlds and through a knock-out), Plasma Scythe x1.55
+(hit 2.2), Event Horizon x1.2, Flak Curtain x1.67 (hit 1.2, radius 1.3: it bursts), Warhead x2.2. Vanguard keeps the Picket's gun (it had no attack
+at all). Absolute Zero needed no change once its ring was made frame-rate independent.
 
 Built so far (14 types, 2 fusions); the build writes through to `DroneSquad` and `ShotAtoms`, so the guns, the HUD
 strip and enemy scaling read it unchanged:
@@ -383,11 +488,14 @@ cannot be rerolled (the button stays greyed with "NO REROLL WHEN MAXED OUT"). A 
 
 `DroneChestPickup`, both in the Bastion vault art (`Resources/DronePicks/chest`, `vault`).
 
-- **Elite chest**: a killed elite drops one `DronePickDeck.EliteChestChance` (12%) of the time. Catching it opens one
-  pick on the Elite odds in which at least one of the three cards is Epic or better.
-- **Boss vault**: every destroyed boss drops one. It never holds more than 5 items (`VaultLine.Max`): the box tier sets the
-  count (3 upgrades, +1 Rare, +2 Elite, +3 Legendary, capped at 5), and a ready fusion or evolution it makes keeps its place among
-  those 5 (one that does not fit waits for the next vault). All of them show in one line (two rows on a narrow screen), the player just gets them.
+- **Elite chest**: a killed elite drops one `DronePickDeck.EliteChestChance` (17%) of the time.
+- **Boss vault**: every destroyed boss drops one. All its items show in one line (two rows where the screen is narrow).
+- **Cards** (`BoxGifts`, one table; tier odds 70 / 22 / 6 / 2): elite chest 2 / 3 / 4 upgrades at 70 / 22 / 8%; boss vault
+  3 / 4 / 5 / 6 at 70 / 22 / 6 / 2% (`VaultLine.Max` 6).
+
+**The pull.** A box pops in where the enemy died (0.3 s), then flies to the ship by itself: accelerating, following it,
+0.42 to 0.7 s from anywhere (`ChestMonster`). No catching needed; a touch opens it early. A pause holds it, a death removes
+it, several open one after another. A level-up due at the same moment waits until the box is finished.
 
 **Leaving the world.** The rewards open right after the opening, also on a planet's approach or with a portal open (the
 popup freezes the approach). The level's gateway waits for an uncollected box (it is opened for the pilot after a grace) and
@@ -396,16 +504,11 @@ shown first (`LandingGate`). At the commit the board is emptied (`BoardSweep`): 
 dust a pour still held back is credited unbuilt, one-off rewards are collected as if caught, other pickups and the ship's mines, shots and
 traps fade out.
 
-**The opening** (`DroneChestOpening`): about 1.2 s (chest) / 1.4 s (vault), the world held for free with no PAUSED
-overlay; a new tap skips to the cards. Charge (the box shakes, lightning arcs along the seam, three quickening
-pulses), crack (the doors kick apart, overshoot and settle 14 px each), burst (ring, screen tint, bolts to the frame's
-corners, sparks), hold (the light breathes, forks skitter), hand-off (one last pulse). The light is drawn behind the
-doors with a one-pixel rim light on each inner edge. The lightning, ring and sparks are procedural pixel art in one
-texture on the sprite's pixel grid.
-
-The light stays inside the **inner opening**: the rows of the door panels' facing edges, inside the frame's bars
-(`ChestGap.Chest` rows 24-98, `ChestGap.Vault` rows 25-100, seam at x 64; a table `DustLevelUpTest` re-measures from
-both PNGs), and never wider than the dark space between the slid-apart doors.
+**The opening** (`DroneChestOpening`): 1.6 s (chest) / 1.95 s (vault), just above the ship. Something inside knocks to get
+out (uneven thumps from one table, 0.9 / 1.15 s; the sound is built from the same times), the box cracks and breaks into seven
+jagged pieces of its own art. The world is held, and nothing of the pause screen shows: **PAUSED!, the dim and the cards come
+only once the break is done**, in the same frame it ends. A finger that lifts (or lifts and settles back) lets it play out and
+spends no pause; a quick tap (down and up) skips to the cards. A lift while the box is still flying is an ordinary pause.
 
 **Text and buttons** follow the offer cards: themed cut-corner plates (`ThemedButton`) for every card and REROLL, the
 HUD font in caps, bone titles with an ink stroke, palette colours only (rarity: bone, cyan, violet, gold).
@@ -466,8 +569,8 @@ Every pick (level-up, and the cards a box used to deal) opens as a free pause: t
 a screen kick, one sound), the cards deal as reels, one tap skips the reveal, and after the pick **HOLD TO FLY** waits for the finger
 (the world stays frozen until the press, however many pauses are left; no pick ever spends one).
 
-Elite chests and boss vaults now **gift upgrades** (`DroneChestPickup.BoxesGift`, on by default): the opening itself slams PAUSED! over
-the box, then (elite chests) the upgrade is its own card -- deals in, held 0.8 s (a tap moves on), flies into its drone. A boss vault is
+Elite chests and boss vaults now **gift upgrades** (`DroneChestPickup.BoxesGift`, on by default): when the box has broken open, PAUSED! slams and
+(elite chests) each upgrade is its own card -- deals in, held 0.8 s (a tap moves on), flies into its drone. A boss vault is
 one line instead (below). Upgrades are random but useful: +1 level for an armed, not-maxed drone / module (`DroneTypes.MaxLevel`), or a new one
 while a slot is open; star dust only when nothing is left to raise. An upgrade that makes a fusion possible adds the fusion as its own
 card with TAKE / SKIP on an elite chest (never automatic); a boss vault merges it on its own.
@@ -477,10 +580,10 @@ last) and applied at once, any fusion they make possible merges on its own, and 
 them in ONE row (two on a narrow screen): each flies out of the opening and lands with a pop, a rarity burst, a shine sweep and a level
 tag that counts up (LV 3, then LV 3>4); a fusion shows EVOLVED! and a callout (EVOLVED: NAME!); then a final burst of confetti mixed with star dust pieces that grows with the reward (`VaultLine.Fx`, one table: items, rarities, a fusion and the box tier give points, the points pick the row). About
 2 to 2.5 s (`VaultLine.Length`); a tap skips to the end, a tap (or 1.1 s) after it flies every item into its drone, then HOLD TO FLY.
-No TAKE / SKIP, no choosing. Elite chests keep their single card.
+No TAKE / SKIP, no choosing. Elite chests show their 2 to 4 upgrades one card at a time (SKIP ALL hands over the rest).
 
-One table sets the counts (`BoxGifts`): base chest 1, vault 3; tier bonus NORMAL +0, RARE +1, ELITE +2, LEGENDARY +3; tier odds 70 / 22 /
-6 / 2 percent. `DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).
+The counts are under **Elite chest and boss vault** above (`BoxGifts`).
+`DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).
 
 ## The start of the run: one armed drone
 

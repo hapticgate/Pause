@@ -40,7 +40,7 @@ public static class AllTests
     // cleans up after itself through TestHarness.Sandbox.
     static readonly HashSet<string> TimingPinned = new HashSet<string>
     {
-        "EliteTest", "EliteBankTest", "EnemyAnimTest", "EliteFoundationTest", "EliteScriptTest", "EliteEvasionTest", "SpaceEliteTest", "FrostEliteTest", "TideEliteTest", "EmberEliteTest", "VerdantEliteTest", "StormEliteTest", "DesertEliteTest", "SpireEliteTest",
+        "EliteTest", "EliteBankTest", "EnemyAnimTest", "EliteFoundationTest", "EliteScriptTest", "EliteEvasionTest", "EliteHittableTest", "SpaceEliteTest", "FrostEliteTest", "TideEliteTest", "EmberEliteTest", "VerdantEliteTest", "StormEliteTest", "DesertEliteTest", "SpireEliteTest",
     };
 
     static readonly (string name, Func<int> execute)[] Suites =
@@ -213,6 +213,7 @@ public static class AllTests
         ("PlayerStartWorldTest", PlayerStartWorldTest.Execute),
         ("SoundMuteTest", SoundMuteTest.Execute),
         ("ReviveRezTest", ReviveRezTest.Execute),
+        ("RandomUpgradesTest", RandomUpgradesTest.Execute),
         ("UpgradeOfferTest", UpgradeOfferTest.Execute),
         ("ShipOfferTest", ShipOfferTest.Execute),
         ("DeathHapticsTest", DeathHapticsTest.Execute),
@@ -223,6 +224,7 @@ public static class AllTests
         ("EliteScriptTest", EliteScriptTest.Execute),
         ("EliteFightZoneTest", EliteFightZoneTest.Execute),
         ("EliteExitTest", EliteExitTest.Execute),
+        ("EliteHittableTest", EliteHittableTest.Execute),
         ("PostBossLegTest", PostBossLegTest.Execute),
         ("EliteEvasionTest", EliteEvasionTest.Execute),
         ("EliteLockOnTest", EliteLockOnTest.Execute),
@@ -389,6 +391,7 @@ public static class AllTests
         ("ThreeDroneStartTest", ThreeDroneStartTest.Execute),
         ("RosterV3Test", RosterV3Test.Execute),
         ("ModuleSocketsTest", ModuleSocketsTest.Execute),
+        ("ModuleFitTest", ModuleFitTest.Execute),
         ("DustLingerTest", DustLingerTest.Execute),
         ("DockDroneProgressionTest", DockDroneProgressionTest.Execute),
         ("HeartQuarterFramesTest", HeartQuarterFramesTest.Execute),
@@ -473,8 +476,16 @@ public static class AllTests
         ("ThrusterTest", ThrusterTest.Execute),
         ("TallScreenTest", TallScreenTest.Execute),
         ("TeleportKillTest", TeleportKillTest.Execute),
+        ("PauseBlinkTest", PauseBlinkTest.Execute),
+        ("PauseWindowCueTest", PauseWindowCueTest.Execute),
+        ("PauseLineTest", PauseLineTest.Execute),
+        ("PerfectPauseTest", PerfectPauseTest.Execute),
+        ("RollPoseTest", RollPoseTest.Execute),
+        ("SoCloseTest", SoCloseTest.Execute),
+        ("ExhaleTest", ExhaleTest.Execute),
         ("EnemyHpBarsTest", EnemyHpBarsTest.Execute),
         ("BossHealthScaleTest", BossHealthScaleTest.Execute),
+        ("BossSectionBarTest", BossSectionBarTest.Execute),
         ("TitleScreenTrafficTest", TitleScreenTrafficTest.Execute),
         ("TitleScreenCombatTest", TitleScreenCombatTest.Execute),
         ("TitleScreenEliteTest", TitleScreenEliteTest.Execute),

@@ -18,18 +18,43 @@ public class TeleportFx : MonoBehaviour
     static TeleportFx runner;
     static AudioClip warpSound;
 
-    public static void Play(Vector3 from, Vector3 to)
+    // A blink that was paid for: the pause attack.
+    public static void Play(Vector3 from, Vector3 to) { Play(from, to, BlinkKind.Paid); }
+
+    // Blinks that struck / only repositioned (tests, diagnostics).
+    public static int Strikes, Repositions;
+    // The arrival flare of a blink that does no damage: the refused blink's dull grey, so it never reads as an attack.
+    static readonly Color HarmlessArrival = new Color(0.75f, 0.78f, 0.85f, 0.5f);
+
+    public static void Play(Vector3 from, Vector3 to, BlinkKind kind)
     {
+        bool jump = Vector3.Distance(from, to) >= MinimumJump;
+        if (!PauseBlink.Damages(kind))
+        {
+            // NOT PAID FOR (PauseBlink): the ship is moved and nothing is hurt -- not a boss, an elite or an ordinary enemy.
+            // A press the game made free keeps the safe quarter second; the no-pause blink has none.
+            Repositions++;
+            if (!jump) return;
+            if (PauseBlink.Safe(kind)) PlayerInvuln.BeginPauseSafe();
+            Ensure();
+            PlaySound();
+            runner.StartCoroutine(Flash(Rig(), from, 0.9f, 1.6f, new Color(0.55f, 0.85f, 1f, 0.85f)));
+            runner.StartCoroutine(Flash(Rig(), to, 1.5f, 0.5f, HarmlessArrival));
+            return;
+        }
+        Strikes++;
         // a nudge is not a jump -- but a pause jump aimed at an elite always
         // connects, however short (EliteShip.TeleportStrike: one heart, PAUSE BLOCKED)
-        if (Vector3.Distance(from, to) < MinimumJump) { if (StrikeElites(to) > 0) PlayerInvuln.BeginPauseSafe(); return; }
+        if (!jump) { if (StrikeElites(to) > 0) PlayerInvuln.BeginPauseSafe(); return; }
         PlayerInvuln.BeginPauseSafe();   // the safe window after a pause jump (PauseAttackTuning; no-op with enemy_hp_bars off)
 
         Ensure();
         PlaySound();
         runner.StartCoroutine(Flash(Rig(), from, 0.9f, 1.6f, new Color(0.55f, 0.85f, 1f, 0.85f)));
         runner.StartCoroutine(Flash(Rig(), to, 1.7f, 0.5f, new Color(1f, 0.95f, 0.7f, 0.95f)));
-        Strike(to);
+        int kills = Strike(to);
+        kills += PauseLine.Cut(from, to, LastStrikeHitBoss);   // the PAUSE LINE: every ordinary enemy between the lift and the landing
+        BlinkWords.Show(kills, to);   // DOUBLE / TRIPLE ...: two or more at once
     }
 
     // Everything a first blink would otherwise build or load on its own frame (the cold open calls it while the pilot
@@ -60,6 +85,7 @@ public class TeleportFx : MonoBehaviour
             if (warpSound.loadState == AudioDataLoadState.Loading) return false;
         }
         if (pool.Count < 2) { pool.Add(NewRig()); return false; }
+        if (!PauseLine.Prewarm()) return false;   // the pause line's slash
         return true;
     }
 
@@ -139,6 +165,7 @@ public class TeleportFx : MonoBehaviour
         int n = Physics2D.OverlapCircle(at, BlastRadius, everything, landedOn);
         int kills = 0;
         bool bossHit = false;
+        LastStrikeHitBoss = false;
         for (int i = 0; i < n; i++)
         {
             var col = landedOn[i];
@@ -155,7 +182,7 @@ public class TeleportFx : MonoBehaviour
                 if (!bossHit && PauseAttackTuning.Active && body)
                 {
                     var encounter = BossEncounter.Instance;
-                    if (encounter != null && encounter.PauseHit(at)) bossHit = true;
+                    if (encounter != null && encounter.PauseHit(at)) bossHit = LastStrikeHitBoss = true;
                 }
                 continue;
             }
@@ -178,7 +205,7 @@ public class TeleportFx : MonoBehaviour
             var col = landedOn[i];
             if (col == null || SeenBefore(col.gameObject, i)) continue;
             var elite = col.GetComponent<EliteShip>();
-            if (elite == null || !elite.InPlay) continue;
+            if (elite == null || !elite.Hittable) continue;
             if (EliteShip.TeleportStrike(col.gameObject, at)) hits++;
         }
         System.Array.Clear(landedOn, 0, n);
@@ -191,6 +218,22 @@ public class TeleportFx : MonoBehaviour
         for (int j = 0; j < index; j++)
             if (landedOn[j] != null && landedOn[j].gameObject == go) return true;
         return false;
+    }
+
+    // The last Strike took the boss's share (PauseLine: the line then leaves the boss alone -- once per jump).
+    public static bool LastStrikeHitBoss { get; private set; }
+
+    // A PAUSE LINE's cut (PauseLine): the same blast and the same payment as a landing's kill, without the blink's own +5
+    // (only what the ship lands on is "blinked onto").
+    public static void EraseCut(GameObject go)
+    {
+        Kills++;
+        RailBombAnimator.Burst(go);
+        TeleportKillFx.Spawn(go);
+        collisionDetection.PlayExplosion();
+        collisionDetection.AwardDestroyedTarget(go, 0);
+        ClearTarget.Release(go);
+        Pooled.Remove(go);
     }
 
     static void Erase(GameObject go)

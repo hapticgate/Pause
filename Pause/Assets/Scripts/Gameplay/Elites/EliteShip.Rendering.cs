@@ -239,6 +239,12 @@ public partial class EliteShip
         // a damaged elite wears ONE held drawing: the engines and a hover bob keep it alive over it
         float bob = Damaged && !Def.cells.HasDamagedLoop && Def.cellPixels > 0 ? Mathf.Round(Mathf.Sin(exhaustClock * DamagedBobRate) * DamagedBobPixels) * Def.PixelWorld : 0f;
         hullTf.localPosition = (Vector3)(recoilDir * recoilLen) + Vector3.up * bob;
+        // hit before it joined: the flinch's flash, whatever the drawing
+        if (!InPlay && Hittable)
+        {
+            if (hitFlash > 0f && Mathf.FloorToInt(hitFlash / EliteArt.Tick) % 2 == 0) hull.color = HitTint;
+            else if (State == EliteState.Hide && hullBase >= 1f) hull.color = Color.white;
+        }
         if (State == EliteState.Retreat) RenderExit();
         RenderLights();
     }

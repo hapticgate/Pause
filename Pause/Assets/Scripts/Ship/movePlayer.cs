@@ -113,6 +113,7 @@ public class movePlayer : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        AltitudeShipFx.StepCosmetic(Dt());   // a PERFECT PAUSE's roll: real time, through the freeze, finishing in flight
         // GO is purely visual: it fades on real time whether or not the finger
         // is down, and steering never waits for it.
         if (!playoneshot && goTimer > 0f)
@@ -253,11 +254,12 @@ public class movePlayer : MonoBehaviour
                 AtomHoming.OnTeleport();   // homing atoms locked on the old spot miss
                 // Arm before arrival damage, regardless of whether score.Update has spent
                 // this press's pause yet. Cooldown-only jumps with no pauses earn no window.
-                bool pauseAvailable = (score.pauseCounter > 0 || AtomFusions.StasisFreeLeft > 0) &&
-                    !BossEncounter.FreePress && !Planetfall.FreePress && !Liftoff.FreePress && !PortalArrival.FreePress && !OrbitSling.FreePress &&
-                    !FirstTimeHints.FreePress && !DronePicks.FreePress && !ReviveOffer.FreePress;
-                if (pauseAvailable || RunScore.PauseUsedThisFrame) RunScore.OnPauseUsed();
-                TeleportFx.Play(before, land);
+                // Only a blink that was PAID for is the pause attack (PauseBlink): a free press repositions safely, the
+                // no-pause blink just repositions. A first-time hint's own blink strikes (it is the lesson) but opens no window.
+                BlinkKind kind = PauseBlink.Current();
+                PauseBlink.Note(kind);
+                if (kind == BlinkKind.Paid && !FirstTimeHints.FreePress) RunScore.OnPauseUsed();
+                TeleportFx.Play(before, land, kind);
                 // scored by the jump to the perch, as before the slide-back
                 RunScore.OnTeleport(before, rest);
                 AchievementTracker.OnTeleport(before, rest);
@@ -275,6 +277,7 @@ public class movePlayer : MonoBehaviour
                 // cooldown still steers (it glides in, then follows); it just
                 // cannot blink until it has been released and pressed again.
                 moveLeft_Right(fingerPos);
+                PerfectPause.Track(transform.position, Dt());   // (what is closing on the hull: a lift in its last instant is PERFECT)
             }
 
         }
@@ -282,6 +285,7 @@ public class movePlayer : MonoBehaviour
         {
             // Finger up = the pause: a glide in flight is cancelled where it
             // is, and the next touch is an ordinary pause-teleport.
+            PerfectPause.OnLift();   // (once per lift)
             gliding = false;
             returning = false;
             teleported = true;
@@ -389,7 +393,8 @@ public class movePlayer : MonoBehaviour
     // rate limited, so blinking across the screen isn't unlimited and free.
     bool CanTeleport()
     {
-        return score.pauseCounter > 0 || Time.unscaledTime >= nextTeleportAt;
+        // (a PERFECT lift's blink is always allowed: its lent pause may already have been taken back this frame)
+        return score.pauseCounter > 0 || PerfectPause.Armed || Time.unscaledTime >= nextTeleportAt;
     }
 
     void MarkTeleport()

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 // The home screen's SIGN IN button (HomeSignIn): hidden while the launch sign-in runs, shown once it failed or was
 // cancelled and the player is still signed out, hidden the moment they sign in; a tap runs the interactive sign-in;
-// iOS toasts "Sign in to Game Center in Settings" when Game Center refuses. Layout (footer row, no overlap, safe area,
+// iOS toasts "Sign in to Game Center in device Settings" when Game Center refuses. Layout (footer row, no overlap, safe area,
 // finger-sized) is the "home-signin" screen of ResponsiveLayoutTest.
 //
 //   Unity -batchmode -quit -projectPath Pause -executeMethod HomeSignInTest.Run

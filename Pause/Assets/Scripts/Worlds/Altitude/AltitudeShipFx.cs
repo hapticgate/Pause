@@ -64,7 +64,89 @@ public static class AltitudeShipFx
     public static GameObject ShipOverride;
 
     public static Roll Rolling => roll;
-    public static bool RollShield => roll != Roll.None;
+    // (a COSMETIC roll -- the PERFECT PAUSE's -- is only a look: it shields nothing)
+    public static bool RollShield => roll != Roll.None && !cosmetic;
+
+    // ---- THE ROLL POSE: one place. The stand-in hull is drawn from it, the plumes ride it (FlameAt) and every shield
+    // wrapped round the hull turns with it (PlaceBubble), so nothing attached is left behind and nobody copies the maths. ----
+    public struct RollPose
+    {
+        public bool on;          // the hull is drawn by the stand-in right now (a roll, or the dive's pitch / pull alone)
+        public bool turning;     // ... and it is a turn (not just the pitch)
+        public float across;     // the cosine of the turn: 1 face on, 0 edge on, -1 its back (signed)
+        public float lift;       // the swell toward the camera at the middle of the turn
+        public float pitchY;     // the hull drawn this much shorter / longer (the dive's nose-down)
+        public float tilt;       // degrees: the hull tips with the turn (and the dive's sway)
+        public Vector2 offset;   // where the hull is drawn off its spot, in the ship's local units
+        public float degrees;    // how far through the turn (0..360)
+        public float progress;   // 0..1 through the roll
+    }
+    public static RollPose Pose { get; private set; }
+    static Transform poseShip;
+
+    // The pose of the roll `shipRoot`'s hull is in; false (and an upright pose) when it is not being rolled.
+    public static bool PoseFor(Transform shipRoot, out RollPose pose)
+    {
+        pose = Pose;
+        if (pose.on && shipRoot != null && shipRoot == poseShip && standIn != null && standIn.enabled) return true;
+        pose = Upright;
+        return false;
+    }
+    public static readonly RollPose Upright = new RollPose { across = 1f, lift = 1f, pitchY = 1f };
+
+    // A SHIELD IS A BUBBLE, not a sticker: turned edge on, a bubble still has its depth. Its width through the turn runs
+    // from 1 (face on) down to BubbleEdge (edge on), never to a line, and it does not mirror (a bubble has no back).
+    public const float BubbleEdge = .58f;
+    public static float BubbleAcross(float across) { return Mathf.Lerp(BubbleEdge, 1f, Mathf.Abs(across)); }
+
+    // Puts a shield (a child of the ship, at rest at `restPosition` / `restScale`) where the rolled hull is: the same lift,
+    // pitch, tilt and offset, frame for frame, its width the bubble's.
+    public static void PlaceBubble(Transform t, RollPose pose, Vector3 restPosition, Vector3 restScale)
+    {
+        if (t == null) return;
+        if (!pose.on) { t.localPosition = restPosition; t.localRotation = Quaternion.identity; t.localScale = restScale; return; }
+        t.localPosition = new Vector3(restPosition.x + pose.offset.x, restPosition.y + pose.offset.y, restPosition.z);
+        t.localRotation = Quaternion.Euler(0f, 0f, pose.tilt);
+        t.localScale = new Vector3(restScale.x * BubbleAcross(pose.across) * pose.lift, restScale.y * pose.lift * pose.pitchY, restScale.z);
+    }
+
+    // ---- THE PERFECT PAUSE'S ROLL (PerfectPause): the same barrel roll, quicker, on REAL time (the world is frozen while the
+    // finger is up), and only a look: no shield, no hit-area change. Never on top of a roll already running. ----
+    public const float PerfectRollSeconds = .5f;
+    static bool cosmetic;
+    public static bool Cosmetic => cosmetic && roll != Roll.None;
+    public static int CosmeticRolls { get; private set; }
+
+    public static bool BeginPerfectRoll(int direction)
+    {
+        if (roll != Roll.None || standIn != null) return false;   // (a dive, a climb or a stall owns the hull)
+        BeginRoll(Roll.Full, direction);
+        cosmetic = true;
+        rollLength = PerfectRollSeconds;
+        CosmeticRolls++;
+        return true;
+    }
+
+    // Every frame, real seconds (movePlayer): the perfect roll turns through the freeze and finishes in flight.
+    public static void StepCosmetic(float realDt)
+    {
+        if (roll == Roll.None || !cosmetic) return;
+        Adopt(ShipOverride != null ? ShipOverride : Application.isPlaying ? ShipSpawn.Live : null);
+        bool dead = Application.isPlaying && buttonClicks.playerDied;
+        if (ship == null || hull == null || dead) { EndRoll(); return; }
+        rollTime += Mathf.Clamp(realDt, 0f, .05f);
+        DrawRoll();
+        if (rollTime >= rollLength) EndRoll();
+    }
+
+    static void Adopt(GameObject s)
+    {
+        if (s == ship) return;
+        if (standIn != null) { BossUtil.Kill(standIn.gameObject); standIn = null; }
+        DropShadow();
+        ship = s;
+        hull = s != null ? s.GetComponent<SpriteRenderer>() : null;
+    }
     public static float RollProgress => roll == Roll.None ? 0f : Mathf.Clamp01(rollTime / Mathf.Max(.01f, rollLength));
     public static float RollDegrees { get; private set; }   // how far through the turn (0..360), whichever way it goes
     public static int RollDirection { get; private set; } = 1;   // +1 rolls left (roll frames forward), -1 rolls right (backward)
@@ -176,6 +258,7 @@ public static class AltitudeShipFx
         if (kind == Roll.None) return;
         RollDirection = direction < 0 ? -1 : 1;
         if (roll != Roll.None) EndRoll();
+        cosmetic = false;
         roll = kind;
         rollTime = 0f;
         rollLength = kind == Roll.Full ? AltitudeTuning.RollSeconds : kind == Roll.Wobble ? WobbleSeconds : AltitudeTuning.StallRiseSeconds + AltitudeTuning.StallDropSeconds + StallTail;   // (it outlasts the stall: safe to the last frame)
@@ -186,16 +269,9 @@ public static class AltitudeShipFx
     // One frame (AltitudeChange.Step), dt scaled: 0 under PAUSE, so the roll and the shadow hold still.
     public static void Step(AltitudePass pass, BackdropSet set, float dt)
     {
-        var s = ShipOverride != null ? ShipOverride : Application.isPlaying ? ShipSpawn.Live : null;
-        if (s != ship)
-        {
-            // another ship (a new scene, a respawn): the stand-in and the shadow were the old one's; a roll that has just been
-            // asked for carries on over the new hull
-            if (standIn != null) { BossUtil.Kill(standIn.gameObject); standIn = null; }
-            DropShadow();
-            ship = s;
-            hull = s != null ? s.GetComponent<SpriteRenderer>() : null;
-        }
+        // another ship (a new scene, a respawn): the stand-in and the shadow were the old one's; a roll that has just been
+        // asked for carries on over the new hull
+        Adopt(ShipOverride != null ? ShipOverride : Application.isPlaying ? ShipSpawn.Live : null);
         // the pitch and the flare follow the move (its progress holds under PAUSE, so they do too)
         float bell = pass != null && (pass.Phase == AltitudePhase.Dive || pass.Phase == AltitudePhase.Climb) ? Mathf.Sin(Mathf.PI * pass.MoveProgress) : 0f;
         bool diving = pass != null && pass.Phase == AltitudePhase.Dive;
@@ -203,7 +279,8 @@ public static class AltitudeShipFx
         EngineFlare = 1f + bell * (diving ? DiveFlare : ClimbFlare);
         bool dead = Application.isPlaying && buttonClicks.playerDied;
         StepPull(pass, dt, dead);
-        if (roll != Roll.None)
+        if (roll != Roll.None && cosmetic) { }   // (the perfect roll runs on real time: StepCosmetic)
+        else if (roll != Roll.None)
         {
             if (ship == null || hull == null || dead) EndRoll();
             else
@@ -311,6 +388,10 @@ public static class AltitudeShipFx
         FlameLift = lift;
         standIn.enabled = true;
         hull.enabled = false;
+        poseShip = ship.transform;
+        Pose = new RollPose { on = true, turning = roll != Roll.None, across = Mathf.Cos(rad), lift = lift, pitchY = FlameY,
+                              tilt = TiltDegrees * Mathf.Sin(rad) * RollDirection + swayTilt,
+                              offset = standIn.transform.localPosition, degrees = deg, progress = RollProgress };
     }
 
     public static Vector2 StandInOffset { get; private set; }
@@ -376,7 +457,9 @@ public static class AltitudeShipFx
         RollDegrees = 0f;
         RollFrame = -1;
         FlameAcross = FlameLift = 1f;
+        cosmetic = false;
         if (standIn != null) standIn.transform.localPosition = Vector3.zero;
+        var p = Pose; p.turning = false; p.across = 1f; p.degrees = 0f; p.progress = 0f; p.tilt = 0f; p.lift = 1f; p.offset = Vector2.zero; Pose = p;
     }
 
     static void EndRoll(bool restore = true)
@@ -394,6 +477,8 @@ public static class AltitudeShipFx
         RollDegrees = 0f;
         RollFrame = -1;
         FlameAcross = FlameLift = FlameY = 1f;
+        cosmetic = false;
+        Pose = Upright;
     }
 
     static void DrawShadow(float depth)

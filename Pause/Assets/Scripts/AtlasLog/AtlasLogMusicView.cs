@@ -18,7 +18,7 @@ public sealed class AtlasLogMusicView
     public const float StopWidth = 200f;
     public const string LockedHint = "Not heard yet.  Keep flying.";
     public const string IdleLine = "Tap a track to listen.";
-    public const string SoundOffLine = "Sound is off in Options.";
+    public const string SoundOffLine = "Sound is off in Settings.";
 
     sealed class Row
     {

@@ -282,6 +282,9 @@ public class FloatieBullet : MonoBehaviour
             k *= (mods.crit ? 1.3f : look.scale) * (mods.mastery ? DroneLooks.MasteryScale : 1f) * (mods.heavy > 1f ? 1f + (mods.heavy - 1f) * .55f : 1f);
             pierceStreak = 1f;
         }
+        // BIG SHOT on a gun that draws its own bolt (SOLAR MORTAR, CRYO CASTER, SINGULARITY, SCAVENGER, SENTRY): the slug is drawn as much bigger
+        // as a looked bolt is. It only hit wider before, so the card's "bigger" could not be seen on those five.
+        else if (mods.heavy > 1f && !mods.shard) k *= 1f + (mods.heavy - 1f) * .55f;
         transform.localScale = new Vector3(k, k * pierceStreak, 1f);
         owner = by;
         ship = shipId;

@@ -8,22 +8,22 @@ using UnityEngine;
 // into its drone and the next card deals. SKIP ALL hands the rest over without the show. If an upgrade makes a fusion (evolution)
 // possible, the fusion is its own card with TAKE / SKIP (DronePicks.IsOffer) -- never auto-taken, never skipped by SKIP ALL.
 //
-//   HOW MANY UPGRADES  = the box's base + its tier's bonus. ONE TABLE, TUNE IT HERE:
+//   HOW MANY UPGRADES  = the box's base + its tier's bonus, held to the box's most. ONE TABLE, TUNE IT HERE:
 //
-//     box              base          tier        bonus      odds a box is this tier (percent)
-//     elite chest       1            NORMAL       +0         70
-//     boss vault        3            RARE         +1         22
-//                                    ELITE        +2          6
-//                                    LEGENDARY    +3          2
+//     tier          odds (percent)    elite chest (2..4)    boss vault (3..6)
+//     NORMAL             70                  2                     3
+//     RARE               22                  3                     4
+//     ELITE               6                  4                     5
+//     LEGENDARY           2                  4                     6
 //
-//   (a vault never holds more than VaultLine.Max = 5 items, so ELITE (3 + 2) and LEGENDARY (3 + 3, capped) both hold 5: the tier then
-//   differs by its rarity odds and its bigger celebration; a plain chest 1.) Nothing here costs a pause. The level-up pick (3 cards, choose
-//   one) is unchanged. DroneChestPickup.BoxesGift = false brings the old chest picks back (tests).
+//   (an elite chest: 2 at 70%, 3 at 22%, 4 at 8%. A vault never holds more than VaultLine.Max = 6 items, the fusion and evolutions it makes included.)
+//   Nothing here costs a pause. The level-up pick (3 cards, choose one) is unchanged. DroneChestPickup.BoxesGift = false brings the old
+//   chest picks back (tests).
 public enum BoxTier { Normal, Rare, Elite, Legendary }
 
 public static class BoxGifts
 {
-    public const int ChestBase = 1, VaultBase = 3;
+    public const int ChestBase = 2, VaultBase = 3, ChestMax = 4;
     public static readonly int[] TierBonus = { 0, 1, 2, 3 };
     public static readonly float[] TierOdds = { 70f, 22f, 6f, 2f };
 
@@ -31,7 +31,7 @@ public static class BoxGifts
     public static int Count(PickSource source, BoxTier tier)
     {
         int n = BaseCount(source) + TierBonus[(int)tier];
-        return source == PickSource.BossVault ? Mathf.Min(n, VaultLine.Max) : n;   // a vault never holds more than VaultLine.Max items
+        return Mathf.Min(n, source == PickSource.BossVault ? VaultLine.Max : ChestMax);
     }
 
     // A box's tier from a roll 0..1, on TierOdds.

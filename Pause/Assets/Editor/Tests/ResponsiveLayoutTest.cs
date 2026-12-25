@@ -350,7 +350,7 @@ public static class ResponsiveLayoutTest
     // under the finger floor (the generic checks), and the card's frame is never wider than PopupFit.MaxWidthPx on
     // tablets / wide windows (what a tall phone draws, in physical terms) and the cap does not bind on phone aspects
     // (the card is exactly what the width / height fit gave it before).
-    public static readonly string[] PopupScreens = { "game-death", "game-ship-offer", "game-upgrade-offer", "game-revive-loop1", "game-revive-loop2" };
+    public static readonly string[] PopupScreens = { "game-death", "game-ship-offer", "game-upgrade-offer", "game-revive-loop1", "game-revive-owner", "game-revive-loop2" };
     const float PhoneAspectMax = .6f;
 
     static IEnumerable<FitDevice> PopupDevices()

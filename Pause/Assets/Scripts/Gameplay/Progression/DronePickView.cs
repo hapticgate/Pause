@@ -376,12 +376,6 @@ public sealed class DronePickView : MonoBehaviour
     {
         if (!canvas.gameObject.activeSelf) canvas.gameObject.SetActive(true);
         HoldHint(true);
-        if (stampOnly)
-        {
-            stampOnly = false;   // (the opening is over: the cards take the stamp's place, its slam already played)
-            bodyGroup.alpha = 1f; ApplyModeGroups();
-            dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase); dim.raycastTarget = true;
-        }
         if (version != shownVersion)
         {
             shownVersion = version;
@@ -456,7 +450,7 @@ public sealed class DronePickView : MonoBehaviour
         if (canvas != null && canvas.gameObject.activeSelf) canvas.gameObject.SetActive(false);
         HoldHint(false);
         if (resolving) ClearResolve();
-        giftMode = false; offerMode = false; skipAllShown = false; cardCount = DronePickDeck.Cards; stampOnly = false;
+        giftMode = false; offerMode = false; skipAllShown = false; cardCount = DronePickDeck.Cards;
         if (footGroup != null) { ApplyModeGroups(); bodyGroup.alpha = 1f; dim.color = AkiraPalette.WithAlpha(AkiraPalette.Night0, dimBase); dim.raycastTarget = true; }
         shownVersion = -1;
         shownBanishes = shownCost = shownPauses = shownDust = shownCanReroll = shownFortune = -1;
@@ -736,26 +730,13 @@ public sealed class DronePickView : MonoBehaviour
         if (promptBox.gameObject.activeSelf) promptBox.gameObject.SetActive(false);
     }
 
-    // THE BOX IS OPENING (DroneChestOpening holds the world): the PAUSED! stamp alone, over the box -- no dim, no cards yet.
-    // `since`: seconds since the opening began. Hide() when the opening is over.
-    public void ShowStamp(float since)
+    // A box is opening (DroneChestOpening.Showing): nothing of this popup is up yet, and the pause screen's own
+    // "Place finger on screen." stays away too, whether or not the finger is down.
+    public void HoldForOpening()
     {
-        if (!canvas.gameObject.activeSelf) { canvas.gameObject.SetActive(true); layoutDirty = true; }
+        if (canvas.gameObject.activeSelf) Hide();
         HoldHint(true);
-        Rect safe = AtlasLogUi.SafeAreaUnits(canvas);
-        if (layoutDirty || safe != laidOutSafe || canvas.scaleFactor != laidOutScale) Layout();
-        if (bodyGroup.alpha != 0f) bodyGroup.alpha = 0f;
-        if (footGroup.alpha != 0f) footGroup.alpha = 0f;
-        if (offerGroup.alpha != 0f) offerGroup.alpha = 0f;
-        if (skipAllGroup.alpha != 0f) skipAllGroup.alpha = 0f;
-        var clear = AkiraPalette.WithAlpha(AkiraPalette.Night0, 0f);
-        if (dim.color != clear) dim.color = clear;
-        if (dim.raycastTarget) dim.raycastTarget = false;
-        stampOnly = true;
-        Animate(since, -10f);
     }
-    bool stampOnly;
-    public bool StampOnly { get { return stampOnly; } }
 
     // Everything landed (stills, tests).
     public void Snap() { Animate(60f, 60f); }
@@ -801,17 +782,20 @@ public sealed class DronePickRunner : MonoBehaviour
 
     void OnDestroy() { if (instance == this) instance = null; }
 
+    // (tests: one frame, and whether any card screen is up)
+    public void Tick() { Update(); }
+    public bool AnythingShown { get { return (view != null && view.Shown) || (vaultView != null && vaultView.Shown); } }
+
     void Update()
     {
         bool pressed = TouchInput.IsPressed;
         Vector2 at = TouchInput.Position;
-        if (DroneChestOpening.Playing == 0) stamping = false;
         if (DronePicks.TryOpen())
         {
             // the one sound: the PAUSED! stamp's slam (a box's opening already played it over the box)
             if (!DronePicks.StampCarried) { ColdOpenAudio.Play(ColdOpenAudio.Sound.Catch); Haptics.Play(Haptics.Pulse.Medium); }
             else Haptics.Play(Haptics.Pulse.Light);
-            stamping = false; holdStart = -1f;
+            holdStart = -1f;
             landedTicks = 0;
             downOn = -1;
         }
@@ -822,7 +806,7 @@ public sealed class DronePickRunner : MonoBehaviour
             if (vaultView != null && vaultView.Shown) vaultView.Hide();
             if (view == null) view = DronePickView.Build();
             view.SetGift(DronePicks.IsGift, DronePicks.Cards.Length, DronePicks.IsOffer, DronePicks.VaultOf > 1 && DronePicks.VaultIndex < DronePicks.VaultOf);
-            view.Show(DronePicks.Cards, DronePicks.Source, DronePicks.VaultIndex, DronePicks.VaultOf, RunLevel.Level, DronePicks.Version, DronePicks.CanReroll, DronePicks.RerollCost, score.RunDust, score.pauseCounter);
+            view.Show(DronePicks.Cards, DronePicks.Source, DronePicks.VaultIndex, DronePicks.VaultOf, RunLevel.Level, DronePicks.Version, DronePicks.CanReroll, DronePicks.RerollCost, score.RunDust, score.pauseCounter - PerfectPause.Lent);
             float now = Time.unscaledTime, dealt = DronePicks.RevealSince(now);
             view.Animate(now - DronePicks.StampedAt, dealt);
             // a tick as each reel stops, left to right (a skipped reveal ticks none: it is already over)
@@ -839,18 +823,17 @@ public sealed class DronePickRunner : MonoBehaviour
                 {
                     if (holdStart < 0f) holdStart = now;
                     Finger(pressed, at);
-                    if (DronePicks.IsGift && now - holdStart >= DronePicks.GiftHoldSeconds) HandOverGift(false);
+                    if (DronePicks.IsGift && now - holdStart >= DronePicks.GiftHold) HandOverGift(false);
                 }
             }
             else if (dealt >= DronePicks.RevealLength) Finger(pressed, at);
         }
-        else if (DroneChestOpening.Playing > 0 && RunLevel.Active && !buttonClicks.playerDied)
+        else if (DroneChestOpening.Showing && RunLevel.Active && !buttonClicks.playerDied)
         {
-            // THE BOX IS OPENING: PAUSED! slams over it (the world is already held for free), one sound, then its cards / gift
+            // THE BOX IS BREAKING OPEN: nothing of the popup yet (no PAUSED!, no dim, no cards) -- it comes once the box is done
             if (vaultView != null && vaultView.Shown) vaultView.Hide();
             if (view == null) view = DronePickView.Build();
-            if (!stamping) { stamping = true; Haptics.Play(Haptics.Pulse.Medium); }   // (the opening's own sound is ChestOpenAudio: no catch slam over it)
-            view.ShowStamp(Time.unscaledTime - DroneChestOpening.StampAt);
+            view.HoldForOpening();
         }
         else if (vaultView != null && vaultView.Shown)
         {
@@ -871,7 +854,6 @@ public sealed class DronePickRunner : MonoBehaviour
         DronePicks.TickFinger(pressed);
     }
 
-    bool stamping;
     static readonly Vector2[] giftTargets = new Vector2[DronePickDeck.Cards];
 
     float holdStart = -1f;

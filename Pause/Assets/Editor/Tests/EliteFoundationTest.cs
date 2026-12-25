@@ -389,7 +389,9 @@ public static class EliteFoundationTest
             // the last heart: the one scripted exit-and-return
             e.TakeHit(EliteDamage.PlayerWeapon, e.Position + Vector2.left * .4f);
             Check(name + ": the last heart sends it on its scripted exit (" + e.Hearts + "/" + def.hearts + ")", e.State == EliteState.Hide && e.Hidden && e.Hearts == 1 && e.LastExitDone);
-            Check(name + ": not InPlay, collider and hazard tag off", !e.InPlay && !e.Collider.enabled && e.tag == "Untagged");
+            Check(name + ": not InPlay; on screen it can still be shot, but not flown into", !e.InPlay && !e.ContactLive && e.Hittable && e.Collider.enabled);
+            for (int i = 0; i < 90 && e.InView; i++) Step(Dt);
+            Check(name + ": out of the view its collider and hazard tag are off", !e.InView && !e.Collider.enabled && e.tag == "Untagged");
             int exitSide = e.HideSide;
             int hearts = e.Hearts, attacks = e.Attacks, shots = EliteSystem.Shots.Launched;
             Check(name + ": not shootable while away", !e.TakeHit(EliteDamage.PlayerWeapon, e.Position) && e.Hearts == hearts);
@@ -407,15 +409,15 @@ public static class EliteFoundationTest
                 bool off = Mathf.Abs(p.x) > EliteSystem.ViewHalfWidth + .2f || p.y > EliteSystem.ViewTop + .2f;
                 offscreen |= off;
                 if (e.HideLeft > 0f && off) { waited = true; waitSide = e.HideSide; }
-                hittable |= e.InPlay || e.Collider.enabled;
+                hittable |= e.InPlay || e.ContactLive || e.Collider.enabled != e.InView && e.HidePhase != 1 || (off && e.Collider.enabled && !e.InView);
                 escapeTimerRan |= !Mathf.Approximately(e.EngageLeft, eng0);
             });
             Check(name + ": it flew off-screen and waited there", offscreen && waited);
-            Check(name + ": it never became hittable while away", !hittable);
+            Check(name + ": hittable only while still in the view", !hittable);
             Check(name + ": the escape timer paused while it was hidden (" + eng0.ToString("0.00") + ")", !escapeTimerRan && Mathf.Approximately(eng0, engage));
             Check(name + ": nothing was fired while away ", !firedAway);
             Check(name + ": it came back, hittable, on a different side (" + exitSide + " -> " + e.HideSide + ")",
-                  e.InPlay && e.State == EliteState.Follow && (e.Offstage || (e.Collider.enabled && e.tag == "Enimey")) && e.HideSide != exitSide);
+                  e.InPlay && (e.State == EliteState.Follow || e.State == EliteState.Attack) && (e.Offstage || (e.Collider.enabled && e.tag == "Enimey")) && e.HideSide != exitSide);
             float after = e.EngageLeft;
             Step(1f);
             Check(name + ": ... " + after.ToString("0.0") + " -> " + e.EngageLeft.ToString("0.0"), e.EngageLeft < after - .5f);

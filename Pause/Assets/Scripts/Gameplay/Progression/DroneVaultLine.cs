@@ -20,7 +20,7 @@ using UnityEngine.UI;
 // no pixel is read, every colour is the palette's.
 public static class VaultLine
 {
-    public const int Max = 5;   // NEVER more than 5 items in one vault (user, 2026-12-21): the extras (a ready fusion, evolutions) share these 5 slots
+    public const int Max = 6;   // NEVER more than 6 items in one vault (3..6, BoxGifts): the extras (a ready fusion, evolutions) share these slots
     public const float Start = .3f, MaxGap = .3f, SpreadSeconds = 1.5f, PopSeconds = .38f, TailSeconds = .5f, HoldSeconds = 1.1f;
     public const float ShineSeconds = .35f, CountDelay = .1f, CountStep = .11f;
 
@@ -355,7 +355,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
             ThemedButton.FitBorder(plates[i], slotH);
             AtlasLogUi.Place(icons[i].rectTransform, new Rect(-icon * .5f, slotH * .5f - pad - icon, icon, icon));
             AtlasLogUi.Place(levels[i].rectTransform, new Rect(-slotW * .5f + inset, -slotH * .5f + pad + nameH, slotW - 2f * inset - 6f, levelH));
-            AtlasLogUi.Place(names[i].rectTransform, new Rect(-slotW * .5f + inset, -slotH * .5f + pad, slotW - 2f * inset - 6f, nameH));
+            AtlasLogUi.Place(names[i].rectTransform, new Rect(-slotW * .5f + 3f, -slotH * .5f + pad, slotW - 10f, nameH));   // (nearly the whole tile: six in a row must not break STARDUST)
             AtlasLogUi.Place(shineMasks[i], new Rect(-slotW * .5f + 5f, -slotH * .5f + 5f, slotW - 10f, slotH - 10f));
             AtlasLogUi.Place(shines[i].rectTransform, new Rect(-12f, -slotH * .7f, 24f, slotH * 1.4f));
             shines[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -18f);

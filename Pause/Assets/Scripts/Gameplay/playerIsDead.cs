@@ -48,6 +48,7 @@ public class playerIsDead : MonoBehaviour
         // Bank the run and its star-dust score bonus first, so the totals
         // below (and the dust written) include it.
         float scoreBonus = score.SettleCurrentRun();
+        if (score.paysRealDust) RandomUpgrades.OnRunEnd();
         SaveDustForResults();
         AdManager.OnRunEnd(true);       // ads: loads are allowed again; the rewarded flag resets for this death
         AdManager.OnDeathPanel();
@@ -69,6 +70,9 @@ public class playerIsDead : MonoBehaviour
             killedBy = DamageLog.NameOf(DamageLog.RunKiller),
             hurtBy = DamageLog.RunHurtLine(DeathPanelView.HurtLineChars),
         };
+        // SO CLOSE: the run's nearest miss, read now (the aborted boss and the squad are still as the death left them)
+        results.soClose = SoClose.ForThisRun(results.practice, results.ranked, results.newBest, results.score, RunScore.BestAtStart,
+                                             score.paysRealDust ? score.totalCurrency : 0f);
 
         // A new best on a ranked run: its kill cam is kept for the codex
         // (KillCamArchive; only the latest such death, each replaces the last).
@@ -168,7 +172,11 @@ public class playerIsDead : MonoBehaviour
 
     public static void RevealResults(GameObject canvas)
     {
-        if (canvas != null && PresentationReady(canvas.transform)) canvas.SetActive(true);
+        if (canvas != null && PresentationReady(canvas.transform))
+        {
+            canvas.SetActive(true);
+            UpgradeChoicePopup.TryQueue();
+        }
     }
 
     static void SaveKillCam(bool newBest, bool ranked, long runScore)

@@ -106,8 +106,35 @@ public class HudStyler : MonoBehaviour
     {
         float actionScale = PauseQuickActions.CanvasScaleFor(screen);
         Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
-        float available = actions.xMin - MinGapToActions * actionScale - band.left;
-        return available / (Mathf.Max(hudScale, .0001f) * WideShrink(screen)) - boardWidth;
+        return LaneRoom(band, screen, actions, out float extra) / (Mathf.Max(hudScale, .0001f) * WideShrink(screen)) - boardWidth - extra;
+    }
+
+    // The read-out's room in px, from the band's left end: to the quick actions, or to the DRONES button beside Home
+    // (`frameOut`: the frame's overhang, canvas units, that must then fit in the room too).
+    static float LaneRoom(TopBand.Frame band, Vector2 screen, Rect actions, out float frameOut)
+    {
+        float actionScale = PauseQuickActions.CanvasScaleFor(screen);
+        float end = actions.xMin - MinGapToActions * actionScale;
+        frameOut = 0f;
+        if (DronesBeside(band, screen))
+        {
+            end = Mathf.Min(end, PauseQuickActions.DronesLeft(band, screen) - PauseQuickActions.DronesClear * actionScale);
+            frameOut = HudSkin.MaxBoardOutRight();
+        }
+        return end - band.left;
+    }
+
+    // The shrink at which the authored board, frame included, ends left of the DRONES button beside Home.
+    public static float DronesFit(TopBand.Frame band, Vector2 screen)
+    {
+        float room = PauseQuickActions.DronesLeft(band, screen) - PauseQuickActions.DronesClear * PauseQuickActions.CanvasScaleFor(screen) - band.left;
+        return room / Mathf.Max(.0001f, (authoredWidth + HudSkin.MaxBoardOutRight()) * FlooredHudScale(screen));
+    }
+
+    // The board can give way far enough (never under TopBand.ReadoutMinScale) for the button to sit beside Home.
+    public static bool DronesBeside(TopBand.Frame band, Vector2 screen)
+    {
+        return DronesFit(band, screen) >= TopBand.ReadoutMinScale - .0001f;
     }
 
     public static float SideBySideFit(TopBand.Frame band, Vector2 screen)
@@ -125,7 +152,8 @@ public class HudStyler : MonoBehaviour
         float actionScale = PauseQuickActions.CanvasScaleFor(screen);
         float width = authoredWidth * FlooredHudScale(screen);
         float available = band.right - PauseQuickActions.SlotWidthPx(band, screen) - MinGapToActions * actionScale - band.left;
-        return width > 0f && available < width ? Mathf.Max(0.1f, available / width) : 1f;
+        float fit = width > 0f && available < width ? Mathf.Max(0.1f, available / width) : 1f;
+        return DronesBeside(band, screen) ? Mathf.Min(fit, DronesFit(band, screen)) : fit;
     }
 
     Text speedText, pauseText;
@@ -330,9 +358,9 @@ public class HudStyler : MonoBehaviour
         hudScale = Mathf.Max(hudScale, 0.0001f);
         float actionScale = PauseQuickActions.CanvasScaleFor(screen);
         Rect actions = PauseQuickActions.ScreenRectFor(band, screen);
-        float available = actions.xMin - MinGapToActions * actionScale - band.left;
+        float available = LaneRoom(band, screen, actions, out float frameOut);
         float shrink = WideShrink(screen);
-        float width = hudSize.x * hudScale * shrink;
+        float width = (hudSize.x + frameOut) * hudScale * shrink;
         fitScale = shrink * (width > 0f && available < width ? Mathf.Max(0.1f, available / width) : 1f);
         narrow = PauseQuickActions.Vertical(band, screen);
         anchoredPosition = new Vector2(band.left / hudScale, (band.top - screen.y) / hudScale);
@@ -470,7 +498,8 @@ public class HudStyler : MonoBehaviour
                 pauseTextFor = left;
                 pauseText.text = "PAUSES  " + left;
             }
-            Punch(pauseText.rectTransform, now - pausePunchAt);
+            // (the slim line punches its own pause icon: scaling the row would swing the lifted strip)
+            Punch(pauseText.rectTransform, statusHud != null && statusHud.LineAmount > 0f ? -1f : now - pausePunchAt);
         }
 
         if (speedText != null)

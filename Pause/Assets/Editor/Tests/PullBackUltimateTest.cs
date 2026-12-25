@@ -727,7 +727,7 @@ public static class PullBackUltimateTest
         runner.WatchUltimate();
         Tick(runner, .1f);
         Check("the ultimate fires itself: the offer chip (\"" + FirstTimeHints.Plain(FirstTimeHints.Def(HintId.PullBackOffer).line) + "\")",
-              c.UltimatesFired == 1 && runner.Showing && runner.Shown == HintId.PullBackOffer && runner.ShownLine.Contains("pull back") && runner.ShownLine.Contains("Options"));
+              c.UltimatesFired == 1 && runner.Showing && runner.Shown == HintId.PullBackOffer && runner.ShownLine.Contains("pull back") && runner.ShownLine.Contains("Settings"));
         Check("... once: its bit is set, nothing is owed any more, the mode is still AUTO",
               FirstTimeHints.Seen(HintId.PullBackOffer) && !UltimateSettings.OfferDue && UltimateSettings.Mode == UltimateMode.Auto);
         runner.Dismiss();

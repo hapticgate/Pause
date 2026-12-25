@@ -61,6 +61,7 @@ public static class ReviveRezTest
             Routing();
             Offer();
             Cards();
+            Perk();
             ShopRow();
         }
         finally
@@ -592,6 +593,66 @@ public static class ReviveRezTest
         public long LastPaidToken { get { return 0; } }
         public void Pay(long token, float amount) { }
         public void Grant(float amount) { }
+    }
+
+    // ---- 7c the Remove Ads owner's free revive ----
+    static void Perk()
+    {
+        Check("perk: an owner, once a run, never on top of an ad revive",
+              ReviveRules.PerkOffered(true, 0, 0) && !ReviveRules.PerkOffered(true, 1, 0) && !ReviveRules.PerkOffered(true, 0, 1) && !ReviveRules.PerkOffered(false, 0, 0));
+        Clear();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.SetInt(AdFree.Key, 0);
+        AdManager.Reset();   // no ad SDK, nothing loaded: the perk needs none of it
+        try
+        {
+            using (var s = new RunScene())
+            {
+                RezStore.Record("perk-1");
+                PlayerPrefs.SetInt(AdFree.Key, 1);
+                for (int loop = 0; loop < 2; loop++)
+                {
+                    ReviveRun.BeginRun();
+                    if (loop > 0) RunLoop.Advance();
+                    var o = ReviveOffer.CurrentOptions();
+                    Check("perk: an owner gets it in loop " + (loop + 1) + " with no ad loaded, never the ad", o.perk && !o.ad && o.rez);
+                    collisionDetection.lifeCounter = 3;
+                    ReviveOffer.TryBegin(s.who, s.hit);
+                    var card = s.Card;
+                    Check("perk: REVIVE, FREE, first in the row; no WATCH AD; the Rez below it in the list",
+                          card != null && card.AdButton == null && card.PerkButton != null && card.PerkLabelText.text == ReviveOfferCard.PerkLabel &&
+                          card.PerkNoteText.text.Contains("FREE") && card.PerkNoteText.text.Contains("REMOVE ADS") &&
+                          ((RectTransform)card.PerkButton.transform).anchoredPosition.x < ((RectTransform)card.RezButton.transform).anchoredPosition.x);
+                    card.PerkButton.onClick.Invoke();
+                    Check("perk: revived at once, the Rez kept, the run stays on the normal boards",
+                          !ReviveOffer.IsOpen && ReviveOffer.LastKind == ReviveKind.Perk && ReviveRun.PerkRevives == 1 && ReviveRun.AdRevives == 0 &&
+                          RezStore.Held == 1 && !ReviveRun.PaidRevive && collisionDetection.lifeCounter == 0 && PlayerInvuln.Active);
+                    var again = ReviveOffer.CurrentOptions();
+                    Check("perk: after it, this run offers only the Rez", !again.perk && !again.ad && again.rez);
+                    ReviveOffer.Reset();
+                }
+                ReviveRun.BeginRun();
+                Check("perk: a new run has it again", ReviveOffer.CurrentOptions().perk);
+
+                // bought or restored mid-run
+                RunLoop.Reset();
+                PlayerPrefs.SetInt(AdFree.Key, 0);
+                ReviveRun.BeginRun();
+                Check("perk: nothing for a pilot without Remove Ads", !ReviveOffer.CurrentOptions().perk);
+                PlayerPrefs.SetInt(AdFree.Key, 1);
+                Check("perk: ownership arriving mid-run gives it", ReviveOffer.CurrentOptions().perk);
+                ReviveRun.BeginRun();
+                ReviveRun.Record(ReviveKind.Ad);
+                var after = ReviveOffer.CurrentOptions();
+                Check("perk: not on top of an ad revive already used this run", !after.perk && !after.ad);
+            }
+        }
+        finally
+        {
+            PlayerPrefs.SetInt(AdFree.Key, 0);
+            RunLoop.Reset();
+            Clear();
+        }
     }
 
     // ---- 8 the Shop ----

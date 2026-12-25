@@ -7,6 +7,7 @@ using UnityEngine.UI;
 //
 //   WATCH AD   loop 1 only, once a run: a rewarded ad; the revive happens ONLY when the SDK reports the reward (an ad closed early
 //              revives nothing: the card says so and stays). The run keeps its place on the normal leaderboards.
+//   REVIVE FREE  a Remove Ads owner's once-a-run perk, in WATCH AD's place (no ad). Keeps the normal leaderboards too.
 //   USE A REZ  one Rez from the inventory; with none held the same button BUYS one ($2.99, the store's own price) and revives the
 //              moment it lands. A run that used a Rez ranks on the Power-Ups board instead.
 //   END RUN    the crash goes on as it always did (Back does the same).
@@ -15,7 +16,7 @@ using UnityEngine.UI;
 public class ReviveOfferCard : MonoBehaviour
 {
     public const string RootName = "ReviveOffer";
-    public const string AdName = "ReviveAd", RezName = "ReviveRez", EndName = "ReviveEnd";
+    public const string AdName = "ReviveAd", PerkName = "RevivePerk", RezName = "ReviveRez", EndName = "ReviveEnd";
     public const float Width = 640f, Height = 560f, GlowMargin = 20f;
     // The two options sit side by side (like BUY / NO THANKS on the upgrade card), END RUN under them with a gap wide enough that
     // the finger-sized touch areas (PadTouch) of the row and of END RUN never overlap.
@@ -24,6 +25,8 @@ public class ReviveOfferCard : MonoBehaviour
     public const string AdLabel = "WATCH AD";
     public const string AdNoteReady = "FREE  /  KEEPS YOUR RANK";
     public const string AdNoteLoading = "AD NOT READY YET";
+    public const string PerkLabel = "REVIVE";
+    public const string PerkNote = "FREE  /  REMOVE ADS PERK\nONCE PER RUN";
     public const string UseRezLabel = "USE A REZ";
     public const string BuyRezLabel = "BUY A REZ";
     public const string RezBoardNote = "POWER-UPS";
@@ -47,6 +50,9 @@ public class ReviveOfferCard : MonoBehaviour
 
     public Button AdButton { get; private set; }
     public Button RezButton { get; private set; }
+    public Button PerkButton { get; private set; }
+    public Text PerkLabelText { get; private set; }
+    public Text PerkNoteText { get; private set; }
     public Button EndButton { get; private set; }
     public Text HeadingText { get; private set; }
     public Text PromptText { get; private set; }
@@ -58,8 +64,10 @@ public class ReviveOfferCard : MonoBehaviour
     public Text RezNoteText { get; private set; }
     public RectTransform Panel { get { return panel; } }
     public bool Finished { get { return finished; } }
+    // The card last shown (ScoreHud keeps the board out from under it).
+    public static ReviveOfferCard Current { get; private set; }
     // Laid out and answerable.
-    public bool Ready { get { return EndButton != null && (!options.ad || AdButton != null) && (!options.rez || RezButton != null); } }
+    public bool Ready { get { return EndButton != null && (!options.ad || AdButton != null) && (!options.rez || RezButton != null) && (!options.perk || PerkButton != null); } }
 
     public static ReviveOfferCard Show(Transform canvasRoot, Font font, ReviveOffer.Options options, Action<ReviveKind> onAnswer)
     {
@@ -74,6 +82,7 @@ public class ReviveOfferCard : MonoBehaviour
         root.transform.SetAsLastSibling();
 
         var card = root.AddComponent<ReviveOfferCard>();
+        Current = card;
         card.options = options;
         card.onAnswer = onAnswer;
         card.font = font;
@@ -113,7 +122,7 @@ public class ReviveOfferCard : MonoBehaviour
         UpgradeOfferCard.Place(HeadingText.rectTransform, UpgradeOfferCard.Centered(0f, top - 68f, 560f, 64f));
         UpgradeOfferCard.Outline(HeadingText.gameObject, AkiraPalette.Ink, 2f);
 
-        PromptText = NewText("Prompt", panel, ReviveRules.Prompt(options.ad, options.rez), 22, AkiraPalette.Bone, TextAnchor.MiddleCenter);
+        PromptText = NewText("Prompt", panel, ReviveRules.Prompt(options.ad, options.rez, options.perk), 22, AkiraPalette.Bone, TextAnchor.MiddleCenter);
         UpgradeOfferCard.Fit(PromptText, 14, 22);
         UpgradeOfferCard.Place(PromptText.rectTransform, UpgradeOfferCard.Centered(0f, top - 140f, 560f, 56f));
 
@@ -124,12 +133,18 @@ public class ReviveOfferCard : MonoBehaviour
 
         // The options in one row (one centred when only one is on offer), then END RUN.
         float rowY = 10f;
-        int shown = (options.ad ? 1 : 0) + (options.rez ? 1 : 0);
+        int shown = (options.ad ? 1 : 0) + (options.perk ? 1 : 0) + (options.rez ? 1 : 0);
         float rowW = shown * OptionW + (shown - 1) * OptionGap, x = -rowW * .5f + OptionW * .5f;
         if (options.ad)
         {
             AdButton = NewOption(AdName, AdLabel, AdNoteReady, AkiraPalette.Amber, x, rowY, OnAd, out Text label, out Text note);
             AdLabelText = label; AdNoteText = note;
+            x += OptionW + OptionGap;
+        }
+        if (options.perk)
+        {
+            PerkButton = NewOption(PerkName, PerkLabel, PerkNote, AkiraPalette.Amber, x, rowY, OnPerk, out Text label, out Text note);
+            PerkLabelText = label; PerkNoteText = note;
             x += OptionW + OptionGap;
         }
         if (options.rez)
@@ -209,6 +224,8 @@ public class ReviveOfferCard : MonoBehaviour
         });
         if (!started) { adWorking = false; Say(AdNotReadyMessage); }
     }
+
+    void OnPerk() { if (!finished) Answer(ReviveKind.Perk); }   // free: no ad, and a held Rez stays
 
     void OnRez()
     {
@@ -353,6 +370,7 @@ public class ReviveOfferCard : MonoBehaviour
         float optBelow = Mathf.Min(optExtra, half), optAbove = optExtra - optBelow;
         float endAbove = Mathf.Min(endExtra, half), endBelow = Mathf.Min(endExtra - endAbove, GlowMargin + 10f);
         Pad(AdButton, optBelow, optAbove);
+        Pad(PerkButton, optBelow, optAbove);
         Pad(RezButton, optBelow, optAbove);
         Pad(EndButton, endBelow, endAbove);
     }

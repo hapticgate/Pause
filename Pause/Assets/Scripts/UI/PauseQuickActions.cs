@@ -11,6 +11,7 @@ using UnityEngine.EventSystems;
 // hidden templates. The live copies sit on their own high-sorting canvas, above both gameplay and the death popup, and
 // call buttonClicks directly (see Start).
 //
+// The DRONES button's glyph is HudSkins/hud_drones, made to match (PixelLab).
 // Icons: the matched PixelLab pixel-art pair HudSkins/hud_home + hud_replay (64 px masters in HudSkins/src~, drawn 4x
 // nearest on a 256 px tile): square, same lime stroke weight, uncompressed and mip-free, drawn untinted.
 public class PauseQuickActions : MonoBehaviour
@@ -87,7 +88,7 @@ public class PauseQuickActions : MonoBehaviour
     public const string ReplayIconPath = "QuickActions/QuickAction_replay";
     public const string HomeIconPath = "QuickActions/QuickAction_home";
 
-    GameObject replayClone, leaveClone;
+    GameObject replayClone, leaveClone, dronesClone;
     int skinWorld = -1;
     float appliedPanelH;
     int appliedWorld = -1;
@@ -119,7 +120,39 @@ public class PauseQuickActions : MonoBehaviour
 
     bool Contains(Vector2 screenPoint)
     {
-        return Contains(replayClone, screenPoint) || Contains(leaveClone, screenPoint);
+        return Contains(replayClone, screenPoint) || Contains(leaveClone, screenPoint) || Contains(dronesClone, screenPoint);
+    }
+
+    // TouchInput.UiHoldAt: a press that lands on DRONES is not the game's.
+    static bool OnDrones(Vector2 screenPoint)
+    {
+        return live != null && Contains(live.dronesClone, screenPoint);
+    }
+
+    public const string DronesName = "dronesQuickAction";
+    public const float DronesClear = 4f;   // units between the board's frame and the button
+
+    // THE DRONES BUTTON (paused only, opens PauseDronePanel): directly left of Home, same row, size and gap as Home to
+    // Replay; the board shrinks for it (HudStyler.ReadoutFitFor). Only a screen too narrow for that even at
+    // TopBand.ReadoutMinScale puts it under Replay. Home and Replay never move for it.
+    public static Rect DronesRect(TopBand.Frame band, Vector2 screen)
+    {
+        float s = CanvasScaleFor(screen);
+        if (HudStyler.DronesBeside(band, screen))
+        {
+            Rect home = ButtonScreenRect(band, screen, 1);
+            return new Rect(DronesLeft(band, screen), home.y, home.width, home.height);
+        }
+        Rect replay = ButtonScreenRect(band, screen, 0);
+        return new Rect(replay.x, replay.yMin - VerticalGap * s - replay.height, replay.width, replay.height);
+    }
+
+    // The left edge of the place beside Home (from widths alone: the board's fit is worked out from it).
+    public static float DronesLeft(TopBand.Frame band, Vector2 screen)
+    {
+        float s = CanvasScaleFor(screen);
+        float pair = Vertical(band, screen) ? ButtonSize : 2f * ButtonSize + ButtonGap;
+        return band.right - (PanelPad + pair + ButtonGap + ButtonSize) * s;
     }
 
     static bool Contains(GameObject go, Vector2 screenPoint)
@@ -210,6 +243,8 @@ public class PauseQuickActions : MonoBehaviour
         leaveClone = Instantiate(leaveSource, safeArea);
         replayClone.name = "replayQuickAction";
         leaveClone.name = "leaveQuickAction";
+        dronesClone = Instantiate(replaySource, safeArea);
+        dronesClone.name = DronesName;
 
         // Replay at the band's right end, Home to its left.
         PlaceButtons();
@@ -235,8 +270,18 @@ public class PauseQuickActions : MonoBehaviour
                 leave.onClick.AddListener(clicks.mainMenuButton);
             }
         }
+        var drones = dronesClone.GetComponent<Button>();
+        if (drones != null)
+        {
+            drones.onClick = new Button.ButtonClickedEvent();
+            drones.onClick.AddListener(() => { if (PauseDronePanel.Instance != null) PauseDronePanel.Instance.Toggle(); });
+        }
         StyleIcon(replayClone);
         StyleIcon(leaveClone);
+        StyleIcon(dronesClone);
+        dronesClone.SetActive(false);
+        live = this;
+        TouchInput.UiHoldAt = OnDrones;
         ApplySkin();
         PlaceButtons();
     }
@@ -247,6 +292,28 @@ public class PauseQuickActions : MonoBehaviour
         skinWorld = HudSkin.CurrentWorld;
         SetGlyph(replayClone, HudSkin.ReplayGlyph(skinWorld), HudSkin.HudReplay(skinWorld), skinWorld, ReplayGlyphDrop);
         SetGlyph(leaveClone, HudSkin.HomeGlyph(skinWorld), HudSkin.HudHome(skinWorld), skinWorld, 0f);
+        SkinDrones();
+    }
+
+    void SkinDrones()
+    {
+        var art = HudSkin.HudDrones();
+        SetGlyph(dronesClone, art, art, HudSkin.CurrentWorld, 0f);
+        ShowSelected();
+    }
+
+    // The list open: the button holds its pressed look (tint and squeeze).
+    bool selected;
+    public static readonly Color PressedTint = new Color(1f, .86f, .82f, 1f);
+    public const float SelectedScale = .9f;
+
+    void ShowSelected()
+    {
+        var glyph = dronesClone != null ? GlyphImage(dronesClone) : null;
+        if (glyph == null) return;
+        var tint = HudSkin.IconTint(HudSkin.CurrentWorld); tint.a = GlyphAlpha;
+        glyph.color = selected ? tint * PressedTint : tint;
+        glyph.rectTransform.localScale = Vector3.one * (selected ? SelectedScale : 1f);
     }
 
     // tapSprite stays on the (invisible) tap square; the Glyph child draws the pixel art.
@@ -338,6 +405,17 @@ public class PauseQuickActions : MonoBehaviour
         bool vertical = Vertical(band, screen);
         PositionTopRight(replayClone, 0, offset, panelH, vertical);
         PositionTopRight(leaveClone, 1, offset, panelH, vertical);
+        PositionAt(dronesClone, DronesRect(band, screen), safe, s);
+    }
+
+    static void PositionAt(GameObject go, Rect px, Rect safe, float s)
+    {
+        if (go == null) return;
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+        rt.localScale = Vector3.one;
+        rt.sizeDelta = new Vector2(ButtonSize, ButtonSize);
+        rt.anchoredPosition = new Vector2((px.xMax - safe.xMax) / s, (px.yMax - safe.yMax) / s);
     }
 
     // For previews and tests: lay the buttons out for a given screen rather
@@ -409,7 +487,7 @@ public class PauseQuickActions : MonoBehaviour
             colors.normalColor = Color.white;
             colors.highlightedColor = Color.white;
             colors.selectedColor = Color.white;
-            colors.pressedColor = new Color(1f, .86f, .82f, 1f);
+            colors.pressedColor = PressedTint;
             // the template's default disabled colour is half transparent; the glyph must never fade, whatever the button's state
             colors.disabledColor = Color.white;
             colors.colorMultiplier = 1f;
@@ -460,8 +538,17 @@ public class PauseQuickActions : MonoBehaviour
         // (a tap skips it) until the Flight Complete panel is up.
         if (DeathCrash.Running || KillCam.Playing) show = false;
         if (ReviveOffer.IsOpen) show = false;   // the revive card is up: nothing to leave by under it
+        if (DroneChestOpening.Showing) show = false;   // a box is breaking open: no pause board over it
         if (replayClone != null) replayClone.SetActive(show);
         if (leaveClone != null) leaveClone.SetActive(show);
+        // DRONES: only over a stopped run (PauseDronePanel.ShouldShow: never with no pauses left, on the results, ...)
+        bool drones = PauseDronePanel.ShowNow() && PauseDronePanel.AnyDrone();
+        if (dronesClone != null && dronesClone.activeSelf != drones)
+        {
+            dronesClone.SetActive(drones);
+        }
+        bool open = drones && PauseDronePanel.Instance != null && PauseDronePanel.Instance.Open;
+        if (open != selected) { selected = open; ShowSelected(); }
     }
 }
 

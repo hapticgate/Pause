@@ -7,7 +7,7 @@ first real runs name the few things a pilot cannot work out alone, once per save
 ## 1. The cold open (`ColdOpen`, `ColdOpenSim`, `ColdOpenAudio`)
 
 Who gets it: `ColdOpen.Due`, asked at the intro's TAP TO START. True when the tutorial flag (`HasDoneTut`) is not
-set, or when a replay was asked for (`IntroLaunch.ArmReplay`, from Options > Tutorial or any PLAY pressed before the
+set, or when a replay was asked for (`IntroLaunch.ArmReplay`, from Settings > Tutorial or any PLAY pressed before the
 flag exists). A returning pilot's tap hands the home menu over exactly as before.
 
 Where it plays: in the home scene, on the intro. `HomeIntro` keeps the menu held and Space up, `IntroSim.toPlay`
@@ -43,7 +43,7 @@ Rules:
 - THE FIRST LAUNCH CANNOT BE SKIPPED (user, 2026-12-13): while the tutorial has never been passed (`ColdOpen.Done`
   false: the first launch, or PLAY before it was ever passed) there is no SKIP button, Android Back in the cold open is
   consumed and does nothing, and the intro before it cannot be hurried (`IntroSim.noRush`: taps before TAP TO START
-  neither fold the HapticGate mark early nor speed it up). A replay of a passed tutorial (Options > Tutorial) and the update's
+  neither fold the HapticGate mark early nor speed it up). A replay of a passed tutorial (Settings > Tutorial) and the update's
   pull-only lesson keep SKIP (top right, finger-sized tap area; Android Back is SKIP there) and the intro's tap to
   hurry. The flag is only set by the pass (the pull, or the blink with lesson two off): an app killed mid-way plays
   the cold open again from the logo on its next launch.
@@ -106,7 +106,7 @@ tutorial switches into every run system (spawners, score, hearts, boss clock).
 | MineLaser | a rail mine's warning line is first drawn on screen, mine and line in view, with at least half its warning still to come | "*Rail mine*: get off the line" | 2.5 s, on the drawn line |
 | Elite | the first elite joins the fight | "*Elite*: a blink hits for 2 hearts, not a kill" | 2.5 s, ring on the elite |
 | PullBack (1.3.0) | an ultimate is first charged and held, for a pilot on PULL BACK who has never fired one by pulling (the cold open's pull counts) | "*PULL BACK* TO FIRE" | |
-| PullBackOffer (1.3.0) | an existing pilot's ultimate fires itself (AUTO), once | "New: *pull back* to fire. *Options* > ULTIMATE" | |
+| PullBackOffer (1.3.0) | an existing pilot's ultimate fires itself (AUTO), once | "New: *pull back* to fire. *Settings* > ULTIMATE" | |
 
 Retired (user, 2026-12-14: "tone back some of the more intuitive tutorial points"; `FirstTimeHints.Retired`). They never
 fire and count as seen; their rows and keys stay so a key is never reused, and one comes back by leaving the list:
@@ -124,7 +124,7 @@ fire and count as seen; their rows and keys stay so a key is never reused, and o
 - ONCE PER SAVE, EVER. One PlayerPrefs bit each (`hint_seen_<key>`). A hint is marked seen when its chip actually
   shows, and the bit is written to disk at once (`PrefsSaver.SaveNow`, not the 10 s batch). The bits, and
   `PullBackHint`'s counters, ride the cloud save (`ProgressSnapshot.CounterKeys`, merged by max), so a restored save or
-  a second device does not teach them again. Replay after a death, the next run and Options > Tutorial never clear
+  a second device does not teach them again. Replay after a death, the next run and Settings > Tutorial never clear
   them. The two pull-back hints are each for one kind of pilot (`FirstTimeHints.Applies`); to anyone else they count as
   seen.
 - The runner rides along in `gameS1` until every hint is seen, then deletes itself. It watches the run (the elite
@@ -163,7 +163,7 @@ fire and count as seen; their rows and keys stay so a key is never reused, and o
 
 ### The gentle start (`FirstFlightRamp`)
 
-The first real run after the cold open (a fresh install, a Season 2 restart, an Options > Tutorial replay) is fed
+The first real run after the cold open (a fresh install, a Season 2 restart, an Settings > Tutorial replay) is fed
 slowly in World 1; every later run is unchanged. The cold open's end leaves a saved mark, the next real run takes it.
 It is not a mode: it multiplies into the spawn director's own roll, lowers `EnemyDensity`'s own threat ceiling and adds
 a "first flight" reason to the directors' own gates. At 75 s every factor is exactly 1. The boss clock is untouched.
@@ -188,7 +188,7 @@ already opens at the starter ship's speed 0 and ramps on the normal curve, so sp
 
 ## 3. Replay and reset
 
-- Options > Tutorial (`leaderboard.playTut`): replays the cold open only. Progress, the tutorial flag and every hint
+- Settings > Tutorial (`leaderboard.playTut`): replays the cold open only. Progress, the tutorial flag and every hint
   bit are untouched: a hint already seen never shows again (until 2026-12-14 the replay cleared them all).
 - The Season 2 restart (`Season2Migration`): clears the tutorial flag and the hint bits in the save (`ResetTutorial`)
   and the hint bits on the device (`WipeLocalTutorial`, and `AfterReconcile` for a merge that migrated). A Season 1 save's flag

@@ -224,6 +224,7 @@ public static class DroneTypes
             case DroneType.MissilePod: return level >= FromOld(2) ? 2 : 1;
             case DroneType.Sentry: return level >= MasteryLevel ? 3 : level >= FromOld(3) ? 2 : 1;
             case DroneType.Deadeye: return Mathf.Max(1, partA);
+            case DroneType.Vanguard: return Mathf.Max(1, partA);   // (it keeps the Picket's gun at the level it evolved from: DroneWave2.IsGun)
             case DroneType.ClusterSwarm: return 2;
         }
         if (ClassOf(t) == DroneClass.Evolution || ClassOf(t) == DroneClass.Fusion) return 1;
@@ -257,13 +258,12 @@ public static class DroneTypes
             case DroneType.Split: return "HITS BURST INTO " + ShotAtomTuning.SplitShards[l] + " SHARDS";
             case DroneType.Ricochet: return "SHOTS BOUNCE " + ShotAtomTuning.Bounces[l] + (l == 1 ? " TIME" : " TIMES");
             case DroneType.Arc: return "HITS ARC TO " + ShotAtomTuning.ArcJumps[l] + " MORE, REACH " + ShotAtomTuning.ArcRange[l].ToString("0.##");
-            case DroneType.Rapid: return "WHOLE SQUAD FIRES +" + Pct(ShotAtomTuning.RapidBonus[l]) + "% FASTER";
+            case DroneType.Rapid: return "GUNS FIRE +" + Pct(ShotAtomTuning.RapidBonus[l]) + "% FASTER, OTHERS +" + Pct(ModuleFit.RateStep * l) + "%";
             case DroneType.BigShot: return "SHOTS ARE +" + Pct(BigShotDamage[l] - 1f) + "% BIGGER, HIT WIDER";
             case DroneType.Crit: return Pct(CritChance[l]) + "% OF ITS HITS DO TRIPLE DAMAGE";
-            case DroneType.Overclock: return "HOLD: SQUAD FIRE RAMPS TO x" + OverclockMax[l].ToString("0.##");
+            case DroneType.Overclock: return "HOLD: GUNS RAMP TO x" + OverclockMax[l].ToString("0.##") + ", OTHERS +" + Pct(ModuleFit.RateStep * l) + "%";
             case DroneType.Siphon: return "DRONE KILLS DROP +" + Pct(SiphonBonus[l]) + "% STAR DUST";
             case DroneType.LuckyStar: return Pct(LuckyChance[l]) + "% OF DROPPED 1s ARE 3s";
-            case DroneType.Deadeye: return "FIRST SHOT AT EACH NEW TARGET CRITS";
         }
         return RosterTexts.Line(t, l);
     }
@@ -302,6 +302,11 @@ public static class DroneBuild
     static readonly int[] modStamp = new int[DroneSquad.Capacity * Sockets];   // when a module was added (the tie-break of BoltModule: the newest)
     static int stampCounter;
     static readonly DroneType[] boltModule = new DroneType[DroneSquad.Capacity];
+    // ENEMY TOUGHNESS NEVER DROPS WHEN A DRONE EVOLVES: the core level the drone had when it evolved (its L7) keeps counting for the power
+    // sums (PowerCore), though the evolution itself starts again at E1.
+    static readonly int[] coreFloor = new int[DroneSquad.Capacity];
+    // Sockets freed because their module could not act on the drone's new form (an evolution, a fusion, a new type on an open drone).
+    public static int SocketsFreed { get; private set; }
     // The weight a drone gets in the random placement when the module is the one its evolution needs (1 = plain random, no pull).
     public static float RecipeWeight = 3f;   // (a field so the placement tests can ask for pure random)
 
@@ -312,8 +317,9 @@ public static class DroneBuild
 
     public static void BeginRun()
     {
-        for (int i = 0; i < DroneSquad.Capacity; i++) { types[i] = DroneType.None; levels[i] = 0; open[i] = false; partA[i] = partB[i] = 0; }
+        for (int i = 0; i < DroneSquad.Capacity; i++) { types[i] = DroneType.None; levels[i] = 0; open[i] = false; partA[i] = partB[i] = 0; coreFloor[i] = 0; }
         for (int i = 0; i < modTypes.Length; i++) { modTypes[i] = DroneType.None; modLevels[i] = 0; modStamp[i] = 0; }
+        SocketsFreed = 0;
         for (int i = 0; i < boltModule.Length; i++) boltModule[i] = DroneType.None;
         for (int i = 0; i < banished.Length; i++) banished[i] = false;
         BanishesLeft = BanishesPerRun;
@@ -451,7 +457,29 @@ public static class DroneBuild
         return Mathf.Clamp01(r != null ? r() : Random.value);
     }
     // Can drone `slot` take a NEW `m`: flying (not knocked out), a free socket, and not holding it already.
-    public static bool CanHold(int slot, DroneType m) { return DroneSquad.IsActive(slot) && HasFreeSocket(slot) && !HoldsModule(slot, m); }
+    // ... AND THE MODULE DOES SOMETHING ON THAT DRONE (Fits: the one table, ModuleFit).
+    public static bool CanHold(int slot, DroneType m) { return DroneSquad.IsActive(slot) && HasFreeSocket(slot) && !HoldsModule(slot, m) && Fits(slot, m); }
+    // THE RULE (ModuleFit): a module lands on a drone only where the pilot will SEE it act. A drone's own evolution module always fits it. And the
+    // LAST socket a drone will ever have is kept for that module while it holds none of them (KeepsRecipeSocket): three other modules could
+    // otherwise lock its evolution out for the whole run, since nothing ever frees a socket.
+    public static bool Fits(int slot, DroneType m)
+    {
+        if (!DroneTypes.IsModule(m) || slot < 0 || slot >= DroneSquad.Slots) return false;
+        if (IsRecipeFor(slot, m)) return true;
+        return ModuleFit.ActsOn(slot, m) && !KeepsRecipeSocket(slot);
+    }
+    public static bool KeepsRecipeSocket(int slot)
+    {
+        if (!IsTyped(slot) || DroneTypes.IsCombo(types[slot]) || ModuleCount(slot) < Sockets - 1) return false;
+        bool wanted = false;
+        foreach (var e in DroneTypes.Evolutions)
+        {
+            if (e.a != types[slot]) continue;
+            if (HoldsModule(slot, e.b)) return false;   // (it holds one of its evolution modules already)
+            wanted |= !banished[(int)e.b];
+        }
+        return wanted;
+    }
     // A PERK module is once per run: held anywhere, it is not dealt as a new one again (its level-ups are) -- EXCEPT to a drone whose own evolution needs it
     // (otherwise a perk that landed on the wrong drone would block that evolution for the whole run).
     public static bool PerkTaken(DroneType m) { return IsPerkModule(m) && SlotOf(m) >= 0; }
@@ -482,8 +510,10 @@ public static class DroneBuild
         if (fewest > Sockets) return -1;
         int n = 0;
         float total = 0f;
+        // (the drone whose evolution needs the module is ALWAYS in the draw, even when another drone holds fewer modules: fewest-first used to
+        //  shut it out whenever it already held one)
         for (int i = 0; i < DroneSquad.Slots; i++)
-            if (Wants(i, m, onlyRecipe) && ModuleCount(i) == fewest) { cand[n++] = i; total += IsRecipeFor(i, m) ? RecipeWeight : 1f; }
+            if (Wants(i, m, onlyRecipe) && (ModuleCount(i) == fewest || IsRecipeFor(i, m))) { cand[n++] = i; total += IsRecipeFor(i, m) ? RecipeWeight : 1f; }
         float at = Roll01(roll) * total;
         for (int c = 0; c < n; c++)
         {
@@ -492,18 +522,20 @@ public static class DroneBuild
         }
         return cand[n - 1];
     }
-    // THE COPY a level-up card levels: among the drones holding `m` below the max, the LOWEST level; a tie is random. -1: none.
+    // THE COPY a level-up card levels: among the drones holding `m` below the max ON WHICH IT IS ALIVE (ModuleFit.Alive: a copy that does
+    // nothing is never levelled, so a card is never spent on one), the LOWEST level; a tie is random. -1: none.
+    // (a squad or ship module has ONE level for all its copies: SetModuleLevel lifts them together, so "the lowest" is all of them)
     public static int ModuleLevelTarget(DroneType m, System.Func<float> roll = null)
     {
         int lowest = int.MaxValue;
         for (int i = 0; i < DroneSquad.Slots; i++)
         {
             int l = ModuleLevelOn(i, m);
-            if (l > 0 && l < DroneTypes.MaxLevel) lowest = Mathf.Min(lowest, l);
+            if (l > 0 && l < DroneTypes.MaxLevel && ModuleFit.Alive(i, m)) lowest = Mathf.Min(lowest, l);
         }
         if (lowest == int.MaxValue) return -1;
         int n = 0;
-        for (int i = 0; i < DroneSquad.Slots; i++) if (ModuleLevelOn(i, m) == lowest) cand[n++] = i;
+        for (int i = 0; i < DroneSquad.Slots; i++) if (ModuleLevelOn(i, m) == lowest && ModuleFit.Alive(i, m)) cand[n++] = i;
         return cand[Mathf.Min(n - 1, Mathf.FloorToInt(Roll01(roll) * n))];
     }
     public static bool CanLevelModule(DroneType m) { return ModuleLevelTarget(m) >= 0; }
@@ -514,11 +546,29 @@ public static class DroneBuild
     public static bool SetType(int slot, DroneType t, int level)
     {
         if (slot < 0 || slot >= DroneSquad.Slots || t == DroneType.None || DroneTypes.IsModule(t) || !IsOpen(slot) || Owns(t)) return false;   // (a module has AddModule)
-        types[slot] = t; levels[slot] = Mathf.Clamp(level, 1, DroneTypes.MasteryLevel); open[slot] = false; partA[slot] = partB[slot] = 0;
+        types[slot] = t; levels[slot] = Mathf.Clamp(level, 1, DroneTypes.MasteryLevel); open[slot] = false; partA[slot] = partB[slot] = 0; coreFloor[slot] = 0;
+        FreeDeadSockets(slot);   // (an open drone can carry modules from the evolution it was: the ones the new type cannot use go)
         Apply(slot);
         DroneSquad.Select(slot);
         Version++;
         return true;
+    }
+
+    // NO DEAD MODULE SITS IN A SOCKET (user, 2026-12-24): after a drone changes form (it evolves, fuses, or a new type lands on an open drone),
+    // every module that cannot act on the new form by the one table (ModuleFit.Alive) leaves, and its socket is free again. A squad module
+    // stays while it still acts on some flying drone; a ship module always stays. Returns how many sockets it freed.
+    static int FreeDeadSockets(int slot)
+    {
+        int freed = 0;
+        for (int k = 0; k < Sockets; k++)
+        {
+            var m = modTypes[slot * Sockets + k];
+            if (m == DroneType.None || ModuleFit.Alive(slot, m)) continue;
+            modTypes[slot * Sockets + k] = DroneType.None; modLevels[slot * Sockets + k] = 0; modStamp[slot * Sockets + k] = 0;
+            freed++;
+        }
+        SocketsFreed += freed;
+        return freed;
     }
 
     public static bool SetLevel(int slot, int level)
@@ -538,6 +588,9 @@ public static class DroneBuild
         for (int k = 0; k < Sockets; k++)
             if (modTypes[slot * Sockets + k] == DroneType.None)
             {
+                // (a squad or ship module has ONE level: a second copy -- dealt only to the drone whose evolution needs it -- arrives at the level
+                //  the squad already has, so it is never a dead L1 copy that costs six more cards)
+                if (IsPerkModule(m)) level = Mathf.Max(level, BestCopyLevel(m));
                 modTypes[slot * Sockets + k] = m; modLevels[slot * Sockets + k] = Mathf.Clamp(level, 1, DroneTypes.MaxLevel); modStamp[slot * Sockets + k] = ++stampCounter;   // (a module has no Mastery)
                 break;
             }
@@ -548,7 +601,15 @@ public static class DroneBuild
         return true;
     }
 
-    // The drone's copy of `m` goes to `level` (up to MaxLevel).
+    // The highest level of `m` on any drone, flying or not (0: nobody holds it).
+    public static int BestCopyLevel(DroneType m)
+    {
+        int best = 0;
+        for (int i = 0; i < modTypes.Length; i++) if (modTypes[i] == m && modLevels[i] > best) best = modLevels[i];
+        return best;
+    }
+
+    // The drone's copy of `m` goes to `level` (up to MaxLevel). A squad or ship module's other copies rise with it (one level for all).
     public static bool SetModuleLevel(int slot, DroneType m, int level)
     {
         if (slot < 0 || slot >= DroneSquad.Slots) return false;
@@ -556,6 +617,9 @@ public static class DroneBuild
             if (modTypes[slot * Sockets + k] == m)
             {
                 modLevels[slot * Sockets + k] = Mathf.Clamp(level, 1, DroneTypes.MaxLevel);
+                if (IsPerkModule(m))
+                    for (int o = 0; o < modTypes.Length; o++)
+                        if (modTypes[o] == m && o / Sockets != slot && o / Sockets < DroneSquad.Slots) { modLevels[o] = modLevels[slot * Sockets + k]; Apply(o / Sockets); }
                 ModuleLanded = m; ModuleLandedSlot = slot; ModuleLandedStamp++;
                 Apply(slot);
                 DroneSquad.Select(slot);
@@ -574,7 +638,7 @@ public static class DroneBuild
     {
         int slot = DroneSquad.AddPlainDrone();
         if (slot < 0) return -1;
-        types[slot] = DroneType.Gunner; levels[slot] = 1; open[slot] = true; partA[slot] = partB[slot] = 0;
+        types[slot] = DroneType.Gunner; levels[slot] = 1; open[slot] = true; partA[slot] = partB[slot] = 0; coreFloor[slot] = 0;
         for (int k = 0; k < Sockets; k++) { modTypes[slot * Sockets + k] = DroneType.None; modLevels[slot * Sockets + k] = 0; }
         Apply(slot);
         Version++;
@@ -597,7 +661,9 @@ public static class DroneBuild
         comboSlot = SlotOf(c.a); moduleSlot = -1;
         if (comboSlot < 0 || Owns(c.type) || ModuleLevelOn(comboSlot, c.b) <= 0) return false;
         partA[comboSlot] = levels[comboSlot]; partB[comboSlot] = ModuleLevelOn(comboSlot, c.b);
+        coreFloor[comboSlot] = Mathf.Max(coreFloor[comboSlot], DroneSquad.CoreLevel(comboSlot));   // (toughness keeps counting the drone it was)
         types[comboSlot] = c.type; levels[comboSlot] = 1; open[comboSlot] = false;
+        FreeDeadSockets(comboSlot);   // (the modules keep working on the new form by the one table; one that cannot leaves its socket)
         Apply(comboSlot);
         DroneSquad.Select(comboSlot);
         Version++;
@@ -626,11 +692,13 @@ public static class DroneBuild
         else
         {
             slot = a; freedSlot = b;
-            types[b] = DroneType.Gunner; levels[b] = 1; open[b] = true; partA[b] = partB[b] = 0;   // (the freed drone returns as an open one: room for a new type)
+            types[b] = DroneType.Gunner; levels[b] = 1; open[b] = true; partA[b] = partB[b] = 0; coreFloor[b] = 0;   // (the freed drone returns as an open one: room for a new type)
             Apply(b);
         }
         if (slot < 0) return false;
+        if (slot != a) { coreFloor[slot] = 0; for (int k = 0; k < Sockets; k++) { modTypes[slot * Sockets + k] = DroneType.None; modLevels[slot * Sockets + k] = 0; modStamp[slot * Sockets + k] = 0; } }   // (a new berth starts with empty sockets)
         types[slot] = f.type; levels[slot] = 1; open[slot] = false; partA[slot] = la; partB[slot] = lb;
+        FreeDeadSockets(slot);   // (merged in place it inherits the first evolution's modules: the ones a fusion of its kind cannot use go)
         Apply(slot);
         DroneSquad.Select(slot);
         Version++;
@@ -659,10 +727,13 @@ public static class DroneBuild
             DroneSquad.SetBuild(slot, DroneTypes.ModeOf(t), core);
         }
         // the drone's own shot modules: only ITS bullets carry them (a module's level on this drone)
+        // (ONLY A GUN HAS SHOT ATOMS: the gun's volley is their one reader. Every other drone reads its modules through ModuleFit.For, so an
+        //  atom written here would only be a look part that lies and a toughness point for nothing.)
+        bool gun = ModuleFit.ShapeAt(slot) == FitShape.Gun;
         for (int a = 0; a < ShotAtomTuning.PerDroneAtoms; a++)
         {
             int want = 0;
-            for (int k = 0; k < Sockets; k++)
+            for (int k = 0; k < Sockets && gun; k++)
             {
                 ShotAtom own;
                 var m = modTypes[slot * Sockets + k];
@@ -715,7 +786,23 @@ public static class DroneBuild
     public static float DamageScale(int slot)
     {
         // AMPLIFIER (+10% a level) and a VANGUARD's support lift EVERY drone's damage; BIG SHOT is size and area only now (SizeScale)
-        return 1f + RosterAttacks.AmplifierBonus() + Mathf.Max(0f, RosterAttacks.SquadBonus);
+        return (1f + RosterAttacks.AmplifierBonus() + Mathf.Max(0f, RosterAttacks.SquadBonus)) * (TypeOf(slot) == DroneType.Deadeye ? EvoStep(slot) : 1f);
+    }
+
+    // AN EVOLUTION'S OWN LEVELS ARE REAL FOR THE FIVE THAT RUN ON THE OLDER CODE (they used to read only the level of the drone they came from, so E2
+    // and E3 gave nothing): x damage, +35% a step for BUZZSAW HALO, STORM FRONT, RAILGUN and CLUSTER SWARM, like every other evolution; +15% a
+    // step for DEADEYE (a gun: its bullets). 1 for anything else.
+    public const float LegacyEvoStep = .35f, DeadeyeEvoStep = .15f;
+    public static float EvoStep(int slot)
+    {
+        var t = TypeOf(slot);
+        int e = Mathf.Clamp(LevelOf(slot), 1, DroneTypes.EvoMaxLevel) - 1;
+        switch (t)
+        {
+            case DroneType.BuzzsawHalo: case DroneType.StormFront: case DroneType.Railgun: case DroneType.ClusterSwarm: return 1f + LegacyEvoStep * e;
+            case DroneType.Deadeye: return 1f + DeadeyeEvoStep * e;
+        }
+        return 1f;
     }
 
     // x the size of a drone's bolt and its blast: BIG SHOT.
@@ -786,35 +873,45 @@ public static class DroneBuild
         {
             int sum = 0;
             for (int i = 0; i < DroneSquad.Slots; i++)
-                if (IsTyped(i) && DroneSquad.IsActive(i) && DroneSquad.CoreLevel(i) > 1) sum += DroneSquad.CoreLevel(i) - 1;
+                if (IsTyped(i) && DroneSquad.IsActive(i) && PowerCore(i) > 1) sum += PowerCore(i) - 1;
             return sum;
         }
     }
+    // The core level a drone counts for in the power sums: its own, or (an evolution) the level of the drone it came from, whichever is higher.
+    public static int PowerCore(int slot) { return slot >= 0 && slot < DroneSquad.Slots ? Mathf.Max(DroneSquad.CoreLevel(slot), coreFloor[slot]) : 0; }
+    // ONLY MODULES THAT ACT ARE COUNTED (the one table, ModuleFit): a DRONE module on the drone it acts on (on a gun, TWIN / PIERCE / SPLIT /
+    // RICOCHET / ARC are already counted as that drone's shot atoms); a SQUAD or SHIP module ONCE, at its best flying copy, and a squad module
+    // only while some flying drone uses it. A DEADEYE's Crit is counted once (its socket copy, or the part it was made from).
     public static int HiddenPowerAtoms
     {
         get
         {
             float sum = 0f;
+            // the squad and ship modules, once each (RAPID is the shared shot atom: counted there)
+            foreach (var m in DroneTypes.Pool)
+            {
+                if (!DroneTypes.IsModule(m) || ModuleFit.IsDroneModule(m) || m == DroneType.Rapid) continue;
+                int lv = ActiveModuleLevel(m);
+                if (lv <= 0 || (ModuleFit.IsSquadModule(m) && !ModuleFit.ActsInSquad(m))) continue;
+                sum += m == DroneType.Siphon || m == DroneType.LuckyStar ? lv * PerkPowerShare : lv;
+            }
             for (int i = 0; i < DroneSquad.Slots; i++)
             {
                 if (!DroneSquad.IsActive(i)) continue;
-                // the modules the drone carries (a knocked-out drone's are paused with it)
+                // the drone modules it carries (a knocked-out drone's are paused with it)
+                var shape = ModuleFit.ShapeAt(i);
                 for (int k = 0; k < Sockets; k++)
                 {
                     var m = modTypes[i * Sockets + k];
-                    if (m == DroneType.None) continue;
-                    int lv = modLevels[i * Sockets + k];
-                    switch (m)
-                    {
-                        case DroneType.BigShot: case DroneType.Crit: case DroneType.Overclock: sum += lv; break;
-                        case DroneType.Siphon: case DroneType.LuckyStar: sum += lv * PerkPowerShare; break;
-                        default: sum += DroneWave2Tuning.HiddenPower(m, lv, 0, 0); break;
-                    }
+                    if (m == DroneType.None || !ModuleFit.IsDroneModule(m) || !ModuleFit.Acts(shape, m)) continue;
+                    ShotAtom atom;
+                    if (shape == FitShape.Gun && DroneTypes.AtomOf(m, out atom)) continue;   // (a gun's shot atoms: PlayerPower and ShotAtoms.PowerLevel count them)
+                    sum += modLevels[i * Sockets + k];
                 }
                 if (!IsTyped(i)) continue;
                 switch (types[i])
                 {
-                    case DroneType.Deadeye: sum += partB[i] + FusionPowerBonus; break;
+                    case DroneType.Deadeye: sum += (HoldsModule(i, DroneType.Crit) ? 0 : partB[i]) + FusionPowerBonus; break;
                     default: sum += DroneWave2Tuning.HiddenPower(types[i], levels[i], partA[i], partB[i]); break;
                 }
             }
