@@ -25,7 +25,12 @@ public static class TouchInput
             bool raw = RawPressed;
             if (carry.Active) raw = carry.Resolve(raw, DeviceReleased);
             if (!raw) { wasDown = uiHeld = false; return false; }
-            if (!wasDown) { wasDown = true; uiHeld = UiHoldAt != null && UiHoldAt(Position); }
+            if (!wasDown)
+            {
+                wasDown = true;
+                uiHeld = UiHoldAt != null && UiHoldAt(Position);
+                if (!uiHeld && UiHoldAlso != null) uiHeld = UiHoldAlso(Position);
+            }
             return !uiHeld;
         }
     }
@@ -33,7 +38,13 @@ public static class TouchInput
     // A press that LANDS on such a button (the pause screen's DRONES) is the UI's until it lifts: the game never sees a
     // finger, so it does not resume, spend a pause, teleport or aim. A finger already down that slides onto it still counts.
     public static System.Func<Vector2, bool> UiHoldAt;
+    public static System.Func<Vector2, bool> UiHoldAlso;   // a second owner (the upgrade queue's row), asked after it
     static bool wasDown, uiHeld;
+
+    // The press that is down is the UI's.
+    public static bool UiHeld { get { bool seen = IsPressed; return !seen && uiHeld; } }
+    // ... and it gives it up: from now on it is a flight press (the game sees a finger land).
+    public static void ReleaseUiHold() { uiHeld = false; }
 
     // What the device says right now.
     static bool RawPressed

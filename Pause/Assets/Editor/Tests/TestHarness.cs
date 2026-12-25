@@ -293,6 +293,9 @@ public static class TestHarness
             // AchievementCatalogTest and FirstTimeHintsTest check the default (on) themselves; RunLevel.ForceForTests wins
             // over this pin. Put back on Dispose like every other static.
             RunLevel.ForceOffForTests = true;
+            // ... and level-ups and chests stop the flight as before: UpgradeQueueTest turns the queue on itself
+            UpgradeQueue.ForceOffForTests = true;
+            PlayerPrefs.DeleteKey(UpgradeQueue.PrefKey);
 
             // Every ship starts in its stock skin: suites that check
             // the hull art read the stock sheet's source pixels, and a skin
@@ -549,7 +552,7 @@ public static class TestHarness
             DeveloperUnlocks.ChoiceBuildKey, PlayerStartWorld.Key, PlayerStartWorld.HintKey, SoundSettings.Key, SoundSettings.SfxOnKey, SoundSettings.MusicOnKey, SoundSettings.SfxVolumeKey, SoundSettings.MusicVolumeKey,
             AtlasLog.PrefsKey, AtlasLog.NewKey, AtlasLog.AckKey, AtlasLog.PaidKey, AtlasLog.BackPaidKey, AtlasLog.SongMarksKey, DamageLog.KilledKey, DamageLog.HurtKey, KillCamArchive.PrefsKey,
             FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.UnseenKey, DroneDiscoveryStore.PrefsKey, DroneDiscoveryStore.UnseenKey,
-            BossDev.RushKey, DescentDev.RushKey,
+            BossDev.RushKey, DescentDev.RushKey, UpgradeQueue.PrefKey,
         };
         for (int i = 0; i <= shopingShips.RosterTotal; i++) keys.Add("boughtship" + i);
 

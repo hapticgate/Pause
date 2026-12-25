@@ -610,6 +610,7 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         AchievementTracker.OnBossOutro(world, explode);
         if (explode && RunLevel.Active) { DustDrops.OnBossDestroyed(at); DroneChestPickup.OnBossDestroyed(at); }   // DUST LEVEL-UPS: its dust and its vault
         else if (explode) ShotAtomDrops.OnBossDestroyed(at);   // a destroyed boss always drops a shot atom
+        if (explode) BossSlowMo.Begin();   // the killing hit in slow motion; with something queued it flows into the drain
         actor.BeginOutro(explode);
         if (twin != null) twin.BeginOutro(explode);   // both die together: the twin's death chains a beat behind
     }

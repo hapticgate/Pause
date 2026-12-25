@@ -134,6 +134,7 @@ public static class ShotAtoms
         // DUST LEVEL-UPS (RunLevel; reset whatever the flag says, so a flag flipped between runs starts clean)
         RunLevel.BeginRun();
         DroneBuild.BeginRun();
+        UpgradeQueue.BeginRun();   // (nothing queued leaks into a new run; the setting is latched here)
         DronePicks.BeginRun();
         DustDrops.BeginRun();
         DustStreak.Reset();

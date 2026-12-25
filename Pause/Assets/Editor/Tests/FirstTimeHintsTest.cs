@@ -170,8 +170,8 @@ public static class FirstTimeHintsTest
         RunLevel.ForceOffForTests = false;
         bool defaultApplies = FirstTimeHints.Applies(HintId.LevelUp);
         RunLevel.ForceOffForTests = true;
-        Check("the table is the mock's eleven hints, in the order a first run meets them, then the two pull-back hints and the level-up one",
-              order && FirstTimeHints.Count == 14);
+        Check("the table is the mock's eleven hints, in the order a first run meets them, then the two pull-back hints, the level-up one and the upgrade queue's",
+              order && FirstTimeHints.Count == 15);
         Check("the level-up hint applies with the flag at its default (on) and counts as seen with it off (the sandbox's pin)",
               defaultApplies && pinnedOff);
 
@@ -188,7 +188,7 @@ public static class FirstTimeHintsTest
             marks &= stars >= 2 && stars % 2 == 0;
             triggers &= !string.IsNullOrEmpty(h.trigger);
         }
-        Check("one save bit each: fourteen different PlayerPrefs keys under hint_seen_", unique && keys.Count == 14 && FirstTimeHints.AllKeys().Length == 14);
+        Check("one save bit each: fifteen different PlayerPrefs keys under hint_seen_", unique && keys.Count == 15 && FirstTimeHints.AllKeys().Length == 15);
         Check("every line is one short line (longest " + longest + " characters, at most 48) with something emphasised, and a stated trigger", lines && marks && triggers);
 
         Check("a self-pause only where the mock has one, all one length (" + FirstTimeHints.SelfPauseSeconds + " s): the first enemy, a mine's warning line, the first elite",

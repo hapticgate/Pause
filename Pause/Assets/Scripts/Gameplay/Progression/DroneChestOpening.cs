@@ -644,7 +644,7 @@ public sealed class DroneChestOpening : MonoBehaviour
     void Update()
     {
         if (!counted) return;
-        if (!flight) { Step(Time.unscaledTime - startedAt); return; }
+        if (!flight) { Step((Time.unscaledTime - startedAt) * UpgradeQueue.Speed); return; }   // (the drain's later boxes are brisker)
         ChestOpenAudio.SetPaused(Time.timeScale <= 0f);
         flightAge += Mathf.Min(Time.deltaTime, .05f);
         Step(flightAge);

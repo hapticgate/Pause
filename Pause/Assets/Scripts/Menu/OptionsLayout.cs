@@ -4,7 +4,7 @@ using UnityEngine.UI;
 // Where the player's Options rows sit (leaderboardS3), top to bottom, grouped by control type:
 //
 //   LEADERBOARD SETTINGS                       (opens a modal)
-//   SWITCHES   RANDOM UPGRADES (and its line), VIBRATION, UPGRADE OFFERS, EFFECTS + MUSIC on/off, ULTIMATE (PULL BACK / AUTO: the gameplay switch),
+//   SWITCHES   RANDOM UPGRADES (and its line), UPGRADE QUEUE, VIBRATION, UPGRADE OFFERS, EFFECTS + MUSIC on/off, ULTIMATE (PULL BACK / AUTO: the gameplay switch),
 //              DAMAGE NUMBERS (ON / OFF; last in the group so it sits right over SHIP PERCH)
 //   SHIP PERCH its own block between the groups: title, LEFT / TOP / RIGHT buttons, then the DISTANCE slider
 //   SLIDERS    EFFECTS + MUSIC volume
@@ -23,9 +23,11 @@ public static class OptionsLayout
     public const float RowPitch = 102f;
     // RANDOM UPGRADES heads the switches with its line under it: what is above it sits this much higher
     public const float RandomRoom = RowPitch + RandomUpgradesOptions.HintH;
-    public const float LeaderboardY = 667f + 2f * RowPitch + RandomRoom;
-    public const float SwitchesHeadingY = 606f + 2f * RowPitch + RandomRoom;
-    public const float RandomUpgradesY = VibrationY + RandomRoom;
+    // (UPGRADE QUEUE sits between RANDOM UPGRADES and VIBRATION: what is above it sits one pitch higher again)
+    public const float LeaderboardY = 667f + 3f * RowPitch + RandomRoom;
+    public const float SwitchesHeadingY = 606f + 3f * RowPitch + RandomRoom;
+    public const float UpgradeQueueY = VibrationY + RowPitch;
+    public const float RandomUpgradesY = UpgradeQueueY + RandomRoom;
     public const float RandomHintY = RandomUpgradesY - 44f - HitRoom - RandomUpgradesOptions.HintH * .5f;
     const float HitRoom = 6f;
     // The SHIP PERCH block (title + buttons, then the distance slider right under them) sits between the two groups.
@@ -39,7 +41,7 @@ public static class OptionsLayout
     // The order a player meets the rows in, for the layout tests.
     public static readonly string[] SwitchRows =
     {
-        RandomUpgradesOptions.RowName, VibrationOptions.RowName, UpgradeOfferOptions.RowName, SoundOptions.RowName, SoundOptions.MusicRowName,
+        RandomUpgradesOptions.RowName, UpgradeQueueOptions.RowName, VibrationOptions.RowName, UpgradeOfferOptions.RowName, SoundOptions.RowName, SoundOptions.MusicRowName,
         UltimateOptions.RowName, DamageNumbersOptions.RowName,
     };
     public static readonly string[] SliderRows = { SoundOptions.EffectsSliderName, SoundOptions.MusicSliderName };

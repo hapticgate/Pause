@@ -37,7 +37,17 @@ public static class Exhale
     // Tests: real seconds since the last frame (null: Time.unscaledDeltaTime).
     public static System.Func<float> DeltaOverride;
 
-    public static void BeginRun() { charge = 0f; Volleys = 0; LastCharge = 0f; }
+    public static void BeginRun() { charge = 0f; Volleys = 0; LastCharge = 0f; woundBattery = null; }
+    static FloatieBattery woundBattery;
+
+    // The pause became free (the upgrade queue): what was readied in it is taken back.
+    public static void Revoke()
+    {
+        if (charge <= 0f) return;
+        if (woundBattery != null) woundBattery.RestoreTimers();
+        RosterAttacks.RestoreCadence();
+        charge = 0f;
+    }
 
     // Is this a pause the resume will pay for, held right now? (pure)
     public static bool WindingFor(bool runStarted, bool fingerDown, int pauses, int stasisFree, bool gameFree, bool hintFree, bool dead, bool killCam)
@@ -70,6 +80,8 @@ public static class Exhale
             float dt = DeltaOverride != null ? DeltaOverride() : Application.isPlaying ? Time.unscaledDeltaTime : 0f;
             float share = ShareFor(charge, dt);
             if (share <= 0f) return;
+            // (what this pause starts from: a pause that turns out to be free gives its wind-up back)
+            if (charge <= 0f) { woundBattery = battery; if (battery != null) battery.SaveTimers(); RosterAttacks.SaveCadence(); }
             charge += share;
             if (battery != null) battery.WindUp(share);
             RosterAttacks.WindUp(share);
