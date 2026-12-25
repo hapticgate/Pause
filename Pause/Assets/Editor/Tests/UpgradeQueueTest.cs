@@ -58,6 +58,7 @@ public static class UpgradeQueueTest
             RandomOn();
             ReviveCard();
             TwoEvolutions();
+            BoostSeams();
             SwitchedOff();
             Layout();
             string stills = System.Environment.GetEnvironmentVariable("PAUSE_UPGRADEQUEUE_STILLS");
@@ -783,6 +784,50 @@ public static class UpgradeQueueTest
         for (int i = 0; i < 120; i++) { Frame(); if (DronePicks.IsOpen) ClosePick(); }
         Check("two offers were queued; one is taken and no dead card is left up (" + offered + " offered)",
               offered == 2 && !DronePicks.IsOpen && DronePicks.PendingCount == 0 && (DroneBuild.Owns(all[first].type) || DroneBuild.Owns(all[second].type)));
+    }
+
+    // CHEST HAUL against the queue: a box banked shut holds 50 % more when it is opened, later in the same run, from the
+    // row or as a drain page; a hauled vault's two pages drain to the end; Random Mode with both boosts still takes a
+    // caught chest in flight.
+    static void BoostSeams()
+    {
+        WithSeed(choiceSeed, 5);
+        Boosters.SetRunHaulForTest(true);
+        Bank(0, 1, 0);
+        Lift();
+        Tap(QueueKind.Chest);
+        int fromRow = DronePicks.PendingCount + (DronePicks.IsOpen ? 1 : 0);
+        Finish(); Press();
+        Check("CHEST HAUL: a banked chest opened from the row holds 3, not 2 (" + fromRow + ")", fromRow == 3);
+
+        foreach (var box in new[] { (kind: PickSource.EliteChest, tier: BoxTier.Normal, want: 3), (kind: PickSource.BossVault, tier: BoxTier.Legendary, want: VaultLine.Most) })
+        {
+            WithSeed(choiceSeed, 5);
+            Boosters.SetRunHaulForTest(true);
+            UpgradeQueue.BankBox(box.kind, box.tier);
+            Lift();
+            UpgradeQueue.BeginDrain();
+            int items = 0;
+            for (int i = 0; i < 900 && UpgradeQueue.Draining; i++)
+            {
+                Frame();
+                if (!DronePicks.IsOpen) continue;
+                if (DronePicks.IsVault) items = Mathf.Max(items, DronePicks.Cards.Length);
+                ClosePick();
+            }
+            Check("CHEST HAUL: the drain page of a " + box.tier + " " + box.kind + " holds " + box.want + " (" + items + ") and the drain ends",
+                  items == box.want && !UpgradeQueue.Draining && UpgradeQueue.Count == 0);
+        }
+
+        WithSeed(choiceSeed, 5);
+        RandomMode.InRun = true;
+        Boosters.SetRunHaulForTest(true);
+        Boosters.SetRunFindsForTest(true);
+        int got = DroneChestPickup.Spawn(PickSource.EliteChest, new Vector3(1f, 2f, 0f)).GetComponent<DroneChestPickup>().Open(true);
+        Check("Random Mode with both boosts: the caught chest is not banked and holds its hauled count (" + got + ")", got >= 3 && UpgradeQueue.Count == 0);
+        RandomMode.InRun = false;
+        Boosters.SetRunHaulForTest(false);
+        Boosters.SetRunFindsForTest(false);
     }
 
     static void SwitchedOff()

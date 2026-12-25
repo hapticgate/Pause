@@ -295,6 +295,8 @@ public static class TestHarness
             RunLevel.ForceOffForTests = true;
             // ... and level-ups and chests stop the flight as before: UpgradeQueueTest turns the queue on itself
             UpgradeQueue.ForceOffForTests = true;
+            // ... with no boss slow motion left running by an earlier suite (it would take the clock from moveBackGround)
+            BossSlowMo.Reset();
             PlayerPrefs.DeleteKey(UpgradeQueue.PrefKey);
             RandomMode.InRun = false;
             PlayerPrefs.DeleteKey(RandomMode.Key);

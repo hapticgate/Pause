@@ -12,7 +12,8 @@ public class DockRunMode : MonoBehaviour
     public const float Height = DockStartWorld.Height, LineHeight = 24f;
     // Clear space between the picker's art and this row's (their taps meet in the middle of it), and how far each reaches on
     // its far side: with the header scaled down beside BACK, a shorter target than 40 + 18 + 32 units is under 48 dp.
-    public const float Gap = 36f, OuterPad = 32f;
+    // (The instruction, START and MODE are evenly spaced: DockStartWorld.Y is as far under the instruction as MODE is under START.)
+    public const float Gap = 24f, OuterPad = 38f;
 
     GameObject row;
     CanvasGroup group;
