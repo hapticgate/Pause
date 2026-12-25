@@ -380,8 +380,10 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
         Pooled.Remove(p.gameObject);
     }
 
-    // Caught: what joined it, as (size, how many) beyond the pickup itself.
-    internal int Extra(int i) { return parts[i] - (Sizes[i] == own ? 1 : 0); }
+    // Caught: what it is worth beyond what the pickup itself pays, as (size, how many). A survivor redrawn bigger may hold
+    // no piece of its own new size: then the pickup pays nothing and every part is paid from here.
+    internal bool PaysItself { get { return parts[System.Array.IndexOf(Sizes, own)] > 0; } }
+    internal int Extra(int i) { return parts[i] - (Sizes[i] == own && parts[i] > 0 ? 1 : 0); }
 
     public bool Pouring { get { return pouring; } }
     // Poured, landed, and still on the board (it drags and, near its end, blinks).

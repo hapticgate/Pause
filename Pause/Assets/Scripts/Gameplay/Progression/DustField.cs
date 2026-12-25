@@ -77,6 +77,7 @@ public sealed class DustField : MonoBehaviour
     }
 
     void Update() { Step(Time.deltaTime, Time.unscaledDeltaTime * Time.timeScale); }
+    void LateUpdate() { if (Time.deltaTime > 0f && !buttonClicks.playerDied) Merge(); }
     void FixedUpdate() { Touch(); }
 
     // ------------------------------------------------------------------
