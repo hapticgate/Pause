@@ -23,6 +23,7 @@ public static class PerfHotPathsTest
         PrefsOnlyWhenFrozen();
         BoltsShareATexture();
         CutsReuseTheirBuffers();
+        RetiredCutsAreDestroyed();
         Debug.Log("[PERF] failures: " + fails);
         return fails;
     }
@@ -241,6 +242,44 @@ public static class PerfHotPathsTest
         finally
         {
             foreach (var s in sets) if (s != null) s.Destroy();
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(tex);
+        }
+    }
+
+    // THE CUT CACHE LETS GO OF ITS SETS WHEN IT IS FULL; they used to stay alive until a world change's asset sweep (a soak in one
+    // world held 442 piece textures after fifteen minutes; 106 now). A set let go is destroyed RetireSeconds of flight later, never in a death.
+    static void RetiredCutsAreDestroyed()
+    {
+        const int W = 32, H = 32;
+        var px = new Color32[W * H];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
+        var tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+        tex.SetPixels32(px); tex.Apply(false, false);
+        var sprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+        bool died = buttonClicks.playerDied;
+        try
+        {
+            buttonClicks.playerDied = false;
+            DeathCrash.TickRetired(DeathCrash.RetireSeconds + 1f);   // (whatever an earlier suite left)
+            var set = DeathCrash.CutForTests(sprite, px, W, H, 3);
+            var piece = set.textures[0];
+            int before = DeathCrash.RetiredDestroyed;
+            DeathCrash.RetireForTests(set);
+            DeathCrash.TickRetired(DeathCrash.RetireSeconds - 1f);
+            Check("a set the cache let go of is still alive while a piece of it could be tumbling or on the kill cam's tape", piece != null && DeathCrash.RetiredSets == 1);
+            DeathCrash.TickRetired(0f);
+            Check("... and a frozen world does not age it", piece != null && DeathCrash.RetiredSets == 1);
+            buttonClicks.playerDied = true;
+            DeathCrash.TickRetired(DeathCrash.RetireSeconds);
+            Check("... nor is it destroyed during a death, however long (the crash, the kill cam, the Last Stand archive draw the tape)", piece != null && DeathCrash.RetiredSets == 1);
+            buttonClicks.playerDied = false;
+            DeathCrash.TickRetired(.1f);
+            Check("back in flight, past " + DeathCrash.RetireSeconds + " s, its textures and sprites are destroyed", piece == null && set.sprites[0] == null && DeathCrash.RetiredSets == 0 && DeathCrash.RetiredDestroyed == before + 1);
+        }
+        finally
+        {
+            buttonClicks.playerDied = died;
             Object.DestroyImmediate(sprite);
             Object.DestroyImmediate(tex);
         }

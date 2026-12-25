@@ -632,6 +632,7 @@ public class HazardRuntime : MonoBehaviour
         FriendlyFire.TrackPlayfield(dt, ShipTargets.View());   // hostile fire's spawn-in protection
         FriendlyFire.StepBlasts(dt);
         DeathCombo.Step(dt);
+        DeathCrash.TickRetired(Application.isPlaying ? Time.deltaTime : 0f);   // (piece textures the cut cache let go of, once nothing can draw them)
         if (dt > 0f && Application.isPlaying && TargetExplosion.WorldScrolling) FriendlyFire.StepCrashes(ShipTargets.View());
         float fall = TargetExplosion.WorldScrolling ? moveBackGround.speed * 30f : 0f;
         for (int i = 0; i < fragsBuilt; i++) StepFrag(frags[i], dt, fall);
