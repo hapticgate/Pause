@@ -154,10 +154,11 @@ public sealed class AltitudeClouds
 
     // Reads the world's entry-deck tones now (EntryClouds caches them), so the one GPU read-back happens while the world
     // preloads, not when the gravity pull's warning comes up mid-run (WorldArtPreload.Pump).
-    public static void WarmEntry(string world)
+    // One stage a call (EntryClouds.Step); true once there is nothing left to do.
+    public static bool WarmEntry(string world)
     {
         Palette p;
-        if (PaletteOf(world, out p)) EntryClouds.Sample(world, ref p);
+        return EntryClouds.Off || !PaletteOf(world, out p) || EntryClouds.Step(world);
     }
 
     // The world's clouds (null for a world with no pass: Space).
@@ -760,8 +761,8 @@ public static class EntryClouds
         Entry e;
         if (!cache.TryGetValue(world, out e))
         {
-            e = Read(world);
-            cache[world] = e;
+            while (!Step(world)) { }   // asked for before the warm finished (or never warmed): the rest of it, now
+            e = cache[world];
         }
         if (!e.ok) return false;
         pal = e.pal;
@@ -774,34 +775,65 @@ public static class EntryClouds
         return null;
     }
 
-    static Entry Read(string world)
+    // The read in STAGES, one a call (the warm runs one a frame): the bright deck's pixels, the dark deck's, then each deck's
+    // sort and its two tones. All in one frame it was a 20 ms hitch under the boss's entrance (1.3 MB of sort keys).
+    public const int Stages = 4;
+    static string reading;
+    static int stage;
+    static Entry partial;
+    static Color32[] brightPx, darkPx;
+
+    // One stage of `world`'s read. True once it is cached (found or not).
+    public static bool Step(string world)
     {
-        var e = new Entry();
-        var def = DefOf(world);
-        if (def == null || !SystemInfo.supportsRenderTextures) return e;
-        var bright = Resources.Load<Texture2D>(def.folder + def.deck);
-        var dark = Resources.Load<Texture2D>(def.folder + def.deckDark);
-        if (bright == null || dark == null) return e;
-        var b = Pixels(bright); var k = Pixels(dark);
-        if (b == null || k == null) return e;
-        Reads++;
-        e.pal.light = Band(b, .86f, .97f);
-        e.pal.mid = Band(b, .40f, .58f);
-        e.pal.shadow = Band(k, .55f, .72f);
-        e.pal.deep = Band(k, .12f, .30f);
-        e.ok = true;
-        return e;
+        if (cache.ContainsKey(world)) return true;
+        if (reading != world) { reading = world; stage = 0; partial = new Entry(); brightPx = darkPx = null; }
+        switch (stage++)
+        {
+            case 0:
+            case 1:
+                var def = DefOf(world);
+                if (def == null || !SystemInfo.supportsRenderTextures) return Done(world);
+                var deck = Resources.Load<Texture2D>(def.folder + (stage == 1 ? def.deck : def.deckDark));
+                var px = deck != null ? Pixels(deck) : null;
+                if (px == null) return Done(world);
+                if (stage == 1) brightPx = px; else darkPx = px;
+                return false;
+            case 2:
+                Bands(brightPx, .86f, .97f, .40f, .58f, out partial.pal.light, out partial.pal.mid);
+                return false;
+            default:
+                Bands(darkPx, .55f, .72f, .12f, .30f, out partial.pal.shadow, out partial.pal.deep);
+                Reads++;
+                partial.ok = true;
+                return Done(world);
+        }
+    }
+
+    static bool Done(string world)
+    {
+        cache[world] = partial;
+        reading = null;
+        brightPx = darkPx = null;
+        return true;
     }
 
     static float Lum(Color32 c) { return (.299f * c.r + .587f * c.g + .114f * c.b) / 255f; }
 
-    // The mean colour of the pixels between two luminance quantiles.
-    static Color32 Band(Color32[] px, float lo, float hi)
+    // The deck's two tones off one sort by luminance.
+    static void Bands(Color32[] px, float lo1, float hi1, float lo2, float hi2, out Color32 first, out Color32 second)
     {
         var order = new int[px.Length];
         var keys = new float[px.Length];
         for (int i = 0; i < px.Length; i++) { order[i] = i; keys[i] = Lum(px[i]); }
         System.Array.Sort(keys, order);
+        first = Band(px, order, lo1, hi1);
+        second = Band(px, order, lo2, hi2);
+    }
+
+    // The mean colour of the pixels between two luminance quantiles.
+    static Color32 Band(Color32[] px, int[] order, float lo, float hi)
+    {
         int a = Mathf.Clamp((int)(lo * px.Length), 0, px.Length - 1), z = Mathf.Clamp((int)(hi * px.Length), a + 1, px.Length);
         float r = 0f, g = 0f, bl = 0f;
         for (int i = a; i < z; i++) { var c = px[order[i]]; r += c.r; g += c.g; bl += c.b; }
@@ -828,5 +860,5 @@ public static class EntryClouds
         finally { RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); }
     }
 
-    public static void Clear() { cache.Clear(); }
+    public static void Clear() { cache.Clear(); reading = null; brightPx = darkPx = null; }
 }

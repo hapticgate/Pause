@@ -155,11 +155,7 @@ public static class WorldArtPreload
             inFlightKey.RemoveAt(i);
             inFlightItem.RemoveAt(i);
         }
-        if (cloudWarm != null && inFlight.Count == 0 && queue.Count == 0)
-        {
-            string w = cloudWarm; cloudWarm = null;
-            AltitudeClouds.WarmEntry(w);
-        }
+        if (cloudWarm != null && inFlight.Count == 0 && queue.Count == 0 && AltitudeClouds.WarmEntry(cloudWarm)) cloudWarm = null;
         if (warmProc)
         {
             if (!Application.isPlaying) PlanetfallProc.Ensure();
@@ -286,6 +282,8 @@ public static class WorldArtPreload
     // The world whose altitude clouds still need their entry-deck tones (AltitudeClouds.WarmEntry): read on a quiet Pump
     // frame after its art has loaded, never on the swap frame or when the gravity pull's warning comes up.
     static string cloudWarm;
+    // (not part of Done: the art is all in; the runner only keeps pumping until the tones are read, a stage a frame)
+    public static bool WarmingClouds { get { return cloudWarm != null; } }
 
     public static void QueueBackdrop(BackdropCatalog.Spec spec)
     {
@@ -544,7 +542,7 @@ public sealed class WorldArtPreloadRunner : MonoBehaviour
     void Update()
     {
         WorldArtPreload.Pump();
-        if (WorldArtPreload.Done && !CloudShadowArt.Pending) enabled = false;
+        if (WorldArtPreload.Done && !CloudShadowArt.Pending && !WorldArtPreload.WarmingClouds) enabled = false;
     }
 
     void OnDestroy()
