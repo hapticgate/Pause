@@ -459,6 +459,8 @@ public static class FreezeFuzzTest
         Ready(3); Stock(true, false, 0, 1, false);
         typeof(WorldManager).GetField("distanceLeft", Inst).SetValue(worlds, 0f);
         worlds.EndLevel();
+        var coming = BossEncounter.Instance;
+        for (int i = 0; i < 600 && coming != null && !BossEncounter.ScriptedEntrance; i++) coming.Step(.1f, 1f);
         Check("(a boss is coming in)", BossEncounter.ScriptedEntrance);
         LetGo();
         Alone("lifted during the boss's intro", () => BossEncounter.ScriptedEntrance);
