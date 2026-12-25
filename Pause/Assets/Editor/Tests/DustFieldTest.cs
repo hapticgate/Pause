@@ -32,6 +32,7 @@ public static class DustFieldTest
             Flights();
             Joining();
             BoardEnds();
+            FrozenAndRevived();
         }
         catch (System.Exception e) { Debug.LogException(e); fails++; }
         finally
@@ -413,6 +414,51 @@ public static class DustFieldTest
         Check("no wallet value is lost or gained (" + badWallet + " boards off, worst " + worstWallet.ToString("0.00000") + " of float rounding)", badWallet == 0);
         Check("the score is the same too (" + badScore + " boards off)", badScore == 0);
         Check("nothing near the ship flies off to join (" + nearTaken + " boards where one did)", nearTaken == 0);
+    }
+
+    // ------------------------------------------------------------------ a freeze, a revive with CHEST HAUL, planetfall
+
+    // What was dropped is what gets paid: a heap over the cap (some joined, some still flying into another, some still
+    // pouring) is frozen, lived through a death and a revive, and swept up as the world is left.
+    static void FrozenAndRevived()
+    {
+        var w = Open(false);
+        Warm(w);
+        Boosters.SetRunHaulForTest(true);
+        float speed = moveBackGround.speed;
+        moveBackGround.speed = .2f;
+        DustField.MaxAlive = 25;
+        w.rig.ship.transform.position = new Vector3(0f, -3.5f, 0f);
+        var roll = Seeded(77);
+        int sum = 0;
+        for (int i = 0; i < 160; i++)
+        {
+            int q = DustPourPiece.Sizes[i % DustPourPiece.Sizes.Length];
+            var p = Drop(w, q, new Vector3((roll() - .5f) * 5f, roll() * 4f, 0f)).GetComponent<DustPourPiece>();
+            p.Begin(DustPour.Roll(DustPour.Body.Enemy, 0f, 0, 1, () => .5f));
+            if (i < 120) p.SettleNow();
+            sum += q;
+        }
+        var where = new List<Vector3>();
+        for (int i = 0; i < DustField.Count; i++) where.Add(DustField.At(i).transform.position);
+        for (int i = 0; i < 600; i++) DustField.Step(0f, 0f);
+        bool still = where.Count == DustField.Count;
+        for (int i = 0; still && i < where.Count; i++) still &= (DustField.At(i).transform.position - where[i]).sqrMagnitude < 1e-8f;
+        Check("a stopped world (a pause, a refunded pause, the queue's freeze): no piece moves and nothing is paid", still && w.quarters == 0);
+        DustField.Merge();
+        Check("(pieces are joining: " + DustField.Joining + " in flight)", DustField.Joining > 0);
+        buttonClicks.playerDied = true;
+        for (int i = 0; i < 10; i++) DustField.Step(1f / 60f, 1f / 60f);
+        buttonClicks.playerDied = false;   // (revived)
+        DustField.Merge();
+        BoardSweep.Run();
+        BoardSweep.Settle();
+        if (PickupBurst.LastPlayed != null) PickupBurst.LastPlayed.Finish();
+        Check("a death, a revive and planetfall's sweep with CHEST HAUL on: paid exactly what was dropped (" + w.quarters + " of " + sum + " quarters)", w.quarters == sum && DustField.Count == 0);
+        Boosters.SetRunHaulForTest(false);
+        DustField.MaxAlive = DustField.DefaultMaxAlive;
+        moveBackGround.speed = speed;
+        w.Close();
     }
 
     // ------------------------------------------------------------------ the bottom, the magnet, the world's end
