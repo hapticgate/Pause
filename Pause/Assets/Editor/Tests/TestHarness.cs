@@ -322,6 +322,8 @@ public static class TestHarness
         {
             DockGrade.Strict = true;
             EliteDef.ScaleOverride = 0;
+            // the Pause Line's flash survives a scene change (HideAndDontSave), so it would show in the next suite's captures
+            if (PauseLine.Slash != null) UnityEngine.Object.DestroyImmediate(PauseLine.Slash.gameObject);
             // Drop whatever scene the suite opened or dirtied (never saved).
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             KeepRuntimeArt(false);

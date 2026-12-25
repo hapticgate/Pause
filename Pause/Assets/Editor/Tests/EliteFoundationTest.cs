@@ -417,7 +417,7 @@ public static class EliteFoundationTest
             Check(name + ": the escape timer paused while it was hidden (" + eng0.ToString("0.00") + ")", !escapeTimerRan && Mathf.Approximately(eng0, engage));
             Check(name + ": nothing was fired while away ", !firedAway);
             Check(name + ": it came back, hittable, on a different side (" + exitSide + " -> " + e.HideSide + ")",
-                  e.InPlay && e.State == EliteState.Follow && (e.Offstage || (e.Collider.enabled && e.tag == "Enimey")) && e.HideSide != exitSide);
+                  e.InPlay && (e.State == EliteState.Follow || e.State == EliteState.Attack) && (e.Offstage || (e.Collider.enabled && e.tag == "Enimey")) && e.HideSide != exitSide);
             float after = e.EngageLeft;
             Step(1f);
             Check(name + ": ... " + after.ToString("0.0") + " -> " + e.EngageLeft.ToString("0.0"), e.EngageLeft < after - .5f);

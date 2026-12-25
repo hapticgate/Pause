@@ -615,7 +615,7 @@ public static partial class AtlasLogTest
         }
 
         // The hooks themselves are still wired where the game meets things.
-        Check("EliteShip discovers an elite as it joins", File.ReadAllText("Assets/Scripts/Gameplay/Elites/EliteShip.cs").Contains("AtlasLog.Discover(gameObject);"));
+        Check("EliteShip discovers an elite as it joins", File.ReadAllText("Assets/Scripts/Gameplay/Elites/EliteShip.Reach.cs").Contains("AtlasLog.Discover(gameObject);"));
         Check("EliteFx discovers an elite as it is downed", File.ReadAllText("Assets/Scripts/Gameplay/Elites/EliteFx.cs").Contains("AtlasLog.Discover(ship.gameObject);"));
         Check("BossEncounter discovers its boss", File.ReadAllText("Assets/Scripts/Bosses/BossEncounter.cs").Contains("AtlasLog.Discover(boss.id);"));
         string collision = File.ReadAllText("Assets/Scripts/Ship/collisionDetection.cs");
