@@ -65,6 +65,7 @@ public static class ReviveRezTest
             AdOpening();
             Perk();
             AdLoadsUnderCard();
+            NothingUsable();
             ShopRow();
         }
         finally
@@ -761,6 +762,77 @@ public static class ReviveRezTest
             }
         }
         finally { AdManager.Reset(); Clear(); }
+    }
+
+    // ---- 7b4 a card with nothing usable on it is not shown ----
+    // No free revive, no Rez held or for sale, and an ad that is neither loaded nor able to load: the card would only say END RUN.
+    static void NothingUsable()
+    {
+        Clear();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.SetInt(AdFree.Key, 0);
+        try
+        {
+            // the ad SDK never started (an offline launch: consent could not be gathered)
+            var off = new AdController(StubAdProvider.Off(), () => now, () => true, new FakeEnv(), new FakeStore());
+            AdManager.Install(off);
+            off.Tick();
+            using (var s = new RunScene())
+            {
+                Check("nothing usable: the ad is on the rules' offer, but the SDK is not up and there is no Rez and no store",
+                      ReviveOffer.CurrentOptions().ad && !ReviveOffer.CurrentOptions().rez && !ReviveOffer.CurrentOptions().perk && !off.Initialised && !AdManager.RewardedReady);
+                Check("nothing usable: no card, the hit lands as ever", !ReviveOffer.TryBegin(s.who, s.hit) && !ReviveOffer.IsOpen && s.Card == null);
+                ReviveOffer.Reset();
+                RezStore.Record("usable-1");
+                Check("... a Rez held: the card comes up as before", ReviveOffer.TryBegin(s.who, s.hit) && ReviveOffer.IsOpen && s.Card != null);
+                ReviveOffer.Reset();
+                RezStore.TryConsume();
+            }
+
+            // the SDK is up but the ad has not loaded, and there is no network to load it from
+            var provider = new StubAdProvider { loadSucceeds = false };
+            var ctl = new AdController(provider, () => now, () => true, new FakeEnv(), new FakeStore());
+            AdManager.Install(ctl);
+            ctl.Tick(); ctl.Tick();
+            float clock = 50f;
+            ReviveOffer.Clock = () => clock;
+            using (var s = new RunScene())
+            {
+                ctl.OnRunStart();
+                AdManager.Online = () => false;
+                Check("no network, ad not loaded, no Rez: no card", ctl.Initialised && !AdManager.RewardedReady && !AdManager.RewardedCouldLoad && !ReviveOffer.TryBegin(s.who, s.hit) && s.Card == null);
+
+                // a network: the ad could still load, so the card comes up and waits a little for it
+                AdManager.Online = () => true;
+                int replays = 0;
+                ReviveOffer.ReplayOverride = (w, h) => replays++;
+                Check("a network: the card comes up for the ad that may still load", ReviveOffer.TryBegin(s.who, s.hit) && s.Card != null && s.Card.AdButton != null);
+                clock += ReviveOffer.AdWaitSeconds - .5f;
+                ReviveOffer.TickWait();
+                Check("... and waits", ReviveOffer.IsOpen && replays == 0);
+                clock += 1f;
+                ReviveOffer.TickWait();
+                Check("... the ad never loaded: after " + ReviveOffer.AdWaitSeconds + " s the run ends as END RUN would (once)", !ReviveOffer.IsOpen && s.Card == null && replays == 1 && ReviveOffer.Declined == 1);
+                ReviveOffer.TickWait();
+                Check("... once", replays == 1);
+
+                // the ad loads inside the wait: the card is the pilot's, for as long as they like
+                ReviveOffer.Reset();
+                ReviveOffer.TryBegin(s.who, s.hit);
+                provider.loadSucceeds = true;
+                now += 10000f;
+                ctl.Tick();
+                clock += 60f;
+                ReviveOffer.TickWait();
+                clock += 60f;
+                ReviveOffer.TickWait();
+                Check("the ad loaded while the card waited: no timeout, WATCH AD revives", AdManager.RewardedReady && ReviveOffer.IsOpen && replays == 1);
+                s.Card.AdButton.onClick.Invoke();
+                provider.lastEvents.opened(); provider.lastEvents.earned(); provider.lastEvents.closed();
+                Check("... revived by the ad", !ReviveOffer.IsOpen && ReviveRun.AdRevives == 1 && replays == 1);
+            }
+        }
+        finally { AdManager.Online = AdManager.DefaultOnline; ReviveOffer.Clock = ReviveOffer.DefaultClock; ReviveOffer.ReplayOverride = null; AdManager.Reset(); Clear(); }
     }
 
     // ---- 7c the Remove Ads owner's free revive ----
