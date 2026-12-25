@@ -142,6 +142,11 @@ public class OrbitSling : MonoBehaviour
     Vector3 releaseAt, releaseVel, gateway;
     Color cue, arrival;
     bool staging = true;
+    // Frames of the arrival since the switch; the asset sweep runs on the second, still under the white (Flash is 1 until
+    // SwitchAt + .05 s). Never on the switch frame: what that destroyed is only freeable once it has ended.
+    public const int SweepDelayFrames = 2;
+    int sinceSwitch;
+    bool swept;
     float backdropBoost = 1f, shake;
     Vector3 shakeApplied;
     Camera shakeCam, cam;
@@ -360,6 +365,9 @@ public class OrbitSling : MonoBehaviour
         dt = Mathf.Min(dt, MaxStep);
         t += dt;
         View();
+        // THE SLING'S SWEEP: a chain of slings never passes under planetfall or lift-off clouds, the only other sweeps, and
+        // each sling preloads its destination's whole planet (Capture): unswept, every skipped world's backdrop stayed loaded.
+        if (state == Stage.Arrive && !swept && ++sinceSwitch >= SweepDelayFrames) { swept = true; AssetSweep.Now(); }
         if (state == Stage.Swing)
         {
             // the backdrop the switch shows is built a phase a frame under the swing; the switch then only publishes it
@@ -550,6 +558,7 @@ public class OrbitSling : MonoBehaviour
     void Finish()
     {
         if (state == Stage.Swing) Switch();
+        if (!swept) AssetSweep.Defer();
         state = Stage.Done;
         Teardown();
         BossUtil.Kill(gameObject);
