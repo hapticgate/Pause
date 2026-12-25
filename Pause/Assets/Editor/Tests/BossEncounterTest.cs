@@ -598,6 +598,7 @@ public static class BossEncounterTest
         RunScore.BeginRun(true, true);
         e = StartFight();
         for (int i = 0; i < BossConfig.HitPoints; i++) e.OnUltimateHit();
+        BossSlowMo.Reset();   // (an earlier kill's clock, never stepped here, would shield by itself)
         Check("killing hit: the pilot is safe before the outro has started", BossSlowMo.ShieldsShip && BossEncounter.KillPending);
         var declined = typeof(ReviveOffer).GetField("declinedOnce", BindingFlags.NonPublic | BindingFlags.Static);
         declined.SetValue(null, true);
