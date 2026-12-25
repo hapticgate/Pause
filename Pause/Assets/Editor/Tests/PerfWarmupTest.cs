@@ -29,6 +29,7 @@ public static class PerfWarmupTest
             Transitions();
             CloudTones();
             SkyOnTheWayRound();
+            BossSoundSteps();
         }
         finally
         {
@@ -71,6 +72,18 @@ public static class PerfWarmupTest
         Check("round the chain to Space: the run's sky is asked for before the lift-off", asked.Contains(sky), sky);
         WorldArtPreload.SyncLoader = null;
         WorldArtPreload.Clear();
+    }
+
+    // ---- a boss's takes warm one cue a step (all of them in one step was 23 ms of file reads) ----
+    static void BossSoundSteps()
+    {
+        FirstUseWarm.Clear();
+        BossAttackAudio.QueueWarm(1);
+        int steps = FirstUseWarm.Queued;
+        Check("Frost's boss sounds warm a cue a step", steps > 2, steps + " steps");
+        BossAttackAudio.QueueWarm(1);
+        Check("... and asking again queues nothing", FirstUseWarm.Queued == steps);
+        FirstUseWarm.Clear();
     }
 
     // ---- what a world warms: exactly the paths its lazy loaders read ----
