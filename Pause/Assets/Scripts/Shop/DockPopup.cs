@@ -92,6 +92,10 @@ public partial class DockPopup : MonoBehaviour
     // rows sit under BACK's band (a 4:5 phone, a portrait Mac window) it may cover those rows rather than be drawn with
     // its touch targets under 48 dp / 44 pt. NaN: the card stays inside safeView as given.
     [System.NonSerialized] public float riseTop = float.NaN;
+
+    static readonly Vector3[] topCorners = new Vector3[4];
+    // World y of the card's top edge (the header's overlay rows step aside where the card rises over them).
+    public float TopWorldY { get { if (panel == null) return float.MinValue; panel.GetWorldCorners(topCorners); return topCorners[1].y; } }
     // The pane share of the view width a fit card takes (the rack gets the rest).
     public const float PaneShare = .38f;
 
