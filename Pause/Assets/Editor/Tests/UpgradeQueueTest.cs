@@ -61,8 +61,12 @@ public static class UpgradeQueueTest
             BoostSeams();
             SwitchedOff();
             Layout();
+            Centred();
+            RowTaps();
             string stills = System.Environment.GetEnvironmentVariable("PAUSE_UPGRADEQUEUE_STILLS");
             if (!string.IsNullOrEmpty(stills)) Stills(stills);
+            string rows = System.Environment.GetEnvironmentVariable("PAUSE_ROW_STILLS");
+            if (!string.IsNullOrEmpty(rows)) RowStills(rows);
         }
         finally
         {
@@ -432,9 +436,9 @@ public static class UpgradeQueueTest
         UpgradeQueue.HideChips();
         UpgradeQueue.SetChips(rects, new[] { QueueKind.Level, QueueKind.Chest }, 2, 24f);
         finger = rects[0].center; down = true;
-        Check("a finger on a chip before the row is armed flies", TouchInput.IsPressed && !UpgradeQueue.Pressing);
+        Check("a tap on a chip before the row is armed never flies on", !TouchInput.IsPressed && UpgradeQueue.Pressing);
         Frame(); down = false; Frame(); Frame();
-        Check("... and takes nothing", UpgradeQueue.Taken == 0 && UpgradeQueue.Count == 2);
+        Check("... and takes nothing", UpgradeQueue.Taken == 0 && UpgradeQueue.Count == 2 && score.pauseCounter == pauses - 1 && !UpgradeQueue.HoldsWorld);
 
         ShowRow();
         finger = rects[0].center; down = true; Frame();
@@ -904,8 +908,8 @@ public static class UpgradeQueueTest
                 ShotAtoms.BeginRun(3);
                 DronePicks.BeginRun();
                 for (int i = 0; i < 2; i++) UpgradeQueue.BankLevel();
-                for (int i = 0; i < 2; i++) UpgradeQueue.BankBox(PickSource.EliteChest, BoxTier.Normal);
-                UpgradeQueue.BankBox(PickSource.BossVault, BoxTier.Normal);
+                if (rowItems > 1) for (int i = 0; i < 2; i++) UpgradeQueue.BankBox(PickSource.EliteChest, BoxTier.Normal);
+                if (rowItems > 2) UpgradeQueue.BankBox(PickSource.BossVault, BoxTier.Normal);
                 score.RunHasStarted = true;
                 score.pauseCounter = 3;
                 // (a real hull, where a ship flies: the fit stage's stand-in has no art)
@@ -923,6 +927,13 @@ public static class UpgradeQueueTest
                 {
                     var mark = SceneUtil.FindAny("paused"); if (mark != null) mark.SetActive(false);
                     var hint = SceneUtil.FindAny("placeFingerHereText"); if (hint != null) hint.SetActive(false);
+                }
+                else
+                {
+                    // as in play: a pause swaps the scene's placeholder art for one of the bar glyphs (moveStarsBackground)
+                    var mark = SceneUtil.FindAny("paused");
+                    var glows = PausedOverlayAnim.Glows();
+                    if (mark != null && glows.Length > 0) mark.GetComponent<SpriteRenderer>().sprite = glows[0];
                 }
                 var go = new GameObject("~UpgradeQueue");
                 var runner = go.AddComponent<UpgradeQueueRunner>();
@@ -973,6 +984,12 @@ public static class UpgradeQueueTest
                 foreach (var b in buttons) avoid.Add(new KeyValuePair<string, Rect>("a top button", b));
                 var hint = SceneUtil.FindAny("placeFingerHereText");
                 if (hint != null) avoid.Add(new KeyValuePair<string, Rect>("the finger hint", Pixels(hint.transform as RectTransform)));
+                var mark = SceneUtil.FindAny("paused");
+                if (mark != null)
+                {
+                    avoid.Add(new KeyValuePair<string, Rect>("the pause mark", rig.PixelRect(mark.GetComponent<SpriteRenderer>())));
+                    foreach (var word in mark.GetComponentsInChildren<Text>()) avoid.Add(new KeyValuePair<string, Rect>("PAUSED", rig.PixelRect(word.rectTransform)));
+                }
                 var ship = GameObject.Find("~FitShip");
                 if (ship != null) avoid.Add(new KeyValuePair<string, Rect>("the ship", rig.PixelRect(ship.GetComponent<SpriteRenderer>())));
                 foreach (var a in avoid) if (a.Value.Overlaps(row)) why = "over " + a.Key + " " + a.Value + " / " + row;
@@ -1009,6 +1026,268 @@ public static class UpgradeQueueTest
             }), device, null, 0);
             Check(id + ": the badge sits at the end of the slim line, clear of the bar, the pauses, ULT and KILLS x2" + (why != null ? " (" + why + ")" : ""), shot.error == null && why == null);
         }
+    }
+
+    // What the player sees of the row (its words, plates and icons together), in screen pixels from the screen's corner.
+    static Rect Seen(UpgradeQueueRunner runner)
+    {
+        Canvas.ForceUpdateCanvases();
+        var canvas = (RectTransform)runner.Ui.transform;
+        var row = canvas.Find("Row");
+        float sf = Mathf.Max(runner.Ui.scaleFactor, .0001f);
+        Rect all = Rect.zero; bool any = false;
+        var four = new Vector3[4];
+        if (row == null || !row.gameObject.activeSelf) return all;
+        foreach (var g in row.GetComponentsInChildren<Graphic>())
+        {
+            if (!g.enabled || g.color.a <= 0f) continue;
+            var box = g.rectTransform.rect;
+            var text = g as Text;
+            var image = g as Image;
+            if (text != null)
+            {
+                if (string.IsNullOrEmpty(text.text)) continue;
+                box = new Rect(box.center.x - text.preferredWidth * .5f, box.y, text.preferredWidth, box.height);   // (middle-centred words)
+            }
+            else if (image != null && image.preserveAspect && image.sprite != null)
+            {
+                float k = Mathf.Min(box.width / image.sprite.rect.width, box.height / image.sprite.rect.height);
+                var size = image.sprite.rect.size * k;
+                box = new Rect(box.center - size * .5f, size);
+            }
+            four[0] = new Vector3(box.xMin, box.yMin); four[1] = new Vector3(box.xMin, box.yMax);
+            four[2] = new Vector3(box.xMax, box.yMax); four[3] = new Vector3(box.xMax, box.yMin);
+            foreach (var corner in four)
+            {
+                Vector3 p = canvas.InverseTransformPoint(g.rectTransform.TransformPoint(corner));
+                var at = new Vector2((p.x - canvas.rect.xMin) * sf, (p.y - canvas.rect.yMin) * sf);
+                all = any ? Rect.MinMaxRect(Mathf.Min(all.xMin, at.x), Mathf.Min(all.yMin, at.y), Mathf.Max(all.xMax, at.x), Mathf.Max(all.yMax, at.y)) : new Rect(at, Vector2.zero);
+                any = true;
+            }
+        }
+        return all;
+    }
+
+    static readonly (int w, int h)[] Sizes = { (1080, 2520), (948, 1048), (480, 854), (720, 1280), (1100, 800) };
+
+    static void Refresh(UpgradeQueueRunner runner, int frames = 4)
+    {
+        for (int i = 0; i < frames; i++) { clock += Dt; runner.Refresh(clock); }
+    }
+
+    // A lift: the finger down (the row goes), then up again, and the row long enough to have settled and armed.
+    static void Relift(UpgradeQueueRunner runner)
+    {
+        down = true; Refresh(runner, 1);
+        down = false; Refresh(runner);
+        clock += 1f; Refresh(runner, 2);
+    }
+
+    // THE ROW IS ALWAYS IN THE MIDDLE OF THE SCREEN (user: "it sometimes goes to left of the screen"), whatever waits, wherever
+    // the ship was left, however the screen or the camera change under it.
+    static void Centred()
+    {
+        Fresh();
+        var cam = Camera.main;
+        var ship = ChestMonster.Ship;
+        var mark = new GameObject("paused", typeof(SpriteRenderer));
+        mark.GetComponent<SpriteRenderer>().sprite = PausedOverlayAnim.Glows()[0];
+        var runner = new GameObject("~UpgradeQueue").AddComponent<UpgradeQueueRunner>();
+        var wrong = new List<string>();
+        var covered = new List<string>();
+        int cases = 0;
+        float worst = 0f;
+        RenderTexture target = null;
+        System.IDisposable screen = null;
+        System.Action<int, int, Rect> device = (w, h, safe) =>
+        {
+            if (screen != null) screen.Dispose();
+            screen = ScreenInfo.Override(w, h, safe);
+            cam.targetTexture = null;
+            if (target != null) Object.DestroyImmediate(target);
+            target = new RenderTexture(w, h, 16);
+            cam.targetTexture = target;
+        };
+        System.Action<string> measure = what =>
+        {
+            cases++;
+            var seen = Seen(runner);
+            if (seen.width <= 0f) { wrong.Add(what + ": no row"); return; }
+            float off = seen.center.x - ScreenInfo.Width * .5f;
+            worst = Mathf.Max(worst, Mathf.Abs(off));
+            if (Mathf.Abs(off) > 2f || seen.xMin < -1f || seen.xMax > ScreenInfo.Width + 1f) wrong.Add(what + ": " + off.ToString("0") + " px off the middle, " + seen);
+        };
+        System.Action<int, int, int> bank = (levels, chests, vaults) => { UpgradeQueue.BeginRun(); Bank(levels, chests, vaults); };
+        try
+        {
+            // every set of kinds, at one, a few and a great many of each
+            foreach (var size in Sizes)
+            {
+                device(size.w, size.h, new Rect(0, 0, size.w, size.h));
+                for (int set = 1; set < 8; set++)
+                    foreach (int n in new[] { 1, 2, 3, 10, 99 })
+                    {
+                        bank((set & 1) != 0 ? n : 0, (set & 2) != 0 ? n : 0, (set & 4) != 0 ? n : 0);
+                        Relift(runner);
+                        measure(size.w + "x" + size.h + " set " + set + " of " + n);
+                    }
+            }
+            device(1080, 2520, new Rect(0, 0, 1080, 2424));
+            for (int n = 1; n <= 99; n++) { bank(n, n % 4, n % 3); Relift(runner); measure("count " + n); }
+
+            // wherever the ship was left when the finger lifted, on a camera moved and zoomed
+            bank(2, 2, 1);
+            foreach (var size in Sizes)
+            {
+                device(size.w, size.h, new Rect(0, 0, size.w, size.h));
+                foreach (float zoom in new[] { 5f, 7f })
+                    foreach (float pan in new[] { -.6f, 0f, .6f })
+                    {
+                        cam.orthographicSize = zoom;
+                        cam.transform.position = new Vector3(pan, 0f, -10f);
+                        foreach (float x in new[] { -2.3f, -1.2f, 0f, 1.2f, 2.3f })
+                            foreach (float y in new[] { -3.8f, -2f, -.5f, .6f, 1.4f, 2.4f, 3.4f })
+                            {
+                                ship.position = new Vector3(x, y, 0f);
+                                Relift(runner);
+                                string at = size.w + "x" + size.h + " zoom " + zoom + " pan " + pan + " ship " + x + "," + y;
+                                measure(at);
+                                Vector2 c = cam.WorldToScreenPoint(ship.position);
+                                float unit = Mathf.Abs(cam.WorldToScreenPoint(ship.position + Vector3.right).x - c.x);
+                                if (Seen(runner).Overlaps(new Rect(c.x - unit * .4f, c.y - unit * .4f, unit * .8f, unit * .8f))) covered.Add(at + " " + Seen(runner));
+                            }
+                    }
+            }
+            cam.orthographicSize = 5f;
+            cam.transform.position = new Vector3(0f, 0f, -10f);
+            ship.position = new Vector3(1.6f, .6f, 0f);
+
+            // one opened: the row that is left
+            foreach (var size in Sizes)
+            {
+                device(size.w, size.h, new Rect(0, 0, size.w, size.h));
+                bank(2, 2, 1);
+                Relift(runner);
+                while (UpgradeQueue.Count > 1)
+                {
+                    var kind = UpgradeQueue.At(UpgradeQueue.Count - 1).kind;
+                    UpgradeQueue.Take(kind);
+                    for (int i = 0; i < 80 && UpgradeQueue.Session; i++) { clock += Dt; UpgradeQueue.Tick(); DronePicks.TryOpen(); if (DronePicks.IsOpen) ClosePick(); }
+                    Refresh(runner);
+                    measure(size.w + "x" + size.h + " after a " + kind + " was opened, " + UpgradeQueue.Count + " left");
+                }
+            }
+
+            // fold and unfold, and safe areas, with the row already up
+            bank(3, 2, 1);
+            device(1080, 2520, new Rect(0, 0, 1080, 2520));
+            Relift(runner);
+            foreach (var turn in new[]
+            {
+                (948, 1048, new Rect(0, 0, 948, 1048)), (1080, 2520, new Rect(0, 0, 1080, 2424)), (948, 1048, new Rect(0, 0, 948, 980)),
+                (1080, 2520, new Rect(60, 40, 960, 2380)), (1080, 2520, new Rect(0, 0, 990, 2424)), (1080, 2520, new Rect(90, 0, 990, 2424)),
+                (1100, 800, new Rect(80, 0, 1020, 800)), (480, 854, new Rect(0, 0, 480, 854)),
+            })
+            {
+                device(turn.Item1, turn.Item2, turn.Item3);
+                Refresh(runner);
+                measure("relaid at " + turn.Item1 + "x" + turn.Item2 + " safe " + turn.Item3);
+            }
+
+            // the DRONES panel opens over it and closes again
+            device(1080, 2520, new Rect(0, 0, 1080, 2520));
+            Relift(runner);
+            var panel = new GameObject("~DronePanel").AddComponent<PauseDronePanel>();
+            panel.SendMessage("OnEnable");
+            panel.StepForTest(true, new Vector2(540f, 700f), .5f);
+            Refresh(runner);
+            bool hidden = !runner.RowShown;
+            for (int i = 0; i < 10; i++) panel.StepForTest(false, new Vector2(540f, 700f), .2f);
+            Refresh(runner);
+            measure("after the drone panel closed");
+            Check("the row makes way for the DRONES panel", hidden && runner.RowShown);
+            Object.DestroyImmediate(panel.gameObject);
+        }
+        finally
+        {
+            cam.targetTexture = null;
+            if (target != null) Object.DestroyImmediate(target);
+            if (screen != null) screen.Dispose();
+            Object.DestroyImmediate(runner.gameObject);
+        }
+        Check("the pause row is in the middle of the screen in all " + cases + " cases, worst " + worst.ToString("0") + " px off" +
+              (wrong.Count > 0 ? " (" + wrong.Count + " wrong: " + string.Join(" | ", wrong.GetRange(0, Mathf.Min(4, wrong.Count)).ToArray()) + ")" : ""), wrong.Count == 0);
+        Check("... and never over the ship" + (covered.Count > 0 ? " (" + covered.Count + ": " + string.Join(" | ", covered.GetRange(0, Mathf.Min(3, covered.Count)).ToArray()) + ")" : ""), covered.Count == 0);
+    }
+
+    // EVERY BUTTON IS WHOLLY A BUTTON: at least a finger wide and tall, all of it claimed, and no tap on it ever flies on.
+    static void RowTaps()
+    {
+        foreach (var size in Sizes)
+        {
+            using var screen = ScreenInfo.Override(size.w, size.h, new Rect(0, 0, size.w, size.h));
+            string why = null;
+            for (int kinds = 1; kinds <= 3; kinds++)
+            {
+                Fresh();
+                var runner = new GameObject("~UpgradeQueue").AddComponent<UpgradeQueueRunner>();
+                Bank(1, kinds > 1 ? 1 : 0, kinds > 2 ? 1 : 0);
+                down = false; Refresh(runner);
+                var row = runner.Ui.transform.Find("Row");
+                float finger48 = UiScale.MinTapPointsFor(ScreenInfo.IsIos) * UiScale.PxPerPoint;
+                var canvas = (RectTransform)runner.Ui.transform;
+                float sf = Mathf.Max(runner.Ui.scaleFactor, .0001f);
+                int pauses = score.pauseCounter;
+                for (int i = 0; i < kinds; i++)
+                {
+                    var plate = row.Find("Chip" + i + "/Plate") as RectTransform;
+                    if (plate == null) { why = "no plate"; break; }
+                    var four = new Vector3[4];
+                    plate.GetWorldCorners(four);
+                    Vector3 lo = canvas.InverseTransformPoint(four[0]), hi = canvas.InverseTransformPoint(four[2]);
+                    float s = plate.parent.localScale.x;   // (measured as it rests, not mid pulse)
+                    Vector2 mid = new Vector2(((lo.x + hi.x) * .5f - canvas.rect.xMin) * sf, ((lo.y + hi.y) * .5f - canvas.rect.yMin) * sf);
+                    Vector2 half = new Vector2(hi.x - lo.x, hi.y - lo.y) * (.5f * sf / Mathf.Max(.01f, s));
+                    if (Mathf.Min(half.x, half.y) * 2f < finger48 - 1f) why = "a button under a finger: " + half * 2f + " / " + finger48;
+                    foreach (var at in new[] { mid, mid + new Vector2(half.x - 2f, half.y - 2f), mid - new Vector2(half.x - 2f, half.y - 2f) })
+                        if (!UpgradeQueue.Chip(i).Contains(at)) why = "a corner of the plate outside its tap " + at + " / " + UpgradeQueue.Chip(i);
+                    // a tap on it before and after the row is armed: never a flight press
+                    finger = mid; down = true;
+                    if (TouchInput.IsPressed) why = "a tap on a button flew on";
+                    UpgradeQueue.TickPress(TouchInput.UiHeld, finger);
+                    down = false; bool gone = TouchInput.IsPressed;
+                    finger = new Vector2(-10f, -10f);
+                    if (score.pauseCounter != pauses || DronePicks.IsOpen) why = "an early tap did something";
+                    if (i == kinds - 1) UpgradeQueue.HideChips();
+                }
+                Object.DestroyImmediate(runner.gameObject);
+            }
+            Check(size.w + "x" + size.h + ": each button is a finger's size or more, all of it is the tap, and a tap never flies on" + (why != null ? " (" + why + ")" : ""), why == null);
+        }
+    }
+
+    static int rowItems = 3;   // how many kinds wait on the staged row (1: levels; 2: and chests; 3: and the vault)
+
+    // The row with one, two and three kinds, on every test size, over Space, Frost and Desert.
+    static void RowStills(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        try
+        {
+            foreach (var world in new[] { (0, "space"), (1, "frost"), (6, "desert") })
+                foreach (string id in Devices)
+                {
+                    var device = Device(id);
+                    if (device == null) continue;
+                    for (int n = 1; n <= 3; n++)
+                    {
+                        rowItems = n;
+                        ScreenFitScreens.PausedWorld = world.Item1;
+                        ScreenFitRunner.Run(Screen("upgrade-row", false, null), device, Path.Combine(dir, world.Item2 + "-" + id + "-" + n + ".png"), 0);
+                    }
+                }
+        }
+        finally { rowItems = 3; ScreenFitScreens.PausedWorld = -1; }
     }
 
     static void Stills(string dir)

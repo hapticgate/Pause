@@ -286,14 +286,15 @@ public static class UpgradeQueue
     }
 
     // TouchInput.UiHoldAlso: does this new press belong to the queue? (Then the game never sees a finger: no blink, no
-    // spent pause.) Off the row, or before the row is armed, never: that press flies on, this same frame.
+    // spent pause.) Off the row, never: that press flies on, this same frame. On the row it is always claimed, so a tap
+    // there never flies on; one that came before the row was armed takes nothing. Held or dragged, it is a flight press.
     public static bool ClaimPress(Vector2 at)
     {
         if (!Banking) return false;
         bool forced = ForcedEligible;
-        int kind = Armed ? HitChip(at) : -1;
+        int kind = HitChip(at);
         if (!forced && (kind < 0 || !RowStillUp)) return false;
-        pressing = true; pressForced = forced; pressKind = kind;
+        pressing = true; pressForced = forced; pressKind = Armed ? kind : -1;
         downAt = Now; downPos = lastPos = at;
         return true;
     }

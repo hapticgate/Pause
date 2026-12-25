@@ -44,6 +44,11 @@ public class PausedLabel : MonoBehaviour
         return Mathf.Max(WorldCapHeight, minFont * CapRatio);
     }
 
+    // The caption's box in world units (the upgrade queue's row keeps off it, up or not): its height, and half its width
+    // ("PAUSED" in Orbitron Bold is about 6.4 cap heights wide with its contour).
+    public static float Height(Camera cam) { return CapHeightFor(cam) * (FontSize * CapRatio + 14f) / (FontSize * CapRatio); }
+    public static float HalfWidth(Camera cam) { return CapHeightFor(cam) * 3.2f; }
+
     // Pop-in poses (x, y scale) for the squash and stretch ticks.
     public static readonly Vector2 SquashPose = new Vector2(1.18f, 0.78f);
     public static readonly Vector2 StretchPose = new Vector2(0.9f, 1.16f);
