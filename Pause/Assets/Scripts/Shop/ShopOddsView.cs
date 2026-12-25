@@ -104,7 +104,7 @@ public static class ShopOdds
 // The sheet over the Shop. A tap outside it, CLOSE or Back shuts it.
 public sealed class ShopOddsView : MonoBehaviour
 {
-    public const float MaxWidth = 700f, Pad = 28f, TitleH = 56f, HeadH = 46f, LineH = 36f, NoteH = 62f, CloseH = 96f, Edge = 24f, HeadGap = 16f;
+    public const float MaxWidth = 700f, Pad = 28f, TitleH = 56f, HeadH = 46f, LineH = 36f, NoteH = 62f, CloseH = 96f, Edge = 24f, HeadGap = 30f;
     public const string WithoutLabel = "WITHOUT", WithLabel = "WITH BOOST";
 
     Canvas canvas;
@@ -234,7 +234,7 @@ public sealed class ShopOddsView : MonoBehaviour
         // (a short screen: the whole sheet scales down, nothing is cut)
         float fit = Mathf.Min(1f, (safe.height - 2f * Edge) / height);
         sheet.localScale = new Vector3(fit, fit, 1f);
-        float inner = width - 2f * Pad, column = Mathf.Min(150f, inner * .24f), labelW = inner - 2f * column;
+        float inner = width - 2f * Pad, column = Mathf.Min(180f, inner * .28f), labelW = inner - 2f * column;
         float y = height * .5f - Pad, left = -inner * .5f;
         AtlasLogUi.Place(title.rectTransform, new Rect(left, y - TitleH, inner, TitleH));
         y -= TitleH;
