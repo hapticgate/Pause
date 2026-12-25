@@ -122,6 +122,8 @@ public class ProgressSnapshot
     public int boostHomingBought, boostHomingUsedMs;
     // Atom Rush charges (Boosters.Kind.AtomRush) bought and spent. Additive, merged by MAX like the hazard-clear pair.
     public int boostRushBought, boostRushUsed;
+    // CHEST HAUL and RARE FINDS charges bought and spent. Same rules as Atom Rush's pair.
+    public int boostHaulBought, boostHaulUsed, boostFindsBought, boostFindsUsed;
     // boostDustBought / boostHomingBought above are the LEGACY 10-minute purchases (Boosters.*BoughtLegacyKey: the legacy keys, so
     // an older build still reads them); 5-minute purchases go here instead. Additive, no schema bump (an older blob lacks
     // them = 0), merged by MAX like the rest.
@@ -197,6 +199,7 @@ public class ProgressSnapshot
     public bool HasProgress()
     {
         if (adFree || boostDustBought > 0 || boostClearBought > 0 || boostHomingBought > 0 || boostDustBought5m > 0 || boostHomingBought5m > 0) return true;
+        if (boostRushBought > 0 || boostHaulBought > 0 || boostFindsBought > 0) return true;
         if (currency > 0f || highestWorld > 0 || currentWorld > 0 || bestScore > 0 || highestSpeed > 0f) return true;
         if (ownedSkins != null && ownedSkins.Length > 0) return true;
         if ((limitHearts != null && limitHearts.Length > 0) || (limitDrones != null && limitDrones.Length > 0)) return true;
@@ -289,6 +292,10 @@ public class ProgressSnapshot
         s.boostHomingUsedMs = PlayerPrefs.GetInt(Boosters.HomingUsedMsKey, 0);
         s.boostRushBought = PlayerPrefs.GetInt(Boosters.RushBoughtKey, 0);
         s.boostRushUsed = PlayerPrefs.GetInt(Boosters.RushUsedKey, 0);
+        s.boostHaulBought = PlayerPrefs.GetInt(Boosters.HaulBoughtKey, 0);
+        s.boostHaulUsed = PlayerPrefs.GetInt(Boosters.HaulUsedKey, 0);
+        s.boostFindsBought = PlayerPrefs.GetInt(Boosters.FindsBoughtKey, 0);
+        s.boostFindsUsed = PlayerPrefs.GetInt(Boosters.FindsUsedKey, 0);
         // Stamped at launch (Season2Migration.RunAtBoot) before anything is captured for the cloud.
         s.season = PlayerPrefs.GetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);
         s.lastVersionCode = PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0);
@@ -393,6 +400,10 @@ public class ProgressSnapshot
         SetOrDelete(Boosters.HomingUsedMsKey, boostHomingUsedMs);
         SetOrDelete(Boosters.RushBoughtKey, boostRushBought);
         SetOrDelete(Boosters.RushUsedKey, boostRushUsed);
+        SetOrDelete(Boosters.HaulBoughtKey, boostHaulBought);
+        SetOrDelete(Boosters.HaulUsedKey, boostHaulUsed);
+        SetOrDelete(Boosters.FindsBoughtKey, boostFindsBought);
+        SetOrDelete(Boosters.FindsUsedKey, boostFindsUsed);
         Boosters.Reload();
         // Season markers only ever move forward on a device.
         if (season > PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0)) PlayerPrefs.SetInt(Season2Migration.SeasonKey, season);

@@ -489,7 +489,8 @@ cannot be rerolled (the button stays greyed with "NO REROLL WHEN MAXED OUT"). A 
 - **Elite chest**: a killed elite drops one `DronePickDeck.EliteChestChance` (17%) of the time.
 - **Boss vault**: every destroyed boss drops one. All its items show in one line (two rows where the screen is narrow).
 - **Cards** (`BoxGifts`, one table; tier odds 70 / 22 / 6 / 2): elite chest 2 / 3 / 4 upgrades at 70 / 22 / 8%; boss vault
-  3 / 4 / 5 / 6 at 70 / 22 / 6 / 2% (`VaultLine.Max` 6).
+  3 / 4 / 5 / 6 at 70 / 22 / 6 / 2% (`VaultLine.Max` 6). The Shop boosts CHEST HAUL (50% more, cap 9, a second vault page) and RARE FINDS
+  (rarer tiers, cards and items) change these for one run: docs/economy.md.
 
 **The pull.** A box pops in where the enemy died (0.3 s), then flies to the ship by itself: accelerating, following it,
 0.42 to 0.7 s from anywhere (`ChestMonster`). No catching needed; a touch opens it early. A pause holds it, a death removes

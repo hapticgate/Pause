@@ -69,6 +69,7 @@ public static class ShopScreenTest
             Dock();
             DockGetDust();
             Home();
+            Odds();   // (last: its layout pass loads the capture rig's own scenes)
         }
         finally
         {
@@ -82,6 +83,98 @@ public static class ShopScreenTest
             RezPurchase.ResetSession();
         }
         return failures;
+    }
+
+    // the ODDS button on the CHEST HAUL / RARE FINDS rows, and the sheet it opens, on five screen shapes
+    static void Odds()
+    {
+        Reset();
+        var panel = ShopPanel.Open();
+        try
+        {
+            int haul = -1, finds = -1, buttons = 0;
+            for (int i = 0; i < panel.RowCount; i++)
+            {
+                if (panel.RowOdds(i) != null) buttons++;
+                if (panel.RowAt(i).kind == ShopRowKind.ChestHaul) haul = i;
+                if (panel.RowAt(i).kind == ShopRowKind.RareFinds) finds = i;
+            }
+            Check("odds: a button on the CHEST HAUL and RARE FINDS rows and on no other", buttons == 2 && haul >= 0 && finds >= 0 && panel.RowOdds(haul) != null && panel.RowOdds(finds) != null);
+            panel.RowOdds(finds).onClick.Invoke();
+            Check("odds: the button opens its own sheet, which owns Back", panel.Odds.IsOpen && panel.Odds.Kind == Boosters.Kind.RareFinds && BackNavigator.Top == (object)panel.Odds);
+            BackNavigator.Frame = () => 100001;
+            BackNavigator.Back();
+            Check("odds: Back shuts the sheet, not the Shop", !panel.Odds.IsOpen && ShopPanel.IsOpen);
+            panel.ShowOdds(Boosters.Kind.ChestHaul);
+            panel.Close();
+            Check("odds: closing the Shop shuts it too", !panel.Odds.IsOpen);
+        }
+        finally
+        {
+            BackNavigator.ResetHooks();
+            if (ShopPanel.IsOpen) panel.Close();
+        }
+        OddsLayout();
+    }
+
+    // the two boost rows and both odds sheets, laid out by the capture rig on five screen shapes
+    static void OddsLayout()
+    {
+        var shop = ScreenFitScreens.Find("shop");
+        var screen = new FitScreen { id = "shop-odds", scene = shop.scene, title = "shop-odds", fullBleed = shop.fullBleed, stage = shop.stage };
+        foreach (string id in new[] { "and-480x854", "flip7-cover-948x1048", "flip7-1080x2520", "and-720x1280", "desk-1100x800" })
+        {
+            var d = FitDevice.Find(id);
+            if (d == null) foreach (var desk in FitDevice.Desktops) if (desk.id == id) d = desk;
+            string why = "no shop";
+            int texts = 0;
+            ScreenFitRunner.Inspect = (rig, s) =>
+            {
+                var panel = Object.FindFirstObjectByType<ShopPanel>();
+                if (panel == null) return;
+                why = null;
+                for (int i = 0; i < panel.RowCount; i++)
+                {
+                    var kind = panel.RowAt(i).kind;
+                    if (kind != ShopRowKind.ChestHaul && kind != ShopRowKind.RareFinds) continue;
+                    var hit = (RectTransform)panel.RowOdds(i).transform;
+                    var row = panel.RowRect(i);
+                    if (hit.sizeDelta.x < ShopPanel.ButtonHeight - .5f || hit.sizeDelta.y < ShopPanel.ButtonHeight - .5f) why = "the ODDS button is not finger sized";
+                    if (-hit.anchoredPosition.y + hit.sizeDelta.y > row.sizeDelta.y + .5f || hit.anchoredPosition.x + hit.sizeDelta.x > panel.RowTitle(i).rectTransform.anchoredPosition.x + .5f) why = "the ODDS button leaves its row or covers the words";
+                    if (!Fits(panel.RowTitle(i)) || !Fits(panel.RowSubtitle(i))) why = "the short text does not fit (" + panel.RowSubtitle(i).text + ")";
+                }
+                foreach (var kind in new[] { Boosters.Kind.ChestHaul, Boosters.Kind.RareFinds })
+                {
+                    panel.ShowOdds(kind);
+                    rig.Sync();
+                    panel.Odds.Layout();
+                    rig.Sync();
+                    Rect safe = rig.device.Safe, sheet = rig.PixelRect(panel.Odds.Sheet);
+                    if (sheet.xMin < safe.xMin - 1f || sheet.xMax > safe.xMax + 1f || sheet.yMin < safe.yMin - 1f || sheet.yMax > safe.yMax + 1f) why = kind + " sheet leaves the screen " + sheet;
+                    foreach (var t in panel.Odds.Texts)
+                    {
+                        texts++;
+                        if (!Fits(t)) why = kind + " sheet: \"" + t.text + "\" does not fit";
+                    }
+                    panel.Odds.Close();
+                }
+            };
+            var shot = ScreenFitRunner.Run(screen, d, null, 0);
+            ScreenFitRunner.Inspect = null;
+            Check(id + ": both boost rows and odds sheets fit, every line readable (" + texts + " texts)" + (why != null ? " -- " + why : "") + (shot.error != null ? " -- " + shot.error : ""),
+                  why == null && shot.error == null && texts > 40);
+        }
+    }
+
+    // The text, wrapped in its own width at its smallest size, is no taller than its box.
+    static bool Fits(Text t)
+    {
+        if (string.IsNullOrEmpty(t.text)) return true;
+        var rect = t.rectTransform.rect;
+        var settings = t.GetGenerationSettings(new Vector2(rect.width, 0f));
+        settings.resizeTextForBestFit = false;
+        settings.fontSize = t.resizeTextMinSize > 0 ? t.resizeTextMinSize : t.fontSize;
+        return t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, settings) / Mathf.Max(.01f, t.pixelsPerUnit) <= rect.height + 1.5f;
     }
 
     // every priced row (Paragon keeps its own art; Remove Ads, packs and boosters each get a sprite of their own)
@@ -100,9 +193,9 @@ public static class ShopScreenTest
             if (!seen.Add(sprite)) distinct = false;
             pixel &= sprite.texture.filterMode == FilterMode.Point && sprite.texture.mipmapCount == 1;
         }
-        Check("Remove Ads, three packs, four boosters, the Rez and the watch-ad row: " + count + " rows", count == 10);
+        Check("Remove Ads, three packs, six boosters, the Rez and the watch-ad row: " + count + " rows", count == 12);
         Check("every Remove Ads, pack, booster and watch-ad row resolves to a sprite", allFound);
-        Check("each of them has its own sprite", distinct && seen.Count == 10);
+        Check("each of them has its own sprite", distinct && seen.Count == 12);
         Check("shop icons are Point filtered with no mipmaps (crisp pixel art)", pixel);
         var small = ShopIconArt.NameFor(new ShopRow { kind = ShopRowKind.Pack, pack = SupportPurchase.Small });
         var huge = ShopIconArt.NameFor(new ShopRow { kind = ShopRowKind.Pack, pack = SupportPurchase.Huge });
@@ -121,10 +214,12 @@ public static class ShopScreenTest
         Check("six sections: ads, ship, star dust, boosters, revive, free star dust (one list the panel lays out from)",
               sections.Count == 6 && sections[5].label == "FREE STAR DUST" && sections[5].rows.Count == (ShopCatalog.QuickAdOffered ? 2 : 1) && sections[5].rows[0].kind == ShopRowKind.WatchAd && (!ShopCatalog.QuickAdOffered || sections[5].rows[1].kind == ShopRowKind.QuickAd) &&
               sections[4].label == "REVIVE" && sections[4].rows.Count == 1 && sections[4].rows[0].kind == ShopRowKind.Rez && sections[0].label == "ADS" && sections[1].label == "SHIP" && sections[2].label == "STAR DUST" &&
-              sections[3].label == "BOOSTERS" && sections[3].rows.Count == 4 && sections[3].rows[3].kind == ShopRowKind.AtomRush);
+              sections[3].label == "BOOSTERS" && sections[3].rows.Count == 6 && sections[3].rows[3].kind == ShopRowKind.AtomRush &&
+              sections[3].rows[4].kind == ShopRowKind.ChestHaul && sections[3].rows[5].kind == ShopRowKind.RareFinds);
         var rows = ShopCatalog.Rows();
-        Check("rows: Remove Ads, Paragon, 1,000 / 3,000 / 10,000, then Dust x2, Hazard Clear, Homing Atoms and Atom Rush (500), then WATCH AD (+ QUICK AD where offered)", rows.Count == (ShopCatalog.QuickAdOffered ? 13 : 12) &&
-              rows[10].kind == ShopRowKind.Rez && rows[11].title == ShopCatalog.WatchAdTitle && (!ShopCatalog.QuickAdOffered || rows[12].title == ShopCatalog.QuickAdTitle) && rows[9].kind == ShopRowKind.AtomRush && rows[9].IsBooster && rows[9].button == "500 DUST" && ShopCatalog.WatchAdDust == 100f && ShopCatalog.QuickAdDust == 25f &&
+        Check("rows: Remove Ads, Paragon, 1,000 / 3,000 / 10,000, then Dust x2, Hazard Clear, Homing Atoms, Atom Rush (500), Chest Haul and Rare Finds, the Rez, then WATCH AD (+ QUICK AD where offered)", rows.Count == (ShopCatalog.QuickAdOffered ? 15 : 14) &&
+              rows[10].kind == ShopRowKind.ChestHaul && rows[10].button == "700 DUST" && rows[11].kind == ShopRowKind.RareFinds && rows[11].button == "500 DUST" &&
+              rows[12].kind == ShopRowKind.Rez && rows[13].title == ShopCatalog.WatchAdTitle && (!ShopCatalog.QuickAdOffered || rows[14].title == ShopCatalog.QuickAdTitle) && rows[9].kind == ShopRowKind.AtomRush && rows[9].IsBooster && rows[9].button == "500 DUST" && ShopCatalog.WatchAdDust == 100f && ShopCatalog.QuickAdDust == 25f &&
               rows[6].kind == ShopRowKind.DustBooster && rows[7].kind == ShopRowKind.HazardClear && rows[8].kind == ShopRowKind.HomingAtoms &&
               rows[8].IsBooster &&
               rows[0].kind == ShopRowKind.RemoveAds && rows[1].kind == ShopRowKind.Paragon &&
@@ -335,8 +430,8 @@ public static class ShopScreenTest
         var defaultGate = ShopPanel.RewardGate;
         ShopPanel.RewardGate = () => true;   // the pre-existing cases: no ad up, app focused
         Check("the panel opens and owns Back", panel != null && ShopPanel.IsOpen && BackNavigator.Top == (object)panel);
-        Check("it has the thirteen rows and scrolls vertically only",
-              panel.RowCount == 13 && panel.Scroll.vertical && !panel.Scroll.horizontal);
+        Check("it has the fifteen rows and scrolls vertically only",
+              panel.RowCount == 15 && panel.Scroll.vertical && !panel.Scroll.horizontal);
         Check("the star dust balance is shown", panel.DustText.text == "1,234");
         Check("booster rows read their dust price and are live with 1,234 dust",
               panel.RowButtonText(6).text == "600 DUST" && panel.RowButton(6).interactable &&

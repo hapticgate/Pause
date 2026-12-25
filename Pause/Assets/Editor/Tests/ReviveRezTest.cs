@@ -280,7 +280,7 @@ public static class ReviveRezTest
 
     static void Tags()
     {
-        Check("bits: the Rez is 8 and PowerAll covers it", LeaderboardRunTag.PowerRevive == 8 && LeaderboardRunTag.PowerAll == 15);
+        Check("bits: the Rez is 8 and PowerAll covers it", LeaderboardRunTag.PowerRevive == 8 && LeaderboardRunTag.SharedPowerAll == 15 && (LeaderboardRunTag.PowerAll & 8) != 0);
         string tag = LeaderboardRunTag.Encode(7, 4, 0, 3, 0, 500, 3, LeaderboardRunTag.PowerRevive);
         int ship, hearts, end, pauses, skin, worlds, powerUps; long dust;
         Check("tag: u8 for a paid revive, no r (its score is the board value)", tag == "s7h4e0p3d500w3u8" && !LeaderboardRunTag.HasRunScore(tag));

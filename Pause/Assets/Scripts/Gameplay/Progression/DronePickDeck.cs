@@ -53,6 +53,8 @@ public static class DronePickDeck
         new[] { 0f, 55f, 38f, 7f },
         new[] { 0f, 0f, 80f, 20f },
     };
+    // The same table in a RARE FINDS run.
+    public static readonly float[][] FindsOdds = { BoostMath.Better(Odds[0]), BoostMath.Better(Odds[1]), BoostMath.Better(Odds[2]) };
     // Levels a level-up card adds / the level a new type starts at.
     public static readonly int[] Step = { 1, 2, 3, DroneTypes.MaxLevel };   // (a Legendary jumps straight to the max level)
     // (A maxed squad's star dust cards: MaxedReward.)
@@ -66,7 +68,7 @@ public static class DronePickDeck
 
     public static PickRarity RollRarity(PickSource source, float roll01)
     {
-        var odds = Odds[(int)source];
+        var odds = Boosters.RunFindsActive ? FindsOdds[(int)source] : Odds[(int)source];
         float at = Mathf.Clamp01(roll01) * 100f, sum = 0f;
         for (int r = 0; r < odds.Length; r++)
         {
@@ -281,7 +283,8 @@ public static class DronePickDeck
 
         if (options.Count == 0)
             return MaxedReward.RollCardOfRarity(rarity, roll);
-        var pick = anyRarity ? options[Mathf.Min(options.Count - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * options.Count))] : Choose(rarity, roll);
+        var pick = !anyRarity ? Choose(rarity, roll) : Boosters.RunFindsActive ? ChooseRarer(roll())
+                 : options[Mathf.Min(options.Count - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * options.Count))];
         if (pick.kind == PickKind.Recruit) recruitUsed = true; else used.Add(pick.type);
         // a module level-up names its drone now: the lowest copy (a tie is random)
         if (pick.kind == PickKind.LevelUp && DroneTypes.IsModule(pick.type))
@@ -291,6 +294,28 @@ public static class DronePickDeck
             pick.to = pick.from + 1;
         }
         return pick;
+    }
+
+    // RARE FINDS on a box's gift (otherwise any usable item, all alike): the items of each rarity above the lowest on offer
+    // weigh 1.5x together, the lowest rarity gives up the difference. One roll, as without the boost.
+    static readonly float[] rarityCount = new float[4], rarityShare = new float[4];
+    static PickCard ChooseRarer(float roll01)
+    {
+        for (int r = 0; r < 4; r++) rarityCount[r] = 0f;
+        for (int i = 0; i < options.Count; i++) rarityCount[(int)options[i].rarity]++;
+        BoostMath.Better(rarityCount, rarityShare);
+        float at = Mathf.Clamp01(roll01) * options.Count, sum = 0f;
+        int last = 0;
+        for (int i = 0; i < options.Count; i++)
+        {
+            int r = (int)options[i].rarity;
+            float w = rarityShare[r] / rarityCount[r];
+            if (w <= 0f) continue;
+            last = i;
+            sum += w;
+            if (at < sum) return options[i];
+        }
+        return options[last];
     }
 
     // a random option of the rolled rarity; none: the nearest rarity below, then above

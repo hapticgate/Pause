@@ -45,7 +45,7 @@ public static class DronePicks
     // nothing to choose). The popup shows them in one line (VaultCards / VaultResults), a tap hands them over (CollectVault).
     public static bool IsVault { get; private set; }
     public static BoxTier VaultTier { get; private set; }
-    public const int VaultMax = VaultLine.Max;
+    public static int VaultMax { get { return Boosters.RunHaulActive ? VaultLine.Most : VaultLine.Max; } }   // (CHEST HAUL raises the cap)
     public static PickCard[] VaultCards { get; private set; }
     public static DronePickDeck.Result[] VaultResults { get; private set; }
     // The line on show is not the boss vault's: its heading (null: the vault).
@@ -116,7 +116,14 @@ public static class DronePicks
     public static bool SkipReveal()
     {
         if (!IsOpen || RevealSkipped || RevealDone(Time.unscaledTime)) return false;
-        RevealSkipped = true; Skips++;
+        Skips++;
+        // a tap on a two-page vault's first page turns the page; the next one skips to the end
+        if (IsVault && revealCards > VaultLine.Max)
+        {
+            float early = VaultLine.PageStart(revealCards) - RevealSince(Time.unscaledTime);
+            if (early > 0f) { OpenedAt -= early / UpgradeQueue.Speed; return true; }
+        }
+        RevealSkipped = true;
         return true;
     }
     // After a pick closes, the next one waits this long (unscaled): the card's flight into its drone plays out first.
@@ -623,13 +630,13 @@ public static class DronePicks
     // THE VAULT'S ROLL: count items, each rolled on the squad as the last one left it and applied at once; then every fusion those items
     // made possible merges on its own (a callout in the line, no TAKE / SKIP). An item nothing can use is star dust already
     // (DronePickDeck.GiftUpgrade), so nothing is lost and nothing is refused.
-    static readonly PickCard[] vaultBuf = new PickCard[VaultMax];
-    static readonly DronePickDeck.Result[] vaultResBuf = new DronePickDeck.Result[VaultMax];
+    static readonly PickCard[] vaultBuf = new PickCard[VaultLine.Most];
+    static readonly DronePickDeck.Result[] vaultResBuf = new DronePickDeck.Result[VaultLine.Most];
     static void RollVault(int count, BoxTier tier)
     {
         VaultTier = tier; VaultEvolutions = 0; VaultFusions = 0; VaultDust = 0;
         int n = 0;
-        // THE CAP: a vault holds at most VaultMax (6) items in all. Whatever is ready to be made (a fusion, evolutions: up to 3, the ones
+        // THE CAP: a vault holds at most VaultMax (6; 9 in a CHEST HAUL run) items in all. Whatever is ready to be made (a fusion, evolutions: up to 3, the ones
         // waiting AND the ones the last item made possible) keeps its room, so the rolled items fill what is left (one item that readies several at once can still leave a surplus evolution for the next vault).
         for (int k = 0; k < count && n + ReadyExtras() < VaultMax; k++)
         {

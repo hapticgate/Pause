@@ -884,6 +884,7 @@ public sealed class DronePickRunner : MonoBehaviour
         vaultView.Animate(now - DronePicks.StampedAt, dealt);
         int n = DronePicks.Cards.Length, landed = DronePicks.RevealSkipped ? n : VaultLine.Landed(dealt, n);
         if (DronePicks.RevealSkipped) vaultTicks = landed;
+        if (landed > vaultTicks + 1) vaultTicks = landed - 1;   // (a page turned by a tap lands at once: one tick)
         while (vaultTicks < landed) { vaultTicks++; IntroAudio.PlayTick(); }
         if (!DronePicks.RevealDone(now)) { vaultDown = false; return; }
         if (holdStart < 0f) { holdStart = now; Haptics.Play(Haptics.Pulse.Firm); }

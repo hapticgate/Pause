@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// BOOSTERS: four repeatable star-dust purchases (docs/economy.md, "Boosters").
+// BOOSTERS: six repeatable star-dust purchases (docs/economy.md, "Boosters").
 //
 //   DUST MULTIPLIER  2x star dust for 5 minutes of PLAY. The clock runs only on unfrozen frames of a real run (score.payDust),
 //                    never in a menu, a frozen world, a scripted entrance or the tutorial. Buying more adds 5 minutes onto
@@ -11,14 +11,16 @@ using UnityEngine;
 //                    it (AtomHoming): dodge it or teleport and it misses. Star dust is not pulled.
 //   ATOM RUSH        a charge held in inventory, spent when a real run STARTS (BeginRush, from score.Awake): that run's
 //                    shot-atom drop chance is x3 (ShotAtomTuning.RushMultiplier; ShotAtomDrops). Unspent charges do nothing.
+//   CHEST HAUL       a charge like ATOM RUSH: every elite chest and boss vault of that run holds 50% more (BoxGifts.Hauled).
+//   RARE FINDS       a charge like ATOM RUSH: rarer upgrades are 50% likelier for that run (BoostMath.Better).
 //
 // All are bought here with dust and nothing else: no store product, no platform code (iOS = Android).
 //
 // THE ON/OFF SWITCH (Shop row). A held booster can be switched OFF: it then does nothing and its time left stays where it
 // was (the clock is PLAY time that only Tick spends). Buying one switches it on. The switch is a device-local PlayerPrefs
-// flag (DustOffKey / HomingOffKey / ClearOffKey, 1 = off), not synced.
+// flag (DustOffKey / HomingOffKey / ClearOffKey / RushOffKey / HaulOffKey / FindsOffKey, 1 = off), not synced.
 //
-// STATE is eight monotonic counters in PlayerPrefs (and the cloud save), never "how many are left":
+// STATE is fourteen monotonic counters in PlayerPrefs (and the cloud save), never "how many are left":
 //   boughtDust      purchases of the multiplier (5 min)          remaining seconds = boughtDustLegacy x 600 + boughtDust x 300
 //   boughtDustLegacy legacy purchases (10 min each)                                   - usedMs / 1000
 //   usedMs          milliseconds of boosted play spent
@@ -29,6 +31,7 @@ using UnityEngine;
 // 10 minutes stays 10 minutes on every device; nothing new is ever added to them.
 //   boughtClear     charges ever bought                 charges held      = boughtClear - usedClear
 //   usedClear       charges ever fired
+//   boughtRush/Haul/Finds, usedRush/Haul/Finds    the same for the three charges spent when a run starts
 // Counters merge by MAX across devices (ProgressMerge), which can neither duplicate a paid item nor bring back a used
 // one, and the dust for a purchase only one side knows is charged on merge (ProgressMerge.UnpaidBoosters).
 //
@@ -45,6 +48,10 @@ public static class Boosters
     public const float HomingSeconds = 300f;            // 5 minutes of play per purchase
     public const float AtomRushPrice = 500f;            // per charge (one run)
     public const int MaxRushCharges = 9;                // held at once
+    public const float ChestHaulPrice = 700f;           // per charge (one run)
+    public const int MaxHaulCharges = 9;
+    public const float RareFindsPrice = 500f;           // per charge (one run)
+    public const int MaxFindsCharges = 9;
     public const float LegacyBoosterSeconds = 600f;     // seconds a legacy purchase gave (the legacy counters)
     public const float MaxStoredSeconds = 3600f;        // remaining boosted time never stacks past an hour
     public const float MaxDustMultiplier = 3f;          // booster + rewarded ad, together
@@ -59,6 +66,12 @@ public static class Boosters
     public const string RushBoughtKey = "boosterRushBought";
     public const string RushUsedKey = "boosterRushUsed";
     public const string RushOffKey = "boosterRushOff";
+    public const string HaulBoughtKey = "boosterHaulBought";
+    public const string HaulUsedKey = "boosterHaulUsed";
+    public const string HaulOffKey = "boosterHaulOff";
+    public const string FindsBoughtKey = "boosterFindsBought";
+    public const string FindsUsedKey = "boosterFindsUsed";
+    public const string FindsOffKey = "boosterFindsOff";
     public const string HomingBoughtKey = "boosterHomingBought5m";
     public const string HomingBoughtLegacyKey = "boosterHomingBought";  // 10-minute purchases, frozen
     public const string HomingUsedMsKey = "boosterHomingUsedMs";
@@ -73,9 +86,10 @@ public static class Boosters
         DustBoughtKey, DustBoughtLegacyKey, DustUsedMsKey, ClearBoughtKey, ClearUsedKey,
         HomingBoughtKey, HomingBoughtLegacyKey, HomingUsedMsKey, DustOffKey, HomingOffKey, ClearOffKey,
         RushBoughtKey, RushUsedKey, RushOffKey,
+        HaulBoughtKey, HaulUsedKey, HaulOffKey, FindsBoughtKey, FindsUsedKey, FindsOffKey,
     };
 
-    public enum Kind { DustMultiplier, HazardClear, HomingAtoms, AtomRush }
+    public enum Kind { DustMultiplier, HazardClear, HomingAtoms, AtomRush, ChestHaul, RareFinds }
     public enum BuyResult { Bought, NotEnoughDust, AtLimit, RunInProgress }
 
     // ---- the pure rule ----
@@ -92,7 +106,8 @@ public static class Boosters
     // ---- cached counters ----
     static bool loaded;
     static int boughtDust, boughtDustLegacy, usedMs, boughtClear, usedClear, boughtHoming, boughtHomingLegacy, usedHomingMs, boughtRush, usedRush;
-    static bool dustOff, homingOff, clearOff, rushOff;
+    static int boughtHaul, usedHaul, boughtFinds, usedFinds;
+    static bool dustOff, homingOff, clearOff, rushOff, haulOff, findsOff;
     static float fracMs, fracHomingMs;
 
     static void EnsureLoaded() { if (!loaded) Reload(); }
@@ -112,6 +127,12 @@ public static class Boosters
         boughtRush = Mathf.Max(0, PlayerPrefs.GetInt(RushBoughtKey, 0));
         usedRush = Mathf.Max(0, PlayerPrefs.GetInt(RushUsedKey, 0));
         rushOff = PlayerPrefs.GetInt(RushOffKey, 0) == 1;
+        boughtHaul = Mathf.Max(0, PlayerPrefs.GetInt(HaulBoughtKey, 0));
+        usedHaul = Mathf.Max(0, PlayerPrefs.GetInt(HaulUsedKey, 0));
+        haulOff = PlayerPrefs.GetInt(HaulOffKey, 0) == 1;
+        boughtFinds = Mathf.Max(0, PlayerPrefs.GetInt(FindsBoughtKey, 0));
+        usedFinds = Mathf.Max(0, PlayerPrefs.GetInt(FindsUsedKey, 0));
+        findsOff = PlayerPrefs.GetInt(FindsOffKey, 0) == 1;
         dustOff = PlayerPrefs.GetInt(DustOffKey, 0) == 1;
         homingOff = PlayerPrefs.GetInt(HomingOffKey, 0) == 1;
         clearOff = PlayerPrefs.GetInt(ClearOffKey, 0) == 1;
@@ -129,6 +150,12 @@ public static class Boosters
     public static int BoughtRush { get { EnsureLoaded(); return boughtRush; } }
     public static int UsedRush { get { EnsureLoaded(); return usedRush; } }
     public static int RushCharges { get { EnsureLoaded(); return Mathf.Max(0, boughtRush - usedRush); } }
+    public static int BoughtHaul { get { EnsureLoaded(); return boughtHaul; } }
+    public static int UsedHaul { get { EnsureLoaded(); return usedHaul; } }
+    public static int HaulCharges { get { EnsureLoaded(); return Mathf.Max(0, boughtHaul - usedHaul); } }
+    public static int BoughtFinds { get { EnsureLoaded(); return boughtFinds; } }
+    public static int UsedFinds { get { EnsureLoaded(); return usedFinds; } }
+    public static int FindsCharges { get { EnsureLoaded(); return Mathf.Max(0, boughtFinds - usedFinds); } }
 
     // ---- state ----
     static long GrantedMs(int bought, int legacy, float seconds)
@@ -165,15 +192,46 @@ public static class Boosters
     public static bool BeginRush(bool realRun)
     {
         RunRushActive = false;
-        if (!realRun || startMenu.youAreInTutorial || !RushAvailable) return false;
-        usedRush++;
-        PlayerPrefs.SetInt(RushUsedKey, usedRush);
-        PrefsSaver.MarkDirty();
+        if (!SpendsAtStart(realRun, RushAvailable)) return false;
         RunRushActive = true;
-        RaiseChanged();
+        SpendRunCharge(ref usedRush, RushUsedKey);
         return true;
     }
     public static void SetRunRushForTest(bool on) { RunRushActive = on; }
+
+    // CHEST HAUL and RARE FINDS work the same way: latched for the whole run (a revive keeps them), spent once at its start.
+    public static bool HaulAvailable { get { return HaulCharges > 0 && !haulOff; } }
+    public static bool FindsAvailable { get { return FindsCharges > 0 && !findsOff; } }
+    public static bool RunHaulActive { get; private set; }
+    public static bool RunFindsActive { get; private set; }
+    public static bool BeginHaul(bool realRun)
+    {
+        RunHaulActive = false;
+        if (!SpendsAtStart(realRun, HaulAvailable)) return false;
+        RunHaulActive = true;
+        SpendRunCharge(ref usedHaul, HaulUsedKey);
+        return true;
+    }
+    public static bool BeginFinds(bool realRun)
+    {
+        RunFindsActive = false;
+        if (!SpendsAtStart(realRun, FindsAvailable)) return false;
+        RunFindsActive = true;
+        SpendRunCharge(ref usedFinds, FindsUsedKey);
+        return true;
+    }
+    public static void SetRunHaulForTest(bool on) { RunHaulActive = on; }
+    public static void SetRunFindsForTest(bool on) { RunFindsActive = on; }
+
+    // A real run (not the tutorial or a practice run) with a charge held and switched on.
+    static bool SpendsAtStart(bool realRun, bool available) { return realRun && !startMenu.youAreInTutorial && available; }
+    static void SpendRunCharge(ref int used, string key)
+    {
+        used++;
+        PlayerPrefs.SetInt(key, used);
+        PrefsSaver.MarkDirty();
+        RaiseChanged();
+    }
 
     // ================================================================== READ-ONLY API (Shop rows, the in-game HUD)
     // Stable: other screens read boosters only through these (plus Changed). Nothing here writes.
@@ -203,6 +261,8 @@ public static class Boosters
             case Kind.DustMultiplier: return !dustOff;
             case Kind.HomingAtoms: return !homingOff;
             case Kind.AtomRush: return !rushOff;
+            case Kind.ChestHaul: return !haulOff;
+            case Kind.RareFinds: return !findsOff;
             default: return !clearOff;
         }
     }
@@ -221,8 +281,18 @@ public static class Boosters
         }
     }
 
-    // Hazard Clear charges held; 0 for the timed boosters.
-    public static int ChargesLeft(Kind kind) { return kind == Kind.HazardClear ? ClearCharges : kind == Kind.AtomRush ? RushCharges : 0; }
+    // Charges held; 0 for the timed boosters.
+    public static int ChargesLeft(Kind kind)
+    {
+        switch (kind)
+        {
+            case Kind.HazardClear: return ClearCharges;
+            case Kind.AtomRush: return RushCharges;
+            case Kind.ChestHaul: return HaulCharges;
+            case Kind.RareFinds: return FindsCharges;
+            default: return 0;
+        }
+    }
 
     // ================================================================== the switch (Shop only)
 
@@ -237,6 +307,8 @@ public static class Boosters
             case Kind.DustMultiplier: dustOff = !on; PlayerPrefs.SetInt(DustOffKey, on ? 0 : 1); break;
             case Kind.HomingAtoms: homingOff = !on; PlayerPrefs.SetInt(HomingOffKey, on ? 0 : 1); break;
             case Kind.AtomRush: rushOff = !on; PlayerPrefs.SetInt(RushOffKey, on ? 0 : 1); break;
+            case Kind.ChestHaul: haulOff = !on; PlayerPrefs.SetInt(HaulOffKey, on ? 0 : 1); break;
+            case Kind.RareFinds: findsOff = !on; PlayerPrefs.SetInt(FindsOffKey, on ? 0 : 1); break;
             default: clearOff = !on; PlayerPrefs.SetInt(ClearOffKey, on ? 0 : 1); break;
         }
         Flush();   // the clock as it stands, so the frozen time is on disk with the switch
@@ -256,7 +328,7 @@ public static class Boosters
     // Dust the booster alone added to the live run (so the ad code can add its own x on the unboosted base:
     // base = earned - RunBoostExtra, final = base x DustMultiplier(...) stays at 3x). Reset by ResetRun.
     public static float RunBoostExtra { get; private set; }
-    public static void ResetRun() { RunBoostExtra = 0f; RunDustUsed = false; RunHomingUsed = false; RunRushActive = false; }
+    public static void ResetRun() { RunBoostExtra = 0f; RunDustUsed = false; RunHomingUsed = false; RunRushActive = false; RunHaulActive = false; RunFindsActive = false; }
 
     // The dust multiplier was ACTIVE on at least one unfrozen frame of real run flight this run (set by Tick, so it stays true after the
     // time runs out mid-run). The leaderboards route a run with this set to the Power-Ups board. Merely owning booster time does not set it.
@@ -402,6 +474,25 @@ public static class Boosters
         return BuyResult.Bought;
     }
 
+    public static BuyResult BuyChestHaul() { return BuyRunCharge(Kind.ChestHaul, ref boughtHaul, HaulBoughtKey, ref haulOff, HaulOffKey); }
+    public static BuyResult BuyRareFinds() { return BuyRunCharge(Kind.RareFinds, ref boughtFinds, FindsBoughtKey, ref findsOff, FindsOffKey); }
+
+    static BuyResult BuyRunCharge(Kind kind, ref int bought, string boughtKey, ref bool off, string offKey)
+    {
+        EnsureLoaded();
+        if (InRun) return BuyResult.RunInProgress;
+        if (AtLimit(kind)) return BuyResult.AtLimit;
+        float have = StarDustLedger.Saved, price = Price(kind);
+        if (have < price) return BuyResult.NotEnoughDust;
+        PlayerPrefs.SetFloat(StarDustLedger.CurrencyKey, have - price);
+        bought++;
+        PlayerPrefs.SetInt(boughtKey, bought);
+        off = false; PlayerPrefs.SetInt(offKey, 0);   // buying switches it on
+        PrefsSaver.SaveNow();
+        RaiseChanged();
+        return BuyResult.Bought;
+    }
+
     // Spends one charge (the clear fired). False when there is none (developer mode included) or it is switched off.
     public static bool ConsumeClear()
     {
@@ -428,6 +519,8 @@ public static class Boosters
             case Kind.DustMultiplier: return "DUST x2";
             case Kind.HomingAtoms: return "HOMING ATOMS";
             case Kind.AtomRush: return "ATOM RUSH";
+            case Kind.ChestHaul: return "CHEST HAUL";
+            case Kind.RareFinds: return "RARE FINDS";
             default: return "HAZARD CLEAR";
         }
     }
@@ -442,6 +535,8 @@ public static class Boosters
                 return "For 5 minutes of play every atom flies at your ship. Dodge or teleport and it misses. Buy again to add 5 minutes.";
             case Kind.AtomRush:
                 return "Shot atoms drop 3x as often for one run: more from enemies, every elite, and a second one from every boss. Spent when the run starts.";
+            case Kind.ChestHaul: return "50% more rewards from every chest, for one run";
+            case Kind.RareFinds: return "50% better odds of rare upgrades, for one run";
             default:
                 return "Fires by itself when a hit would cost a heart: saves the heart and wipes rocks, mines and shots on screen. No score. Bosses stay.";
         }
@@ -454,6 +549,8 @@ public static class Boosters
             case Kind.DustMultiplier: return DustBoosterPrice;
             case Kind.HomingAtoms: return HomingPrice;
             case Kind.AtomRush: return AtomRushPrice;
+            case Kind.ChestHaul: return ChestHaulPrice;
+            case Kind.RareFinds: return RareFindsPrice;
             default: return HazardClearPrice;
         }
     }
@@ -472,6 +569,8 @@ public static class Boosters
             case Kind.DustMultiplier: return BuyDustBooster();
             case Kind.HomingAtoms: return BuyHoming();
             case Kind.AtomRush: return BuyAtomRush();
+            case Kind.ChestHaul: return BuyChestHaul();
+            case Kind.RareFinds: return BuyRareFinds();
             default: return BuyHazardClear();
         }
     }
@@ -484,6 +583,8 @@ public static class Boosters
             case Kind.DustMultiplier: return RemainingSeconds + DustBoosterSeconds > MaxStoredSeconds + .01f;
             case Kind.HomingAtoms: return HomingRemainingSeconds + HomingSeconds > MaxStoredSeconds + .01f;
             case Kind.AtomRush: return RushCharges >= MaxRushCharges;
+            case Kind.ChestHaul: return HaulCharges >= MaxHaulCharges;
+            case Kind.RareFinds: return FindsCharges >= MaxFindsCharges;
             default: return ClearCharges >= MaxClearCharges;
         }
     }
