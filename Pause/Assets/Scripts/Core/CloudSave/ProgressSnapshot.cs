@@ -110,8 +110,8 @@ public class ProgressSnapshot
     public bool adFree;
     // Whole seconds of real play (PlayTime). Additive, no schema bump: an older blob lacks it (= 0). Merged by max.
     public int playTimeSeconds;
-    // RANDOM UPGRADES (RandomUpgrades): the pilot's own switch (0 never touched) and how far they are on the way to the
-    // upgrade cards. Additive, no schema bump (an older blob lacks both = 0).
+    // The old RANDOM UPGRADES setting (1.4.0 and early 2.0.0 test builds). It decides nothing any more (Random Mode is
+    // picked in the dock): the fields are read and carried so those saves load and keep their values on older devices.
     public int randomUpgradesChoice, randomUpgradesStage;
     public int upgradeQueueChoice;   // UPGRADE QUEUE switch: 0 never touched, 1 off, 2 on
     // Boosters (Boosters): four monotonic counters -- dust-multiplier purchases and milliseconds of boosted play spent, hazard-clear
@@ -227,8 +227,6 @@ public class ProgressSnapshot
         s.startWorld = PlayerPrefs.HasKey(StartWorldKey) ? PlayerPrefs.GetInt(StartWorldKey, 0) + 1 : 0;
         s.hasDoneTut = RealString(TutorialKey) == "true";
         s.ultimateMode = UltimateSettings.SyncValue;
-        s.randomUpgradesChoice = RandomUpgrades.SyncChoice;
-        s.randomUpgradesStage = RandomUpgrades.Stage;
         s.upgradeQueueChoice = UpgradeQueue.SyncChoice;
 
         var ships = new List<int>();
@@ -384,7 +382,6 @@ public class ProgressSnapshot
         DroneDiscoveryStore.Reload();
         if (adFree) PlayerPrefs.SetInt(AdFree.Key, 1);   // never cleared: a snapshot without it (older save, other account) can't take the purchase away
         PlayTime.RestoreAtLeast(playTimeSeconds);   // never lowered: the larger value wins
-        RandomUpgrades.ApplySync(randomUpgradesChoice, randomUpgradesStage, playTimeSeconds);
         UpgradeQueue.ApplySync(upgradeQueueChoice);
         SetOrDelete(Boosters.DustBoughtLegacyKey, boostDustBought);
         SetOrDelete(Boosters.DustBoughtKey, boostDustBought5m);

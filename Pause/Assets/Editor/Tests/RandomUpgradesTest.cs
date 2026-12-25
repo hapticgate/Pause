@@ -1,12 +1,21 @@
+using System;
+using System.IO;
+using System.Text.RegularExpressions;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
-// RANDOM UPGRADES (docs/dust-levelup.md): who gets it and for how long, the one-time message, the cloud merge, and that
-// with it on no level-up, chest, evolution or fusion ever stops the flight.
+// RANDOM MODE (docs/dust-levelup.md; it replaced the Random Upgrades setting): NORMAL for everyone until the dock says
+// otherwise, the old setting's saved and cloud fields load and decide nothing, the mode is latched at the run's start, in
+// it no level-up, chest or evolution ever stops the flight, and where it is picked (the dock's MODE row) and shown.
+// PAUSE_RANDOMMODE_STILLS=<dir> also writes stills of the dock, the home screen and the paused board.
 public static class RandomUpgradesTest
 {
     static int fails;
     static float clock;
+    static readonly string[] Devices = { "flip7-1080x2520", "flip7-cover-948x1048", "and-480x854", "and-720x1280", "desk-1100x800" };
+
     static void Check(string what, bool ok)
     {
         Debug.Log((ok ? "[RANDOMUP] PASS  " : "[RANDOMUP] FAIL  ") + what);
@@ -21,17 +30,20 @@ public static class RandomUpgradesTest
         using var sandbox = new TestHarness.Sandbox();
         try
         {
-            Handover();
-            Message();
-            Cloud();
+            Defaults();
+            OldSaves();
+            Latched();
             InFlight();
+            DockRow();
+            Wording();
+            Screens();
         }
         finally
         {
-            if (UpgradeChoicePopup.Current != null) UpgradeChoicePopup.Current.Close(false);
             DronePicks.ResolveClock = null;
             DronePicks.BeginRun();
             DroneChestPickup.ClearLive();
+            RandomMode.InRun = false;
             PlayTime.ResetPending();
         }
         Debug.Log("[RANDOMUP] failures: " + fails);
@@ -41,63 +53,21 @@ public static class RandomUpgradesTest
     static void Fresh(float played = 0f)
     {
         PlayTime.ResetPending();
-        PlayerPrefs.DeleteKey(RandomUpgrades.ChoiceKey);
-        PlayerPrefs.DeleteKey(RandomUpgrades.StageKey);
+        PlayerPrefs.DeleteKey(RandomMode.Key);
+        PlayerPrefs.DeleteKey("randomUpgrades");
+        PlayerPrefs.DeleteKey("randomUpgradesStage");
         PlayerPrefs.SetFloat(PlayTime.Key, played);
+        RandomMode.InRun = false;
     }
 
-    static void Handover()
+    static void Defaults()
     {
         Fresh();
-        Check("a new pilot starts with random upgrades on, nothing chosen, nothing owed",
-              RandomUpgrades.Default && RandomUpgrades.Enabled && !RandomUpgrades.Chosen && !RandomUpgrades.NoticeDue && RandomUpgrades.Stage == RandomUpgrades.StageRandom);
-        Fresh(RandomUpgrades.CardsAfterPlaySeconds - 1f);
-        RandomUpgrades.OnRunEnd();
-        Check("a run ending at 14:59 changes nothing", RandomUpgrades.Enabled && !RandomUpgrades.NoticeDue);
-        PlayTime.Add(.5f); PlayTime.Add(.5f);
-        Check("crossing 15:00 mid-run changes nothing until the run ends", RandomUpgrades.Enabled && !RandomUpgrades.NoticeDue);
-        RandomUpgrades.OnRunEnd();
-        Check("a run ending at 15:00 owes the message; no cards before it is read", RandomUpgrades.NoticeDue && RandomUpgrades.Enabled);
-        Check("... and it is still owed after a quit", PlayerPrefs.GetInt(RandomUpgrades.StageKey) == RandomUpgrades.StageOwed);
-        RandomUpgrades.NoticeSeen();
-        Check("read: the cards are the pilot's, and it is never owed again", !RandomUpgrades.Enabled && !RandomUpgrades.NoticeDue);
-        RandomUpgrades.OnRunEnd();
-        Check("... not even after another run", !RandomUpgrades.NoticeDue);
-        RandomUpgrades.Enabled = true;
-        Check("a choice made after the change is kept", RandomUpgrades.Enabled && !RandomUpgrades.NoticeDue);
-
-        foreach (bool mine in new[] { true, false })
-        {
-            Fresh();
-            var stage = RandomUpgrades.Stage;
-            RandomUpgrades.Enabled = mine;
-            PlayerPrefs.SetFloat(PlayTime.Key, 2000f);
-            RandomUpgrades.OnRunEnd();
-            Check("a pilot who set the switch (" + mine + ") before 15 minutes is never changed or told", RandomUpgrades.Enabled == mine && !RandomUpgrades.NoticeDue);
-        }
-
-        Fresh(2000f);
-        Check("a save that already had 15 minutes goes straight to the cards, silently", !RandomUpgrades.Enabled && !RandomUpgrades.NoticeDue);
-        var snapshot = ProgressSnapshot.Capture(1);
-        Season2Migration.ResetToStock(snapshot);
-        Check("a season reset keeps the flight time and the stage", snapshot.playTimeSeconds == 2000 && snapshot.randomUpgradesStage == RandomUpgrades.StageCards);
-    }
-
-    static void Message()
-    {
-        Fresh();
-        var stage = RandomUpgrades.Stage;
-        Check("nothing owed: no card is queued", UpgradeChoicePopup.TryQueue() == null);
-        PlayerPrefs.SetFloat(PlayTime.Key, RandomUpgrades.CardsAfterPlaySeconds);
-        RandomUpgrades.OnRunEnd();
-        var popup = UpgradeChoicePopup.TryQueue();
-        Check("owed: one card is queued, hidden", popup != null && !popup.Showing && UpgradeChoicePopup.TryQueue() == popup);
-        for (int i = 0; i < 40; i++) popup.Step(.1f, false);
-        Check("... and stays hidden while the screen is busy", !popup.Showing);
-        for (int i = 0; i < 20; i++) popup.Step(.1f, true);
-        Check("... then shows", popup.Showing);
-        popup.OkButton.onClick.Invoke();
-        Check("OK: read once, never again", !RandomUpgrades.NoticeDue && !RandomUpgrades.Enabled && UpgradeChoicePopup.Current == null && UpgradeChoicePopup.TryQueue() == null);
+        RandomMode.BeginRun();
+        Check("a new pilot flies NORMAL: they choose", !RandomMode.Selected && !RandomMode.InRun);
+        Fresh(5000f);
+        RandomMode.BeginRun();
+        Check("an old pilot too", !RandomMode.Selected && !RandomMode.InRun);
     }
 
     static ProgressSnapshot Save(int choice, int stage, int played)
@@ -105,29 +75,52 @@ public static class RandomUpgradesTest
         return new ProgressSnapshot { savedAtUtc = 1, randomUpgradesChoice = choice, randomUpgradesStage = stage, playTimeSeconds = played };
     }
 
-    static void Cloud()
+    static void OldSaves()
     {
-        var m = ProgressMerge.Merge(Save(0, RandomUpgrades.StageRandom, 10), Save(0, RandomUpgrades.StageCards, 1000));
-        Check("merge: the later stage wins (the change never runs twice)", m.randomUpgradesStage == RandomUpgrades.StageCards);
-        m = ProgressMerge.Merge(Save(0, RandomUpgrades.StageRandom, 10), Save(0, 0, 1000));
-        Check("merge: an older save with 15 minutes counts as already on the cards", m.randomUpgradesStage == RandomUpgrades.StageCards);
-        m = ProgressMerge.Merge(Save(2, RandomUpgrades.StageRandom, 10), Save(0, RandomUpgrades.StageCards, 1000));
-        Check("merge: a choice survives a side that never made one", m.randomUpgradesChoice == 2);
+        foreach (int old in new[] { 0, 1 })
+        {
+            Fresh();
+            PlayerPrefs.SetInt("randomUpgrades", old);
+            PlayerPrefs.SetInt("randomUpgradesStage", 1);
+            RandomMode.BeginRun();
+            Check("the old setting left " + (old == 1 ? "ON" : "OFF") + " on this device decides nothing", !RandomMode.Selected && !RandomMode.InRun);
+        }
 
+        // a cloud blob written by 1.4.0 or an earlier 2.0.0 test build
+        var blob = JsonUtility.FromJson<ProgressSnapshot>("{\"savedAtUtc\":1,\"randomUpgradesChoice\":2,\"randomUpgradesStage\":2,\"playTimeSeconds\":900}");
+        Check("an older cloud save loads", blob != null && blob.randomUpgradesChoice == 2 && blob.randomUpgradesStage == 2 && blob.playTimeSeconds == 900);
         Fresh();
-        var stage = RandomUpgrades.Stage;
-        RandomUpgrades.ApplySync(0, 0, 1000);
-        Check("apply: a veteran's old save hands over the cards, silently", !RandomUpgrades.Enabled && !RandomUpgrades.NoticeDue);
-        RandomUpgrades.ApplySync(0, RandomUpgrades.StageRandom, 10);
-        Check("apply: never back to an earlier stage", RandomUpgrades.Stage == RandomUpgrades.StageCards);
-        RandomUpgrades.Enabled = true;
-        RandomUpgrades.ApplySync(0, RandomUpgrades.StageCards, 1000);
-        Check("apply: a save without a choice leaves the pilot's", RandomUpgrades.Enabled && RandomUpgrades.SyncChoice == 2);
-        RandomUpgrades.ApplySync(1, 0, 0);
-        Check("apply: the other device's choice arrives", !RandomUpgrades.Enabled);
+        blob.Apply();
+        Check("... and applying it leaves the mode NORMAL", !RandomMode.Selected);
+        RandomMode.Selected = true;
+        Save(1, 3, 10).Apply();
+        Check("... and a pilot's RANDOM as it was", RandomMode.Selected);
+        var now = ProgressSnapshot.Capture(1);
+        Check("this build writes nothing into the old fields", now.randomUpgradesChoice == 0 && now.randomUpgradesStage == 0);
+        var m = ProgressMerge.Merge(Save(0, 1, 10), Save(2, 3, 1000));
+        Check("a merge carries an older device's values through", m.randomUpgradesChoice == 2 && m.randomUpgradesStage == 3);
     }
 
-    static void Run_(bool on)
+    static void Latched()
+    {
+        Fresh();
+        RandomMode.Selected = true;
+        Check("the dock's choice is remembered", PlayerPrefs.GetInt(RandomMode.Key) == 1 && RandomMode.Selected);
+        Check("... and changes nothing before a run starts", !RandomMode.InRun);
+        RandomMode.BeginRun();
+        RandomMode.Selected = false;
+        Check("the run keeps the mode it started in (a revive too)", RandomMode.InRun);
+        RandomMode.Selected = true;
+        RandomMode.BeginRun();
+        Check("a replay starts in the same mode", RandomMode.InRun);
+        RandomMode.Selected = false;
+        RandomMode.BeginRun();
+        Check("the next run takes the new choice", !RandomMode.InRun);
+        Check("a run start reads the mode before the queue does", File.ReadAllText("Assets/Scripts/Gameplay/Pickups/ShotAtoms.cs").IndexOf("RandomMode.BeginRun()", StringComparison.Ordinal) > 0 &&
+              File.ReadAllText("Assets/Scripts/Gameplay/Pickups/ShotAtoms.cs").IndexOf("RandomMode.BeginRun()", StringComparison.Ordinal) < File.ReadAllText("Assets/Scripts/Gameplay/Pickups/ShotAtoms.cs").IndexOf("UpgradeQueue.BeginRun()", StringComparison.Ordinal));
+    }
+
+    static void StartRun(bool random)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         BossEncounter.ResetRun();
@@ -149,12 +142,12 @@ public static class RandomUpgradesTest
         score.paysRealDust = false;
         score.pauseCounter = 3;
         ShotAtomsTest.SpawnShip();
-        RandomUpgrades.Enabled = on;
+        RandomMode.InRun = random;
         clock = 100f;
         DronePicks.ResolveClock = () => clock;
     }
 
-    static void Drain()
+    static void TakeAll()
     {
         for (int i = 0; i < 20 && DronePicks.PendingCount > 0; i++) { clock += 2f; DronePicks.TryOpen(); }
     }
@@ -166,40 +159,150 @@ public static class RandomUpgradesTest
 
     static void InFlight()
     {
-        Run_(true);
-        Check("random: the first-ever level-up hint does not apply", !FirstTimeHints.Applies(HintId.LevelUp));
+        StartRun(true);
+        Check("random: the first-pick and queue hints do not apply", !FirstTimeHints.Applies(HintId.LevelUp) && !FirstTimeHints.Applies(HintId.UpgradeBadge));
         DronePicks.Queue(PickSource.LevelUp);
         bool opened = DronePicks.TryOpen();
         Check("random: a level-up takes a card in flight: no popup, no hold, no pause, no press",
               !opened && DronePicks.PendingCount == 0 && DronePicks.AutoTaken == 1 && DronePicks.Taken == 1 && Untouched());
         Check("... and the hint is not used up", !FirstTimeHints.Seen(HintId.LevelUp));
 
-        Run_(true);
+        StartRun(true);
         DroneChestPickup.Spawn(PickSource.EliteChest, Vector3.zero).GetComponent<DroneChestPickup>().Open();
-        Drain();
+        TakeAll();
         Check("random: an elite chest is taken in flight, all of it", DronePicks.PendingCount == 0 && !DronePicks.BoxPending && DronePicks.AutoTaken >= 1 && Untouched());
 
-        Run_(true);
+        StartRun(true);
         var combo = DroneTypes.ActiveCombos[0];
         bool set = DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel) && DroneBuild.AddModule(0, combo.b, DroneTypes.MaxLevel);
         DronePicks.QueueBox(PickSource.EliteChest, 1);
-        Drain();
+        TakeAll();
         Check("random: a ready evolution is taken, never offered", set && DroneBuild.Owns(combo.type) && DronePicks.OffersTaken == 1 && Untouched());
 
-        Run_(true);
+        StartRun(true);
         DronePicks.QueueBox(PickSource.BossVault, 1);
-        Check("random: a boss vault still opens as ever", DronePicks.TryOpen() && DronePicks.IsOpen && DronePicks.HoldsWorld);
+        Check("random: a boss vault still opens as a show", DronePicks.TryOpen() && DronePicks.IsOpen && DronePicks.HoldsWorld);
 
-        Run_(false);
-        DronePicks.Queue(PickSource.LevelUp);
+        StartRun(false);
         DronePicks.Queue(PickSource.LevelUp);
         FirstTimeHints.MarkSeen(HintId.LevelUp);
-        Check("off: the cards come up as ever", DronePicks.TryOpen() && DronePicks.IsOpen && DronePicks.HoldsWorld && DronePicks.AutoTaken == 0);
-        RandomUpgrades.Enabled = true;
-        Check("switched on with a card up: the card stays", !DronePicks.TryOpen() && DronePicks.IsOpen);
-        DronePicks.Choose(0);
-        DronePicks.TickFinger(false); DronePicks.TickFinger(true); DronePicks.TickFinger(false);
-        Drain();
-        Check("... and the queued one is taken in flight", DronePicks.PendingCount == 0 && DronePicks.AutoTaken == 1 && !DronePicks.IsOpen && !DronePicks.HoldsWorld);
+        Check("normal: the cards come up and the pilot chooses", DronePicks.TryOpen() && DronePicks.IsOpen && DronePicks.HoldsWorld && DronePicks.AutoTaken == 0);
+    }
+
+    static void DockRow()
+    {
+        Fresh();
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        var canvas = new GameObject("Canvas", typeof(Canvas));
+        var row = DockRunMode.Build(canvas.transform);
+        var label = row.Row.transform.Find(DockRunMode.LabelName).GetComponent<Text>();
+        Check("dock: the row reads '" + DockRunMode.Label(false) + "' with no line under it", label.text == "MODE  NORMAL" && !row.Line.gameObject.activeSelf);
+        foreach (string name in new[] { DockRunMode.NextName, DockRunMode.PrevName, DockRunMode.LabelName })
+        {
+            bool before = RandomMode.Selected;
+            row.Row.transform.Find(name).GetComponent<Button>().onClick.Invoke();
+            Check("dock: a tap on " + name + " changes the mode", RandomMode.Selected != before);
+        }
+        Check("dock: under RANDOM the word and its line", RandomMode.Selected && label.text == "MODE  RANDOM" && row.Line.gameObject.activeSelf && row.Line.text == "Every upgrade is a surprise.");
+        Object.DestroyImmediate(row.gameObject);
+        row = DockRunMode.Build(canvas.transform);
+        Check("dock: remembered", row.Row.transform.Find(DockRunMode.LabelName).GetComponent<Text>().text == "MODE  RANDOM");
+    }
+
+    // No words in the game send anyone to the old setting.
+    static void Wording()
+    {
+        string bad = "";
+        foreach (string path in Directory.GetFiles("Assets/Scripts", "*.cs", SearchOption.AllDirectories))
+        {
+            string code = TestHarness.StripComments(File.ReadAllText(path));
+            foreach (Match m in Regex.Matches(code, "\"[^\"\n]*\""))
+                if (m.Value.IndexOf("RANDOM UPGRADES", StringComparison.OrdinalIgnoreCase) >= 0 || m.Value.IndexOf("YOU CHOOSE NOW", StringComparison.OrdinalIgnoreCase) >= 0)
+                    bad += Path.GetFileName(path) + " " + m.Value + "; ";
+        }
+        Check("no text names the old setting or its hand-over (" + bad + ")", bad.Length == 0);
+    }
+
+    // The dock, the home screen and the paused board with the mode on, on the five sizes.
+    static void Screens()
+    {
+        string stills = Environment.GetEnvironmentVariable("PAUSE_RANDOMMODE_STILLS");
+        foreach (string id in Devices)
+        {
+            var device = FitDevice.Find(id);
+            if (device == null) { Check("the device " + id + " exists", false); continue; }
+            foreach (bool random in new[] { false, true })
+            {
+                string tag = id + (random ? " RANDOM" : " NORMAL");
+                RandomMode.Selected = random;
+                string Png(string name) { return string.IsNullOrEmpty(stills) ? null : Path.Combine(stills, name + "-" + id + (random ? "-random" : "-normal") + ".png"); }
+
+                string why = null;
+                var dock = Shot("dock", rig =>
+                {
+                    var mode = Object.FindFirstObjectByType<DockRunMode>();
+                    if (mode == null) { why = "no MODE row"; return; }
+                    if (mode.Line.gameObject.activeSelf != random) why = "the line is " + (random ? "missing" : "showing");
+                    var back = SceneUtil.FindAny(BackButton.ObjectName);
+                    var play = SceneUtil.FindAny("PlayButton");
+                    var parts = new[] { rig.PixelRect(mode.Row.transform.Find(DockRunMode.LabelName) as RectTransform), rig.PixelRect(mode.Row.transform.Find(DockRunMode.PrevName) as RectTransform), rig.PixelRect(mode.Row.transform.Find(DockRunMode.NextName) as RectTransform) };
+                    foreach (var p in parts)
+                    {
+                        if (back != null && rig.PixelRect(back.transform as RectTransform).Overlaps(p)) why = "under BACK";
+                        if (play != null && rig.PixelRect(play.transform as RectTransform).Overlaps(p)) why = "on LIFT-OFF";
+                        if (p.xMin < -1f || p.xMax > device.w + 1f || p.yMax > device.h + 1f) why = "off the screen " + p;
+                    }
+                }, device, Png("dock"));
+                string lot = "";
+                foreach (var f in dock.findings) if (f.kind == "DOCKLOT") lot += f.element + " " + f.detail + "; ";
+                Check(tag + ": the dock's MODE row is clear of BACK, LIFT-OFF and the lot" + (why != null || lot.Length > 0 ? " (" + why + " " + lot + ")" : ""), dock.error == null && why == null && lot.Length == 0);
+
+                why = null;
+                var home = Shot("home", rig =>
+                {
+                    var menu = Object.FindFirstObjectByType<startMenu>();
+                    if (menu == null) { why = "no menu"; return; }
+                    menu.LayoutHome();
+                    rig.Sync();
+                    var play = SceneUtil.FindAny("PlayButton");
+                    var word = play != null ? play.transform.Find(startMenu.RandomTagName) : null;
+                    bool shown = word != null && word.gameObject.activeSelf;
+                    if (shown != random) { why = random ? "no RANDOM word" : "a word under NORMAL"; return; }
+                    if (!shown) return;
+                    var t = word.GetComponent<Text>();
+                    var r = rig.PixelRect(word as RectTransform);
+                    r.xMax = r.xMin + t.preferredWidth * t.canvas.scaleFactor;
+                    if (r.xMax > device.w) why = "off the screen " + r;
+                    foreach (var b in Object.FindObjectsByType<Button>(FindObjectsSortMode.None))
+                        if (b.gameObject != play && b.isActiveAndEnabled && rig.PixelRect(b.transform as RectTransform).Overlaps(r)) why = "over " + b.name;
+                }, device, Png("home"));
+                Check(tag + ": home shows " + (random ? "a small RANDOM beside PLAY" : "nothing extra") + (why != null ? " (" + why + ")" : ""), home.error == null && why == null);
+
+                why = null;
+                var paused = Shot("game-paused", rig =>
+                {
+                    RandomMode.BeginRun();
+                    var hud = Object.FindFirstObjectByType<ScoreHud>();
+                    if (hud == null) { why = "no HUD"; return; }
+                    hud.TickBoardFade(Time.unscaledTime, 1f);
+                    Canvas.ForceUpdateCanvases();
+                    bool shown = hud.ModeTag != null && hud.ModeTag.gameObject.activeSelf;
+                    if (shown != random) why = random ? "no RANDOM on the board" : "a word under NORMAL";
+                }, device, Png("paused"));
+                Check(tag + ": the paused board " + (random ? "says RANDOM" : "says nothing extra") + (why != null ? " (" + why + ")" : ""), paused.error == null && why == null);
+                RandomMode.InRun = false;
+            }
+        }
+        RandomMode.Selected = false;
+    }
+
+    static ScreenFitRunner.Shot Shot(string screen, Action<ScreenFitRig> then, FitDevice device, string png)
+    {
+        var real = ScreenFitScreens.Find(screen);
+        return ScreenFitRunner.Run(new FitScreen
+        {
+            id = real.id, scene = real.scene, title = real.title, gameplayView = real.gameplayView, fullBleed = real.fullBleed,
+            stage = rig => { real.stage(rig); rig.Sync(); then(rig); },
+        }, device, png, 0);
     }
 }

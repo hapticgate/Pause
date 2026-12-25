@@ -600,7 +600,6 @@ public static class ScreenFitScreens
         MenuStyler.StyleScene();
         LeaderboardService.Instance = new LeaderboardService(new FakeLeaderboards(), () => 0f) { Ios = rig.device.ios };
         rig.Sync();
-        Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
         Add<UpgradeQueueOptions>("~UpgradeQueueOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
@@ -636,7 +635,6 @@ public static class ScreenFitScreens
         rig.Sync();
         // every build shows the player's column; a build that offers developer mode adds its two rows on top
         Add<DeveloperOptions>("~DeveloperOptions");
-        Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
         Add<UpgradeQueueOptions>("~UpgradeQueueOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
@@ -1331,7 +1329,7 @@ public static class ScreenFitScreens
         if (viewport.yMax > dock.HeaderBottomY + .001f) rig.Fail("DOCKLOT", "lot", "the lot's viewport runs up under the header");
         if (viewport.yMin < dock.FooterTopY - .001f) rig.Fail("DOCKLOT", "lot", "the lot's viewport runs down under Back / Lift-off");
         Rect viewPx = rig.PixelRect(viewport);
-        foreach (string name in new[] { "BackButton", "PlayButton", DockStartWorld.PrevName, DockStartWorld.NextName })
+        foreach (string name in new[] { "BackButton", "PlayButton", DockStartWorld.PrevName, DockStartWorld.NextName, DockRunMode.PrevName, DockRunMode.NextName })
         {
             var go = SceneUtil.FindAny(name);
             var sel = go != null ? go.GetComponentInChildren<UnityEngine.UI.Selectable>() : null;

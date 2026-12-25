@@ -3,7 +3,8 @@ using UnityEngine;
 
 // THE UPGRADE QUEUE (docs/upgrade-queue.md). Level-ups and chests do not stop the flight: they wait here, the player opens
 // them while paused (UpgradeQueueRow), and a boss kill drains what is left (BeginDrain). Settings > Upgrade Queue, latched
-// at run start. Random Upgrades takes everything in flight as before, so nothing is queued under it.
+// at run start. In Random Mode (RandomMode) everything is taken in flight, so nothing waits except the boss's vault, which
+// plays in the drain.
 //
 // This class is the rules: what waits, what takes itself, what a touch on the row means and what a pause costs. The views
 // (UpgradeQueueViews) only draw it, and DronePicks still runs every card, box and vault.
@@ -40,14 +41,15 @@ public static class UpgradeQueue
     // ---- the cloud save: the switch (0 never touched, 1 off, 2 on; the newer side's unless it has none) ----
     public static int SyncChoice { get { return !PlayerPrefs.HasKey(PrefKey) ? 0 : Enabled ? 2 : 1; } }
     public static void ApplySync(int choice) { if (choice == 1 || choice == 2) PlayerPrefs.SetInt(PrefKey, choice - 1); }
+    public static int MergeChoice(int newer, int other) { return newer != 0 ? newer : other; }
 
     // Edit-mode test seam: TestHarness.Sandbox pins this on, so the suites written for the old flow keep it.
     public static bool ForceOffForTests;
     static bool runOn;   // latched at run start: a change in Settings is the next run's
 
     public static bool Active { get { return runOn && RunLevel.Active; } }
-    // Level-ups and chests wait (Random Upgrades takes them in flight as before).
-    public static bool Banking { get { return Active && !RandomUpgrades.Enabled; } }
+    // Level-ups and chests wait (Random Mode takes them in flight).
+    public static bool Banking { get { return Active && !RandomMode.InRun; } }
 
     // ---- what waits ----
     static readonly List<QueuedUpgrade> items = new List<QueuedUpgrade>(32);
@@ -94,7 +96,7 @@ public static class UpgradeQueue
         HideChips();
         pressing = false;
         BossSlowMo.Reset();
-        runOn = !ForceOffForTests && Enabled;
+        runOn = !ForceOffForTests && (Enabled || RandomMode.InRun);   // (Random Mode always has the boss's pages)
         TouchInput.UiHoldAlso = runOn ? (System.Func<Vector2, bool>)ClaimPress : null;
         if (runOn && Application.isPlaying) UpgradeQueueRunner.Ensure();
     }
@@ -390,11 +392,11 @@ public static class UpgradeQueue
     }
 
     // ---- the boss drain ----
-    public static bool HasDrain { get { return Banking && !buttonClicks.playerDied && (items.Count > 0 || DroneChestPickup.Alive > 0); } }
+    public static bool HasDrain { get { return Active && !buttonClicks.playerDied && (items.Count > 0 || DroneChestPickup.Alive > 0); } }
 
     public static bool BeginDrain()
     {
-        if (!Banking || buttonClicks.playerDied) return false;
+        if (!Active || buttonClicks.playerDied) return false;
         DroneChestPickup.BankAll();   // (a chest still on its way is not lost)
         if (items.Count == 0) return false;
         Draining = true;

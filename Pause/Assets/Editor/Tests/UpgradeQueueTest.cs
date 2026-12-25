@@ -42,7 +42,6 @@ public static class UpgradeQueueTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
-        RandomUpgrades.Enabled = false;
         try
         {
             Setting();
@@ -703,15 +702,41 @@ public static class UpgradeQueueTest
         Check("a new run starts empty", UpgradeQueue.Count == 0 && !UpgradeQueue.Session && !UpgradeQueue.Draining && !BossSlowMo.Running);
     }
 
+    // RANDOM MODE (picked in the dock): everything takes itself in flight; only the boss's vault waits, for its pages.
     static void RandomOn()
     {
         WithSeed(choiceSeed);
-        RandomUpgrades.Enabled = true;
+        RandomMode.InRun = true;
         RunLevel.AddXp(RunLevel.Need(1));
-        Check("Random Upgrades: nothing is banked, the level goes its old way", !UpgradeQueue.Banking && UpgradeQueue.Count == 0 && UpgradeQueue.LevelPings == 0);
+        Check("Random Mode: nothing is banked for a level-up", !UpgradeQueue.Banking && UpgradeQueue.Count == 0 && UpgradeQueue.LevelPings == 0);
+        int auto = DronePicks.AutoTaken;
+        Press();
+        Check("... it is taken the moment it is earned: no card, no hold", DronePicks.PendingCount == 0 && DronePicks.AutoTaken == auto + 1 && !DronePicks.IsOpen && !DronePicks.HoldsWorld);
         BossSlowMo.Begin();
-        Check("... the boss still has its slow motion and no drain", Mathf.Approximately(RunSlowMotion(), 1f) && !UpgradeQueue.Draining);
-        RandomUpgrades.Enabled = false;
+        Check("... with nothing waiting the slow motion ends at full speed", Mathf.Approximately(RunSlowMotion(), 1f) && !UpgradeQueue.Draining);
+
+        // a boss falls: the vault waits for its pages, and a level still owed takes itself inside them
+        DroneChestPickup.OnBossDestroyed(Vector3.zero);
+        DronePicks.Queue(PickSource.LevelUp);
+        Check("the boss's vault waits for its pages", UpgradeQueue.CountOf(QueueKind.Vault) == 1 && UpgradeQueue.HasDrain);
+        Lift();
+        BossSlowMo.Begin();
+        float end = RunSlowMotion();
+        Check("the slow motion flows into the drain", end == 0f && UpgradeQueue.Draining);
+        var pages = Drain();
+        string line = string.Join(" ", pages);
+        Check("the vault plays as pages, no level card ever asks, and it ends (" + line + ")",
+              !UpgradeQueue.Draining && UpgradeQueue.Count == 0 && DronePicks.PendingCount == 0 && pages.Count > 0 && !line.Contains("card") && line.Contains("vault"));
+
+        // the switch OFF does not take the pages away from Random Mode
+        RandomMode.Selected = true;
+        UpgradeQueue.Enabled = false;
+        RandomMode.BeginRun();
+        UpgradeQueue.BeginRun();
+        Check("Random Mode has the boss's pages with the Upgrade Queue switched off too", UpgradeQueue.Active && !UpgradeQueue.Banking);
+        UpgradeQueue.Enabled = true;
+        RandomMode.Selected = false;
+        RandomMode.InRun = false;
     }
 
     static void SwitchedOff()
@@ -759,7 +784,6 @@ public static class UpgradeQueueTest
                 RunLevel.ForceForTests = true;
                 UpgradeQueue.ForceOffForTests = false;
                 UpgradeQueue.Enabled = true;
-                RandomUpgrades.Enabled = false;
                 clock = 100f;
                 UpgradeQueue.ClockOverride = () => clock;
                 TouchInput.PressedOverride = () => false;

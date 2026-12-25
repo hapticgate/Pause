@@ -75,7 +75,7 @@ public class DockStartWorld : MonoBehaviour
         t.horizontalOverflow = HorizontalWrapMode.Overflow;
         t.color = AkiraPalette.WithAlpha(AkiraPalette.Cyan, .9f);
         t.text = text;
-        t.raycastPadding = new Vector4(0f, -TapPad, 0f, -TapPad);   // a finger-tall target
+        t.raycastPadding = new Vector4(0f, -DockRunMode.Gap * .5f, 0f, -TapPad);   // a finger-tall target (the MODE row is just below)
         var b = go.GetComponent<Button>();
         b.transition = Selectable.Transition.None;
         b.targetGraphic = t;

@@ -40,7 +40,6 @@ public static class FirstTimeHintsTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
-        RandomUpgrades.Enabled = false;   // these are the card flow's tests (RandomUpgradesTest has the random one)
         bool simWas = GateAudio.Simulate;
         var muteWas = GateAudio.MutedSource;
         var homeWas = ColdOpen.LoadHome;
@@ -161,6 +160,7 @@ public static class FirstTimeHintsTest
             HintId.MineLaser, HintId.Elite, HintId.BossWarning, HintId.AtlasLog,
             HintId.PullBack, HintId.PullBackOffer,   // (1.3.0, the pull-back ultimate: PullBackUltimateTest)
             HintId.LevelUp,                          // (dust level-ups, on by default since 1.5.0: DustLevelUpTest; counts as seen with the flag off)
+            HintId.UpgradeBadge,                     // (the upgrade queue: UpgradeQueueTest)
         };
         bool order = FirstTimeHints.Count == want.Length;
         for (int i = 0; order && i < want.Length; i++) order = FirstTimeHints.Table[i].id == want[i];

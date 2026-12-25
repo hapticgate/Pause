@@ -2,12 +2,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The UPGRADE QUEUE row of the Settings screen (leaderboardS3), right under RANDOM UPGRADES (docs/upgrade-queue.md): on,
+// The UPGRADE QUEUE row of the Settings screen (leaderboardS3), first of the switches (docs/upgrade-queue.md): on,
 // level-ups and chests wait until the pilot opens them; off, they stop the flight as before. Built like the other switch
 // rows. A run latches it at its start (UpgradeQueue.BeginRun).
 public class UpgradeQueueOptions : MonoBehaviour
 {
     public const string RowName = "UpgradeQueueToggle";
+    public const float RowH = 88f, RowW = 520f, HitPad = 6f;
     public const float RowY = OptionsLayout.UpgradeQueueY;
 
     Text label;
@@ -33,11 +34,11 @@ public class UpgradeQueueOptions : MonoBehaviour
         var template = SceneUtil.FindAny("Tutorial");
         if (template == null) return;
         var parent = OptionsScroll.RowParent(template);
-        var row = DeveloperOptions.Clone(template, parent, RowName, new Vector2(0f, RowY), new Vector2(RandomUpgradesOptions.RowW, RandomUpgradesOptions.RowH), Toggle);
+        var row = DeveloperOptions.Clone(template, parent, RowName, new Vector2(0f, RowY), new Vector2(RowW, RowH), Toggle);
         label = row.GetComponentInChildren<Text>(true);
         var button = row.GetComponent<Button>();
         if (button != null && button.targetGraphic != null)
-            button.targetGraphic.raycastPadding = new Vector4(0f, -RandomUpgradesOptions.HitPad, 0f, -RandomUpgradesOptions.HitPad);
+            button.targetGraphic.raycastPadding = new Vector4(0f, -HitPad, 0f, -HitPad);
         if (label != null) OneSizeText.Apply(label, 18, 34);
         toggle = OptionsSwitch.Attach(row, label, UpgradeQueue.Enabled);
         Refresh();

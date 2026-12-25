@@ -277,18 +277,21 @@ public static class DronePicks
     {
         if (IsOpen || queue.Count == 0) return false;
         // something the player opened from the queue (or the drain): nothing else holds it back
-        if (UpgradeQueue.HoldsWorld) return !buttonClicks.playerDied && DroneChestOpening.Playing == 0 && !ResolveHeld && OpenNext();
-        if (!CanOpen) return false;
+        bool session = UpgradeQueue.HoldsWorld;
+        if (session ? buttonClicks.playerDied || DroneChestOpening.Playing > 0 : !CanOpen) return false;
         if (ResolveHeld) return false;   // (the last card is still flying into its drone)
+        bool random = RandomMode.InRun;
         // a box on its way to the ship goes first: a level-up due at the same moment waits until the box is finished
-        if (!NextIsBox && !RandomUpgrades.Enabled && DroneChestPickup.Incoming) return false;
-        // RANDOM UPGRADES: taken in flight, no popup. A boss vault keeps its show: that fight is over.
-        if (RandomUpgrades.Enabled && queue[NextIndex].source != PickSource.BossVault)
+        if (!session && !NextIsBox && !random && DroneChestPickup.Incoming) return false;
+        // RANDOM MODE: taken the moment it is earned, no popup and no stop (also what was still waiting when a boss fell). A
+        // boss vault keeps its show: that fight is over.
+        if (random && queue[NextIndex].source != PickSource.BossVault)
         {
             if (DroneChestOpening.InFlight > 0 && NextIsBox) return false;   // (its items land when the chest breaks open)
             if (!ReviveOffer.IsOpen && !ReviveOffer.HoldsWorld && !ReviveOffer.WaitingForPress) TakeNext();
             return false;
         }
+        if (session) return OpenNext();
         if (IntroDue && !NextIsBox)
         {
             var hints = FirstTimeHints.Runner;
@@ -336,8 +339,14 @@ public static class DronePicks
         else
         {
             int first = Mathf.Clamp(Mathf.FloorToInt(R() * cards.Length), 0, cards.Length - 1);
-            for (int k = 0; k < cards.Length; k++)
-                if (AutoApply(cards[(first + k) % cards.Length], true)) break;
+            bool taken = false;
+            // a ready evolution or fusion among the cards is taken before anything else
+            for (int k = 0; !taken && k < cards.Length; k++)
+            {
+                var c = cards[(first + k) % cards.Length];
+                if (c.kind == PickKind.Combo || c.kind == PickKind.Fusion) taken = AutoApply(c, true);
+            }
+            for (int k = 0; !taken && k < cards.Length; k++) taken = AutoApply(cards[(first + k) % cards.Length], true);
         }
         IsGift = false; IsOffer = false; IsDustPick = false; Cards = null; Rarities = null;
         lastClosedAt = Clock;

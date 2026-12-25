@@ -36,7 +36,6 @@ public static class DustLevelUpTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
-        RandomUpgrades.Enabled = false;   // these are the card flow's tests (RandomUpgradesTest has the random one)
         DroneChestPickup.BoxesGift = false;   // (these suites test the chests' own pick path; PickPopupTest covers the gifts)
         try
         {

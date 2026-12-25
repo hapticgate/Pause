@@ -205,8 +205,8 @@ public sealed class LevelBarHud : MonoBehaviour
         if (Badge != null)
         {
             // (a box still flying to its icon is not counted until it lands)
-            int boxes = UpgradeQueue.Banking ? Mathf.Max(0, UpgradeQueue.Boxes - UpgradeQueueRunner.Flying) : 0;
-            badgeWidth = Badge.Set(UpgradeQueue.Banking ? UpgradeQueue.CountOf(QueueKind.Level) : 0, boxes, boxes > 0 && UpgradeQueue.CountOf(QueueKind.Chest) == 0);
+            int boxes = UpgradeQueue.Active ? Mathf.Max(0, UpgradeQueue.Boxes - UpgradeQueueRunner.Flying) : 0;
+            badgeWidth = Badge.Set(UpgradeQueue.Active ? UpgradeQueue.CountOf(QueueKind.Level) : 0, boxes, boxes > 0 && UpgradeQueue.CountOf(QueueKind.Chest) == 0);
         }
         PlaceLine();
         var at = new Vector2(-(ScoreHud.SpeedBadgeReserve + PlateGap), -2f);

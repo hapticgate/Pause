@@ -2,7 +2,8 @@
 
 The player decides when time stops. Level-ups and chests no longer stop it: they wait in one queue, the player drains it
 while paused, and a boss kill drains what is left. Settings > Upgrade Queue (on by default, latched at run start). Off is
-the old behaviour, except that the slow motion on a boss's death stays. Random Upgrades still takes everything in flight.
+the old behaviour, except that the slow motion on a boss's death stays. Random Mode (docs/dust-levelup.md, picked in the
+Space Dock) takes everything in flight; only the boss's vault waits, and plays as pages in the drain whatever the switch says.
 
 ## States
 
@@ -22,7 +23,7 @@ the old behaviour, except that the slow motion on a boss's death stays. Random U
 
   boss killed --> SLOW MOTION (1 s, 0.2x) --> DRAIN: small levels (one page) > choices > chests > vault > power-up beat
                                               --> HOLD TO FLY --> boss finishes breaking --> gateway / planetfall
-  queue off, or random: SLOW MOTION --> back to 1x
+  queue off: SLOW MOTION --> back to 1x
 ```
 
 A level-up is dealt when it is the front of the queue. If all its cards are plain +1 levels it takes one by itself (toast,

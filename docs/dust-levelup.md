@@ -172,26 +172,24 @@ atom level and the shared Rapid level. `DroneBuild.HiddenPowerAtoms` adds the re
 drone it came from (`DroneBuild.PowerCore`). A
 form's fifth level and a Mastery count as core levels (the old cap of 4 does not apply with the flag on).
 
-## Random upgrades
+## Random Mode
 
-Settings > **RANDOM UPGRADES** (`RandomUpgrades`). While on, level-ups and elite chests never stop the flight: the same
-three cards are rolled and one is taken at even odds; a chest's items are applied as they land; a ready evolution or
-fusion is taken, not offered. No popup, no hold, no pause spent, no press to resume. An elite chest still flies in and breaks open,
-small, near the ship and under every shot (its items are applied then). A short line under
-the score board names each gain (icon, name, level; they queue). Boss vaults are unchanged, and the usual rules still
-hold a pick during entrances, transitions, a death and the revive card.
+Everyone's normal run lets the player choose, through the Upgrade Queue (docs/upgrade-queue.md). **RANDOM MODE** is a game
+mode picked before a run, in the Space Dock: one line in the header, "MODE  NORMAL / RANDOM" (`DockRunMode`), with "Every
+upgrade is a surprise." under RANDOM. It is the run's choice, not a ship's; it is remembered and NORMAL by default
+(`RandomMode`, a local preference).
 
-* A new pilot starts with it **on**.
-* After 15 minutes of flight (`RandomUpgrades.CardsAfterPlaySeconds`, counted by `PlayTime`: real runs only, not
-  frozen time, entrances, menus or the tutorial) nothing changes until the run **ends** (after any revive). Then one
-  message, "YOU CHOOSE NOW", shows on the results or home screen; dismissing it hands the cards over. Quit first and it
-  shows next time; no cards are dealt before it is read.
-* A pilot who has touched the switch keeps their choice: no change, no message.
-* A save that already had 15 minutes when it first met this goes straight to the cards, silently (a season reset keeps
-  the flight time).
-* Cloud save: `randomUpgradesChoice` (newer side's unless untouched) and `randomUpgradesStage` (later wins; an older save
-  is read from its flight time). No schema bump.
-* The one-time "Level up! Pick one upgrade" hint waits for the first real card offer.
+* Every level-up and elite chest picks for the player the moment it is earned: the same three cards are rolled, a ready
+  evolution or fusion among them is taken first, else one at even odds; a chest's items are applied as they land. No popup,
+  no hold, no pause spent, no press to resume, no reroll or banish. An elite chest breaks open in flight, small, near the
+  ship and under every shot. A short line under the score board names each gain.
+* A boss's death still plays the slow motion and the pages (its vault), with the Upgrade Queue switch on or off.
+* A run latches the mode at its start: a replay and a revive keep it.
+* The paused board carries a small RANDOM; so does the home screen beside PLAY, since PLAY starts a run without the dock.
+* Scores go to the same boards; star dust, achievements and unlocks work as ever.
+* The old Settings > RANDOM UPGRADES switch, its 15-minute hand-over and the YOU CHOOSE NOW message are gone. Its cloud
+  fields (`randomUpgradesChoice`, `randomUpgradesStage`) are still read and carried so older saves load; they decide nothing.
+* The one-time "Level up! Pick one upgrade" and queue hints do not show in a Random Mode run.
 
 ## The pick: one of three
 

@@ -412,6 +412,9 @@ public class SpaceDock : MonoBehaviour
         var startWorld = SceneUtil.FindAny(DockStartWorld.Name);
         var startRow = startWorld != null ? startWorld.GetComponent<DockStartWorld>() : null;
         if (startRow != null && startRow.Row != null) header.Add((RectTransform)startRow.Row.transform);
+        var modeGo = SceneUtil.FindAny(DockRunMode.Name);
+        var mode = modeGo != null ? modeGo.GetComponent<DockRunMode>() : null;
+        if (mode != null && mode.Row != null) { header.Add((RectTransform)mode.Row.transform); header.Add(mode.Line.rectTransform); }
         // BACK is the shared BackButton, top-left: the lot stays under it like under the rest of the header
         var back = SceneUtil.FindAny(BackButton.ObjectName);
         if (back != null && back.transform is RectTransform) header.Add((RectTransform)back.transform);
@@ -1349,6 +1352,7 @@ public class SpaceDock : MonoBehaviour
         }
         if (canvas == null) return;
         DockStartWorld.Build(canvas.transform);
+        DockRunMode.Build(canvas.transform);
         AdoptBack(canvas.transform);
         PlaceFooter("PlayButton", canvas.transform, 0);
 
@@ -1470,7 +1474,10 @@ public class SpaceDock : MonoBehaviour
         float need = 0f;
         if (dust != null) need = Mathf.Max(need, dust.preferredWidth + 2f * dust.fontSize);
         if (instruction != null) need = Mathf.Max(need, instruction.preferredWidth + 8f);
-        if (startOn) need = Mathf.Max(need, DockStartWorld.MaxWidth);
+        var modeGo = SceneUtil.FindAny(DockRunMode.Name);
+        var mode = modeGo != null ? modeGo.GetComponent<DockRunMode>() : null;
+        if (mode != null) mode.Refresh();   // (its taps depend on whether the picker is above it)
+        if (startOn || mode != null) need = Mathf.Max(need, DockStartWorld.MaxWidth);
 
         Canvas home = instruction != null ? instruction.GetComponentInParent<Canvas>() : null;
         if (home == null && startGo != null) home = startGo.GetComponentInParent<Canvas>();
@@ -1483,6 +1490,7 @@ public class SpaceDock : MonoBehaviour
         PlaceHeaderRow(dustGo, DustY, DustW, beside, need, topPx);
         PlaceHeaderRow(instructionGo, InstructionY, InstructionW, beside, need, topPx);
         PlaceHeaderRow(startGo, DockStartWorld.Y, 0f, beside, need, topPx);
+        PlaceHeaderRow(modeGo, DockRunMode.Y(startOn), 0f, beside, need, topPx);
     }
 
     // One header row: authored `y` under `topPx`, centred (beside BACK: in the column right of it, `need` wide). A

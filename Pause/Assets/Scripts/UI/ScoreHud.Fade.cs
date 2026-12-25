@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 // OUT OF THE WAY WHILE FLYING: while the player's finger is on the screen the score board goes away so they can see
 // incoming enemies, leaving one slim line at the top of the board's place: hearts, pauses and ULT (only when ready), with the level bar
@@ -33,6 +34,35 @@ public partial class ScoreHud
     float line;   // 0: the strip on its row; 1: the slim line
 
     public CanvasGroup BoardGroup { get { return boardGroup; } }
+
+    // RANDOM MODE: one small word under the paused board (it fades with the board while flying).
+    public const string ModeTagName = "ModeTag";
+    public const float ModeTagHeight = 20f;
+    public const int ModeTagFontSize = 15;
+    Text modeTag;
+    public Text ModeTag { get { return modeTag; } }
+
+    void TickModeTag()
+    {
+        bool on = RandomMode.InRun && boardPanel != null;
+        if (modeTag != null) { if (modeTag.gameObject.activeSelf != on) modeTag.gameObject.SetActive(on); return; }
+        if (!on) return;
+        var frame = boardPanel.Find(HudStyler.SkinFrameName) as RectTransform;
+        var go = new GameObject(ModeTagName, typeof(RectTransform), typeof(Text), typeof(Outline), typeof(LayoutElement));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(frame != null ? frame : boardPanel, false);
+        rt.anchorMin = rt.anchorMax = Vector2.zero;
+        rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(LineInset, -2f);
+        rt.sizeDelta = new Vector2(120f, ModeTagHeight);
+        go.GetComponent<LayoutElement>().ignoreLayout = true;
+        modeTag = go.GetComponent<Text>();
+        Style(modeTag, font, ModeTagFontSize, AkiraPalette.Amber, TextAnchor.MiddleLeft);
+        var edge = go.GetComponent<Outline>();
+        edge.effectColor = AkiraPalette.Ink;
+        edge.effectDistance = new Vector2(1.5f, -1.5f);
+        modeTag.text = RandomMode.RandomWord;
+    }
     public float LineAmount { get { return line; } }
 
     // Is the pilot's finger on the screen (flying)? True even with no pauses left. (Tests replace it; the game reads FingerDown.)
@@ -78,6 +108,7 @@ public partial class ScoreHud
     public void TickBoardFade(float now, float dt)
     {
         if (boardGroup == null) return;
+        TickModeTag();
         float alpha, to;
         if (ReviveOffer.IsOpen)
         {
