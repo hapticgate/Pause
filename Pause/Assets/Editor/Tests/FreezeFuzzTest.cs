@@ -44,6 +44,8 @@ public static class FreezeFuzzTest
             HeldThroughTheVault();
             PressedInTheBeat();
             SafetyNet();
+            LeftAlone();
+            HeldOverTheCards();
             Fuzz();
         }
         finally
@@ -165,7 +167,8 @@ public static class FreezeFuzzTest
     // One frame of the game: the pauses' spend, the world's clock, the queue, the picks, the safety net, the boss, the gateway.
     static void Frame()
     {
-        clock += Dt;
+        clock += step;
+        if (eachFrame != null) eachFrame();
         typeof(score).GetMethod("Update", Inst).Invoke(board, null);
         if (BossSlowMo.Running && !buttonClicks.playerDied && !ReviveOffer.HoldsWorld && !ReviveOffer.WaitingForPress) BossSlowMo.Step(Dt);
         try { ground.SendMessage("Update"); } catch (System.Exception e) { Debug.LogException(e); fails++; }
@@ -343,6 +346,160 @@ public static class FreezeFuzzTest
     enum Hand { Held, Lifted, Toggling, AtPageChanges, DownMidway }
     enum Mode { Queue, Random, SwitchOff, NoPauses }
     enum Death { None, BeforeTheKill, CardThenRevive, CardThenEnd }
+
+    // ---- no false alarm -------------------------------------------------------------------------------------------
+    // A wrong release starts the flight under a pilot who is not there. Every way the game holds the world for the player is
+    // left alone for ten minutes (with an hour in the background in the middle): still frozen, nothing released.
+
+    static float step = Dt;
+    static System.Action eachFrame;
+
+    static void Alone(string what, System.Func<bool> stillThere = null)
+    {
+        int releases = FreezeWatch.Releases;
+        bool moved = false, there = true;
+        step = .2f;
+        for (int i = 0; i < 3000; i++)
+        {
+            if (i == 1500) clock += 3600f;
+            Frame();
+            moved |= Time.timeScale > 0f;
+            there &= stillThere == null || stillThere();
+        }
+        step = Dt;
+        Check(what + ": ten minutes on, frozen, nothing released (" + (moved || !there || FreezeWatch.Releases != releases ? State() + " releases=" + (FreezeWatch.Releases - releases) + " last=" + FreezeWatch.Last : "ok") + ")",
+              !moved && there && FreezeWatch.Releases == releases);
+    }
+
+    static void Ready(int pauses, bool queueOn = true)
+    {
+        Fresh(0, queueOn, false, pauses, 21, false);
+        Squad();
+    }
+
+    static void LetGo() { down = false; Frames(3); }
+
+    static void LeftAlone()
+    {
+        Ready(3); LetGo();
+        Alone("a plain pause");
+
+        Ready(3); Stock(true, false, 1, 1, false); LetGo();
+        Alone("a pause with a queue", () => UpgradeQueue.Count > 0);
+
+        Ready(3); Stock(true, false, 0, 1, false); LetGo();
+        var panel = new GameObject("~DronesPanel").AddComponent<PauseDronePanel>();
+        eachFrame = () => panel.SendMessage("LateUpdate");
+        Frames(2);
+        panel.Toggle();
+        Alone("the DRONES panel open over a queue", () => panel.Open);
+        eachFrame = null;
+        Object.DestroyImmediate(panel.gameObject);
+
+        Ready(0); Stock(true, false, 0, 2, false); LetGo();
+        Check("(no pauses: the DRONES panel cannot be opened)", !PauseDronePanel.ShowNow());
+        Alone("no pauses, a forced item on the row", () => UpgradeQueue.ForcedHold && UpgradeQueue.ChipCount > 0);
+
+        Ready(3); Stock(true, false, 0, 1, false); LetGo(); TapChip(); finger = new Vector2(20f, 20f);
+        for (int i = 0; i < 90 && !DronePicks.IsOpen; i++) Frame();
+        Alone("a box's rewards opened from the row");
+
+        Ready(3, false); DronePicks.Queue(PickSource.LevelUp); down = false;
+        for (int i = 0; i < 90 && !DronePicks.IsOpen; i++) Frame();
+        Check("(cards are up)", DronePicks.IsOpen);
+        Alone("level cards on show", () => DronePicks.IsOpen);
+        Frames(30); TakeCard(); Frames(3);
+        Alone("HOLD TO FLY after a pick", () => DronePicks.WaitingForPress);
+        down = true; Frames(4);
+        Check("... and a press flies it (" + State() + ")", Flying);
+
+        Ready(3); LetGo();
+        var card = typeof(ReviveOffer).GetProperty("IsOpen").GetSetMethod(true);
+        Stock(true, false, 1, 1, false);
+        card.Invoke(null, new object[] { true });
+        Alone("the revive card (its ad loading or playing is the same card)", () => ReviveOffer.IsOpen);
+        score.pauseCounter = 0;
+        Alone("the revive card with no pauses and a queue", () => ReviveOffer.IsOpen);
+        var waiting = typeof(ReviveOffer).GetField("awaitingPress", BindingFlags.NonPublic | BindingFlags.Static);
+        card.Invoke(null, new object[] { false });
+        waiting.SetValue(null, true);
+        Alone("revived, waiting for the press, no pauses, a queue", () => ReviveOffer.WaitingForPress);
+        waiting.SetValue(null, false);
+
+        foreach (int pauses in new[] { 2, 0 })
+        {
+            Fresh(0, true, false, pauses, 22, false);
+            Squad();
+            Stock(true, false, 0, 1, false);
+            int frame = 10; float pp = 50f;
+            PerfectPause.FrameOverride = () => frame;
+            PerfectPause.ClockOverride = () => pp;
+            PerfectPause.VulnerableOverride = () => true;
+            PerfectPause.BeginRun();
+            PerfectPause.NotePress(); pp += 1f;
+            var ship = ChestMonster.ShipForTests;
+            AltitudeShipFx.ShipOverride = ship.gameObject;
+            var threat = PauseFunFixture.Enemy(ship.position + Vector3.up * 3f);
+            threat.GetComponent<ClearTarget>().SetRadius(.3f);
+            Vector2 at = ship.position;
+            foreach (float y in new[] { 1.2f + 6f * Dt, 1.2f })
+            {
+                threat.transform.position = at + new Vector2(0f, y);
+                frame++; pp += Dt;
+                PerfectPause.Track(at, Dt);
+            }
+            bool perfect = PerfectPause.OnLift();
+            Object.DestroyImmediate(threat);
+            LetGo();
+            Alone("a Perfect Pause with " + pauses + " pauses (perfect " + perfect + ")");
+            PerfectPause.FrameOverride = null; PerfectPause.ClockOverride = null; PerfectPause.VulnerableOverride = null;
+            AltitudeShipFx.ShipOverride = null;
+        }
+
+        Ready(3); Stock(true, false, 0, 1, false);
+        typeof(WorldManager).GetField("distanceLeft", Inst).SetValue(worlds, 0f);
+        worlds.EndLevel();
+        Check("(a boss is coming in)", BossEncounter.ScriptedEntrance);
+        LetGo();
+        Alone("lifted during the boss's intro", () => BossEncounter.ScriptedEntrance);
+
+        Ready(3); Stock(true, false, 1, 1, false);
+        Check("(a boss comes)", StartBoss());
+        down = false; Frame();
+        Kill();
+        for (int i = 0; i < 600 && !(DronePicks.IsOpen && NeedsChoice); i++) Frame();
+        if (NeedsChoice) Alone("a choice on show inside the boss drain", () => DronePicks.IsOpen);
+        TakeOff();
+    }
+
+    // The 0.6 s held-finger resume is for HOLD TO FLY only: never while anything is being read or tapped.
+    static void HeldOverTheCards()
+    {
+        // a finger resting on the glass before the cards come up, and left there
+        Ready(3, false); down = true; Frame();
+        DronePicks.Queue(PickSource.LevelUp);
+        for (int i = 0; i < 90 && !DronePicks.IsOpen; i++) Frame();
+        Alone("a finger resting on level cards", () => DronePicks.IsOpen);
+        // a press that begins on the cards and is held to read one
+        down = false; Frames(3); down = true; finger = new Vector2(300f, 500f);
+        Alone("a finger held on a card to read it", () => DronePicks.IsOpen);
+        // taps while they are still dealing, and after
+        Ready(3, false); down = false; DronePicks.Queue(PickSource.LevelUp);
+        for (int i = 0; i < 90 && !DronePicks.IsOpen; i++) Frame();
+        bool moved = false;
+        for (int i = 0; i < 40; i++) { down = !down; Frames(2); moved |= Flying; }
+        Check("taps on the cards never start the flight", !moved && DronePicks.IsOpen);
+        // from the queue's row, the finger coming down and staying while the box plays: nothing flies while anything is up
+        Ready(3); Stock(true, false, 0, 1, false); LetGo(); TapChip(); finger = new Vector2(20f, 20f);
+        bool early = false;
+        down = true;
+        for (int i = 0; i < 1500 && (UpgradeQueue.Session || DronePicks.IsOpen); i++)
+        {
+            Frame();
+            early |= Flying && (UpgradeQueue.Session || DronePicks.IsOpen);
+        }
+        Check("a finger held through a box opened from the row: nothing flies while it plays (" + State() + ")", !early && !UpgradeQueue.Session);
+    }
 
     static void Fuzz()
     {
