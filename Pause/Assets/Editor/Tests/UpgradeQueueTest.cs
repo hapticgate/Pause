@@ -993,8 +993,24 @@ public static class UpgradeQueueTest
                 var ship = GameObject.Find("~FitShip");
                 if (ship != null) avoid.Add(new KeyValuePair<string, Rect>("the ship", rig.PixelRect(ship.GetComponent<SpriteRenderer>())));
                 foreach (var a in avoid) if (a.Value.Overlaps(row)) why = "over " + a.Key + " " + a.Value + " / " + row;
+                // at the device's own scale: each button a finger or more, inside its tap, and the lot in the middle of the screen
+                float finger48 = UiScale.MinTapPointsFor(ScreenInfo.IsIos) * UiScale.PxPerPoint;
+                Rect seen = Rect.zero;
+                var chips = runner.Ui.transform.Find("Row");
                 for (int i = 0; i < UpgradeQueue.ChipCount; i++)
+                {
                     if (UpgradeQueue.Chip(i).xMin < -1f || UpgradeQueue.Chip(i).xMax > device.w + 1f) why = "a chip off screen " + UpgradeQueue.Chip(i);
+                    var plate = rig.PixelRect(chips.Find("Chip" + i + "/Plate") as RectTransform);
+                    if (Mathf.Min(plate.width, plate.height) < finger48 - 1f) why = "a button under a finger " + plate.size + " / " + finger48;
+                    if (!UpgradeQueue.Chip(i).Overlaps(plate) || !UpgradeQueue.Chip(i).Contains(plate.center)) why = "a button outside its tap " + plate + " / " + UpgradeQueue.Chip(i);
+                }
+                foreach (var g in chips.GetComponentsInChildren<Graphic>())
+                {
+                    if (!(g is Image) || !g.enabled || ((Image)g).preserveAspect) continue;   // (the plates and the title: the block's edges)
+                    var r = rig.PixelRect(g.rectTransform);
+                    seen = seen.width <= 0f ? r : Rect.MinMaxRect(Mathf.Min(seen.xMin, r.xMin), Mathf.Min(seen.yMin, r.yMin), Mathf.Max(seen.xMax, r.xMax), Mathf.Max(seen.yMax, r.yMax));
+                }
+                if (Mathf.Abs(seen.center.x - device.w * .5f) > 2f) why = "off the middle " + seen;
             }), device, null, 0);
             Check(id + ": the pause row is on the safe area, clear of the board, the top buttons, the finger hint and the ship" + (why != null ? " (" + why + ")" : ""), shot.error == null && why == null);
 
@@ -1072,7 +1088,8 @@ public static class UpgradeQueueTest
 
     static void Refresh(UpgradeQueueRunner runner, int frames = 4)
     {
-        for (int i = 0; i < frames; i++) { clock += Dt; runner.Refresh(clock); }
+        // (the canvas takes a new screen's scale first, as it has by the next frame in play)
+        for (int i = 0; i < frames; i++) { clock += Dt; Canvas.ForceUpdateCanvases(); runner.Refresh(clock); }
     }
 
     // A lift: the finger down (the row goes), then up again, and the row long enough to have settled and armed.
@@ -1174,7 +1191,7 @@ public static class UpgradeQueueTest
                     UpgradeQueue.Take(kind);
                     for (int i = 0; i < 80 && UpgradeQueue.Session; i++) { clock += Dt; UpgradeQueue.Tick(); DronePicks.TryOpen(); if (DronePicks.IsOpen) ClosePick(); }
                     Refresh(runner);
-                    measure(size.w + "x" + size.h + " after a " + kind + " was opened, " + UpgradeQueue.Count + " left");
+                    if (UpgradeQueue.Count > 0) measure(size.w + "x" + size.h + " after a " + kind + " was opened, " + UpgradeQueue.Count + " left");
                 }
             }
 
@@ -1220,7 +1237,8 @@ public static class UpgradeQueueTest
         Check("... and never over the ship" + (covered.Count > 0 ? " (" + covered.Count + ": " + string.Join(" | ", covered.GetRange(0, Mathf.Min(3, covered.Count)).ToArray()) + ")" : ""), covered.Count == 0);
     }
 
-    // EVERY BUTTON IS WHOLLY A BUTTON: at least a finger wide and tall, all of it claimed, and no tap on it ever flies on.
+    // EVERY BUTTON IS WHOLLY A BUTTON: all of it claimed, and no tap on it ever flies on. (Its size at a device's own scale:
+    // Layout.)
     static void RowTaps()
     {
         foreach (var size in Sizes)
@@ -1234,7 +1252,6 @@ public static class UpgradeQueueTest
                 Bank(1, kinds > 1 ? 1 : 0, kinds > 2 ? 1 : 0);
                 down = false; Refresh(runner);
                 var row = runner.Ui.transform.Find("Row");
-                float finger48 = UiScale.MinTapPointsFor(ScreenInfo.IsIos) * UiScale.PxPerPoint;
                 var canvas = (RectTransform)runner.Ui.transform;
                 float sf = Mathf.Max(runner.Ui.scaleFactor, .0001f);
                 int pauses = score.pauseCounter;
@@ -1248,7 +1265,6 @@ public static class UpgradeQueueTest
                     float s = plate.parent.localScale.x;   // (measured as it rests, not mid pulse)
                     Vector2 mid = new Vector2(((lo.x + hi.x) * .5f - canvas.rect.xMin) * sf, ((lo.y + hi.y) * .5f - canvas.rect.yMin) * sf);
                     Vector2 half = new Vector2(hi.x - lo.x, hi.y - lo.y) * (.5f * sf / Mathf.Max(.01f, s));
-                    if (Mathf.Min(half.x, half.y) * 2f < finger48 - 1f) why = "a button under a finger: " + half * 2f + " / " + finger48;
                     foreach (var at in new[] { mid, mid + new Vector2(half.x - 2f, half.y - 2f), mid - new Vector2(half.x - 2f, half.y - 2f) })
                         if (!UpgradeQueue.Chip(i).Contains(at)) why = "a corner of the plate outside its tap " + at + " / " + UpgradeQueue.Chip(i);
                     // a tap on it before and after the row is armed: never a flight press
@@ -1262,7 +1278,7 @@ public static class UpgradeQueueTest
                 }
                 Object.DestroyImmediate(runner.gameObject);
             }
-            Check(size.w + "x" + size.h + ": each button is a finger's size or more, all of it is the tap, and a tap never flies on" + (why != null ? " (" + why + ")" : ""), why == null);
+            Check(size.w + "x" + size.h + ": all of each button is its tap, and a tap never flies on" + (why != null ? " (" + why + ")" : ""), why == null);
         }
     }
 
