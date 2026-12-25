@@ -207,6 +207,7 @@ public static class WorldLeakTest
             Transitions();
             Replay();
             SavedWorldWrittenMidRun();
+            SlingChainSweeps();
         }
         finally
         {
@@ -221,6 +222,13 @@ public static class WorldLeakTest
             LoopDifficulty.Reset();
             ShipStartSpeed.EquippedHudOverride = null;
             PlanetfallCatalog.Enabled = true;
+            LiftoffCatalog.Enabled = true;
+            SpeedRamp.FrameOverride = null;
+            SpeedRamp.DeltaOverride = null;
+            SpeedRamp.ResetFrameGuard();
+            ResumeSlowMo.ClockOverride = null;
+            ResumeSlowMo.ResetRun();
+            AssetSweep.Reset();
             buttonClicks.playerDied = false;
             moveBackGround.speed = 0f;
         }
@@ -309,6 +317,41 @@ public static class WorldLeakTest
                   foreign + " foreign" + Examples() + ")", foreign == 0);
             WorldManager.ClearReplayWorld();
         }
+    }
+
+    // TEXTURE MEMORY ACROSS A CHAIN OF SLINGS. A pilot who waits at the gateway is slung past planet after planet and
+    // never passes under planetfall or lift-off clouds, the only places the asset sweep ran: each skipped world's backdrop
+    // and planet stayed loaded (about 10 MB a minute in a 15 minute soak, 200 -> 309 MB). Each sling must sweep once,
+    // itself, while its flash still covers the view.
+    static void SlingChainSweeps()
+    {
+        TearDown();
+        PlanetSkipTest.ResetSaves();
+        PlanetSkipTest.FreshScene(0, 0);
+        var sweepFlash = new List<float>();
+        AssetSweep.Reset();
+        AssetSweep.Unload = () =>
+        {
+            var live = OrbitSling.Live;
+            sweepFlash.Add(live != null && live.FlashRenderer.enabled ? live.FlashRenderer.color.a : 0f);
+        };
+        var w = PlanetSkipTest.World();
+        PlanetSkipTest.OpenGateway(w);
+        int slings = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            PlanetSkipTest.FlyToSling(w);
+            if (OrbitSling.Live == null) break;
+            slings++;
+            for (int k = 0; k < 400 && OrbitSling.Live != null; k++) PlanetSkipTest.Fly(w);
+            PlanetSkipTest.FinishSling();
+            if (!w.PortalIsOpen) PlanetSkipTest.OpenGateway(w);   // (slung into a world with no orbit to wait in)
+        }
+        bool covered = sweepFlash.Count == slings;
+        foreach (float a in sweepFlash) covered &= a > .95f;
+        Check("a chain of " + slings + " slings: one asset sweep each, under the white flash (" + sweepFlash.Count + " sweeps, flash " +
+              string.Join(", ", sweepFlash.ConvertAll(a => a.ToString("F2"))) + ")", slings == 4 && covered);
+        PlanetSkipTest.Clean(w);
     }
 
     // The saved world (PlayerPrefs) is written by others mid-run: the cloud
