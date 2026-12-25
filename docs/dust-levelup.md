@@ -414,7 +414,8 @@ not touched (a gun fires once every 5 s at a boss: `FloatieTuning.BossCooldown`,
 
 **A close-range drone reaches a boss** (`RosterAttacks.BossReach`): a ring, a blade, a saw, a coil or a charge round the ship never
 touched a boss from the row a pilot usually flies, so an average squad was a gun or two and passengers. While a boss is in the fight
-every such drone or evolution lashes at it every 1.2 s: one thin line of its own colour from the drone to the boss. Its trim
+every such drone or evolution lashes at it every 1.2 s: one thin line from the drone to the boss in the world's cue colour (pink
+only in Space), starting past the ship when it would cross it; only while the fight is on, not while the boss dies (`BossReachTest`). Its trim
 (`FusionPower.BossReachTrim`, `FusionTrimData.Reach*`) gives it 0.65 of its rung from the row and the whole rung up close. The six
 fusions that fire behind, under or round the ship send part of their own fire at the boss (every second volley or field, the saw line,
 every second charge, the spiral's first shot). Bosses only: nothing changes against any other enemy.

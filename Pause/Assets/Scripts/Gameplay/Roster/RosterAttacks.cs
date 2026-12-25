@@ -203,7 +203,8 @@ public static class RosterAttacks
         if (running) { clock += dt; armCount = 0; }
         // the boss in the fight, if there is one: the attacks that fire behind or under the ship send part of their fire at it (BossAhead)
         bossNow = null;
-        if (!AsOnMasterForTests && BossEncounter.Running && BossEncounter.Instance.Actor != null && BossEncounter.Instance.Actor.BodyHitbox != null)
+        // (the fight phase only: the body is still there while the boss dies in slow motion, and nothing lashes at a dead boss)
+        if (!AsOnMasterForTests && BossEncounter.Running && BossEncounter.Instance.State == BossEncounter.Phase.Fight && BossEncounter.Instance.Actor != null && BossEncounter.Instance.Actor.BodyHitbox != null)
         {
             var body = BossEncounter.Instance.Actor.BodyHitbox.GetComponent<ClearTarget>();
             if (Live_(body) && ViewRect().Contains(body.transform.position)) bossNow = body;
@@ -477,12 +478,50 @@ public static class RosterAttacks
             Vector2 end = bossAt + (body - bossAt).normalized * bossNow.Radius * .6f;
             // (up close the lash is harder: ReachClose within ReachNear of the boss's hull, falling to x1 at ReachFar)
             dmg *= Mathf.Lerp(ReachClose, 1f, Mathf.InverseLerp(ReachNear, ReachFar, (body - bossAt).magnitude - bossNow.Radius));
-            AddLine(body, end, .16f, .05f, FxColour(fx));
+            // (the line is the world's cue colour, pink only in Space, and never drawn across the pilot's ship)
+            Vector2 from = body;
+            float clear = HullReach(shipId) * (battery != null ? Mathf.Abs(battery.transform.lossyScale.x) : 1f);
+            if (ClipOffHull(ref from, end, shipAt, clear))
+            {
+                LastReachFrom = from; LastReachTo = end; LastReachColour = BeamKeyline.CueColour(BossEncounter.Instance.Boss.WorldIndex);
+                AddLine(from, end, .16f, .05f, LastReachColour);
+            }
             reaching = true;
             try { Hit(s, bossNow, dmg, body, fx, 0, false); } finally { reaching = false; }
             Reaches++;
         }
     }
+    public static Vector2 LastReachFrom, LastReachTo;   // (tests: the last lash line drawn)
+    public static Color LastReachColour;
+
+    // How far the ship's drawing reaches from its centre (ship-local units).
+    static int hullShip = -1; static float hullReach;
+    public static float HullReach(int ship)
+    {
+        if (ship == hullShip) return hullReach;
+        var shape = ShipHitbox.ShapeFor(ship);
+        // (the hit polygon is smaller than the art; the shield line runs round the whole drawing, so that is what is kept clear)
+        float reach = ShipHitbox.PickupRadius;
+        if (shape != null) foreach (var p in shape.shield) reach = Mathf.Max(reach, p.magnitude - ShipHitbox.ShieldMargin);
+        hullShip = ship; hullReach = reach;
+        return reach;
+    }
+
+    // Moves the line's start past the circle round the ship when the line would cross it; false: nothing of it is left to draw. (pure)
+    public static bool ClipOffHull(ref Vector2 a, Vector2 b, Vector2 centre, float r)
+    {
+        Vector2 d = b - a, m = a - centre;
+        float A = d.sqrMagnitude;
+        if (A < 1e-8f) return false;
+        float B = 2f * Vector2.Dot(m, d), C = m.sqrMagnitude - r * r, disc = B * B - 4f * A * C;
+        if (disc <= 0f) return true;   // never meets it
+        float root = Mathf.Sqrt(disc), t0 = (-B - root) / (2f * A), t1 = (-B + root) / (2f * A);
+        if (t1 <= 0f || t0 >= 1f) return true;   // the circle is behind the start or past the end
+        if (t1 >= 1f) return false;              // it ends inside
+        a += d * t1;
+        return true;
+    }
+
     static bool BossAhead(int s) { if (bossNow == null) return false; slots[s].fwd = !slots[s].fwd; return slots[s].fwd; }
     static float bossClock = -1f; static int bossSlot = -1; static Vector2 bossFrom;
     static readonly float[] bossBank = new float[Cap];

@@ -321,6 +321,7 @@ public class PerfScenarioRunner : MonoBehaviour
     }
 
     static readonly DroneType[] Fusions = { DroneType.ScrapyardSwarm, DroneType.BullseyeBarrage, DroneType.MoltenChakram, DroneType.TempestCutter, DroneType.HailstormSwarm, DroneType.Sunpiercer };
+    static readonly DroneType[] Lashing = { DroneType.Corona, DroneType.OrbitBlade, DroneType.TeslaCoil, DroneType.MineLayer, DroneType.ArcWelder, DroneType.PrismRing };
     static readonly DroneType[] Modules = { DroneType.Twin, DroneType.Echo, DroneType.Arc, DroneType.Split };
 
     // Six Legendary fusions, three of the four shot modules on each at L7 (every module is on four or five drones).
@@ -330,9 +331,11 @@ public class PerfScenarioRunner : MonoBehaviour
         DroneBuild.BeginRun();
         DroneSquad.SetSlots(DroneSquad.Capacity);
         var sb = new StringBuilder("squad:");
+        bool lash = Environment.GetEnvironmentVariable("PS_DRONES") == "lash";
         for (int i = 0; i < DroneSquad.Slots; i++)
         {
-            bool typed = DroneBuild.SetType(i, Fusions[i % Fusions.Length], 1);
+            // (PS_DRONES=lash: six close-range drones instead, every one of which lashes at a boss)
+            bool typed = DroneBuild.SetType(i, lash ? Lashing[i % Lashing.Length] : Fusions[i % Fusions.Length], lash ? DroneTypes.MaxLevel : 1);
             int mods = 0;
             for (int k = 0; k < DroneBuild.Sockets; k++) if (DroneBuild.AddModule(i, Modules[(i + k) % Modules.Length], DroneTypes.MaxLevel)) mods++;
             sb.Append(' ').Append(i).Append('=').Append(typed ? DroneTypes.Name(DroneBuild.TypeOf(i)) : "REFUSED").Append('+').Append(mods).Append(DroneSquad.IsActive(i) ? "" : "(dormant)");
@@ -402,8 +405,9 @@ public class PerfScenarioRunner : MonoBehaviour
         Debug.Log("[PERFSCN] boss trigger " + worldName + ": " + started);
         if (!started) yield break;
         float fight0 = Time.time;
+        int lashes0 = RosterAttacks.Reaches;
         yield return Phase("boss", 180f, BossTag, () => !BossEncounter.Running, 420f);
-        Debug.Log("[PERFSCN] boss " + worldName + " ended after " + (Time.time - fight0).ToString("F1") + " s (running " + BossEncounter.Running + ")");
+        Debug.Log("[PERFSCN] boss " + worldName + " ended after " + (Time.time - fight0).ToString("F1") + " s (running " + BossEncounter.Running + "), " + (RosterAttacks.Reaches - lashes0) + " lashes at it");
         BossConfig.HealthScaleOverride = null;
         // on to the next world: until it has been flown for 6 s
         float settled = 0f;
