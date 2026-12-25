@@ -232,6 +232,21 @@ public static class RandomUpgradesTest
         {
             var device = FitDevice.Find(id);
             if (device == null) { Check("the device " + id + " exists", false); continue; }
+            // the ship card up: where it rises over the MODE row, the row is out of the way (never read or tapped through it)
+            RandomMode.Selected = false;
+            string under = null;
+            var card = Shot("dock-popup-owned", rig =>
+            {
+                var mode = Object.FindFirstObjectByType<DockRunMode>();
+                var popup = SpaceDock.Instance != null ? SpaceDock.Instance.popup : null;
+                if (mode == null || popup == null || !popup.Visible) { under = "no row or no card"; return; }
+                mode.StepAside();
+                bool covers = SpaceDock.Instance.CardCovers((RectTransform)mode.Row.transform), up = mode.GetComponent<CanvasGroup>().alpha > 0f;
+                if (covers == up) under = covers ? "the row draws over the card" : "the row is gone though the card is below it";
+                if (id == "flip7-cover-948x1048" && !covers) under = "the card no longer reaches the row here (check the test)";
+            }, device, null);
+            Check(id + ": the MODE row never draws over the ship card" + (under != null ? " (" + under + ")" : ""), card.error == null && under == null);
+
             foreach (bool random in new[] { false, true })
             {
                 string tag = id + (random ? " RANDOM" : " NORMAL");

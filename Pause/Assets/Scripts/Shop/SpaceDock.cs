@@ -955,8 +955,20 @@ public class SpaceDock : MonoBehaviour
         Selected = 0;
         rotateRight.shipSelected = 0;
         popup.Hide();
+        ModeRowAside();
         ClearNudge();
         SlideRack();
+    }
+
+    // The header is drawn over everything (screen-space overlay) and the ship card stands in the world: a card that rose over
+    // a header row would be read, and tapped, through it.
+    public bool CardCovers(RectTransform row) { return popup != null && popup.Visible && popup.TopWorldY > ScreenToWorldY(row, 0) + .02f; }
+
+    static void ModeRowAside()
+    {
+        var go = SceneUtil.FindAny(DockRunMode.Name);
+        var mode = go != null ? go.GetComponent<DockRunMode>() : null;
+        if (mode != null) mode.StepAside();
     }
 
     void ShowPopup(int index)
@@ -969,6 +981,7 @@ public class SpaceDock : MonoBehaviour
         // A ship the player can't afford: no greyed BUY, the action is GET STAR DUST straight away. The price stays on the card.
         else if (popup.CurrentMode == DockPopup.Mode.Buy && StarDustLedger.Saved < shopingShips.CostFor(index))
             OfferShortLink(index, shopingShips.CostFor(index), false);
+        ModeRowAside();
     }
 
     // BUY: the existing purchase rules -- deduct once, mark bought, equip,

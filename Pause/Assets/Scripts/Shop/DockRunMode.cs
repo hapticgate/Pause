@@ -15,6 +15,7 @@ public class DockRunMode : MonoBehaviour
     public const float Gap = 36f, OuterPad = 32f;
 
     GameObject row;
+    CanvasGroup group;
     Text label, line;
     Graphic[] targets;
     bool shown, underStart;
@@ -46,6 +47,7 @@ public class DockRunMode : MonoBehaviour
 
     void Construct()
     {
+        group = gameObject.AddComponent<CanvasGroup>();
         var font = DockArt.FindSceneFont();
         if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         row = new GameObject(RowName, typeof(RectTransform));
@@ -121,8 +123,20 @@ public class DockRunMode : MonoBehaviour
         foreach (var t in targets) t.raycastPadding = new Vector4(0f, -bottom, 0f, -top);
     }
 
+    // Stands aside (unseen, untappable) while the ship card is up over it: a near-square screen's card rises past this row.
+    public void StepAside()
+    {
+        if (group == null || row == null) return;
+        var lowest = line.gameObject.activeSelf ? line.rectTransform : (RectTransform)row.transform;
+        bool covered = SpaceDock.Instance != null && SpaceDock.Instance.CardCovers(lowest);
+        if (covered != (group.alpha > 0f)) return;   // already so
+        group.alpha = covered ? 0f : 1f;
+        group.blocksRaycasts = !covered;
+    }
+
     void Update()
     {
         if (RandomMode.Selected != shown) Refresh();
+        StepAside();
     }
 }
