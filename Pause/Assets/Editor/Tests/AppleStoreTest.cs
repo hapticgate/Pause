@@ -214,6 +214,42 @@ public static class AppleStoreTest
             AppleStoreRouter.OnMessage("error", "-\tproducts: offline");
             Check("error: a catalog-level error is silent", toasts.Count == 0);
 
+            // ---- the product list is asked for again after an offline launch ----
+            Reset();
+            var asks = new List<string>();
+            float clock = 100f;
+            AppleStoreRouter.Clock = () => clock;
+            AppleStoreRouter.NativeLoadProducts = csv => asks.Add(csv);
+            AppleStoreRouter.Attach();
+            Check("prices: the launch asks for every product, once",
+                  AppleStoreRouter.RequestProducts(true) && asks.Count == 1 && asks[0].Split(',').Length == AppleProducts.Ids().Count && asks[0].Contains(RezPurchase.ProductId));
+            AppleStoreRouter.OnMessage("error", "-\tproducts: offline");
+            AppleStoreRouter.OnMessage("products", "");
+            Check("prices: an offline launch leaves every row unavailable", AppleStoreRouter.PricesMissing && !RezPurchase.Available && !RemoveAdsPurchase.Available);
+            Check("prices: the Shop opened right away does not hammer the store (the gap)", !AppleStoreRouter.RequestProducts() && asks.Count == 1);
+            clock += AppleStoreRouter.ProductRetrySeconds + 1f;
+            Check("prices: the Shop opened after the gap asks again", AppleStoreRouter.RequestProducts() && asks.Count == 2);
+            AppleStoreRouter.OnMessage("products", "");
+            AppleStoreRouter.NetworkTick(false);
+            AppleStoreRouter.NetworkTick(true);
+            Check("prices: the network is back inside the gap: asked as soon as the gap allows, not before", asks.Count == 2);
+            clock += AppleStoreRouter.ProductRetrySeconds + 1f;
+            AppleStoreRouter.NetworkTick(true);
+            AppleStoreRouter.NetworkTick(true);
+            Check("prices: ... then once", asks.Count == 3);
+            var all = new System.Text.StringBuilder();
+            foreach (string id in AppleProducts.Ids()) all.Append(id).Append("\t$1.99\n");
+            AppleStoreRouter.OnMessage("products", all.ToString().TrimEnd());
+            Check("prices: they land and the rows can be bought", !AppleStoreRouter.PricesMissing && RezPurchase.Available && RemoveAdsPurchase.Available);
+            clock += 1000f;
+            AppleStoreRouter.NetworkTick(false); AppleStoreRouter.NetworkTick(true);
+            Check("prices: nothing missing: no more asks (Shop, focus or network)", !AppleStoreRouter.RequestProducts() && asks.Count == 3);
+            AppleStoreRouter.NativeLoadProducts = null;
+            Check("no native store (Android, the editor): asking does nothing", !AppleStoreRouter.RequestProducts(true));
+            Reset();
+            AppleStoreRouter.NativeFinish = id => finished.Add(id);
+            AppleStoreRouter.Toast = t => toasts.Add(t);
+
             // ---- ledger cap ----
             PlayerPrefs.DeleteKey(AppleStoreLedger.Key);
             for (int i = 0; i < AppleStoreLedger.Cap + 10; i++) AppleStoreLedger.MarkFinished("t" + i);

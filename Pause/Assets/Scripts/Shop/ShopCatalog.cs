@@ -65,7 +65,7 @@ public static class ShopCatalog
     public const string NoStoreNote = "Purchases are not available on this device yet.";
     public static string StoreDownText
     {
-        get { return Application.platform == RuntimePlatform.Android ? StoreDownNote : NoStoreNote; }
+        get { return Application.platform == RuntimePlatform.Android || AppStoreBilling.Supported ? StoreDownNote : NoStoreNote; }
     }
 
     // True while any product's purchase sheet is open. One purchase flow at a time: a second launch before
