@@ -335,6 +335,11 @@ public class FloatieBattery : MonoBehaviour
             if (DroneSquad.IsActive(i) && DroneForms.Fires(i)) timer[i] = Mathf.Max(0f, timer[i] - share * Cooldown(i));
     }
 
+    // (Exhale: a free pause gives its wind-up back)
+    readonly float[] savedTimer = new float[FloatieTuning.MaxFloaties];
+    public void SaveTimers() { System.Array.Copy(timer, savedTimer, timer.Length); }
+    public void RestoreTimers() { System.Array.Copy(savedTimer, timer, timer.Length); }
+
     public void ResetTimers()
     {
         for (int i = 0; i < count; i++) timer[i] = Stagger(i);

@@ -49,6 +49,8 @@ public static class LeaderboardReadabilityTest
         new FitDevice { id = "iphone-se1", name = "iPhone SE (1st gen) 640x1136", w = 640, h = 1136, ios = true, pxPerPt = 2f },
         FitDevice.Find("iphone-se"),
         FitDevice.Find("and-1080x2400-gesture"),
+        FitDevice.Find("flip7-1080x2520"),
+        FitDevice.Find("flip7-cover-948x1048"),
     };
 
     static readonly string[] Names =
@@ -183,7 +185,7 @@ public static class LeaderboardReadabilityTest
             startShip = 1 + i % 9, startHearts = 3 + i % 6, startSkin = i % 3,
             hasPauses = true, pauses = i % 2 == 0 ? LeaderboardRunTag.MostPauses : 7,
             hasRunStats = true, starDustHundredths = SharedBoardLimits.MaxDust - i, worlds = SharedBoardLimits.MaxWorlds - i,
-            powerUps = 7,
+            powerUps = LeaderboardRunTag.PowerAll,
             hasScore = true, runScore = SharedBoardLimits.MaxScore - i,
         };
     }
@@ -216,7 +218,7 @@ public static class LeaderboardReadabilityTest
                 run.hearts = 3 + i % 6;
                 run.endHearts = 0;
                 run.pauses = i % 2 == 0 ? LeaderboardRunTag.MostPauses : 7;
-                run.powerUps = table == 1 ? 7 : 0;
+                run.powerUps = table == 1 ? LeaderboardRunTag.PowerAll : 0;
                 d.Offer(run);
                 d.updatedAtMs = LeaderboardAge.NowMs - (i % 3 == 0 ? 2L : 400L * 24L) * 3600000L;   // TODAY and 1Y chips
                 fakeShared.Seed((SharedTable)table, "p" + i, d);
@@ -252,6 +254,30 @@ public static class LeaderboardReadabilityTest
         if (panel.CurrentState != LeaderboardPanel.State.Populated)
             rig.Fail("STAGE", "leaderboard", "the board is " + panel.CurrentState + ", not populated");
         Judge(rig, panel, board);
+        if (board == LeaderboardBoards.BoostedRuns) SixIcons(rig, panel);
+    }
+
+    // A row with all six power-up bits shows all six icons, inside the row and clear of its numbers.
+    static void SixIcons(ScreenFitRig rig, LeaderboardPanel panel)
+    {
+        Canvas.ForceUpdateCanvases();
+        var row = panel.PanelRoot.Find("List/Rows/Row0") as RectTransform;
+        var used = row != null ? row.Find("PowerUps") : null;
+        if (used == null || used.childCount != 6) { rig.Fail("LBICONS", "Row0", "shows " + (used == null ? 0 : used.childCount) + " of 6 power-up icons"); return; }
+        Rect inRow = rig.PixelRect(row);
+        foreach (RectTransform icon in used)
+        {
+            var img = icon.GetComponent<UnityEngine.UI.Image>();
+            Rect at = rig.PixelRect(icon);
+            if (img == null || img.sprite == null || at.xMin < inRow.xMin || at.xMax > inRow.xMax + 1f || at.yMin < inRow.yMin - 1f || at.yMax > inRow.yMax + 1f)
+                rig.Fail("LBICONS", "Row0", "an icon is missing or leaves the row", at);
+            foreach (var t in row.GetComponentsInChildren<Text>())
+            {
+                Rect glyphs; float px; bool cut;
+                if (t.isActiveAndEnabled && rig.MeasureText(t, out glyphs, out px, out cut) && Shrink(glyphs, 1f).Overlaps(at))
+                    rig.Fail("LBICONS", "Row0", "an icon is drawn over \"" + t.text + "\"", at);
+            }
+        }
     }
 
     // ---- the judge ----

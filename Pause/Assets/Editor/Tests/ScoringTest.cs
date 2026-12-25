@@ -653,8 +653,8 @@ public static class ScoringTest
         string cdSource = System.IO.File.ReadAllText("Assets/Scripts/Ship/collisionDetection.cs");
         Check("pickups report where they were caught (dust / atom popups)",
               Regex.Matches(cdSource, @"RunScore\.OnAtom\([^;]*hit\.transform\.position\)").Count == 5 &&
-              Regex.Matches(cdSource, @"RunScore\.OnDust\([^;]*DustScorePopupAt\(hit\)\)").Count == 3 &&
-              cdSource.Contains("if (RunLevel.Active) return null;\n        return hit.transform.position;"));   // the medium dust, the violet capacitor atom and the magnetic atom included
+              Regex.Matches(cdSource, @"RunScore\.OnDust\([^;]*DustScorePopupAt\(piece\)\)").Count == 3 &&
+              cdSource.Contains("if (RunLevel.Active) return null;\n        return piece.transform.position;"));   // the medium dust, the violet capacitor atom and the magnetic atom included
 
         // Every row still fits; the score row is as wide as it can get.
         hud.ScoreText.text = ScoreHud.Label(9999999);

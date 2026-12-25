@@ -29,6 +29,8 @@ public enum HintId
     // DUST LEVEL-UPS (flag, on by default since 1.5.0): shown once, just before the first pick-1-of-3 screen ever (DronePicks). Only for a
     // pilot with the feature on (Applies): to everyone else it counts as seen.
     LevelUp,
+    // THE UPGRADE QUEUE (docs/upgrade-queue.md): shown once, the first time something waits in the flight.
+    UpgradeBadge,
 }
 
 // The chip's icon: none, the two pause bars (drawn), or the sprite of the thing itself (the pickup that set it off).
@@ -95,6 +97,8 @@ public static class FirstTimeHints
                     "New: *pull back* to fire. *Settings* > ULTIMATE"),
         new HintDef(HintId.LevelUp,     "levelup",     "the first level-up pick is about to open (dust level-ups)", HintIcon.None,
                     "Level up! *Pick* one upgrade"),
+        new HintDef(HintId.UpgradeBadge, "upgradebadge", "something first waits in the upgrade queue", HintIcon.Thing,
+                    "New *upgrade* waiting! *Let go* and *tap* it"),
     };
 
     public static int Count { get { return Table.Length; } }
@@ -143,7 +147,8 @@ public static class FirstTimeHints
     // alive.
     public static bool Applies(HintId id)
     {
-        if (id == HintId.LevelUp) return RunLevel.On && !RandomUpgrades.Enabled;   // (the hint belongs to the first real card offer)
+        if (id == HintId.LevelUp) return RunLevel.On && !RandomMode.InRun;   // (the hint belongs to the first real card offer)
+        if (id == HintId.UpgradeBadge) return RunLevel.On && !RandomMode.InRun && !UpgradeQueue.ForceOffForTests && UpgradeQueue.Enabled;
         if (id == HintId.PullBack) return UltimateSettings.PullBack;
         if (id == HintId.PullBackOffer) return UltimateSettings.Mode == UltimateMode.Auto && UltimateSettings.OfferDue;
         return !IsRetired(id);

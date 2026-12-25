@@ -107,11 +107,34 @@ public static class ResponsiveLayoutTest
         overflows = 0;
         overflowAt = "";
         Application.logMessageReceived += OnLog;
-        try { Layouts(); }
+        try { Layouts(); NoDensity(); }
         finally { Application.logMessageReceived -= OnLog; }
         Check("no screen on any device overflows a dynamic font's atlas (" + overflows + " overflows" + (overflows > 0 ? ": " + overflowAt.Trim() : "") + ")", overflows == 0);
         Debug.Log("[RESPLAY] failures: " + fails);
         return fails;
+    }
+
+    // Two screens on phones that report NO density (UiScale's fallback lays everything out larger): the shared board's names stay
+    // inside their column, and the longest Atlas Log lore is not cut off. (The full lane's ScreenFitTest found both.)
+    static void NoDensity()
+    {
+        var was = ScreenFitRig.Dpi;
+        ScreenFitRig.Dpi = ScreenFitRig.DpiMode.Unreported;
+        try
+        {
+            foreach (var pair in new[] { new[] { "leaderboard-shared", "and-1080x2340-waterfall" }, new[] { "codex-detail", "and-1080x1920-navbar" } })
+            {
+                var screen = System.Array.Find(ScreenFitScreens.All, s => s.id == pair[0]);
+                var device = FitDevice.Find(pair[1]);
+                if (screen == null || device == null) { Check(pair[0] + " @ " + pair[1] + " exists", false); continue; }
+                var shot = ScreenFitRunner.Run(screen, device, null, 720);
+                string first = null; int bad = 0;
+                foreach (var f in shot.findings) if (!f.waived) { bad++; if (first == null) first = f.kind + " " + f.element + ": " + f.detail; }
+                Check(pair[0] + " @ " + pair[1] + " with no reported density: everything fits" + (first != null ? " (" + bad + ": " + first + ")" : ""),
+                      bad == 0 && string.IsNullOrEmpty(shot.error));
+            }
+        }
+        finally { ScreenFitRig.Dpi = was; }
     }
 
     static void Layouts()

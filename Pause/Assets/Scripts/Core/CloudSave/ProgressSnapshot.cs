@@ -110,9 +110,10 @@ public class ProgressSnapshot
     public bool adFree;
     // Whole seconds of real play (PlayTime). Additive, no schema bump: an older blob lacks it (= 0). Merged by max.
     public int playTimeSeconds;
-    // RANDOM UPGRADES (RandomUpgrades): the pilot's own switch (0 never touched) and how far they are on the way to the
-    // upgrade cards. Additive, no schema bump (an older blob lacks both = 0).
+    // The old RANDOM UPGRADES setting (1.4.0 and early 2.0.0 test builds). It decides nothing any more (Random Mode is
+    // picked in the dock): the fields are read and carried so those saves load and keep their values on older devices.
     public int randomUpgradesChoice, randomUpgradesStage;
+    public int upgradeQueueChoice;   // UPGRADE QUEUE switch: 0 never touched, 1 off, 2 on
     // Boosters (Boosters): four monotonic counters -- dust-multiplier purchases and milliseconds of boosted play spent, hazard-clear
     // charges bought and fired. Additive, no schema bump (an older blob lacks them = 0). Merged per counter by MAX: never summed (no
     // duplicated paid item), never lowered (a used charge or spent minute stays used); see ProgressMerge.
@@ -121,6 +122,8 @@ public class ProgressSnapshot
     public int boostHomingBought, boostHomingUsedMs;
     // Atom Rush charges (Boosters.Kind.AtomRush) bought and spent. Additive, merged by MAX like the hazard-clear pair.
     public int boostRushBought, boostRushUsed;
+    // CHEST HAUL and RARE FINDS charges bought and spent. Same rules as Atom Rush's pair.
+    public int boostHaulBought, boostHaulUsed, boostFindsBought, boostFindsUsed;
     // boostDustBought / boostHomingBought above are the LEGACY 10-minute purchases (Boosters.*BoughtLegacyKey: the legacy keys, so
     // an older build still reads them); 5-minute purchases go here instead. Additive, no schema bump (an older blob lacks
     // them = 0), merged by MAX like the rest.
@@ -196,6 +199,7 @@ public class ProgressSnapshot
     public bool HasProgress()
     {
         if (adFree || boostDustBought > 0 || boostClearBought > 0 || boostHomingBought > 0 || boostDustBought5m > 0 || boostHomingBought5m > 0) return true;
+        if (boostRushBought > 0 || boostHaulBought > 0 || boostFindsBought > 0) return true;
         if (currency > 0f || highestWorld > 0 || currentWorld > 0 || bestScore > 0 || highestSpeed > 0f) return true;
         if (ownedSkins != null && ownedSkins.Length > 0) return true;
         if ((limitHearts != null && limitHearts.Length > 0) || (limitDrones != null && limitDrones.Length > 0)) return true;
@@ -226,8 +230,7 @@ public class ProgressSnapshot
         s.startWorld = PlayerPrefs.HasKey(StartWorldKey) ? PlayerPrefs.GetInt(StartWorldKey, 0) + 1 : 0;
         s.hasDoneTut = RealString(TutorialKey) == "true";
         s.ultimateMode = UltimateSettings.SyncValue;
-        s.randomUpgradesChoice = RandomUpgrades.SyncChoice;
-        s.randomUpgradesStage = RandomUpgrades.Stage;
+        s.upgradeQueueChoice = UpgradeQueue.SyncChoice;
 
         var ships = new List<int>();
         for (int i = 0; i <= MaxShipIndex; i++)
@@ -289,6 +292,10 @@ public class ProgressSnapshot
         s.boostHomingUsedMs = PlayerPrefs.GetInt(Boosters.HomingUsedMsKey, 0);
         s.boostRushBought = PlayerPrefs.GetInt(Boosters.RushBoughtKey, 0);
         s.boostRushUsed = PlayerPrefs.GetInt(Boosters.RushUsedKey, 0);
+        s.boostHaulBought = PlayerPrefs.GetInt(Boosters.HaulBoughtKey, 0);
+        s.boostHaulUsed = PlayerPrefs.GetInt(Boosters.HaulUsedKey, 0);
+        s.boostFindsBought = PlayerPrefs.GetInt(Boosters.FindsBoughtKey, 0);
+        s.boostFindsUsed = PlayerPrefs.GetInt(Boosters.FindsUsedKey, 0);
         // Stamped at launch (Season2Migration.RunAtBoot) before anything is captured for the cloud.
         s.season = PlayerPrefs.GetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);
         s.lastVersionCode = PlayerPrefs.GetInt(Season2Migration.LastVersionKey, 0);
@@ -382,7 +389,7 @@ public class ProgressSnapshot
         DroneDiscoveryStore.Reload();
         if (adFree) PlayerPrefs.SetInt(AdFree.Key, 1);   // never cleared: a snapshot without it (older save, other account) can't take the purchase away
         PlayTime.RestoreAtLeast(playTimeSeconds);   // never lowered: the larger value wins
-        RandomUpgrades.ApplySync(randomUpgradesChoice, randomUpgradesStage, playTimeSeconds);
+        UpgradeQueue.ApplySync(upgradeQueueChoice);
         SetOrDelete(Boosters.DustBoughtLegacyKey, boostDustBought);
         SetOrDelete(Boosters.DustBoughtKey, boostDustBought5m);
         SetOrDelete(Boosters.DustUsedMsKey, boostDustUsedMs);
@@ -393,6 +400,10 @@ public class ProgressSnapshot
         SetOrDelete(Boosters.HomingUsedMsKey, boostHomingUsedMs);
         SetOrDelete(Boosters.RushBoughtKey, boostRushBought);
         SetOrDelete(Boosters.RushUsedKey, boostRushUsed);
+        SetOrDelete(Boosters.HaulBoughtKey, boostHaulBought);
+        SetOrDelete(Boosters.HaulUsedKey, boostHaulUsed);
+        SetOrDelete(Boosters.FindsBoughtKey, boostFindsBought);
+        SetOrDelete(Boosters.FindsUsedKey, boostFindsUsed);
         Boosters.Reload();
         // Season markers only ever move forward on a device.
         if (season > PlayerPrefs.GetInt(Season2Migration.SeasonKey, 0)) PlayerPrefs.SetInt(Season2Migration.SeasonKey, season);

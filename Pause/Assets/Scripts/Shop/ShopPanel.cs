@@ -12,7 +12,8 @@ using UnityEngine.UI;
 //     SHIP         Paragon (one-time; bought here, then it sits in the Space Dock)
 //     STAR DUST    the repeatable packs (the 60,000 pack carries a BEST VALUE tag and is left out while its store
 //                  product has no price: ShopRow.hidden)
-//     BOOSTERS     Dust x2, Hazard Clear and Homing Atoms (star dust, no store). Each row has a held line under its
+//     BOOSTERS     Dust x2, Hazard Clear, Homing Atoms, Atom Rush, Chest Haul and Rare Finds (star dust, no store).
+//                  CHEST HAUL and RARE FINDS rows also have an ODDS button (ShopOddsView). Each row has a held line under its
 //                  name (ON 4:32 left / OFF x3 / NOT OWNED) and, while held, a small pixel switch under the buy
 //                  button that turns the booster off and on again (Boosters.SetOn).
 //     a restore note, BACK
@@ -51,6 +52,7 @@ public class ShopPanel : MonoBehaviour
 
     public static ShopPanel Open()
     {
+        AppleStoreRouter.RequestProducts();   // (iOS: prices still missing from an offline launch are asked for again; nothing elsewhere)
         if (instance == null) instance = Build();
         instance.Show();
         return instance;
@@ -70,6 +72,9 @@ public class ShopPanel : MonoBehaviour
         public Text status, switchLabel;
         public Image switchHit, track, trackFill, knob;
         public Button switchClick;
+        // CHEST HAUL / RARE FINDS rows: the ODDS button under the icon
+        public Image oddsHit;
+        public Button oddsClick;
         public float height;
     }
 
@@ -292,8 +297,47 @@ public class ShopPanel : MonoBehaviour
         v.buttonText.rectTransform.offsetMin = new Vector2(8f, 0f);
         v.buttonText.rectTransform.offsetMax = new Vector2(-8f, 0f);
         if (row.IsBooster) BuildSwitch(v);
+        if (row.IsBooster && ShopOdds.Has(row.booster)) BuildOdds(v);
         return v;
     }
+
+    ShopOddsView odds;
+    public const string OddsLabel = "ODDS";
+
+    // A finger-sized hit square holding a small plate: it opens the odds sheet (ShopOddsView).
+    void BuildOdds(RowView v)
+    {
+        v.oddsHit = AtlasLogUi.NewImage("Odds", v.rt, null, new Color(0f, 0f, 0f, 0f));
+        v.oddsHit.raycastTarget = true;
+        var plate = AtlasLogUi.NewImage("Plate", v.oddsHit.rectTransform, AtlasLogUi.AtlasLogSprite("cx_button"), Color.white, true);
+        plate.raycastTarget = false;
+        AtlasLogUi.Place(plate.rectTransform, new Rect(-ButtonHeight * .5f, -26f, ButtonHeight, 52f));
+        var edge = AtlasLogUi.NewImage("Edge", plate.rectTransform, AtlasLogUi.AtlasLogSprite("cx_button_edge"), AtlasLogUi.Accent, true);
+        edge.raycastTarget = false;
+        AtlasLogUi.Stretch(edge.rectTransform);
+        var label = AtlasLogUi.NewText("Label", plate.rectTransform, font, OddsLabel, 22, AtlasLogUi.Body, TextAnchor.MiddleCenter);
+        AtlasLogUi.AddOutline(label.gameObject, AtlasLogUi.Ink, 2f);
+        AtlasLogUi.Stretch(label.rectTransform);
+        label.rectTransform.offsetMin = new Vector2(8f, 4f);
+        label.rectTransform.offsetMax = new Vector2(-8f, -4f);
+        FitText(label, 15, 22);
+        // (the slanted border scaled to this low plate: at the full buttons' size it crowds the word)
+        ThemedButton.FitBorder(plate, 52f);
+        ThemedButton.FitBorder(edge, 52f);
+        v.oddsClick = v.oddsHit.gameObject.AddComponent<Button>();
+        v.oddsClick.targetGraphic = plate;
+        var colors = v.oddsClick.colors; colors.pressedColor = AtlasLogUi.Select; colors.fadeDuration = .08f; v.oddsClick.colors = colors;
+        var captured = v;
+        v.oddsClick.onClick.AddListener(() => ShowOdds(captured.row.booster));
+    }
+
+    public void ShowOdds(Boosters.Kind kind)
+    {
+        if (odds == null) odds = ShopOddsView.Build(canvas, font);
+        odds.Open(kind);
+    }
+    public ShopOddsView Odds { get { return odds; } }
+    public Button RowOdds(int i) { return rows[i].oddsClick; }
 
     // The booster's held line and its switch: flat pixel blocks (an ink frame, a teal / gunmetal fill, a bone knob), no sprite.
     void BuildSwitch(RowView v)
@@ -587,6 +631,12 @@ public class ShopPanel : MonoBehaviour
         {
             // buy plate on top, the switch's finger-sized strip under it (to the band's bottom edge)
             float btnX = width - RowPad - btnW;
+            if (v.oddsHit != null)
+            {
+                // the icon moves up and the ODDS button takes the space under it
+                SetRect(v.icon.rectTransform, RowPad, RowPad, iconBox, iconBox, v.rt, true);
+                SetRect(v.oddsHit.rectTransform, RowPad, h - ButtonHeight - 2f, iconBox, ButtonHeight, v.rt, true);
+            }
             SetRect(v.button.rectTransform, btnX, RowPad, btnW, ButtonHeight, v.rt, true);
             SetRect(v.status.rectTransform, textX, RowPad + titleH, textW, statusH, v.rt, true);
             float hitTop = RowPad + ButtonHeight;
@@ -743,6 +793,7 @@ public class ShopPanel : MonoBehaviour
         ReturnAfterReward = false;
         returnAt = -1f;
         EndFx();
+        if (odds != null) odds.Close();
         BackNavigator.Unregister(this);
         RemoveAdsPurchase.Changed -= OnChanged;
         ParagonPurchase.Changed -= OnChanged;
@@ -962,6 +1013,6 @@ public class ShopPanel : MonoBehaviour
             if (Signature() != signature) { Refresh(); return; }
         }
         var size = ((RectTransform)canvas.transform).rect.size;
-        if (dirty || size != lastSize || AtlasLogUi.SafeAreaUnits(canvas) != lastSafe) Layout();
+        if (dirty || size != lastSize || AtlasLogUi.SafeAreaUnits(canvas) != lastSafe) { Layout(); if (odds != null) odds.Layout(); }
     }
 }

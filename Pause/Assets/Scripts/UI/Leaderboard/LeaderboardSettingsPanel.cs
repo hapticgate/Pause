@@ -31,6 +31,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
     public const string ConfirmText = "Delete your shared scores? This can't be undone.";
     public const string DeletedText = "Deleted. Sharing is now off.";
     public const string DeletedSignedOutText = "Deleted. Sharing is now off. You were signed out of the shared board.";
+    public const string DeletePendingText = "No connection. It will be deleted when you are back online.";
     public const string DeleteFailedText = "Couldn't delete. Sign in, check your connection and try again.";
     public const string UnavailableText = "The shared board isn't available on this device yet. Nothing was shared.";
     public const string PrivacyCaption = "PRIVACY POLICY";
@@ -351,6 +352,7 @@ public class LeaderboardSettingsPanel : MonoBehaviour
             if (this == null) return;
             Stage = DeleteStage.Idle;
             DeleteText = !sharedService.Backend.IsAvailable ? UnavailableText
+                       : report.pending && Application.internetReachability == NetworkReachability.NotReachable ? DeletePendingText
                        : !report.docsDeleted ? DeleteFailedText
                        : report.authDeleted ? DeletedText : DeletedSignedOutText;
             BuildContent();

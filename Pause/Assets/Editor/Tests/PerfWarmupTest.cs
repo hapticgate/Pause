@@ -27,15 +27,66 @@ public static class PerfWarmupTest
             Attachers();
             Physics();
             Transitions();
+            CloudTones();
+            SkyOnTheWayRound();
+            BossSoundSteps();
         }
         finally
         {
+            WorldArtPreload.SyncLoader = null;
+            WorldArtPreload.Clear();
             ArtWarm.SyncLoader = null;
             ArtWarm.Forget();
             ShipSpawn.Reset();
         }
         Debug.Log("[WARM] " + (fails == 0 ? "ALL PASS" : fails + " FAILED"));
         return fails;
+    }
+
+    // ---- the next world's cloud tones are read a stage a frame, not in one (20 ms under the boss's entrance) ----
+    static void CloudTones()
+    {
+        EntryClouds.Clear();
+        int reads = EntryClouds.Reads, calls = 1;
+        while (calls < 10 && !AltitudeClouds.WarmEntry("Storm")) calls++;
+        Check("Storm's cloud tones are warmed in " + EntryClouds.Stages + " calls, one read in the end",
+              calls == EntryClouds.Stages && EntryClouds.Reads == reads + 1, calls + " calls, " + (EntryClouds.Reads - reads) + " reads");
+        AltitudeClouds.Palette staged = default, whole = default;
+        bool a = EntryClouds.Sample("Storm", ref staged);
+        EntryClouds.Clear();
+        AltitudeClouds.WarmEntry("Storm");                 // a warm left half done ...
+        bool b = EntryClouds.Sample("Storm", ref whole);   // ... is finished by whoever needs the tones first
+        Check("... and a half-done warm is finished when the tones are asked for, to the same four",
+              a && b && staged.light.Equals(whole.light) && staged.mid.Equals(whole.mid) && staged.shadow.Equals(whole.shadow) && staged.deep.Equals(whole.deep));
+    }
+
+    // ---- the way on that ends in Space itself holds Space's run sky (else 4096 px of it loaded on the lift-off's swap) ----
+    static void SkyOnTheWayRound()
+    {
+        var asked = new List<string>();
+        var textures = new List<string>();
+        WorldArtPreload.Clear();
+        WorldArtPreload.SyncLoader = (type, path) => { (type == typeof(Sprite) ? asked : textures).Add(path); return null; };
+        WorldArtPreload.QueueNext(WorldManager.LiveWorldCount - 1, WorldManager.LoopWorld, true, WorldManager.Worlds[WorldManager.LoopWorld].displayName);
+        for (int i = 0; i < 50 && !WorldArtPreload.Done; i++) WorldArtPreload.Pump();
+        string sky = BackdropCatalog.Folder("Space") + SpaceSkySelection.Texture;
+        Check("round the chain to Space: the run's sky is asked for before the lift-off", asked.Contains(sky), sky);
+        string flares = BackdropCatalog.Folder("Space") + "flares_" + SpaceSunPick.Current;
+        Check("... and so is the run's sun", textures.Contains(flares), flares);
+        WorldArtPreload.SyncLoader = null;
+        WorldArtPreload.Clear();
+    }
+
+    // ---- a boss's takes warm one cue a step (all of them in one step was 23 ms of file reads) ----
+    static void BossSoundSteps()
+    {
+        FirstUseWarm.Clear();
+        BossAttackAudio.QueueWarm(1);
+        int steps = FirstUseWarm.Queued;
+        Check("Frost's boss sounds warm a cue a step", steps > 2, steps + " steps");
+        BossAttackAudio.QueueWarm(1);
+        Check("... and asking again queues nothing", FirstUseWarm.Queued == steps);
+        FirstUseWarm.Clear();
     }
 
     // ---- what a world warms: exactly the paths its lazy loaders read ----

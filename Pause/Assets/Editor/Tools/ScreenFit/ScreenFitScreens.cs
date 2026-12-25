@@ -52,6 +52,9 @@ public static class ScreenFitScreens
         // (the padding makes the picker finger-sized; the card sits on top, so no tap is stolen or ambiguous).
         new FitWaiver { screen = "dock-popup", kind = "OVERLAP", element = "~DockStartWorld",
                         reason = "modal ship card over the start-world picker's invisible tap padding" },
+        // ... and over the MODE row under the picker: the card is on top and takes the tap, as it does over the rack.
+        new FitWaiver { screen = "dock-popup", kind = "OVERLAP", element = "~DockRunMode",
+                        reason = "modal ship card over the dock header's MODE row" },
         // Developer-only rows: left as they are on purpose (user decision).
         new FitWaiver { screen = "options", kind = "TAPSIZE", element = "/Developer",
                         reason = "DEVELOPER-ONLY rows (DeveloperUnlocks.Available builds; not shipped to players): left as is by decision" },
@@ -600,7 +603,7 @@ public static class ScreenFitScreens
         MenuStyler.StyleScene();
         LeaderboardService.Instance = new LeaderboardService(new FakeLeaderboards(), () => 0f) { Ios = rig.device.ios };
         rig.Sync();
-        Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
+        Add<UpgradeQueueOptions>("~UpgradeQueueOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
@@ -635,7 +638,7 @@ public static class ScreenFitScreens
         rig.Sync();
         // every build shows the player's column; a build that offers developer mode adds its two rows on top
         Add<DeveloperOptions>("~DeveloperOptions");
-        Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
+        Add<UpgradeQueueOptions>("~UpgradeQueueOptions");
         Add<VibrationOptions>("~VibrationOptions");
         Add<PerchOptions>("~PerchOptions");
         Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
@@ -1329,7 +1332,7 @@ public static class ScreenFitScreens
         if (viewport.yMax > dock.HeaderBottomY + .001f) rig.Fail("DOCKLOT", "lot", "the lot's viewport runs up under the header");
         if (viewport.yMin < dock.FooterTopY - .001f) rig.Fail("DOCKLOT", "lot", "the lot's viewport runs down under Back / Lift-off");
         Rect viewPx = rig.PixelRect(viewport);
-        foreach (string name in new[] { "BackButton", "PlayButton", DockStartWorld.PrevName, DockStartWorld.NextName })
+        foreach (string name in new[] { "BackButton", "PlayButton", DockStartWorld.PrevName, DockStartWorld.NextName, DockRunMode.PrevName, DockRunMode.NextName })
         {
             var go = SceneUtil.FindAny(name);
             var sel = go != null ? go.GetComponentInChildren<UnityEngine.UI.Selectable>() : null;

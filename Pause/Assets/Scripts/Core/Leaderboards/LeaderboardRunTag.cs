@@ -10,7 +10,8 @@ using UnityEngine;
 // Play Games keeps one sort value per board, so a row's other numbers ride in its tag.
 //   - every NORMAL-board run writes d, w and r (so the main leaderboard shows score, dust and worlds from one run); no u.
 //   - a POWER-UPS run writes d (all the dust it earned), w and u; no r (its score is the board value). u carries the boosters used
-//     (1 dust x2, 2 clear, 4 homing) and 8 = a paid Rez revive.
+//     (1 dust x2, 2 clear, 4 homing) and 8 = a paid Rez revive. The run boosts of the chests go in a letter of their own, c
+//     (1 Chest Haul, 2 Rare Finds): an older reader skips c and still reads u.
 // The longest in-range tag is about 46 characters (PowerUpsLeaderboardTest pins it). A tag without the letters reads as
 // "not recorded".
 //
@@ -34,7 +35,11 @@ public static class LeaderboardRunTag
     // The bits of the u field: which boosters the run used.
     // PowerRevive: the run used a PAID Rez (the real-money revive, docs/revive-rez.md). It routes the run to the Power-Ups board only,
     // like a booster. An AD revive sets nothing: that run stays on the normal boards.
-    public const int PowerDust = 1, PowerClear = 2, PowerHoming = 4, PowerRevive = 8, PowerAll = PowerDust | PowerClear | PowerHoming | PowerRevive;
+    public const int PowerDust = 1, PowerClear = 2, PowerHoming = 4, PowerRevive = 8, PowerHaul = 16, PowerFinds = 32,
+        PowerAll = PowerDust | PowerClear | PowerHoming | PowerRevive | PowerHaul | PowerFinds;
+    // The score tag's u field holds only these; Chest Haul and Rare Finds go in c. Builds in the wild drop a u above 15, so
+    // the two must stay apart (the shared board stores all six in one number: firebase/firestore.rules takes 1..PowerAll).
+    const int TagUBits = PowerDust | PowerClear | PowerHoming | PowerRevive;
     // The HUD / Shop icon name of the Rez. The art is ordered separately (docs/revive-rez.md); without it a row shows the short text.
     public const string RezIconName = "rez";
 
@@ -52,7 +57,8 @@ public static class LeaderboardRunTag
         if (skin > 0) tag += "k" + Mathf.Min(skin, MostSkin);
         if (dustHundredths >= 0) tag += "d" + System.Math.Min(dustHundredths, MostDust);
         if (worlds >= 0) tag += "w" + Mathf.Min(worlds, MostWorlds);
-        if ((powerUps & PowerAll) != 0) tag += "u" + (powerUps & PowerAll);
+        if ((powerUps & TagUBits) != 0) tag += "u" + (powerUps & TagUBits);
+        if ((powerUps & PowerAll) >> 4 != 0) tag += "c" + ((powerUps & PowerAll) >> 4);
         if (score >= 0) tag += "r" + System.Math.Min(score, MostScore);
         return tag;
     }
@@ -118,7 +124,7 @@ public static class LeaderboardRunTag
         digits = 0;
         while (i < tag.Length && tag[i] >= '0' && tag[i] <= '9' && digits < 4) { h = h * 10 + (tag[i] - '0'); i++; digits++; }
         if (digits == 0) return false;
-        long e = -1, p = -1, k = -1, d = -1, w = -1, u = -1, r = -1;
+        long e = -1, p = -1, k = -1, d = -1, w = -1, u = -1, c = -1, r = -1;
         while (i < tag.Length)
         {
             char key = tag[i];
@@ -138,6 +144,7 @@ public static class LeaderboardRunTag
             else if (key == 'd' && d < 0) d = digits <= 9 ? n : MostDust;
             else if (key == 'w' && w < 0) w = digits <= 4 ? n : 1000000;
             else if (key == 'u' && u < 0) u = digits <= 2 ? n : 0;
+            else if (key == 'c' && c < 0) c = digits <= 2 ? n : 0;
             else if (key == 'r' && r < 0) r = digits <= 10 ? n : MostScore;
             // any other letter is a field from a newer build: skipped
         }
@@ -148,7 +155,8 @@ public static class LeaderboardRunTag
         if (ship != 0 && k >= 1 && k <= MostSkin && ShipSkins.Has(ship, (int)k)) skin = (int)k;
         if (d >= 0 && d <= MostDust) dust = d;
         if (w >= 0 && w <= MostWorlds) worlds = (int)w;
-        if (u > 0 && u <= PowerAll) powerUps = (int)u;
+        if (u > 0 && u <= TagUBits) powerUps = (int)u;
+        if (c > 0 && c <= PowerAll >> 4) powerUps |= (int)c << 4;
         if (r >= 0 && r <= MostScore) runScore = r;
         return ship != 0 || hearts != 0;
     }
@@ -168,9 +176,11 @@ public static class LeaderboardRunTag
         int n = (powerUps & PowerDust) != 0 ? 1 : 0;
         if ((powerUps & PowerClear) != 0) n++;
         if ((powerUps & PowerHoming) != 0) n++;
+        if ((powerUps & PowerHaul) != 0) n++;
+        if ((powerUps & PowerFinds) != 0) n++;
         // A paid Rez is not a booster: it leads the short form ("REZ", "REZ +1" with one booster too) so BOTH / ALL 3 keep their meaning.
         if ((powerUps & PowerRevive) != 0) return n == 0 ? "REZ" : "REZ +" + n;
-        return n == 3 ? "ALL 3" : n == 2 ? "BOTH" : PowerUpLabel(powerUps);
+        return n >= 3 ? "ALL " + n : n == 2 ? "BOTH" : (powerUps & PowerHaul) != 0 ? "HAUL" : (powerUps & PowerFinds) != 0 ? "FINDS" : PowerUpLabel(powerUps);
     }
 
     // The Shop/HUD icon names of the boosters a row used, in the HUD order (dust, homing, clear); empty for none.
@@ -180,6 +190,8 @@ public static class LeaderboardRunTag
         var list = new System.Collections.Generic.List<string>(3);
         if ((powerUps & PowerDust) != 0) list.Add("booster_dust_x2");
         if ((powerUps & PowerHoming) != 0) list.Add("booster_homing_atoms");
+        if ((powerUps & PowerHaul) != 0) list.Add("booster_chest_haul");
+        if ((powerUps & PowerFinds) != 0) list.Add("booster_rare_finds");
         if ((powerUps & PowerClear) != 0) list.Add("booster_hazard_clear");
         if ((powerUps & PowerRevive) != 0) list.Add(RezIconName);
         return list.ToArray();
@@ -193,6 +205,8 @@ public static class LeaderboardRunTag
         if ((powerUps & PowerDust) != 0) label = "DUST x2";
         if ((powerUps & PowerClear) != 0) label += (label.Length > 0 ? " + " : "") + "CLEAR";
         if ((powerUps & PowerHoming) != 0) label += (label.Length > 0 ? " + " : "") + "HOMING";
+        if ((powerUps & PowerHaul) != 0) label += (label.Length > 0 ? " + " : "") + "CHEST HAUL";
+        if ((powerUps & PowerFinds) != 0) label += (label.Length > 0 ? " + " : "") + "RARE FINDS";
         if ((powerUps & PowerRevive) != 0) label += (label.Length > 0 ? " + " : "") + "REZ";
         return label;
     }

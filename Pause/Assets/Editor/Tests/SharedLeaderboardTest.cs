@@ -38,8 +38,10 @@ public static class SharedLeaderboardTest
     {
         SharedLeaderboardService.SharingKey, SharedLeaderboardService.PendingKey, SharedLeaderboardService.SubmittedKey,
         SharedLeaderboardService.BoundUidKey, SharedLeaderboardService.RoundsKey,
-        SharedLeaderboardService.SeasonBestKey, SharedLeaderboardService.BoardSeasonKey,
-        SharedLeaderboardService.LastSeenKey, LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
+        SharedLeaderboardService.SeasonBestKey, SharedLeaderboardService.SeasonBestKey + ".uid-local", SharedLeaderboardService.SeasonBestKey + ".uid-second",
+        SharedLeaderboardService.SeasonBestKey + ".uid-someone-else", SharedLeaderboardService.BoardSeasonKey,
+        SharedLeaderboardService.LastSeenKey, SharedLeaderboardService.DeleteOwedKey, SharedLeaderboardService.LegacyDeleteOwedKey,
+        SharedLeaderboardService.SharedDeviceKey, LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
         LeaderboardService.BoundPlayerKey, LeaderboardService.SeasonKey, RunScore.BestScoreKey, AccountLink.DisconnectedKey,
     };
 
@@ -59,6 +61,8 @@ public static class SharedLeaderboardTest
             Reading();
             Paging();
             SyncAndDelete();
+            DeleteOffline();
+            DeleteOwedPerAccount();
             Hook();
             Seasons();
             RankGroups();
@@ -461,11 +465,22 @@ public static class SharedLeaderboardTest
         tags.Save(LeaderboardService.SubmittedKey);
         fake.Uid = "uid-second";
         s.Flush();
-        Check("uid: a new uid drops the old record and re-queues the device's runs of the season",
+        Check("uid: a new uid drops the old record",
               !s.Submitted(SharedTable.Main).IsFull && PlayerPrefs.GetString(SharedLeaderboardService.BoundUidKey, "") == "uid-second");
         Advance(s, 3f);
         Advance(s, 13f);
-        Check("uid: and uploads them under the new uid", fake.Get(SharedTable.Main, "uid-second") != null);
+        Check("uid: the last account's runs are not uploaded under the new uid, and the new one starts with no season best",
+              fake.Get(SharedTable.Main, "uid-second") == null && !s.HasPending && s.SeasonBest(SharedTable.Main).IsEmpty);
+        s.OfferRun(Stats(1200, 1f, 1));
+        Advance(s, 3f);
+        Advance(s, 13f);
+        Check("uid: the new account's own run goes up under its uid", fake.Get(SharedTable.Main, "uid-second") != null && fake.Get(SharedTable.Main, "uid-second").score == 1200);
+        fake.Uid = "uid-local";
+        s.Flush();
+        Check("uid: back on the first account its season best is still the device's (" + s.SeasonBest(SharedTable.Main).score + ")", s.SeasonBest(SharedTable.Main).score == 7000);
+        fake.Uid = "uid-second";
+        s.Flush();
+        Check("uid: ... and the second account's came back too", s.SeasonBest(SharedTable.Main).score == 1200);
     }
 
     // ---- 4 reading ----
@@ -715,6 +730,113 @@ public static class SharedLeaderboardTest
         fake.DeleteFails = true;
         s.DeleteMyScores(r => report = r);
         Check("delete: offline changes nothing", !report.docsDeleted && fake.Get(SharedTable.Main, "uid-local") != null && SharedLeaderboardService.SharingOn);
+    }
+
+    // ---- 6b DELETE MY DATA with no connection ----
+    // The delete's acknowledgement never comes while offline. It must not hold the session (season bests are still recorded, the
+    // panel gets its answer), nothing may be uploaded before the delete has gone through, and it is tried again later.
+    static void DeleteOffline()
+    {
+        var s = Service();
+        s.OfferRun(Stats(9000, 1f, 2));
+        Advance(s, 3f);
+        Check("offline delete: the row is on the board", fake.Get(SharedTable.Main, "uid-local") != null);
+        fake.DeleteNeverAnswers = true;
+        int answers = 0; SharedLeaderboardService.DeleteReport report = null;
+        s.DeleteMyScores(r => { report = r; answers++; });
+        Check("offline delete: asked, no answer yet", fake.DeleteCalls == 1 && answers == 0);
+        Advance(s, 30f);
+        Check("offline delete: the panel is answered after a wait (not deleted), once", answers == 1 && report != null && !report.docsDeleted);
+        s.OfferRun(Stats(9500, 1f, 2));
+        Check("offline delete: a run flown meanwhile is still recorded as the device's season best (" + s.SeasonBest(SharedTable.Main).score + ")",
+              s.SeasonBest(SharedTable.Main).score == 9500);
+        int uploads = fake.UploadCalls;
+        Advance(s, 5f); s.Flush(); s.SyncNow();
+        Check("offline delete: nothing is uploaded before the delete has gone through", fake.UploadCalls == uploads && fake.Get(SharedTable.Main, "uid-local").score == 9000);
+        // back online: it is tried again by itself and goes through
+        fake.DeleteNeverAnswers = false;
+        for (int i = 0; i < 6 && fake.Get(SharedTable.Main, "uid-local") != null; i++) Advance(s, 30f);
+        Check("offline delete: tried again later, the row is gone, sharing is off, the panel is not answered twice",
+              fake.DeleteCalls >= 2 && fake.Get(SharedTable.Main, "uid-local") == null && !SharedLeaderboardService.SharingOn && answers == 1 && !s.HasPending);
+        SharedLeaderboardService.SharingOn = true;
+
+        // the acknowledgement that arrives late (the first call's) finishes it too
+        s = Service();
+        s.OfferRun(Stats(9000, 1f, 2));
+        Advance(s, 3f);
+        fake.DeleteNeverAnswers = true;
+        s.DeleteMyScores(r => { });
+        Advance(s, 30f);
+        var held = fake.HeldDelete;
+        fake.DeleteNeverAnswers = false;
+        if (held != null) held(true, true);
+        s.OfferRun(Stats(9900, 1f, 2));
+        Advance(s, 3f); Advance(s, 13f);
+        Check("offline delete: a late acknowledgement settles it: sharing off, nothing queued or sent after",
+              held != null && !SharedLeaderboardService.SharingOn && !s.HasPending);
+        SharedLeaderboardService.SharingOn = true;
+
+        // owed across a restart: the next launch finishes it before anything can be sent
+        s = Service();
+        s.OfferRun(Stats(9000, 1f, 2));
+        Advance(s, 3f);
+        fake.DeleteNeverAnswers = true;
+        s.DeleteMyScores(r => { });
+        var keptFake = fake;
+        var relaunched = new SharedLeaderboardService(keptFake, () => now) { PlatformSignedIn = () => true, Disconnected = () => false };
+        keptFake.DeleteNeverAnswers = false;
+        relaunched.OfferRun(Stats(9700, 1f, 2));
+        for (int i = 0; i < 6 && keptFake.Get(SharedTable.Main, "uid-local") != null; i++) { now += 30f; keptFake.Now = 1000000 + now; relaunched.Tick(); }
+        Check("offline delete: after a restart the delete still goes through, and the 9700 run was never uploaded",
+              keptFake.Get(SharedTable.Main, "uid-local") == null && !SharedLeaderboardService.SharingOn);
+        SharedLeaderboardService.SharingOn = true;
+        Context();
+    }
+
+    // An owed delete belongs to the account that asked: A asks offline, signs out, B signs in on the same device, then A returns.
+    static void DeleteOwedPerAccount()
+    {
+        var s = Service();
+        s.OfferRun(Stats(9000, 1f, 2));
+        Advance(s, 3f);
+        fake.DeleteNeverAnswers = true;
+        s.DeleteMyScores(r => { });
+        Advance(s, 30f);
+        int asked = fake.DeleteCalls;
+        fake.DeleteNeverAnswers = false;
+        // (accounts change as in the game: signed out, and the service signs the next one in itself)
+        fake.Seed(SharedTable.Main, "uid-second", Row(700, 100, 1, SeasonConfig.BoardSeason));
+        fake.SignedIn = false; fake.Uid = "uid-second";
+        for (int i = 0; i < 8; i++) Advance(s, 70f);
+        Check("owed delete: another account signs in: nothing of its is deleted", fake.IsSignedIn && fake.DeleteCalls == asked && fake.Get(SharedTable.Main, "uid-second") != null);
+        Check("owed delete: ... its sharing stays on and nothing of the first account's is owed to it", SharedLeaderboardService.SharingOn && !s.DeleteOwed);
+        s.OfferRun(Stats(1200, 1f, 1));
+        Advance(s, 3f); Advance(s, 13f);
+        Check("owed delete: ... it uploads its own runs, not the first account's best (" + fake.Get(SharedTable.Main, "uid-second").score + ")",
+              fake.Get(SharedTable.Main, "uid-second").score == 1200);
+        Check("owed delete: ... and it is still owed to the first", SharedLeaderboardService.DeleteOwedFor("uid-local") && fake.Get(SharedTable.Main, "uid-local") != null);
+        fake.SignedIn = false; fake.Uid = "uid-local";
+        for (int i = 0; i < 4; i++) Advance(s, 70f);
+        Check("owed delete: the first account is back: its row goes, its sharing is off, nothing is owed",
+              fake.Get(SharedTable.Main, "uid-local") == null && !SharedLeaderboardService.SharingOn && !SharedLeaderboardService.DeleteOwedFor("uid-local"));
+        Check("owed delete: ... and the other account's row is still there", fake.Get(SharedTable.Main, "uid-second").score == 1200);
+        // the other one again: the switch is the device's, and it is turned back on as after any delete
+        fake.SignedIn = false; fake.Uid = "uid-second";
+        SharedLeaderboardService.SharingOn = true;
+        Advance(s, 70f); s.Flush(); Advance(s, 16f);
+        Check("owed delete: the other account has its own best back, not the deleted account's (" + s.SeasonBest(SharedTable.Main).score + ")",
+              fake.IsSignedIn && s.SeasonBest(SharedTable.Main).score == 1200 && fake.Get(SharedTable.Main, "uid-second").score == 1200);
+
+        // a flag from before it named an account: dropped, nobody's rows are touched
+        s = Service();
+        s.OfferRun(Stats(9000, 1f, 2));
+        Advance(s, 3f);
+        PlayerPrefs.SetInt(SharedLeaderboardService.LegacyDeleteOwedKey, 1);
+        for (int i = 0; i < 4; i++) Advance(s, 30f);
+        Check("owed delete: a flag with no account deletes nothing and is forgotten",
+              fake.DeleteCalls == 0 && fake.Get(SharedTable.Main, "uid-local") != null && !PlayerPrefs.HasKey(SharedLeaderboardService.LegacyDeleteOwedKey));
+        SharedLeaderboardService.SharingOn = true;
+        Context();
     }
 
     // ---- 7 seasons ----

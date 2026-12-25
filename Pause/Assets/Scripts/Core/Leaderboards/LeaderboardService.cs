@@ -130,6 +130,10 @@ public sealed class LeaderboardService
         NewBestReset.Run();
         MigrateRetiredBoards();
         MigrateSeason();
+        // The normal best is pinned NOW, from what this device itself has seen: a fresh install has no key yet (nothing above
+        // writes one for it), and the cloud save that lands after sign-in restores RunScore.SavedBest -- boosted and paid-Rez
+        // runs included -- which LocalBest(false) would otherwise read and the account-bind backfill post to Top Score.
+        SeedLocalBests();
         SharedLeaderboardService.Install();
         SocialBridge.SignedIn -= OnSignedInStatic;
         SocialBridge.SignedIn += OnSignedInStatic;
@@ -337,6 +341,20 @@ public sealed class LeaderboardService
     {
         if (boosted) return PlayerPrefs.GetInt(BoostedBestKey, 0);
         return PlayerPrefs.HasKey(NormalBestKey) ? PlayerPrefs.GetInt(NormalBestKey, 0) : RunScore.SavedBest;
+    }
+
+    // The route bests are ONE player's. When another store player binds on this device the last player's are put away under
+    // their id (and the season) and this player's own come back -- 0 on a first visit -- so nobody's best is posted as
+    // somebody else's, and switching back loses nothing. (RunScore.SavedBest is the cloud save's and follows the account there.)
+    public static string PlayerBestKey(string key, string player) { return key + ".s" + LeaderboardBoards.Season + "." + player; }
+
+    static void SwapLocalBests(string from, string to)
+    {
+        foreach (string key in new[] { NormalBestKey, BoostedBestKey })
+        {
+            if (PlayerPrefs.HasKey(key)) PlayerPrefs.SetInt(PlayerBestKey(key, from), PlayerPrefs.GetInt(key, 0));
+            PlayerPrefs.SetInt(key, PlayerPrefs.GetInt(PlayerBestKey(key, to), 0));
+        }
     }
 
     public static void RecordLocalBest(bool boosted, long score)
@@ -691,6 +709,8 @@ public sealed class LeaderboardService
                 pending.entries.Clear();
                 pending.Save(PendingKey);
             }
+            // ... and so are the device's route bests: the backfill below would post them as this player's.
+            SwapLocalBests(bound, id);
         }
         submitted.entries.Clear();
         submitted.Save(SubmittedKey);

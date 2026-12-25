@@ -2,14 +2,14 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// The RANDOM UPGRADES row of the Settings screen (leaderboardS3), first of the switches, with one line under it saying
-// what it does (RandomUpgrades). Built like the other switch rows; it always shows the mode in use.
-public class RandomUpgradesOptions : MonoBehaviour
+// The UPGRADE QUEUE row of the Settings screen (leaderboardS3), first of the switches (docs/upgrade-queue.md): on,
+// level-ups and chests wait until the pilot opens them; off, they stop the flight as before. Built like the other switch
+// rows. A run latches it at its start (UpgradeQueue.BeginRun).
+public class UpgradeQueueOptions : MonoBehaviour
 {
-    public const string RowName = "RandomUpgradesToggle", HintName = "RandomUpgradesHint";
-    public const float RowH = 88f, RowW = 520f, HitPad = 6f, HintH = 36f;
-    public const float RowY = OptionsLayout.RandomUpgradesY;
-    public const string HintLine = "Level-ups and chests pick for you,\nso the flight never stops";
+    public const string RowName = "UpgradeQueueToggle";
+    public const float RowH = 88f, RowW = 520f, HitPad = 6f;
+    public const float RowY = OptionsLayout.UpgradeQueueY;
 
     Text label;
     OptionsSwitch toggle;
@@ -23,11 +23,11 @@ public class RandomUpgradesOptions : MonoBehaviour
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "leaderboardS3" && FindFirstObjectByType<RandomUpgradesOptions>() == null)
-            new GameObject("~RandomUpgradesOptions").AddComponent<RandomUpgradesOptions>();
+        if (scene.name == "leaderboardS3" && FindFirstObjectByType<UpgradeQueueOptions>() == null)
+            new GameObject("~UpgradeQueueOptions").AddComponent<UpgradeQueueOptions>();
     }
 
-    public static string Caption(bool on) { return on ? "RANDOM UPGRADES  ON" : "RANDOM UPGRADES  OFF"; }
+    public static string Caption(bool on) { return on ? "UPGRADE QUEUE  ON" : "UPGRADE QUEUE  OFF"; }
 
     void Start()
     {
@@ -40,22 +40,20 @@ public class RandomUpgradesOptions : MonoBehaviour
         if (button != null && button.targetGraphic != null)
             button.targetGraphic.raycastPadding = new Vector4(0f, -HitPad, 0f, -HitPad);
         if (label != null) OneSizeText.Apply(label, 18, 34);
-        toggle = OptionsSwitch.Attach(row, label, RandomUpgrades.Enabled);
-        var hint = OptionsLayout.Heading(row.transform.parent, template, HintName, HintLine, OptionsLayout.RandomHintY).GetComponent<Text>();
-        OneSizeText.Apply(hint, 16, 20);
+        toggle = OptionsSwitch.Attach(row, label, UpgradeQueue.Enabled);
         Refresh();
     }
 
     public void Toggle()
     {
-        RandomUpgrades.Enabled = !RandomUpgrades.Enabled;
+        UpgradeQueue.Enabled = !UpgradeQueue.Enabled;
         Refresh();
     }
 
     void Refresh()
     {
         if (label == null) return;
-        bool on = RandomUpgrades.Enabled;
+        bool on = UpgradeQueue.Enabled;
         label.text = Caption(on);
         label.color = on ? AkiraPalette.Bone : AkiraPalette.Muted;
         if (toggle != null) toggle.Set(on);

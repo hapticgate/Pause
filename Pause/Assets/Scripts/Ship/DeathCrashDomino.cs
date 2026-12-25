@@ -665,7 +665,7 @@ public partial class DeathCrash
                         if (asyncPixels.Length < w * h) asyncPixels = new Color32[w * h];
                         if (rowsFlipped == 0) Unity.Collections.NativeArray<Color32>.Copy(data, asyncPixels, w * h);
                         else for (int y = 0; y < h; y++) Unity.Collections.NativeArray<Color32>.Copy(data, (h - 1 - y) * w, asyncPixels, y * w, w);
-                        if (targetSets.Count > MaxCachedTargetSets) targetSets.Clear();   // (let go, not destroyed: pieces may be tumbling)
+                        if (targetSets.Count > MaxCachedTargetSets) RetireTargetSets();   // (let go, not destroyed yet: pieces may be tumbling)
                         var set = CutPixels(sprite, asyncPixels, w, h, -1, 0, count);
                         if (set != null) { targetSets[key] = set; AsyncCutsMade++; ok = true; }
                     }
@@ -701,6 +701,39 @@ public partial class DeathCrash
     // Tests: the readback's row order as probed (-1 not yet), and a way to wait for it.
     public static int RowsFlipped => rowsFlipped;
     public static void EnsureRowOrderProbed() { if (rowsFlipped == -1) ProbeRowOrder(); }
+
+    // ---- the sets the cache let go of ----
+    // A full cache used to be emptied and nothing destroyed ("pieces may be tumbling"), which left every piece texture of 65 cut
+    // drawings alive until the next asset sweep, and that only comes with a world change: a soak that stayed in one world held
+    // 442 piece textures after fifteen minutes of fighting, and 106 with this (PerfSoak, PS_SQUAD=1). The sets are kept on a
+    // list instead and destroyed RetireSeconds of flight later: longer than a piece tumbles (1.15 s) and than the kill cam's tape
+    // (6.4 s at most), so nothing on screen or on the tape still draws them. Never during a death (the crash, the kill cam and the
+    // Last Stand archive draw what the tape holds).
+    public const float RetireSeconds = 10f;
+    static readonly List<FragmentSet> retired = new List<FragmentSet>();
+    static readonly List<float> retiredAt = new List<float>();
+    static float retireClock;
+    public static int RetiredSets { get { return retired.Count; } }
+    public static int RetiredDestroyed { get; private set; }
+
+    static void RetireTargetSets()
+    {
+        foreach (var s in targetSets.Values) if (s != null) Retire(s);
+        targetSets.Clear();
+    }
+    static void Retire(FragmentSet s) { retired.Add(s); retiredAt.Add(retireClock); }
+    public static void RetireForTests(FragmentSet s) { if (s != null) Retire(s); }
+
+    // HazardRuntime.Step, with the flight's own frame time (0 while the world is frozen: a frozen piece is still on screen).
+    public static void TickRetired(float dt)
+    {
+        if (retired.Count == 0) return;
+        if (dt > 0f) retireClock += dt;
+        if (Running || buttonClicks.playerDied || KillCam.Playing) return;
+        int n = 0;
+        while (n < retired.Count && retireClock - retiredAt[n] >= RetireSeconds) { retired[n].Destroy(); n++; RetiredDestroyed++; }
+        if (n > 0) { retired.RemoveRange(0, n); retiredAt.RemoveRange(0, n); }
+    }
 
     // The pieces cut so far are let go (a world left behind, the run's scene gone): the table is emptied and the
     // next asset sweep frees the piece textures nothing draws any more. Pieces still tumbling keep theirs.

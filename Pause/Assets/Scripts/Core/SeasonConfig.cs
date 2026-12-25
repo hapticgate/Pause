@@ -21,6 +21,8 @@ public static class SeasonConfig
     // data is reset once (Season2Migration). THE RELEASE STEP MUST CONFIRM THIS (release-android step 3): if the
     // release ends up with another code, set this to that code in the same version-bump PR. BuildScript refuses a
     // release build whose bundleVersionCode is below it. iOS CFBundleVersion defaults to the same number.
+    // 10043 went to TestFlight with Season 3 in it, so it stays the threshold although the release is 10044: a save
+    // last run on 10043 is already reset, and raising this would count it as Season 2 if its season stamp were lost.
     public const int Season3VersionCode = 10043;
 
     // HISTORY: the version code of the release that shipped Season 2 (its reset ran for saves below it).

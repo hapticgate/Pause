@@ -217,12 +217,13 @@ public class startMenu : MonoBehaviour {
             // 22..38 (footer 22..28), no best-fit: HomeButtonFit gives each label one size from one measurement (best-fit's
             // run of sizes per device scale overflowed Orbitron-Bold's atlas)
             foreach (var label in button.GetComponentsInChildren<Text>(true))
-                HomeButtonFit.SetRange(label, 22, name == "QuitButton" || name == PrivacyButtonName ? 28 : 38);
+                if (label.name != RandomTagName) HomeButtonFit.SetRange(label, 22, name == "QuitButton" || name == PrivacyButtonName ? 28 : 38);
         }
         // Every button's plate hugs its own label (text preferred width + equal padding); finger-sized hit areas stay.
         if (panel != null) HomeButtonFit.FitColumn(panel.transform, Mathf.Min(520f, width * 0.78f));
         foreach (string name in new[] { "QuitButton", PrivacyButtonName, HomeSignIn.ButtonName })
             HomeButtonFit.FitFooter(name, FooterRowUnits, FooterSideGap * .5f);
+        ShowRandomTag();
         layoutTextStamp = HomeButtonFit.TextStamp(panel != null ? panel.transform : null);
         // Short / wide screens: the column rose (footer deficit) or the canvas floor scaled it up while the world-space
         // logo stayed put. Whatever the shape, the logo ends up clear of the column (lifted, then shrunk if need be).
@@ -231,6 +232,45 @@ public class startMenu : MonoBehaviour {
                 LogoClearShare * rowShare);
         layoutWidth = ScreenInfo.Width;
         layoutHeight = ScreenInfo.Height;
+    }
+
+    // PLAY starts a run without opening the dock: while RANDOM MODE is the one picked there, a small word beside PLAY
+    // says so (read only; nothing for NORMAL).
+    public const string RandomTagName = "RandomTag";
+    public const float RandomTagGap = 10f, RandomTagWidth = 130f;
+
+    void ShowRandomTag()
+    {
+        var play = SceneUtil.FindAny("PlayButton");
+        if (play == null) return;
+        var found = play.transform.Find(RandomTagName);
+        if (!RandomMode.Selected) { if (found != null) found.gameObject.SetActive(false); return; }
+        var label = found != null ? found.GetComponent<Text>() : null;
+        if (label == null)
+        {
+            var own = play.GetComponentInChildren<Text>(true);
+            var go = new GameObject(RandomTagName, typeof(RectTransform), typeof(Text), typeof(Outline));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(play.transform, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(1f, .5f);
+            rt.pivot = new Vector2(0f, .5f);
+            rt.anchoredPosition = new Vector2(RandomTagGap, 0f);
+            rt.sizeDelta = new Vector2(RandomTagWidth, 34f);
+            label = go.GetComponent<Text>();
+            label.font = own != null ? own.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.fontSize = 20;
+            label.fontStyle = FontStyle.Bold;
+            label.alignment = TextAnchor.MiddleLeft;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.color = AkiraPalette.Amber;
+            label.raycastTarget = false;
+            var edge = go.GetComponent<Outline>();
+            edge.effectColor = AkiraPalette.Ink;
+            edge.effectDistance = new Vector2(2f, -2f);
+            label.text = RandomMode.RandomWord;
+        }
+        label.gameObject.SetActive(true);
     }
 
     const float group_spacing = 12f;

@@ -144,7 +144,9 @@ public static class Season2Migration
         spent.boosters = (long)(Math.Max(0, s.boostDustBought) + Math.Max(0, s.boostDustBought5m)) * Whole(Boosters.DustBoosterPrice)
                        + (long)Math.Max(0, s.boostClearBought) * Whole(Boosters.HazardClearPrice)
                        + (long)(Math.Max(0, s.boostHomingBought) + Math.Max(0, s.boostHomingBought5m)) * Whole(Boosters.HomingPrice)
-                       + (long)Math.Max(0, s.boostRushBought) * Whole(Boosters.AtomRushPrice);
+                       + (long)Math.Max(0, s.boostRushBought) * Whole(Boosters.AtomRushPrice)
+                       + (long)Math.Max(0, s.boostHaulBought) * Whole(Boosters.ChestHaulPrice)
+                       + (long)Math.Max(0, s.boostFindsBought) * Whole(Boosters.RareFindsPrice);
         // Limit-break steps (1.3.0; a Season 1 save has none, so Season 2's refund is unchanged): the next reset takes
         // them back with the colours (ResetToStock), so their ladder cost is part of what it refunds.
         var hearts = ProgressSnapshot.LimitCounts(s.limitHearts);
@@ -218,6 +220,7 @@ public static class Season2Migration
         s.boostClearBought = s.boostClearUsed = 0;
         s.boostHomingBought = s.boostHomingBought5m = s.boostHomingUsedMs = 0;
         s.boostRushBought = s.boostRushUsed = 0;
+        s.boostHaulBought = s.boostHaulUsed = s.boostFindsBought = s.boostFindsUsed = 0;
         s.ClearRecords();
         ResetAtlasLog(s);
         ResetWorlds(s);

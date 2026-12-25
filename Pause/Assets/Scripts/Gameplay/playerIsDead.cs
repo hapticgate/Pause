@@ -48,7 +48,6 @@ public class playerIsDead : MonoBehaviour
         // Bank the run and its star-dust score bonus first, so the totals
         // below (and the dust written) include it.
         float scoreBonus = score.SettleCurrentRun();
-        if (score.paysRealDust) RandomUpgrades.OnRunEnd();
         SaveDustForResults();
         AdManager.OnRunEnd(true);       // ads: loads are allowed again; the rewarded flag resets for this death
         AdManager.OnDeathPanel();
@@ -173,10 +172,7 @@ public class playerIsDead : MonoBehaviour
     public static void RevealResults(GameObject canvas)
     {
         if (canvas != null && PresentationReady(canvas.transform))
-        {
             canvas.SetActive(true);
-            UpgradeChoicePopup.TryQueue();
-        }
     }
 
     static void SaveKillCam(bool newBest, bool ranked, long runScore)

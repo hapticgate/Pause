@@ -37,7 +37,7 @@ public sealed class LevelBarHud : MonoBehaviour
     int shownVersion = -1, shownLevel = -1;
     CanvasGroup group;
     Outline backEdge, plateEdge;
-    float line;
+    float line, badgeWidth;
     Rect lineBar, linePlate;   // where the slim line puts them, in the group's local units
     bool wasFlashing, wasFlashingFill;
     float targetFill, lastNow;
@@ -50,6 +50,10 @@ public sealed class LevelBarHud : MonoBehaviour
 
     public static string LabelFor(int level) { return "LV " + level; }
 
+    public static LevelBarHud Live { get; private set; }
+    // THE UPGRADE QUEUE'S BADGE ("+N" and the shut chest): at the end of the slim line, which gives it the room.
+    public UpgradeBadge Badge { get; private set; }
+
     // `board`: the read-out's ScoreHud (its BoardPanel carries the frame the bar must stay inside); null: the row's own width.
     public static LevelBarHud Attach(Text speedText, ScoreHud board = null)
     {
@@ -57,6 +61,7 @@ public sealed class LevelBarHud : MonoBehaviour
         var hud = speedText.GetComponent<LevelBarHud>() ?? speedText.gameObject.AddComponent<LevelBarHud>();
         hud.board = board;
         hud.Init(speedText);
+        Live = hud;
         return hud;
     }
 
@@ -96,6 +101,7 @@ public sealed class LevelBarHud : MonoBehaviour
         label.raycastTarget = false;
         label.color = AkiraPalette.Ink;
         backEdge = Edge(back); plateEdge = Edge(plate);
+        Badge = new UpgradeBadge(row, label.font != null ? label.font : AtlasLogUi.FindFont());
         Refresh(Time.unscaledTime, true);
     }
 
@@ -124,8 +130,9 @@ public sealed class LevelBarHud : MonoBehaviour
         if (board.BoardPanel != null) width = Mathf.Min(width, board.BoardPanel.rect.width - 2f * ScoreHud.LineInset);
         float top = foot.y - LineGap;
         linePlate = new Rect(foot.x, top - PlateHeight, PlateWidth, PlateHeight);
+        float reserve = badgeWidth > 0f ? badgeWidth + UpgradeBadge.Gap : 0f;
         lineBar = new Rect(linePlate.xMax + LineBarGap, linePlate.center.y - LineBarHeight * .5f,
-                           Mathf.Max(0f, width - PlateWidth - LineBarGap), LineBarHeight);
+                           Mathf.Max(0f, width - PlateWidth - LineBarGap - reserve), LineBarHeight);
     }
 
     // A flat strip along the row's top (crisp pixel edges, like the plate): the dark track, and the gold fill over it,
@@ -194,6 +201,13 @@ public sealed class LevelBarHud : MonoBehaviour
         if (ShownFill < targetFill) ShownFill = Mathf.Min(targetFill, ShownFill + CreepPerSecond * Mathf.Max(0f, now - lastNow));
         lastNow = now;
         // (every frame: the row's width settles with the layout, the board can widen, and the line slides)
+        badgeWidth = 0f;
+        if (Badge != null)
+        {
+            // (a box still flying to its icon is not counted until it lands)
+            int boxes = UpgradeQueue.Active ? Mathf.Max(0, UpgradeQueue.Boxes - UpgradeQueueRunner.Flying) : 0;
+            badgeWidth = Badge.Set(UpgradeQueue.Active ? UpgradeQueue.CountOf(QueueKind.Level) : 0, boxes, boxes > 0 && UpgradeQueue.CountOf(QueueKind.Chest) == 0);
+        }
         PlaceLine();
         var at = new Vector2(-(ScoreHud.SpeedBadgeReserve + PlateGap), -2f);
         if (line > 0f)
@@ -203,6 +217,11 @@ public sealed class LevelBarHud : MonoBehaviour
             at = Vector2.Lerp(at, new Vector2(linePlate.xMax - r.xMax, linePlate.center.y - r.center.y), line);
         }
         plate.rectTransform.anchoredPosition = at;
+        if (Badge != null)
+        {
+            Vector2 end = line > 0f ? new Vector2(lineBar.xMax + UpgradeBadge.Gap, lineBar.center.y) - ((RectTransform)group.transform).rect.center : Vector2.zero;
+            Badge.Place(end, line >= 1f, now);
+        }
         SetFill(back, 1f);
         SetFill(bar, ShownFill);
         bar.color = flashing ? Color.Lerp(AkiraPalette.Bone, BarColour, since / FlashSeconds) : BarColour;

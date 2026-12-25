@@ -38,7 +38,9 @@ public static class PerfSoak
         {
             var go = new GameObject("~PerfSoakRunner") { hideFlags = HideFlags.HideAndDontSave };
             Object.DontDestroyOnLoad(go);
-            go.AddComponent<PerfSoakRunner>().Begin();
+            // PS_SCENARIO: the named situations with frame distributions (PerfScenarioRunner) instead of the growth soak
+            if (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("PS_SCENARIO"))) go.AddComponent<PerfScenarioRunner>().Begin();
+            else go.AddComponent<PerfSoakRunner>().Begin();
             if (System.Environment.GetEnvironmentVariable("PS_PROFILE") == "1") StartProfile();
         }
         else if (change == PlayModeStateChange.EnteredEditMode)

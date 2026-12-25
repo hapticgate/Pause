@@ -8,7 +8,7 @@ using UnityEngine.UI;
 //              close show NOTHING
 //   one line   the most painful true one wins: boss, fusion, evolution, score, dust
 //   it fits    on the BREAKDOWN card's title row: right of the title, inside the card, over no row, in every world's
-//              frame, with the widest numbers; the REVIVE card and YOU CHOOSE NOW draw on their own layers above it
+//              frame, with the widest numbers; the REVIVE card draws on its own layer above it
 //   scripts/unity-batch.sh -executeMethod AllTests.RunSuites -suites SoCloseTest
 public static class SoCloseTest
 {
@@ -191,7 +191,7 @@ public static class SoCloseTest
         view.Skip();
         Check("a line that could not fit is not shown cut off: it is left out", view.SoCloseText == null);
         // the two things that can sit over the results draw on their own layers, above the panel
-        Check("YOU CHOOSE NOW and the REVIVE card are their own overlays, not rows of the panel (they cannot push or cover the line's layout)",
-              UpgradeChoicePopup.SortingOrder > 0 && TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/UI/DeathPanelView.cs")).IndexOf("ReviveOfferCard") < 0);
+        Check("the REVIVE card is its own overlay, not a row of the panel (it cannot push or cover the line's layout)",
+              TestHarness.StripComments(System.IO.File.ReadAllText("Assets/Scripts/UI/DeathPanelView.cs")).IndexOf("ReviveOfferCard") < 0);
     }
 }

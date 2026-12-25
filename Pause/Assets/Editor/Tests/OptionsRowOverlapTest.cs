@@ -68,7 +68,7 @@ public static class OptionsRowOverlapTest
             LeaderboardService.Instance = new LeaderboardService(new FakeLeaderboards(), () => 0f) { Ios = rig.device.ios };
             rig.Sync();
             if (dev) Add<DeveloperOptions>("~DeveloperOptions");
-            Add<RandomUpgradesOptions>("~RandomUpgradesOptions");
+                        Add<UpgradeQueueOptions>("~UpgradeQueueOptions");
             Add<VibrationOptions>("~VibrationOptions");
             Add<PerchOptions>("~PerchOptions");
             Add<UpgradeOfferOptions>("~UpgradeOfferOptions");
@@ -275,11 +275,10 @@ public static class OptionsRowOverlapTest
             slTop = Mathf.Max(slTop, r.yMax);
         }
         Check(tag + "every switch sits above every slider", swBottom >= slTop - 1f);
-        Check(tag + "switch order RANDOM UPGRADES > VIBRATION > UPGRADE OFFERS > sound switches",
+        Check(tag + "switch order UPGRADE QUEUE > VIBRATION > UPGRADE OFFERS > sound switches",
               sw[0].yMin >= sw[1].yMax - 1f && sw[1].yMin >= sw[2].yMax - 1f && sw[2].yMin >= Mathf.Max(sw[3].yMax, sw[4].yMax) - 1f);
         Check(tag + "EFFECTS and MUSIC switches side by side", Mathf.Abs(sw[3].y - sw[4].y) < 1f && sw[3].xMax <= sw[4].xMin + 1f);
-        var hint = Px(rig, RandomUpgradesOptions.HintName);
-        Check(tag + "the RANDOM UPGRADES line sits between its switch and VIBRATION", hint.width > 1f && hint.center.y < sw[0].yMin && hint.center.y > sw[1].yMax);
+        Check(tag + "no RANDOM UPGRADES row is left", GameObject.Find("RandomUpgradesToggle") == null);
         Check(tag + "EFFECTS and MUSIC sliders side by side", Mathf.Abs(sl[0].y - sl[1].y) < 1f && sl[0].xMax <= sl[1].xMin + 1f);
         // the SHIP PERCH block sits between the groups: switches > selector > distance slider > SLIDERS heading > sliders
         var perchSel = Px(rig, PerchOptions.RowName); var perchSl = Px(rig, PerchOptions.SliderName);

@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // The run's ACTIVE BOOSTER icons: a small column at the right edge, one per booster that is on now (BoosterHudSource: Dust
-// x2, Homing Atoms, Hazard Clear), each the Shop's pixel-art icon (Resources/ShopIcons) with a countdown ("9:59") under a
+// x2, Homing Atoms, Atom Rush, Chest Haul, Rare Finds, Hazard Clear), each the Shop's pixel-art icon (Resources/ShopIcons) with a countdown ("9:59") under a
 // timed one and a count ("x2") under Hazard Clear. The countdowns are the booster clocks themselves, so they stop while
 // the world is frozen.
 //
@@ -32,7 +32,7 @@ public class BoosterHud : MonoBehaviour
     // Every phone and tablet keeps the column in its top ~third; the near-square Flip cover screen needs the room.
     public const float LowestShare = .35f;
 
-    public const int MaxSlots = 4;
+    public const int MaxSlots = 6;   // one per Boosters.Kind
 
     public const float MaxWidthShare = .1f;    // an icon is never wider than this share of the screen
 

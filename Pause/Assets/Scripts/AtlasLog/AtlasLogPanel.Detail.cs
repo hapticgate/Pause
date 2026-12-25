@@ -15,6 +15,7 @@ public partial class AtlasLogPanel
     void LayoutDetail()
     {
         var d = layout.detail;
+        detailLore.lineSpacing = LoreLineSpacing;
         float art = Mathf.Min(d.width * .5f, (d.height - SubRowHeight) * .34f, 300f);
         // On a short canvas (UiScale's floor on a phone small in points /
         // dp) the lore may not fit even at its smallest type: the art gives
@@ -51,7 +52,11 @@ public partial class AtlasLogPanel
             loreTop = PlaceDetail(art);
             PlaceTallySide(art);
         }
+        // ... and when the longest lore is STILL cut off with the art at its floor (a 16:9 phone that reports no density, with a
+        // navigation bar): the lines close up. Tighter to read, but all of it is there.
+        if (!LoreFits(loreTop + d.height * .5f)) detailLore.lineSpacing = TightLoreLineSpacing;
     }
+    public const float LoreLineSpacing = 1.15f, TightLoreLineSpacing = 1f;
 
     // The art's floor when even the lore's smallest type would be cut off at MinDetailArt.
     public const float LastResortArt = 64f;

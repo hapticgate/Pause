@@ -27,12 +27,14 @@ public static class DustStreak
 
     public static void Reset() { Streak = 0; lastAt = -100f; LastPitch = 1f; }
 
-    public static void OnCatch(DustSize size)
+    // `silent`: a piece that had joined the one just caught (DustField) counts in the streak without its own tick.
+    public static void OnCatch(DustSize size, bool silent = false)
     {
         float now = Clock != null ? Clock() : Time.unscaledTime;
         Streak = now - lastAt <= Window ? Streak + 1 : 1;
         lastAt = now;
         LastPitch = PitchFor(Streak - 1);
+        if (silent) return;
         Ticks++;
         if (!Application.isPlaying) return;
         if (voice == null)

@@ -90,7 +90,7 @@ public struct SharedRun
             run.endHearts = end;
             run.pauses = pauses;
             run.skin = skin;
-            run.powerUps = powerUps;
+            run.powerUps = powerUps & LeaderboardRunTag.PowerAll;
             if (dust >= 0) run.dust = dust;
             if (worlds >= 0) run.worlds = worlds;
             if (runScore >= 1) run.score = runScore;

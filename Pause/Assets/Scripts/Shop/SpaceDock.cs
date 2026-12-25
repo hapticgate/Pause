@@ -412,6 +412,9 @@ public class SpaceDock : MonoBehaviour
         var startWorld = SceneUtil.FindAny(DockStartWorld.Name);
         var startRow = startWorld != null ? startWorld.GetComponent<DockStartWorld>() : null;
         if (startRow != null && startRow.Row != null) header.Add((RectTransform)startRow.Row.transform);
+        var modeGo = SceneUtil.FindAny(DockRunMode.Name);
+        var mode = modeGo != null ? modeGo.GetComponent<DockRunMode>() : null;
+        if (mode != null && mode.Row != null) { header.Add((RectTransform)mode.Row.transform); header.Add(mode.Line.rectTransform); }
         // BACK is the shared BackButton, top-left: the lot stays under it like under the rest of the header
         var back = SceneUtil.FindAny(BackButton.ObjectName);
         if (back != null && back.transform is RectTransform) header.Add((RectTransform)back.transform);
@@ -952,8 +955,20 @@ public class SpaceDock : MonoBehaviour
         Selected = 0;
         rotateRight.shipSelected = 0;
         popup.Hide();
+        ModeRowAside();
         ClearNudge();
         SlideRack();
+    }
+
+    // The header is drawn over everything (screen-space overlay) and the ship card stands in the world: a card that rose over
+    // a header row would be read, and tapped, through it.
+    public bool CardCovers(RectTransform row) { return popup != null && popup.Visible && popup.TopWorldY > ScreenToWorldY(row, 0) + .02f; }
+
+    static void ModeRowAside()
+    {
+        var go = SceneUtil.FindAny(DockRunMode.Name);
+        var mode = go != null ? go.GetComponent<DockRunMode>() : null;
+        if (mode != null) mode.StepAside();
     }
 
     void ShowPopup(int index)
@@ -966,6 +981,7 @@ public class SpaceDock : MonoBehaviour
         // A ship the player can't afford: no greyed BUY, the action is GET STAR DUST straight away. The price stays on the card.
         else if (popup.CurrentMode == DockPopup.Mode.Buy && StarDustLedger.Saved < shopingShips.CostFor(index))
             OfferShortLink(index, shopingShips.CostFor(index), false);
+        ModeRowAside();
     }
 
     // BUY: the existing purchase rules -- deduct once, mark bought, equip,
@@ -1349,6 +1365,7 @@ public class SpaceDock : MonoBehaviour
         }
         if (canvas == null) return;
         DockStartWorld.Build(canvas.transform);
+        DockRunMode.Build(canvas.transform);
         AdoptBack(canvas.transform);
         PlaceFooter("PlayButton", canvas.transform, 0);
 
@@ -1470,7 +1487,10 @@ public class SpaceDock : MonoBehaviour
         float need = 0f;
         if (dust != null) need = Mathf.Max(need, dust.preferredWidth + 2f * dust.fontSize);
         if (instruction != null) need = Mathf.Max(need, instruction.preferredWidth + 8f);
-        if (startOn) need = Mathf.Max(need, DockStartWorld.MaxWidth);
+        var modeGo = SceneUtil.FindAny(DockRunMode.Name);
+        var mode = modeGo != null ? modeGo.GetComponent<DockRunMode>() : null;
+        if (mode != null) mode.Refresh();   // (its taps depend on whether the picker is above it)
+        if (startOn || mode != null) need = Mathf.Max(need, DockStartWorld.MaxWidth);
 
         Canvas home = instruction != null ? instruction.GetComponentInParent<Canvas>() : null;
         if (home == null && startGo != null) home = startGo.GetComponentInParent<Canvas>();
@@ -1483,6 +1503,7 @@ public class SpaceDock : MonoBehaviour
         PlaceHeaderRow(dustGo, DustY, DustW, beside, need, topPx);
         PlaceHeaderRow(instructionGo, InstructionY, InstructionW, beside, need, topPx);
         PlaceHeaderRow(startGo, DockStartWorld.Y, 0f, beside, need, topPx);
+        PlaceHeaderRow(modeGo, DockRunMode.Y(startOn), 0f, beside, need, topPx);
     }
 
     // One header row: authored `y` under `topPx`, centred (beside BACK: in the column right of it, `need` wide). A

@@ -188,12 +188,19 @@ public class MarketingAutopilot : MonoBehaviour
 
     void OnDestroy() { Enabled = false; }
 
+    // The bot's own cost (its lane scan is 31 physics queries a frame, which grows with what is on the board): the perf
+    // runners take it out of a frame's time, so a measurement is of the game and not of its pilot.
+    public static double SpentMs;
+    static readonly System.Diagnostics.Stopwatch spent = new System.Diagnostics.Stopwatch();
+
     void Update()
     {
         if (!enabled_) return;
+        spent.Restart();
         PauseMoveStep(Mathf.Min(Time.unscaledDeltaTime, .1f));
         PickStep(Mathf.Min(Time.unscaledDeltaTime, .1f));
         PullStep(Mathf.Min(Time.unscaledDeltaTime, .1f));
+        SpentMs += spent.Elapsed.TotalMilliseconds;
         // never lose a take to a death: refill hearts when one hit from the end
         if (collisionDetection.MAXLIFE > 1 && collisionDetection.lifeCounter >= collisionDetection.MAXLIFE - 1)
             collisionDetection.lifeCounter = 0;
@@ -203,6 +210,14 @@ public class MarketingAutopilot : MonoBehaviour
     {
         if (cachedFrame == Time.frameCount) return cachedScreen;
         cachedFrame = Time.frameCount;
+        spent.Restart();
+        cachedScreen = ScanForFinger();
+        SpentMs += spent.Elapsed.TotalMilliseconds;
+        return cachedScreen;
+    }
+
+    Vector2 ScanForFinger()
+    {
         var cam = Camera.main;
         if (cam == null) { cachedScreen = new Vector2(Screen.width * .5f, Screen.height * .3f); return cachedScreen; }
 
@@ -414,6 +429,16 @@ public class MarketingAutopilot : MonoBehaviour
                 cost -= 1.2f;   // a pickup in this lane
             }
         }
+        // (star dust has no colliders: DustField)
+        if (!NextMoveIsRed)
+            for (int i = 0; i < DustField.Count; i++)
+            {
+                var piece = DustField.At(i);
+                if (piece == null || !piece.Catchable) continue;
+                Vector3 at = piece.transform.position;
+                float ahead = at.y - piece.BoundRadius() - shipY;
+                if (Mathf.Abs(x - at.x) - (piece.BoundRadius() + Margin) < -Margin * .5f && ahead < 3f && ahead > .2f) cost -= 1.2f;
+            }
         return cost;
     }
 }

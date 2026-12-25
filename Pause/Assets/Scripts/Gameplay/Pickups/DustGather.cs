@@ -35,8 +35,10 @@ public static class DustGather
     public const float RushSpeedMul = 2.4f, RushMaxSpeed = 36f, RushEaseSeconds = .12f, RushSeconds = 1.5f;
 
     // A seed in [0,1) for a piece (stable for the piece, different between pieces).
+    public static System.Func<int, float> SeedOverride;   // tests: two flights that must match (instance ids differ)
     public static float SeedFor(int id)
     {
+        if (SeedOverride != null) return SeedOverride(id);
         uint x = (uint)id * 2654435761u;
         x ^= x >> 15; x *= 2246822519u; x ^= x >> 13;
         return (x & 0xFFFFFFu) / 16777216f;

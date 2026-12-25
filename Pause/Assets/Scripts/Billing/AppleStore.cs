@@ -163,6 +163,47 @@ public static class AppleStoreRouter
     public static Action NativeRestore;
     public static Action<string> Toast = text => AccountHintToast.Show(text);
 
+    // THE PRODUCT LIST (the prices). Asked once at launch; an offline launch got an empty list and every row stayed UNAVAILABLE
+    // until the app was killed. RequestProducts asks again while a price is still missing: when the Shop opens, when the app
+    // comes back to the front and when the network returns (NetworkTick), never more often than ProductRetrySeconds.
+    public static Action<string> NativeLoadProducts;
+    public const float ProductRetrySeconds = 10f;
+    public static Func<float> Clock = DefaultClock;
+    public static float DefaultClock() { return Time.realtimeSinceStartup; }
+    public static int ProductRequests { get; private set; }
+    static float productsAskedAt = float.NegativeInfinity;
+    static bool wasOnline = true, retryOwed;
+
+    public static bool PricesMissing
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(ParagonPurchase.Price) || string.IsNullOrEmpty(RemoveAdsPurchase.Price) || string.IsNullOrEmpty(RezPurchase.Price)) return true;
+            foreach (var pack in SupportPurchase.Packs) if (string.IsNullOrEmpty(pack.Price)) return true;
+            return false;
+        }
+    }
+
+    // True when the list was asked for now. `launch`: the first ask (always made).
+    public static bool RequestProducts(bool launch = false)
+    {
+        if (NativeLoadProducts == null) return false;
+        if (!launch && (!PricesMissing || Clock() - productsAskedAt < ProductRetrySeconds)) return false;
+        productsAskedAt = Clock();
+        ProductRequests++;
+        NativeLoadProducts(string.Join(",", AppleProducts.Ids()));
+        return true;
+    }
+
+    // Once a frame (AppStoreBilling): the network came back, so the missing prices are asked for (as soon as the gap allows).
+    public static void NetworkTick(bool online)
+    {
+        if (online && !wasOnline) retryOwed = true;
+        wasOnline = online;
+        if (!retryOwed || !online) return;
+        if (!PricesMissing || RequestProducts()) retryOwed = false;
+    }
+
     // The Restore Purchases button is busy while true.
     public static bool Restoring { get; private set; }
     public static event Action RestoringChanged;
@@ -453,7 +494,8 @@ public static class AppleStoreRouter
         finishWaiters.Clear();
         Restoring = false;
         restoreGrants = 0;
-        NativeFinish = null; NativeBuy = null; NativeRestore = null;
+        NativeFinish = null; NativeBuy = null; NativeRestore = null; NativeLoadProducts = null;
+        Clock = DefaultClock; ProductRequests = 0; productsAskedAt = float.NegativeInfinity; wasOnline = true; retryOwed = false;
         Toast = text => AccountHintToast.Show(text);
     }
 }

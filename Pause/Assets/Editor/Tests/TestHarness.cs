@@ -293,6 +293,13 @@ public static class TestHarness
             // AchievementCatalogTest and FirstTimeHintsTest check the default (on) themselves; RunLevel.ForceForTests wins
             // over this pin. Put back on Dispose like every other static.
             RunLevel.ForceOffForTests = true;
+            // ... and level-ups and chests stop the flight as before: UpgradeQueueTest turns the queue on itself
+            UpgradeQueue.ForceOffForTests = true;
+            // ... with no boss slow motion left running by an earlier suite (it would take the clock from moveBackGround)
+            BossSlowMo.Reset();
+            PlayerPrefs.DeleteKey(UpgradeQueue.PrefKey);
+            RandomMode.InRun = false;
+            PlayerPrefs.DeleteKey(RandomMode.Key);
 
             // Every ship starts in its stock skin: suites that check
             // the hull art read the stock sheet's source pixels, and a skin
@@ -549,7 +556,7 @@ public static class TestHarness
             DeveloperUnlocks.ChoiceBuildKey, PlayerStartWorld.Key, PlayerStartWorld.HintKey, SoundSettings.Key, SoundSettings.SfxOnKey, SoundSettings.MusicOnKey, SoundSettings.SfxVolumeKey, SoundSettings.MusicVolumeKey,
             AtlasLog.PrefsKey, AtlasLog.NewKey, AtlasLog.AckKey, AtlasLog.PaidKey, AtlasLog.BackPaidKey, AtlasLog.SongMarksKey, DamageLog.KilledKey, DamageLog.HurtKey, KillCamArchive.PrefsKey,
             FusionDiscoveryStore.PrefsKey, FusionDiscoveryStore.UnseenKey, DroneDiscoveryStore.PrefsKey, DroneDiscoveryStore.UnseenKey,
-            BossDev.RushKey, DescentDev.RushKey,
+            BossDev.RushKey, DescentDev.RushKey, UpgradeQueue.PrefKey,
         };
         for (int i = 0; i <= shopingShips.RosterTotal; i++) keys.Add("boughtship" + i);
 
@@ -584,8 +591,9 @@ public static class TestHarness
         keys.Add(LeaderboardService.BoostedBestKey);
         keys.AddRange(Boosters.AllKeys);
         keys.AddRange(UltimateSettings.AllKeys);
-        keys.Add(RandomUpgrades.ChoiceKey);
-        keys.Add(RandomUpgrades.StageKey);
+        keys.Add(RandomMode.Key);
+        keys.Add("randomUpgrades");        // (the old setting's saved fields: the mode's test writes them)
+        keys.Add("randomUpgradesStage");
         keys.AddRange(PullBackHint.AllKeys);
         keys.AddRange(FirstTimeHints.AllKeys());   // every first-time hint's bit (MarkSeen writes the file at once)
         keys.Add(FirstFlightRamp.PrefsKey);
@@ -595,6 +603,9 @@ public static class TestHarness
         keys.Add(NewBestReset.FlagKey);
         keys.AddRange(NewBestReset.Keys());
         keys.Add(SharedLeaderboardService.LegacySeasonFilterKey);
+        keys.Add(SharedLeaderboardService.DeleteOwedKey);   // DELETE MY DATA owed: a suite must never leave the editor's own save owing one
+        keys.Add(SharedLeaderboardService.LegacyDeleteOwedKey);
+        keys.Add(SharedLeaderboardService.SharedDeviceKey);
         // The Remove Ads entitlement: a suite that grants it must not leave later suites ad-free.
         keys.Add(AdFree.Key);
         // The real-money dust ledger (IapDustLedger) and the dust packs' unconsumed tokens.

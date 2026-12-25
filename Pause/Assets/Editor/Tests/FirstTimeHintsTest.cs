@@ -40,7 +40,6 @@ public static class FirstTimeHintsTest
     {
         fails = 0;
         using var sandbox = new TestHarness.Sandbox();
-        RandomUpgrades.Enabled = false;   // these are the card flow's tests (RandomUpgradesTest has the random one)
         bool simWas = GateAudio.Simulate;
         var muteWas = GateAudio.MutedSource;
         var homeWas = ColdOpen.LoadHome;
@@ -161,6 +160,7 @@ public static class FirstTimeHintsTest
             HintId.MineLaser, HintId.Elite, HintId.BossWarning, HintId.AtlasLog,
             HintId.PullBack, HintId.PullBackOffer,   // (1.3.0, the pull-back ultimate: PullBackUltimateTest)
             HintId.LevelUp,                          // (dust level-ups, on by default since 1.5.0: DustLevelUpTest; counts as seen with the flag off)
+            HintId.UpgradeBadge,                     // (the upgrade queue: UpgradeQueueTest)
         };
         bool order = FirstTimeHints.Count == want.Length;
         for (int i = 0; order && i < want.Length; i++) order = FirstTimeHints.Table[i].id == want[i];
@@ -170,8 +170,8 @@ public static class FirstTimeHintsTest
         RunLevel.ForceOffForTests = false;
         bool defaultApplies = FirstTimeHints.Applies(HintId.LevelUp);
         RunLevel.ForceOffForTests = true;
-        Check("the table is the mock's eleven hints, in the order a first run meets them, then the two pull-back hints and the level-up one",
-              order && FirstTimeHints.Count == 14);
+        Check("the table is the mock's eleven hints, in the order a first run meets them, then the two pull-back hints, the level-up one and the upgrade queue's",
+              order && FirstTimeHints.Count == 15);
         Check("the level-up hint applies with the flag at its default (on) and counts as seen with it off (the sandbox's pin)",
               defaultApplies && pinnedOff);
 
@@ -188,7 +188,7 @@ public static class FirstTimeHintsTest
             marks &= stars >= 2 && stars % 2 == 0;
             triggers &= !string.IsNullOrEmpty(h.trigger);
         }
-        Check("one save bit each: fourteen different PlayerPrefs keys under hint_seen_", unique && keys.Count == 14 && FirstTimeHints.AllKeys().Length == 14);
+        Check("one save bit each: fifteen different PlayerPrefs keys under hint_seen_", unique && keys.Count == 15 && FirstTimeHints.AllKeys().Length == 15);
         Check("every line is one short line (longest " + longest + " characters, at most 48) with something emphasised, and a stated trigger", lines && marks && triggers);
 
         Check("a self-pause only where the mock has one, all one length (" + FirstTimeHints.SelfPauseSeconds + " s): the first enemy, a mine's warning line, the first elite",

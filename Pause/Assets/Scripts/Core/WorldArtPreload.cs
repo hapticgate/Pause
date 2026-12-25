@@ -155,11 +155,7 @@ public static class WorldArtPreload
             inFlightKey.RemoveAt(i);
             inFlightItem.RemoveAt(i);
         }
-        if (cloudWarm != null && inFlight.Count == 0 && queue.Count == 0)
-        {
-            string w = cloudWarm; cloudWarm = null;
-            AltitudeClouds.WarmEntry(w);
-        }
+        if (cloudWarm != null && inFlight.Count == 0 && queue.Count == 0 && AltitudeClouds.WarmEntry(cloudWarm)) cloudWarm = null;
         if (warmProc)
         {
             if (!Application.isPlaying) PlanetfallProc.Ensure();
@@ -286,6 +282,8 @@ public static class WorldArtPreload
     // The world whose altitude clouds still need their entry-deck tones (AltitudeClouds.WarmEntry): read on a quiet Pump
     // frame after its art has loaded, never on the swap frame or when the gravity pull's warning comes up.
     static string cloudWarm;
+    // (not part of Done: the art is all in; the runner only keeps pumping until the tones are read, a stage a frame)
+    public static bool WarmingClouds { get { return cloudWarm != null; } }
 
     public static void QueueBackdrop(BackdropCatalog.Spec spec)
     {
@@ -327,7 +325,17 @@ public static class WorldArtPreload
     // PlanetfallHitchTest fails when a director loads something that is not queued here.
     static void QueueLayoutData(string world, string folder, string tileFolder, int variant)
     {
-        if (world == "Space") { Request<Shader>(SpaceAsteroidDrift.AdditiveShader); return; }   // the drift's sparks
+        if (world == "Space")
+        {
+            Request<Shader>(SpaceAsteroidDrift.AdditiveShader);   // the drift's sparks
+            // the run's sun (SpaceSunLayer): its disc, corona and 4096 x 2048 flare sheet, else read on the frame Space's
+            // set is built -- the lift-off's swap
+            string sun = BackdropCatalog.Folder("Space") + "sun_" + SpaceSunPick.Current, flares = BackdropCatalog.Folder("Space") + "flares_" + SpaceSunPick.Current;
+            Request<Texture2D>(sun);
+            Request<Texture2D>(sun + "_corona");
+            Request<Texture2D>(flares);
+            return;
+        }
         // the ground planner's class grid (GroundMask.Load) and its optional context grid
         Request<TextAsset>(tileFolder + GroundMask.MaskFile);
         Request<TextAsset>(tileFolder + GroundMask.ContextFile);
@@ -520,6 +528,12 @@ public static class WorldArtPreload
                 QueueRails(interlude);
             }
             QueueRails(WorldManager.Worlds[Mathf.Clamp(to, 0, WorldManager.Worlds.Length - 1)]);
+            // ... and Space's run sky when the way on ends in Space itself (round the chain: the lift-off's interlude is then
+            // the destination, so the branch above asks for nothing, and QueueBackdrop leaves Space's sky out): unasked, the
+            // 4096 px sky loaded on the swap frame
+            var toSpec = BackdropCatalog.For(toDisplayName);
+            if (toSpec.world == "Space" && toSpec.variantSets == 0)
+                Request<Sprite>(BackdropCatalog.Folder("Space") + SpaceSkySelection.Texture);
             if (def != null) QueuePlanetfall(def);
             // the Space sky's next-world planet (SpaceDirector: after a boss the planet turning there is the next
             // world's): its sheet is held before the director asks for it, so the first spawn is not a load
@@ -544,7 +558,7 @@ public sealed class WorldArtPreloadRunner : MonoBehaviour
     void Update()
     {
         WorldArtPreload.Pump();
-        if (WorldArtPreload.Done && !CloudShadowArt.Pending) enabled = false;
+        if (WorldArtPreload.Done && !CloudShadowArt.Pending && !WorldArtPreload.WarmingClouds) enabled = false;
     }
 
     void OnDestroy()

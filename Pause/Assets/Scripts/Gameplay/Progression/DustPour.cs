@@ -141,6 +141,7 @@ public static class DustLinger
 // One pooled piece's pour (added to the star pickups as they are built, with the flag on): moves it by the pour's
 // formula, on the world's clock (a pause freezes it), until it has settled; then it lingers (DustLinger: the drag on the
 // board's scroll, no expiry on screen). Transform only; nothing allocated.
+[ExecuteAlways]   // (its registration with DustField follows it in edit-mode tests too)
 public sealed class DustPourPiece : MonoBehaviour, IPoolReset
 {
     DustPour.Launch launch;
@@ -152,6 +153,237 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
     SpriteRenderer art, ghost;
     Behaviour mover;
     ClearTarget target;   // its gather latch (MagnetPull / DustGather): a piece that is following the ship does not age
+
+    // ---- a managed piece (DustField: no collider, body, mover or Update) ----
+    public bool Managed { get; private set; }
+    internal int slot = -1;                       // its place in DustField's list
+    [System.NonSerialized] public bool spent;     // caught, gone, or flying into another: nothing may take it again
+    [System.NonSerialized] public Transform tr;
+    bool catchable = true;                        // it has left the death point (the collider's "enabled")
+    DustHold hold;
+    PickupGlow glow;
+    PickupFlipbook book;
+    bool box;                                     // the shape the collider had, in local units
+    Vector2 shapeOffset, shapeHalf;               // (a circle: shapeHalf.x is its radius)
+    float popLeft;
+
+    // WHAT IT IS WORTH: itself, plus what has joined it. Counted by size so a catch pays every piece the way it would have
+    // been paid on its own (fractions bank, 1s score and charge, 3s and 5s at their own wallet value).
+    public static readonly int[] Sizes = { 1, 2, 3, 4, 8, 12, 16, 20 };
+    int[] parts;
+    int own;                                      // this pickup's own worth in quarters
+    int extraQuarters;
+    int burstParts;                               // of what joined it: pieces of the boss's burst (Clean Sweep)
+    public int Look { get { return own; } }
+    public int Quarters { get { return own + extraQuarters; } }
+    public int Part(int size) { int i = System.Array.IndexOf(Sizes, size); return i < 0 || parts == null ? 0 : parts[i]; }
+    public int BurstParts { get { return burstParts; } }
+    public static bool IsSize(int quarters) { return System.Array.IndexOf(Sizes, quarters) >= 0; }
+    // The biggest size not above `quarters`.
+    public static int SizeFor(int quarters)
+    {
+        int s = Sizes[0];
+        for (int i = 0; i < Sizes.Length && Sizes[i] <= quarters; i++) s = Sizes[i];
+        return s;
+    }
+
+    public bool Catchable { get { return Managed && catchable && !spent; } set { catchable = value; } }
+    bool Held { get { return (mover != null && !mover.enabled) || (hold != null && !hold.enabled) || (target != null && target.GatherLatched); } }
+    bool Pulled { get { return (hold != null && !hold.enabled) || (target != null && (target.GatherLatched || target.PullLocked)); } }
+    public bool CanJoin { get { return !spent && lingering && !Pulled; } }
+    public bool CanReceive { get { return !spent && lingering && !Pulled; } }
+
+    // Can this body be caught now (the gather asks before it latches)?
+    public static bool CanCatch(GameObject go)
+    {
+        if (go.TryGetComponent(out DustPourPiece p) && p.Managed) return p.Catchable;
+        return go.TryGetComponent(out Collider2D c) && c.enabled;
+    }
+
+    // Takes the piece out of physics: its collider's shape is kept here, the collider, body and mover are removed.
+    void Adopt()
+    {
+        int q = 0;
+        if (TryGetComponent(out DustBitPickup bit)) q = bit.quarters;
+        else if (PrefabName.Is(gameObject, "smStar1")) q = 4;
+        else if (PrefabName.Is(gameObject, PickupArt.MediumStar)) q = 12;
+        else if (PrefabName.Is(gameObject, "LargeStar1")) q = 20;
+        var col = GetComponent<Collider2D>();
+        var circle = col as CircleCollider2D;
+        var square = col as BoxCollider2D;
+        if (q == 0 || (circle == null && square == null)) return;   // (not a shape this knows: it stays a physics pickup)
+        Managed = true;
+        own = q;
+        parts = new int[Sizes.Length];
+        parts[System.Array.IndexOf(Sizes, q)] = 1;
+        tr = transform;
+        box = square != null;
+        shapeOffset = col.offset;
+        shapeHalf = box ? square.size * .5f : new Vector2(circle.radius, circle.radius);
+        baseScale = tr.localScale; scaleKnown = true;
+        // (its hit radius as ClearTarget would have measured it from the collider)
+        if (target == null) target = ClearTarget.Ensure(gameObject);
+        target.SetRadius(Mathf.Clamp(WorldHalfExtent(), .15f, 1.3f));
+        col.enabled = false;
+        TryGetComponent(out Rigidbody2D rb);
+        if (TryGetComponent(out PooledObject pooled)) pooled.Forget(col, rb, mover);   // (built before it was poured)
+        if (rb != null) { rb.simulated = false; Drop(rb); }
+        Drop(col);
+        if (mover != null) { mover.enabled = false; Drop(mover); mover = null; }
+        hold = gameObject.AddComponent<DustHold>();
+        if (TryGetComponent(out glow)) glow.enabled = false;
+        if (TryGetComponent(out book)) book.enabled = false;
+        if (isActiveAndEnabled) DustField.Add(this);
+    }
+
+    // (deferred in play: a piece may be built inside a physics callback, where immediate destruction is refused)
+    static void Drop(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+
+    void OnEnable() { if (Managed) DustField.Add(this); }
+
+    float WorldHalfExtent() { Vector3 s = tr.localScale; float x = Mathf.Abs(s.x), y = Mathf.Abs(s.y); return box ? Mathf.Max(shapeHalf.x * x, shapeHalf.y * y) : shapeHalf.x * Mathf.Max(x, y); }
+    public float WorldHalfHeight() { Vector3 s = tr.localScale; return box ? shapeHalf.y * Mathf.Abs(s.y) : shapeHalf.x * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y)); }
+    public float BoundRadius()
+    {
+        Vector3 s = tr.localScale;
+        float x = Mathf.Abs(s.x), y = Mathf.Abs(s.y);
+        if (!box) return shapeHalf.x * Mathf.Max(x, y) + Mathf.Abs(shapeOffset.x * x) + Mathf.Abs(shapeOffset.y * y);
+        return (Mathf.Abs(shapeHalf.x) + Mathf.Abs(shapeOffset.x)) * x + (Mathf.Abs(shapeHalf.y) + Mathf.Abs(shapeOffset.y)) * y;
+    }
+
+    // The piece's circle or box in world space: its centre, its two axes, its half sizes (a circle: h.x is the radius).
+    void World(out Vector2 centre, out Vector2 right, out Vector2 h)
+    {
+        Vector3 s = tr.localScale, at = tr.position;
+        float z = tr.eulerAngles.z * Mathf.Deg2Rad;
+        right = new Vector2(Mathf.Cos(z), Mathf.Sin(z));
+        float ox = shapeOffset.x * s.x, oy = shapeOffset.y * s.y;
+        centre = new Vector2(at.x + right.x * ox - right.y * oy, at.y + right.y * ox + right.x * oy);
+        h = box ? new Vector2(shapeHalf.x * Mathf.Abs(s.x), shapeHalf.y * Mathf.Abs(s.y))
+                : Vector2.one * (shapeHalf.x * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y)));
+    }
+
+    public bool OverlapsCircle(Vector2 at, float radius)
+    {
+        World(out var c, out var right, out var h);
+        Vector2 d = at - c;
+        if (!box) return d.sqrMagnitude <= (radius + h.x) * (radius + h.x);
+        float lx = d.x * right.x + d.y * right.y, ly = -d.x * right.y + d.y * right.x;
+        float ex = Mathf.Max(0f, Mathf.Abs(lx) - h.x), ey = Mathf.Max(0f, Mathf.Abs(ly) - h.y);
+        float reach = radius + DustField.Skin;
+        return ex * ex + ey * ey <= reach * reach;
+    }
+
+    static readonly Vector2[] quad = new Vector2[4];
+    public bool OverlapsPolygon(Vector2[] poly, int n)
+    {
+        World(out var c, out var right, out var h);
+        if (!box) return Inside(poly, n, c) || EdgeDistanceSq(poly, n, c) <= (h.x + DustField.Skin) * (h.x + DustField.Skin);
+        Vector2 ax = right * h.x, ay = new Vector2(-right.y, right.x) * h.y;
+        quad[0] = c - ax - ay; quad[1] = c + ax - ay; quad[2] = c + ax + ay; quad[3] = c - ax + ay;
+        float reach = DustField.Skin * 2f, reachSq = reach * reach;
+        for (int i = 0; i < 4; i++) if (Inside(poly, n, quad[i]) || EdgeDistanceSq(poly, n, quad[i]) <= reachSq) return true;
+        for (int i = 0; i < n; i++) if (Inside(quad, 4, poly[i]) || EdgeDistanceSq(quad, 4, poly[i]) <= reachSq) return true;
+        for (int i = 0; i < n; i++)
+            for (int k = 0; k < 4; k++)
+                if (Cross(poly[i], poly[(i + 1) % n], quad[k], quad[(k + 1) % 4])) return true;
+        return false;
+    }
+
+    static bool Inside(Vector2[] poly, int n, Vector2 p)
+    {
+        bool inside = false;
+        for (int i = 0, j = n - 1; i < n; j = i++)
+            if ((poly[i].y > p.y) != (poly[j].y > p.y) && p.x < (poly[j].x - poly[i].x) * (p.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
+        return inside;
+    }
+
+    static float EdgeDistanceSq(Vector2[] poly, int n, Vector2 p)
+    {
+        float best = float.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            Vector2 a = poly[i], ab = poly[(i + 1) % n] - a;
+            float len = ab.sqrMagnitude, t = len > 0f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / len) : 0f;
+            best = Mathf.Min(best, (a + ab * t - p).sqrMagnitude);
+        }
+        return best;
+    }
+
+    static bool Cross(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+    {
+        float d1 = Side(c, d, a), d2 = Side(c, d, b), d3 = Side(a, b, c), d4 = Side(a, b, d);
+        return d1 * d2 < 0f && d3 * d4 < 0f;
+    }
+    static float Side(Vector2 a, Vector2 b, Vector2 p) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }
+
+    // One frame, from DustField's loop: the scroll the mover gave it, the pour or the linger, the halo and the flipbook.
+    internal void Tick(float dt, float bookDt, bool scroll, float scrollSpeed, float viewBottom)
+    {
+        if (scroll && hold.enabled)
+        {
+            float share = DriftShare;
+            float fall = DustLinger.Fall(scrollSpeed, share, Lingering);
+            tr.Translate(new Vector2(0, -1) * fall * dt);   // (in its own space, as the mover did)
+        }
+        if (dt > 0f && (pouring || lingering)) Step(dt);
+        if (spent) return;
+        if (popLeft > 0f && dt > 0f)
+        {
+            popLeft -= dt;
+            tr.localScale = baseScale * Mathf.Lerp(1f, DustPour.PopScale, Mathf.Clamp01(popLeft / DustPour.PopSeconds));
+        }
+        if (glow != null) glow.Advance(dt);
+        if (book != null) book.Advance(bookDt);
+    }
+
+    // Gone for good (the bottom, the strip): back to its pool.
+    internal void Discard()
+    {
+        spent = true;
+        lingering = false;
+        Uncount();
+        DustField.Remove(this);
+        Pooled.Remove(gameObject);
+    }
+
+    // Takes on everything `p` is worth.
+    internal void Absorb(DustPourPiece p)
+    {
+        for (int i = 0; i < parts.Length; i++) parts[i] += p.parts[i];
+        extraQuarters += p.Quarters;
+        burstParts += p.burstParts + (DustDrops.TakeBurstMember(p.gameObject) ? 1 : 0);
+    }
+
+    // It has joined another: no longer dust anyone can see as dust (not caught, not pulled, not counted).
+    internal void Leave()
+    {
+        spent = true;
+        lingering = false;
+        Uncount();
+        DustField.Remove(this);
+        ClearTarget.Release(gameObject);
+        if (ghost != null) ghost.enabled = false;
+    }
+
+    // This freshly drawn, bigger pickup stands in for `p`: its state, its worth (no more, no less).
+    internal void TakeOver(DustPourPiece p)
+    {
+        System.Array.Copy(p.parts, parts, parts.Length);
+        extraQuarters = p.Quarters - own;
+        burstParts = p.burstParts + (DustDrops.TakeBurstMember(p.gameObject) ? 1 : 0);
+        age = p.age; launch = p.launch; applied = p.applied;
+        pouring = false; lingering = true; catchable = true;
+        if (!counted) { counted = true; LingeringCount++; }
+        popLeft = DustPour.PopSeconds;
+        p.Leave();
+        Pooled.Remove(p.gameObject);
+    }
+
+    // Caught: what it is worth beyond what the pickup itself pays, as (size, how many). A survivor redrawn bigger may hold
+    // no piece of its own new size: then the pickup pays nothing and every part is paid from here.
+    internal bool PaysItself { get { return parts[System.Array.IndexOf(Sizes, own)] > 0; } }
+    internal int Extra(int i) { return parts[i] - (Sizes[i] == own && parts[i] > 0 ? 1 : 0); }
 
     public bool Pouring { get { return pouring; } }
     // Poured, landed, and still on the board (it drags and, near its end, blinks).
@@ -174,10 +406,14 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
     void Wire()
     {
         if (art != null) return;
+        DustPhysics.Put(gameObject);   // (its own layer: dust does not make physics contacts with dust)
         art = GetComponent<SpriteRenderer>();
         body = GetComponent<Collider2D>();
         mover = GetComponent<moveItemEnmInStrightLine>();
         TryGetComponent(out target);
+        if (DustField.On) Adopt();
+        if (Managed) body = null;
+        else gameObject.AddComponent<DustPourDriver>();
         // the trail: one ghost of the piece, where it was a moment ago (shown only in the air)
         var g = new GameObject("Trail");
         g.transform.SetParent(transform, false);
@@ -195,13 +431,18 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
         if (art != null) art.enabled = true;
         pouring = false; lingering = false;
         Uncount();
+        if (!Managed) return;
+        spent = false; catchable = true; popLeft = 0f;
+        System.Array.Clear(parts, 0, parts.Length);
+        parts[System.Array.IndexOf(Sizes, own)] = 1;
+        extraQuarters = 0; burstParts = 0;
     }
 
     // How many landed pieces are on the board (DustLinger.MaxLingering trims a heap).
     public static int LingeringCount { get; private set; }
     bool counted;
     void Uncount() { if (counted) { counted = false; LingeringCount--; } }
-    void OnDisable() { Uncount(); lingering = false; }
+    void OnDisable() { Uncount(); lingering = false; if (Managed) DustField.Remove(this); }
     public static void ResetCount() { LingeringCount = 0; }
 
     // The piece is on the death point (DustDrops put it there): it pours from here.
@@ -217,13 +458,6 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
             var c = art.color; c.a *= .45f; ghost.color = c;
         }
         Apply();
-    }
-
-    void Update()
-    {
-        if (!pouring && !lingering) return;
-        float dt = Time.deltaTime;
-        if (dt > 0f) Step(dt);
     }
 
     // One frame of the pour, then of the linger (public: tests and headless sims step it). False once it has expired
@@ -248,11 +482,13 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
         }
         if (!lingering) return true;
         // (held by the magnet, its mover off: it is on its way into the hull and does not age)
-        if ((mover != null && !mover.enabled) || (target != null && target.GatherLatched)) { if (art != null && !art.enabled) art.enabled = true; return true; }
+        if (Held) { if (art != null && !art.enabled) art.enabled = true; return true; }
         age += dt;
         if (art != null && !art.enabled) art.enabled = true;   // (drawn steadily: no blink, no expiry)
-        if (DustLinger.PastBottom(transform.position.y, CameraFit.ViewBottom) || DustLinger.Trim(LingeringCount, age))
+        // (a managed heap is never trimmed: DustField joins old pieces instead, and nothing is lost)
+        if (DustLinger.PastBottom(transform.position.y, CameraFit.ViewBottom) || (!Managed && DustLinger.Trim(LingeringCount, age)))
         {
+            if (Managed) { Discard(); return false; }
             lingering = false;
             Uncount();
             Pooled.Remove(gameObject);   // (back to its pool: off the screen, or trimmed from an over-big heap)
@@ -271,6 +507,7 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
         transform.localRotation = Quaternion.Euler(0f, 0f, DustPour.Angle(launch, age));
         // it cannot be caught before it has left the death point
         if (body != null) body.enabled = DustPour.Out(launch, age);
+        catchable = DustPour.Out(launch, age);
         bool air = DustPour.Airborne(launch, age) && age - launch.delay > DustPour.GhostLag;
         if (ghost != null)
         {
@@ -290,6 +527,7 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
         transform.localScale = baseScale;
         transform.localRotation = Quaternion.identity;
         if (body != null) body.enabled = true;
+        catchable = true;
         if (ghost != null) ghost.enabled = false;
     }
 }

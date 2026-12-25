@@ -115,6 +115,14 @@ public static class AdManager
     }
 
     // The revive card's WATCH AD (ReviveOffer): the same rewarded unit. onEarned runs once, from the reward callback only.
+    // The revive card's WATCH AD is dark but could still light: the ad SDK is up and there is a network to load from (the card
+    // lets the rewarded ad load while it is up). False with no network, or when the SDK never started (an offline launch).
+    public static Func<bool> Online = DefaultOnline;
+    public static bool DefaultOnline() { return Application.internetReachability != NetworkReachability.NotReachable; }
+    public static bool RewardedCouldLoad { get { return EnsureBooted() && Controller.Initialised && Online(); } }
+
+    // The revive card went up with WATCH AD on it, or came down: while it is up the rewarded ad may be (re)loaded mid-run.
+    public static void ReviveCardUp(bool up) { if (Controller != null) Controller.ReviveWaiting = up; }
     public static bool TryShowRevive(Action onEarned, Action onDone)
     {
         return EnsureBooted() && Controller.TryShowRevive(onEarned, onDone);

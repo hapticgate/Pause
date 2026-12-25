@@ -56,6 +56,12 @@ public static class RosterAttacks
             // (x e1 at E1, half of it at E2, nothing at E3), so the strong end of an evolution is not made stronger.
             if (s.e1 > 1f) r.dmg *= 1f + (s.e1 - 1f) * (DroneTypes.EvoMaxLevel - E) / (float)(DroneTypes.EvoMaxLevel - 1);
         }
+        else if (row.cls == DroneClass.Fusion)
+        {
+            // A FUSION GROWS WITH ITS OWN LEVELS (F1..F3: FusionPower): harder hits and a quicker beat
+            int F = Mathf.Clamp(level, 1, FusionPower.MaxLevel);
+            r.dmg *= 1f + FusionPower.LevelDamage * (F - 1); r.every *= 1f - FusionPower.LevelBeat * (F - 1);
+        }
         r.dmg *= AmpMul;
         r.gap = GapOf(row.cls, s.kind, r.every, 1f);
         return r;
@@ -84,9 +90,28 @@ public static class RosterAttacks
         L.radius *= m.size;
         float faster, paid;
         ModuleFit.Rate(L.every, out faster, out paid);
+        // THE BOOST of a fusion (over its stronger parent) or of an evolution (its floor): faster beats first, then harder hits, then size
+        float boost = DroneBuild.Boost(slot);
+        if (boost != 1f)
+        {
+            float quick, harder, bigger;
+            FusionPower.Split(boost, L.every / faster, FusionPower.BeatsCount(L.s), out quick, out harder, out bigger);
+            faster *= quick; L.dmg *= harder;
+            if (FusionPower.Grows(L.s)) { L.size *= bigger; L.radius *= bigger; }
+        }
         L.every /= faster; L.dmg *= paid; L.faster = faster;
         L.gap = GapOf(DroneTypes.Row(t).cls, L.s.kind, L.every, faster);
         return L;
+    }
+
+    // What a support on a slot adds to every drone's damage: an evolution's grows with its level (+35% a step), a fusion's with its own
+    // (FusionPower.LevelDamage) and is never under SupportGain x the support it was made from (DroneBuild.SupportFloor).
+    public static float SupportBonus(int slot, DroneType t, int level)
+    {
+        float own = DroneTypes.Row(t).spec.dmg;
+        if (DroneTypes.IsEvolution(t)) return own * (1f + .35f * (Mathf.Clamp(level, 1, DroneTypes.EvoMaxLevel) - 1));
+        if (DroneTypes.IsFusion(t)) return Mathf.Max(own, DroneBuild.SupportFloor(slot)) * (1f + FusionPower.LevelDamage * (Mathf.Clamp(level, 1, FusionPower.MaxLevel) - 1));
+        return own;
     }
 
     // AMPLIFIER (+10% a level) and a VANGUARD's support: every drone hits harder
@@ -96,14 +121,14 @@ public static class RosterAttacks
 
     // ---- state ----
     struct Ball { public bool on; public Vector2 at, vel; public float speedMul, size; public int bounces; }
-    struct Shot { public bool on, homing, lob; public Vector2 at, dir, to; public float life, dmg, blast, speed, size; public AtFx fx; public int slot, pierce, bounces; public ClearTarget last; }
+    struct Shot { public bool on, homing, lob; public Vector2 at, dir, to; public float life, dmg, blast, speed, size; public AtFx fx; public int slot, pierce, bounces; public ClearTarget last; public bool boss; }
     struct Mine { public bool on; public Vector2 at; public float life, dmg, blast; public AtFx fx; public int slot; }
     struct Zone { public bool on; public Vector2 at; public float life, tick, dmg, r; public AtFx fx; public int slot; }
     struct Line { public bool on; public Vector2 a, b; public float life, width; public Color c; }
     struct Arm { public Vector2 a, b; public float width; public Color c; }
     struct Ring { public bool on; public Vector2 at; public float r, max, life, total; public Color c; public bool hits; public float dmg; public AtFx fx; public int slot; }
     struct Echo { public bool on; public ClearTarget t; public Vector2 at; public float due, dmg; public int slot; }
-    struct Slot { public DroneType type; public int level; public float acc, angle, pendIn; public int beat, pend; public bool side; }
+    struct Slot { public DroneType type; public int level; public float acc, angle, pendIn, shield; public int beat, pend; public bool side, fwd; }
     static readonly Slot[] slots = new Slot[Cap];
     static readonly Ball[] balls = new Ball[Cap * BallsPerSlot];   // (one dimension: the test sandbox snapshots static collections)
     static readonly Shot[] shots = new Shot[MaxShots];
@@ -137,17 +162,27 @@ public static class RosterAttacks
     public static float DealtBy(int slot) { return slot >= 0 && slot < Cap ? dealtBy[slot] : 0f; }
     public static void ResetCounters()
     {
-        Hits = Fired = Bursts = Chains = Pulses = Placed = Marks = Crits = Shards = Arcs = Echoes = Paid = Ricochets = 0; Dealt = 0f; FiredSize = 0f;
-        for (int i = 0; i < Cap; i++) dealtBy[i] = 0f;
+        Hits = Fired = Bursts = Chains = Pulses = Placed = Marks = Crits = Shards = Arcs = Echoes = Paid = Ricochets = Shields = 0; Dealt = 0f; FiredSize = 0f;
+        for (int i = 0; i < Cap; i++) { dealtBy[i] = 0f; bossBy[i] = 0f; bossRosterBy[i] = 0f; bossReachBy[i] = 0f; }
     }
 
     public static bool Has(DroneType t) { return DroneTypes.Row(t).spec.kind != AtKind.None; }
     // (DroneForms tells it whose drones these are before the older forms strike through ModHit: they step ahead of Step)
     public static void NoteShip(int ship) { shipId = ship; }
     public static int LiveLines { get { int n = 0; for (int i = 0; i < MaxLines; i++) if (lines[i].on) n++; return n; } }
-    public static int Ricochets;
+    public static int Ricochets, Shields;
+    // THE DAMAGE METER (tests, the fusion arena): what each drone has landed, whatever code path it hits through. A gun's bullets note theirs here.
+    public static void NoteDamage(int slot, float dmg) { Dealt += dmg; if (slot >= 0 && slot < Cap) dealtBy[slot] += dmg; }
+    // (what each drone took off a BOSS: all of it, and the part that came from roster attacks rather than gun bullets)
+    static readonly float[] bossBy = new float[Cap], bossRosterBy = new float[Cap];
+    public static float BossDealtBy(int slot) { return slot >= 0 && slot < Cap ? bossBy[slot] : 0f; }
+    public static float BossRosterDealtBy(int slot) { return slot >= 0 && slot < Cap ? bossRosterBy[slot] : 0f; }
+    public static void NoteBossDamage(int slot, float dmg) { if (slot >= 0 && slot < Cap) bossBy[slot] += dmg; }
+    // (the reports: everything about bosses and elites as it is on master -- no boss weight, a shot looking its enemy up by its centre)
+    public static bool AsOnMasterForTests;
     public static float FiredSize;   // (tests: the biggest shot fired since the counters were reset: BIG SHOT)
-    public static float CritRollForTests = -1f;   // (tests: stand in for CRIT's roll, 0..1; negative: roll it)
+    public static float CritRollForTests = -1f;
+    public static bool OldShotLandingForTests;   // (the boss report: a shot looks its enemy up again by its centre, as it did before the fix)   // (tests: stand in for CRIT's roll, 0..1; negative: roll it)
     public static ClearTarget Marked { get { return marked != null && marked.isActiveAndEnabled ? marked : null; } }
 
     static Rect ViewRect()
@@ -166,6 +201,15 @@ public static class RosterAttacks
         lastHold = hold;
         if (hold == FloatieBattery.Hold.Dead || hold == FloatieBattery.Hold.Transition) { HideAll(); return; }
         if (running) { clock += dt; armCount = 0; }
+        // the boss in the fight, if there is one: the attacks that fire behind or under the ship send part of their fire at it (BossAhead)
+        bossNow = null;
+        // (the fight phase only: the body is still there while the boss dies in slow motion, and nothing lashes at a dead boss)
+        if (!AsOnMasterForTests && BossEncounter.Running && BossEncounter.Instance.State == BossEncounter.Phase.Fight && BossEncounter.Instance.Actor != null && BossEncounter.Instance.Actor.BodyHitbox != null)
+        {
+            var body = BossEncounter.Instance.Actor.BodyHitbox.GetComponent<ClearTarget>();
+            if (Live_(body) && ViewRect().Contains(body.transform.position)) bossNow = body;
+        }
+        if (running && bossNow != null) BossReach(dt, shipAt, battery);
         // the squad buff first (every slot reads the finished total, whatever its place); and how many balls each ball drone may fly
         SquadBonus = 0f;
         int ballDrones = 0, ballWant = 0;
@@ -177,7 +221,7 @@ public static class RosterAttacks
             if (st0 == DroneType.None || !Has(st0)) continue;
             var sp0 = DroneTypes.Row(st0).spec;
             int lv0 = DroneBuild.LevelOf(s);
-            if (sp0.kind == AtKind.Support) SquadBonus += sp0.dmg * (DroneTypes.IsEvolution(st0) ? 1f + .35f * (lv0 - 1) : 1f);
+            if (sp0.kind == AtKind.Support) SquadBonus += SupportBonus(s, st0, lv0);
             if (sp0.kind == AtKind.Ball)
             {
                 ballAllow[s] = Mathf.Min(Scaled(st0, lv0).count + ModuleFit.For(s).extra, st0 == DroneType.Hyperball ? ModuleFit.MaxObjectsTop : ModuleFit.MaxObjects);
@@ -211,6 +255,17 @@ public static class RosterAttacks
             if (L.every > 1f) RosterSprites.SetCharge(s, slots[s].acc / L.every);
             Vector2 body = battery != null ? (Vector2)battery.BodyAt(s) : (Vector2)shipAt;
             if (!running) continue;
+            // A FUSION MADE FROM A PULSAR KEEPS ITS SHIELD: a thin ring from the ship that clears the enemy shots round it (both parents' jobs show)
+            if (DroneBuild.Shielded(s))
+            {
+                slots[s].shield += dt;
+                if (slots[s].shield >= FusionPower.ShieldEvery)
+                {
+                    slots[s].shield = 0f; Shields++;
+                    HostileShots.ClearWithin(shipAt, FusionPower.ShieldRadius);
+                    AddRing(shipAt, FusionPower.ShieldRadius, .4f, DroneWave2Art.CoilBlue, false, 0f, AtFx.None, s);
+                }
+            }
             switch (L.s.kind)
             {
                 case AtKind.Aura: StepAura(s, L, shipAt, dt); break;
@@ -262,6 +317,11 @@ public static class RosterAttacks
             if (every > 0f && slots[s].acc < every) slots[s].acc = Mathf.Min(every, slots[s].acc + share * every);
         }
     }
+    // (Exhale: a free pause gives its wind-up back)
+    static readonly float[] savedAcc = new float[Cap];
+    public static void SaveCadence() { for (int s = 0; s < Cap; s++) savedAcc[s] = slots[s].acc; }
+    public static void RestoreCadence() { for (int s = 0; s < Cap; s++) slots[s].acc = savedAcc[s]; }
+
     // The cadence accumulator of slot `s` and its length (tests).
     public static float Acc(int s) { return s >= 0 && s < Cap ? slots[s].acc : 0f; }
 
@@ -302,6 +362,7 @@ public static class RosterAttacks
         ClearFlying();
         for (int i = 0; i < GateSize; i++) { gateId[i] = 0; gateWho[i] = 0; gateUntil[i] = 0f; }
         pauseSet = false; clock = 0f; SquadBonus = 0f; RosterSprites.Reset();
+        bossClock = -1f; bossSlot = -1; for (int s = 0; s < Cap; s++) { bossBank[s] = 0f; reachAcc[s] = 0f; }
         HideAll();
     }
 
@@ -362,21 +423,148 @@ public static class RosterAttacks
 
     // ONE HIT of a drone, with its modules: CRIT's roll (x3, the crit spark), the damage owed to it, then the strike; and after a hit of its
     // own (primary: not a shard, a link or an echo) the on-hit extras (SPLIT, ARC, ECHO). 0: nothing was there, 1: it was hit, 2: it died.
+    // A ROSTER ATTACK ON A BOSS (2026-12-25). Every other attack is converted on its way to a boss: the guns fire once every
+    // FloatieTuning.BossCooldown (5 s, against 2 s: one heart every 5 s, a fifth of a heart a second for each gun), an ultimate takes
+    // ShipAttackHits.UltimateBossDamageScale (x0.75). The roster's attacks had no conversion at all, and against one big body they land 3 to 15
+    // hearts a second each (a GATLING WING: 2 shots of .4 every .22 s, more with its levels): 15 to 70 guns' worth, a boss dead in 2 to
+    // 10 s. Nobody saw it because their shots did nothing to a boss (the bug fixed in Land(int, ClearTarget) below). So a boss takes
+    // BossWeight of every roster hit. Bosses only: ordinary enemies and elites take the hit as it is. No cap, no window, no boss health.
+    public static float BossWeight = .02f;
+    // A BOSS IS ABOVE THE SHIP, and six fusions fire behind it, under it or round it (SHRAPNEL WALL, STORMWALL, SHREDDER SCREEN, VOID SCYTHE,
+    // SAPPER, MAELSTROM BLADE): against a boss they did nothing at all. While a boss is in the fight every second volley or field of one
+    // that fires to the rear goes at the boss, a saw line that patrols under the ship patrols across the boss's underside, every second
+    // charge laid at the top of the lane is laid on the boss, and the first shot of a spiral flies at it.
+    static ClearTarget bossNow;
+
+    // A CLOSE-RANGE DRONE REACHES A BOSS (2026-12-25). A ring, a blade, a saw, a coil or a charge laid round the ship never touches a
+    // boss from the row a pilot usually flies: an average squad was a gun or two and passengers. While a boss is in the fight every
+    // such DRONE or EVOLUTION (a fusion has its own ways) lashes at it once every ReachEvery: one thin line of its own colour from the
+    // drone to the boss, worth ReachShare of what its attack does to one enemy in that time, with its burn or its frost. Up close its
+    // own attack lands as well, so closing in still pays about twice over. Bosses only; nothing changes for any other enemy.
+    public const float ReachEvery = 1.2f, ReachShare = .6f, ReachClose = 1.4f, ReachNear = 1.2f, ReachFar = 3.5f;
+    static readonly float[] reachAcc = new float[Cap], bossReachBy = new float[Cap];
+    static bool reaching;
+    public static float BossReachDealtBy(int slot) { return slot >= 0 && slot < Cap ? bossReachBy[slot] : 0f; }
+    public static int Reaches;
+    public static bool ReachesBoss(DroneType t)
+    {
+        if (t == DroneType.None || DroneTypes.IsFusion(t) || DroneTypes.IsModule(t)) return false;
+        // (the drones on the older code: the saws, the coils, the mines)
+        if (t == DroneType.OrbitBlade || t == DroneType.BuzzsawHalo || t == DroneType.TeslaCoil || t == DroneType.StormFront || t == DroneType.MineLayer) return true;
+        var sp = DroneTypes.Row(t).spec;
+        return sp.kind == AtKind.Aura || sp.kind == AtKind.Pulse || sp.kind == AtKind.Blade || (sp.kind == AtKind.Trap && sp.aim != AtAim.Column) || (sp.kind == AtKind.Zone && sp.aim == AtAim.Ship);
+    }
+
+    static void BossReach(float dt, Vector2 shipAt, FloatieBattery battery)
+    {
+        Vector2 bossAt = bossNow.transform.position;
+        for (int s = 0; s < Cap && s < DroneSquad.Slots; s++)
+        {
+            var t = DroneBuild.ActiveType(s);
+            if (!ReachesBoss(t) || !DroneSquad.IsActive(s)) { reachAcc[s] = 0f; continue; }
+            reachAcc[s] += dt;
+            if (reachAcc[s] < ReachEvery) continue;
+            reachAcc[s] = 0f;
+            int lv = DroneBuild.LevelOf(s);
+            float dmg; AtFx fx = AtFx.None;
+            if (Has(t))
+            {
+                var L = LiveFor(s, t, lv);
+                dmg = ReachShare * L.dmg * ReachEvery / (L.every > .05f ? L.every : .5f);
+                fx = L.s.fx & ~(AtFx.Shock | AtFx.Mark | AtFx.Pull | AtFx.Dust);
+            }
+            else dmg = ReachShare * (1f + .2f * (lv - 1));
+            Vector2 body = battery != null ? (Vector2)battery.BodyAt(s) : shipAt;
+            Vector2 end = bossAt + (body - bossAt).normalized * bossNow.Radius * .6f;
+            // (up close the lash is harder: ReachClose within ReachNear of the boss's hull, falling to x1 at ReachFar)
+            dmg *= Mathf.Lerp(ReachClose, 1f, Mathf.InverseLerp(ReachNear, ReachFar, (body - bossAt).magnitude - bossNow.Radius));
+            // (the line is the world's cue colour, pink only in Space, and never drawn across the pilot's ship)
+            Vector2 from = body;
+            float clear = HullReach(shipId) * (battery != null ? Mathf.Abs(battery.transform.lossyScale.x) : 1f);
+            if (ClipOffHull(ref from, end, shipAt, clear))
+            {
+                LastReachFrom = from; LastReachTo = end; LastReachColour = BeamKeyline.CueColour(BossEncounter.Instance.Boss.WorldIndex);
+                AddLine(from, end, .16f, .05f, LastReachColour);
+            }
+            reaching = true;
+            try { Hit(s, bossNow, dmg, body, fx, 0, false); } finally { reaching = false; }
+            Reaches++;
+        }
+    }
+    public static Vector2 LastReachFrom, LastReachTo;   // (tests: the last lash line drawn)
+    public static Color LastReachColour;
+
+    // How far the ship's drawing reaches from its centre (ship-local units).
+    static int hullShip = -1; static float hullReach;
+    public static float HullReach(int ship)
+    {
+        if (ship == hullShip) return hullReach;
+        var shape = ShipHitbox.ShapeFor(ship);
+        // (the hit polygon is smaller than the art; the shield line runs round the whole drawing, so that is what is kept clear)
+        float reach = ShipHitbox.PickupRadius;
+        if (shape != null) foreach (var p in shape.shield) reach = Mathf.Max(reach, p.magnitude - ShipHitbox.ShieldMargin);
+        hullShip = ship; hullReach = reach;
+        return reach;
+    }
+
+    // Moves the line's start past the circle round the ship when the line would cross it; false: nothing of it is left to draw. (pure)
+    public static bool ClipOffHull(ref Vector2 a, Vector2 b, Vector2 centre, float r)
+    {
+        Vector2 d = b - a, m = a - centre;
+        float A = d.sqrMagnitude;
+        if (A < 1e-8f) return false;
+        float B = 2f * Vector2.Dot(m, d), C = m.sqrMagnitude - r * r, disc = B * B - 4f * A * C;
+        if (disc <= 0f) return true;   // never meets it
+        float root = Mathf.Sqrt(disc), t0 = (-B - root) / (2f * A), t1 = (-B + root) / (2f * A);
+        if (t1 <= 0f || t0 >= 1f) return true;   // the circle is behind the start or past the end
+        if (t1 >= 1f) return false;              // it ends inside
+        a += d * t1;
+        return true;
+    }
+
+    static bool BossAhead(int s) { if (bossNow == null) return false; slots[s].fwd = !slots[s].fwd; return slots[s].fwd; }
+    static float bossClock = -1f; static int bossSlot = -1; static Vector2 bossFrom;
+    static readonly float[] bossBank = new float[Cap];
+
     static int Land(int slot, ClearTarget t, float dmg, Vector2 from, Color tint, bool primary, out Vector2 at)
     {
         at = from;
         if (!Live_(t)) return 0;
+        bool boss = !AsOnMasterForTests && ShipTargets.IsBossTarget(t);
+        if (boss)
+        {
+            // ONE ATTACK HITS THE BOSS ONCE: a blast, a ring, a beam or a field that covers both bodies of the Hollow Warden (one health
+            // pool, two bodies) is one hit, not two (the same drone, the same instant, from the same point)
+            if (bossClock == clock && bossSlot == slot && (bossFrom - from).sqrMagnitude < 1e-8f) return 0;
+            bossClock = clock; bossSlot = slot; bossFrom = from;
+        }
         at = t.transform.position;
         var m = ModuleFit.For(slot);
         bool crit = primary && m.critChance > 0f && (CritRollForTests >= 0f ? CritRollForTests : Random.value) < m.critChance;
         if (crit) { dmg *= DroneTypes.CritDamage; Crits++; }
         if (primary && slot >= 0 && slot < Cap && owed[slot] > 0f) { dmg += owed[slot]; owed[slot] = 0f; }
         if (t == marked) dmg *= 1f + MarkBonus;
+        float full = dmg;   // (what the hit is worth to its procs: shards and arcs fly on to ordinary enemies)
+        if (boss)
+        {
+            dmg *= BossWeight;
+            // (each drone's own trim on a boss, and its lash's: FusionPower.BossTrim / BossReachTrim)
+            if (slot >= 0 && slot < Cap) dmg *= reaching ? FusionPower.BossReachTrim(DroneBuild.TypeOf(slot), DroneBuild.LevelOf(slot)) : FusionPower.BossTrim(DroneBuild.TypeOf(slot), DroneBuild.LevelOf(slot));
+            // (with the health bars off a hit is rounded UP to a quarter heart: a share of one would count as a whole quarter, so it is
+            //  banked for the drone and paid in whole quarters)
+            if (!EnemyHp.Bars && slot >= 0 && slot < Cap)
+            {
+                bossBank[slot] += dmg;
+                dmg = Mathf.Floor(bossBank[slot] * HeartDamage.PerHeart + 1e-4f) * HeartDamage.Quarter;
+                bossBank[slot] -= dmg;
+                if (dmg <= 0f) return 1;
+            }
+        }
         bool dead = DroneForms.Strike(t.gameObject, shipId, dmg, from, tint);
         Hits++; Dealt += dmg;
-        if (slot >= 0 && slot < Cap) dealtBy[slot] += dmg;
+        if (slot >= 0 && slot < Cap) { dealtBy[slot] += dmg; if (boss) { bossBy[slot] += dmg; bossRosterBy[slot] += dmg; if (reaching) bossReachBy[slot] += dmg; } }
         if (crit) DroneLookFx.Crit(at, ((Vector3)(at - from)).sqrMagnitude > 1e-6f ? (Vector3)(at - from).normalized : Vector3.up, false);
-        if (primary) Procs(slot, m, t, at, dmg);
+        if (primary) Procs(slot, m, t, at, full);
         return dead ? 2 : 1;
     }
 
@@ -389,12 +577,14 @@ public static class RosterAttacks
         if (r == 2) { if ((fx & AtFx.Dust) != 0) score.AwardStarDust(.4f); return true; }
         if (t == null || !t.isActiveAndEnabled) return true;
         var go = t.gameObject;
+        // (A FUSION'S STATUSES ARE STRONGER than an evolution's: it freezes longer, burns and tugs one step harder -- FusionPower.ControlGain)
+        bool fused = slot >= 0 && slot < Cap && DroneTypes.IsFusion(slots[slot].type);
         if ((fx & AtFx.Freeze) != 0)
         {
-            if (DroneForms.Ordinary(go, true)) DroneAfflictions.Glaciate(t, 1.8f); else DroneAfflictions.Slow(t, 3);
+            if (DroneForms.Ordinary(go, true)) DroneAfflictions.Glaciate(t, fused ? 1.8f * FusionPower.ControlGain : 1.8f); else DroneAfflictions.Slow(t, fused ? 4 : 3);
         }
-        if ((fx & AtFx.Burn) != 0) DroneAfflictions.Ignite(t, 3);
-        if ((fx & AtFx.Pull) != 0) DroneAfflictions.Tug(at, 3, t);
+        if ((fx & AtFx.Burn) != 0) DroneAfflictions.Ignite(t, fused ? 4 : 3);
+        if ((fx & AtFx.Pull) != 0) DroneAfflictions.Tug(at, fused ? 4 : 3, t);
         if ((fx & AtFx.Mark) != 0 && marked != t) { marked = t; markClock = 0f; Marks++; }
         if ((fx & AtFx.Shock) != 0 && jumps > 0) ChainFrom(slot, t, dmg * .5f, jumps, fx & ~AtFx.Shock, 2.2f);
         return true;
@@ -678,6 +868,8 @@ public static class RosterAttacks
             for (int k = 0; k < linesN; k++)
             {
                 float y = ship.y - .9f - .32f * k;
+                // (a boss in the fight: a fusion's first saw line patrols across the boss's underside instead of under the ship)
+                if (k == 0 && bossNow != null && DroneTypes.IsFusion(sl.type)) y = bossNow.transform.position.y - bossNow.Radius * .5f;
                 float x = ship.x + Mathf.Sin(phase + k * 6.2832f / linesN) * sweep;
                 Vector2 a = new Vector2(x - half, y), b = new Vector2(x + half, y);
                 AddArm(a, b, k == 0 ? .07f : .05f, c);
@@ -816,7 +1008,12 @@ public static class RosterAttacks
         if ((L.s.aim == AtAim.Nearest || L.s.aim == AtAim.Toughest || L.s.aim == AtAim.Densest || L.s.aim == AtAim.Farthest) && target == null) return;   // nothing to shoot at
         Vector2 dir = aim - body;
         if (L.s.aim == AtAim.Column) dir = Vector2.up;
-        if (L.s.aim == AtAim.Rear) dir = Vector2.down;
+        if (L.s.aim == AtAim.Rear)
+        {
+            dir = Vector2.down;
+            if (BossAhead(s)) { aim = bossNow.transform.position; dir = aim - body; }   // (a boss in the fight: every second volley goes at it)
+        }
+        Vector2 atBoss = bossNow != null ? (Vector2)bossNow.transform.position - body : Vector2.zero;
         // (TWIN: the extra shots join the volley's own shape at their share: the row, the fan and the ring are simply wider)
         int own = L.s.pattern == 4 ? L.count * 3 : L.count, n = own + L.extra;
         for (int k = 0; k < n; k++)
@@ -828,7 +1025,7 @@ public static class RosterAttacks
                 case 2: Fire(s, body, Rot(dir, (k - (n - 1) * .5f) * 18f), L, dmg, true, false, aim); break;
                 case 3: Fire(s, body, dir, L, dmg, false, true, aim + new Vector2((k - (n - 1) * .5f) * .5f, 0f)); break;
                 case 4: Fire(s, body, Rot(Vector2.up, 360f * k / n), L, dmg, false, false, aim); break;
-                case 5: Fire(s, body, Rot(dir, slots[s].beat * 23f + k * 40f), L, dmg, false, false, aim); break;
+                case 5: Fire(s, body, k == 0 && bossNow != null ? atBoss : Rot(dir, slots[s].beat * 23f + k * 40f), L, dmg, false, false, aim); break;   // (a boss in the fight: the spiral's first shot flies at it)
                 default: Fire(s, body + new Vector2((k - (n - 1) * .5f) * .22f, 0f), dir, L, dmg, false, false, aim); break;
             }
         }
@@ -857,7 +1054,7 @@ public static class RosterAttacks
             {
                 Vector2 d = sh.to - sh.at;
                 float step = sh.speed * dt;
-                if (d.magnitude <= step + .05f) { Land(i); continue; }
+                if (d.magnitude <= step + .05f) { Land(i, null); continue; }
                 sh.at += d.normalized * step;
             }
             else sh.at += sh.dir * (sh.speed * dt);
@@ -872,13 +1069,15 @@ public static class RosterAttacks
                     // (distance first: every shot asks every hazard every frame, and the tag / scenery checks are native calls)
                     float reach = .22f * sh.size + t.Radius;
                     if (((Vector2)t.transform.position - sh.at).sqrMagnitude > reach * reach) continue;
+                    // (ONE SHOT HITS THE BOSS ONCE: a piercing shot inside the Hollow Warden's two bodies went from one to the other and back)
+                    if (sh.boss && ShipTargets.IsBossTarget(t)) continue;
                     if (t.isActiveAndEnabled && FloatieAim.Valid(t)) hit = t;
                 }
                 if (hit != null)
                 {
                     // PIERCE: it hits and flies on through (never the same enemy twice in a row)
-                    if (sh.pierce > 0) { sh.pierce--; Strike(i, hit); sh.last = hit; }
-                    else { Land(i); continue; }
+                    if (sh.pierce > 0) { sh.pierce--; if (ShipTargets.IsBossTarget(hit)) sh.boss = true; Strike(i, hit); sh.last = hit; }
+                    else { Land(i, hit); continue; }
                 }
                 // RICOCHET: it turns back off the screen's edge instead of leaving
                 if (sh.bounces > 0 && !inner.Contains(sh.at))
@@ -906,11 +1105,19 @@ public static class RosterAttacks
         }
     }
 
-    static void Land(int i)
+    // (touched: the enemy the shot ran into. It used to be looked up again within .5 of the shot, by its CENTRE: a shot that reached the edge
+    //  of anything bigger than an ordinary enemy -- an elite, a boss -- landed on nothing. GATLING WING, FORTRESS and SALVAGE FLEET and
+    //  every shot fusion did no damage at all to a boss.)
+    static void Land(int i, ClearTarget touched)
     {
         ref Shot sh = ref shots[i];
         sh.on = false; sh.last = null;
-        Strike(i, null);
+        // AN ELITE TAKES A SHOT EXACTLY AS IT DID (user, 2026-12-25: enemy difficulty is fine as it is; no elite may end up easier or
+        // tougher than before). Before the fix a shot landed only on an enemy whose CENTRE was within .5 of it on the frame it touched:
+        // nearly always on a small elite, seldom or never on a big one. The fix would have made every elite die faster to GATLING WING,
+        // FORTRESS and SALVAGE FLEET, so for an elite the old rule stands; a boss and everything else take the shot where it touches.
+        bool asBefore = OldShotLandingForTests || AsOnMasterForTests || (touched != null && touched.Elite != null);
+        Strike(i, asBefore ? null : touched);
         // a lob that leaves a pool (SOLAR FLARE)
         var row = DroneTypes.Row(slots[sh.slot].type);
         if (sh.lob && row.spec.dur > 0f) AddZone(sh.slot, sh.at, Mathf.Max(.8f, sh.blast), row.spec.dur, sh.dmg * .25f, sh.fx, true);
@@ -986,6 +1193,7 @@ public static class RosterAttacks
         if (room <= 0) return;
         ClearTarget target;
         Vector2 at = Aim(L.s.aim, ship, out target);
+        if (L.s.aim == AtAim.Column && BossAhead(s)) at = (Vector2)bossNow.transform.position + Vector2.down * bossNow.Radius * .5f;   // (a boss in the fight: every second charge is laid on it)
         for (int k = 0; k <= L.extra && k < room; k++)
         {
             float dmg = k == 0 ? L.dmg : L.dmg * L.share;
@@ -1004,12 +1212,26 @@ public static class RosterAttacks
             if (!mines[i].on) continue;
             mines[i].life -= dt;
             if (mines[i].life <= 0f) { mines[i].on = false; continue; }
-            var t = DroneForms.NearestEnemy(mines[i].at, .55f);
-            if (t == null) continue;
+            if (!Touching(mines[i].at, .25f)) continue;   // (.25 past an enemy's edge: what .55 from its centre was for an ordinary one, and now a big one sets it off too)
             mines[i].on = false;
             Burst(mines[i].slot, mines[i].at, mines[i].blast, mines[i].dmg, mines[i].fx, false);
             AddRing(mines[i].at, mines[i].blast, .3f, FxColour(mines[i].fx), false, 0f, AtFx.None, mines[i].slot);
         }
+    }
+
+    // Is any enemy's edge within pad of the point?
+    static bool Touching(Vector2 at, float pad)
+    {
+        var live = ClearTarget.Hazards;
+        for (int k = 0; k < live.Count; k++)
+        {
+            var t = live[k];
+            if (t == null) continue;
+            float reach = pad + t.Radius;
+            if (((Vector2)t.transform.position - at).sqrMagnitude > reach * reach) continue;
+            if (t.isActiveAndEnabled && FloatieAim.Valid(t)) return true;
+        }
+        return false;
     }
 
     static void StepZone(int s, Live L, Vector2 ship, float dt)
@@ -1019,6 +1241,7 @@ public static class RosterAttacks
         slots[s].acc = 0f;
         ClearTarget target;
         Vector2 at = Aim(L.s.aim, ship, out target);
+        if (L.s.aim == AtAim.Rear && BossAhead(s)) at = bossNow.transform.position;   // (a boss in the fight: every second field opens on it)
         float life = L.s.dur > 0f ? L.s.dur : 4f;
         int main = AddZone(s, at, L.radius, life, L.dmg, L.s.fx, true);
         // (TWIN: more fields beside it, right then left, at their share; with no field free their damage is added to the first one)

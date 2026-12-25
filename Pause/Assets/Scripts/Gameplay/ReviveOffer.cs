@@ -76,6 +76,11 @@ public static class ReviveOffer
         if (who == null || !Eligible()) return false;
         var options = CurrentOptions();
         if (!ReviveRules.ShouldOffer(true, options.ad || options.perk, options.rez)) return false;
+        // NOTHING ON THE CARD COULD BE USED: no free revive, no Rez held or for sale, and an ad that is neither loaded nor able to
+        // load (no network, or the ad SDK never started). The hit lands as ever instead of a card that only says END RUN. An ad
+        // that could still load gets the card and a short wait (AdWaitSeconds, TickWait).
+        bool adNow = options.ad && AdManager.RewardedReady;
+        if (!options.perk && !options.rez && !adNow && !(options.ad && AdManager.RewardedCouldLoad)) return false;
         var canvas = SceneUtil.FindAny("PopUpCanvas");
         var dead = Object.FindFirstObjectByType<playerIsDead>();
         if (canvas == null || dead == null || dead.deathHighScoreText == null) return false;
@@ -98,8 +103,30 @@ public static class ReviveOffer
             canvas.SetActive(false);
             return false;
         }
+        AdManager.ReviveCardUp(options.ad);
+        adWait = !options.perk && !options.rez && !adNow;
+        openedAt = Clock();
         Debug.Log("[Revive] offered: ad=" + options.ad + " perk=" + options.perk + " rez=" + options.rez + " held=" + options.held);
         return true;
+    }
+
+    // The card is up with ONLY an ad that has not loaded yet: it is given AdWaitSeconds to load (the card lets it), then the run
+    // ends as if END RUN had been tapped. Once the ad has been ready (or is showing) the card is the pilot's to answer.
+    public const float AdWaitSeconds = 6f;
+    public static System.Func<float> Clock = DefaultClock;
+    public static float DefaultClock() { return Time.unscaledTime; }
+    static bool adWait;
+    static float openedAt;
+
+    public static void TickWait()
+    {
+        if (!IsOpen || !adWait) return;
+        if (AdManager.RewardedReady || AdManager.ShowInProgress) { adWait = false; return; }
+        if (Clock() - openedAt < AdWaitSeconds) return;
+        adWait = false;
+        var up = card;
+        if (up != null) { up.Dismiss(); Discard(up.gameObject); }
+        OnAnswer(ReviveKind.None);
     }
 
     static void EnsureRunner()
@@ -117,6 +144,7 @@ public static class ReviveOffer
         if (canvas != null) canvas.SetActive(false);   // (the run's own canvas is kept off until the results)
         card = null;
         IsOpen = false;
+        AdManager.ReviveCardUp(false);
         if (kind == ReviveKind.None) { Decline(); return; }
         Complete(kind);
     }
@@ -179,8 +207,10 @@ public static class ReviveOffer
         IsOpen = false;
         awaitingPress = pressHeld = fingerWasDown = false;
         declinedOnce = false;
+        adWait = false;
         ship = null;
         heldHit = null;
+        AdManager.ReviveCardUp(false);
         if (card != null) { card.Dismiss(); Discard(card.gameObject); card = null; }
         if (runner != null) { Discard(runner.gameObject); runner = null; }
     }
@@ -200,5 +230,5 @@ public static class ReviveOffer
 // Feeds the finger to ReviveOffer once a frame while a run is on.
 public sealed class ReviveRunner : MonoBehaviour
 {
-    void Update() { ReviveOffer.TickFinger(TouchInput.IsPressed); }
+    void Update() { ReviveOffer.TickFinger(TouchInput.IsPressed); ReviveOffer.TickWait(); }
 }

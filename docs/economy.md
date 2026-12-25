@@ -47,7 +47,7 @@ doubling a 3,000-point run moves it from 0.66 to 0.78 dust at most. No retune ne
 
 ## Boosters (bought with star dust)
 
-Four repeatable purchases (the fourth, Atom Rush, is at the end of this section), `Boosters` (`Scripts/Boosters/`). No store product, no platform code: iOS is the same code.
+Six repeatable purchases (Atom Rush, Chest Haul and Rare Finds are at the end of this section), `Boosters` (`Scripts/Boosters/`). No store product, no platform code: iOS is the same code.
 
 | | Price | What it does |
 |---|---|---|
@@ -96,9 +96,43 @@ It is not a kill: it never calls `AwardDestroyedTarget`, so there is no run scor
 
 A held charge (up to 9), spent when a real run starts (`Boosters.BeginRush`, from `score.Awake`; never in the tutorial or a practice run, never while switched off). For that one run every shot-atom drop chance is x3 (`ShotAtomTuning.RushMultiplier`): ordinary kills 8% -> 24% (18% -> 54% on the world the run began on) with the 12 s cooldown halved to 6 s; elites already always drop, so Rush does not change them (`ShotAtoms.EnemyDropChance`, `StartingLevelDropChance`, `EnemyDropCooldown`, `EliteDropChance`; corrected from the code on 2026-12-07). Shown in the run HUD column as "x3". It is not a leaderboard power-up bit (the shared board's rules cap the bits at 1..7).
 
+### Chest Haul (700) and Rare Finds (500)
+
+Both are held charges that work exactly like Atom Rush: up to 9 of each, bought with star dust only, one spent when a real run starts (`Boosters.BeginHaul` / `BeginFinds`, from `score.Awake`; never in the tutorial or a practice run, never while switched off), kept through a revive, a new one on a replay. The two stack with each other and with everything else.
+
+**CHEST HAUL** (`Boosters.ChestHaulPrice`): every elite chest and boss vault of the run holds 50% more (`BoxGifts.Hauled`, `BoostMath.Haul`): 2 -> 3, 3 -> 4 or 5 (a coin flip), 4 -> 6, 5 -> 7 or 8, 6 -> 9. The vault's cap rises from 6 to 9 (`VaultLine.Most`); items past six come on a second page of the vault line. A chest queued or left waiting keeps the boost whenever it is opened in that run.
+
+| Rewards | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | average |
+|---|---|---|---|---|---|---|---|---|---|
+| Elite chest | 70% | 22% | 8% | | | | | | 2.38 |
+| Elite chest, hauled | | 70% | 11% | 11% | 8% | | | | 3.57 |
+| Boss vault | | 70% | 22% | 6% | 2% | | | | 3.4 |
+| Boss vault, hauled | | | 35% | 35% | 22% | 3% | 3% | 2% | 5.1 |
+
+(Fusions and evolutions a vault makes count inside the cap, on top of the rolled number.)
+
+**RARE FINDS** (`Boosters.RareFindsPrice`): for the run, every rarity above the lowest weighs x1.5 and the lowest gives up the difference, so odds still add to 100% (`BoostMath.Better`; where the lowest is too small to give it all it goes to 0 and the rest share the total). The random stream is the same as without the boost, and with it off the odds are untouched.
+
+| | COMMON / NORMAL | RARE | EPIC / ELITE | LEGENDARY |
+|---|---|---|---|---|
+| Level-up card | 72 | 23.5 | 4 | 0.5 |
+| Level-up card, Rare Finds | 58 | 35.25 | 6 | 0.75 |
+| Chest and vault tier | 70 | 22 | 6 | 2 |
+| Chest and vault tier, Rare Finds | 55 | 33 | 9 | 3 |
+
+A box's items are picked from what the squad can use, each alike; with Rare Finds the items of each rarity above the lowest on offer weigh 1.5x as a group. The star dust cards of a maxed squad are not changed (they are not upgrades, and this keeps the boost from paying dust).
+
+**Store rules.** Star dust can be bought with money and both boosts change random rewards, so each Shop row has an ODDS button that shows the odds without and with the boost (`ShopOddsView`), computed from the tables above, never typed.
+
+**Where the prices come from.** A typical 4-level run takes home about 394 dust (dust-levelup.md; 220 under the old rules).
+- 700 for Chest Haul is about 1.8 runs: it adds real items (about +1.2 a chest, +1.7 a vault), but it cannot be bought for every run out of what runs earn. It costs more than Atom Rush (500) because it adds rewards from every box.
+- 500 for Rare Finds is about 1.3 runs, the same as Atom Rush: it changes which upgrades turn up, not how many on the level-up cards.
+- Neither pays for itself. The only dust either can add is a maxed squad's extra box items, about 11.3 dust each (`MaxedReward.Tiers`): Chest Haul would need 62 extra items (some 36 vaults) in one run to earn back 700; Rare Finds, which only adds items through richer box tiers (+0.2 a box), far more. `BoostersTest` pins both.
+These are prices from the model above, not from logged play: revisit them with real dust-per-run numbers.
+
 ### Cloud save
 
-Ten monotonic counters (the six named here plus `boostDustBought5m`, `boostHomingBought5m`, `boostRushBought`, `boostRushUsed`) (`ProgressSnapshot.boostDustBought`, `boostDustUsedMs`, `boostClearBought`, `boostClearUsed`, `boostHomingBought`, `boostHomingUsedMs`), merged per counter by the LARGER value (`ProgressMerge`). Held = bought - used. A max can't duplicate a paid item (a sum would) or bring back a used one; a booster bought only on the other device is paid for from the newer balance (`UnpaidBoosters`), as ships and skins are. A purchase writes the new balance and the counter together and saves at once, so a restart never leaves "paid, nothing received".
+Fourteen monotonic counters (the six named here plus `boostDustBought5m`, `boostHomingBought5m`, `boostRushBought`, `boostRushUsed`, `boostHaulBought`, `boostHaulUsed`, `boostFindsBought`, `boostFindsUsed`) (`ProgressSnapshot.boostDustBought`, `boostDustUsedMs`, `boostClearBought`, `boostClearUsed`, `boostHomingBought`, `boostHomingUsedMs`), merged per counter by the LARGER value (`ProgressMerge`). Held = bought - used. A max can't duplicate a paid item (a sum would) or bring back a used one; a booster bought only on the other device is paid for from the newer balance (`UnpaidBoosters`), as ships and skins are. A purchase writes the new balance and the counter together and saves at once, so a restart never leaves "paid, nothing received".
 
 ## Limit break (star dust sink after the final upgrade)
 

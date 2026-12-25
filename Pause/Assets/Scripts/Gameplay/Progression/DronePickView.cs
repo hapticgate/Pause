@@ -786,6 +786,9 @@ public sealed class DronePickRunner : MonoBehaviour
     public void Tick() { Update(); }
     public bool AnythingShown { get { return (view != null && view.Shown) || (vaultView != null && vaultView.Shown); } }
 
+    // (a LateUpdate: it runs even on a frame whose Update threw)
+    void LateUpdate() { FreezeWatch.Tick(AnythingShown, DronePicks.Now); }
+
     void Update()
     {
         bool pressed = TouchInput.IsPressed;
@@ -806,8 +809,9 @@ public sealed class DronePickRunner : MonoBehaviour
             if (vaultView != null && vaultView.Shown) vaultView.Hide();
             if (view == null) view = DronePickView.Build();
             view.SetGift(DronePicks.IsGift, DronePicks.Cards.Length, DronePicks.IsOffer, DronePicks.VaultOf > 1 && DronePicks.VaultIndex < DronePicks.VaultOf);
+            SetStampWord(view.Stamp);
             view.Show(DronePicks.Cards, DronePicks.Source, DronePicks.VaultIndex, DronePicks.VaultOf, RunLevel.Level, DronePicks.Version, DronePicks.CanReroll, DronePicks.RerollCost, score.RunDust, score.pauseCounter - PerfectPause.Lent);
-            float now = Time.unscaledTime, dealt = DronePicks.RevealSince(now);
+            float now = DronePicks.Now, dealt = DronePicks.RevealSince(now);
             view.Animate(now - DronePicks.StampedAt, dealt);
             // a tick as each reel stops, left to right (a skipped reveal ticks none: it is already over)
             int shown = DronePicks.Cards.Length;
@@ -831,22 +835,31 @@ public sealed class DronePickRunner : MonoBehaviour
         else if (DroneChestOpening.Showing && RunLevel.Active && !buttonClicks.playerDied)
         {
             // THE BOX IS BREAKING OPEN: nothing of the popup yet (no PAUSED!, no dim, no cards) -- it comes once the box is done
-            if (vaultView != null && vaultView.Shown) vaultView.Hide();
+            // (in the queue's drain the next box comes in while the last page's items are still flying home)
+            float now = DronePicks.Now;
+            if (vaultView != null && vaultView.Shown)
+            {
+                if (vaultView.Resolving && vaultView.FlyActive(now)) vaultView.AnimateResolve(now, false);
+                else vaultView.Hide();
+            }
             if (view == null) view = DronePickView.Build();
-            view.HoldForOpening();
+            if (view.Shown && view.Resolving && view.FlyActive(now)) view.AnimateResolve(now, false);
+            else view.HoldForOpening();
         }
         else if (vaultView != null && vaultView.Shown)
         {
             // the vault's items are flying into their drones, then HOLD TO FLY waits for the finger
-            float now = Time.unscaledTime;
-            if (vaultView.Resolving && (vaultView.FlyActive(now) || DronePicks.AwaitingResume)) vaultView.AnimateResolve(now, DronePicks.AwaitingResume);
+            float now = DronePicks.Now;
+            bool prompt = DronePicks.AwaitingResume && !UpgradeQueue.HoldsWorld;
+            if (vaultView.Resolving && (vaultView.FlyActive(now) || DronePicks.AwaitingResume)) vaultView.AnimateResolve(now, prompt);
             else vaultView.Hide();
         }
         else if (view != null && view.Shown)
         {
             // the picked card is flying into its drone, then HOLD TO FLY waits for the finger
-            float now = Time.unscaledTime;
-            if (view.Resolving && (view.FlyActive(now) || DronePicks.AwaitingResume)) view.AnimateResolve(now, DronePicks.AwaitingResume);
+            float now = DronePicks.Now;
+            bool prompt = DronePicks.AwaitingResume && !UpgradeQueue.HoldsWorld;
+            if (view.Resolving && (view.FlyActive(now) || DronePicks.AwaitingResume)) view.AnimateResolve(now, prompt);
             else view.Hide();
         }
         wasDown = pressed;
@@ -869,10 +882,12 @@ public sealed class DronePickRunner : MonoBehaviour
         if (vaultView == null) vaultView = DroneVaultLineView.Build();
         if (vaultVersion != DronePicks.Version) { vaultVersion = DronePicks.Version; vaultTicks = 0; holdStart = -1f; }
         vaultView.Show(DronePicks.Cards, DronePicks.VaultTier, DronePicks.Version);
-        float now = Time.unscaledTime, dealt = DronePicks.RevealSince(now);
+        SetStampWord(vaultView.Stamp);
+        float now = DronePicks.Now, dealt = DronePicks.RevealSince(now);
         vaultView.Animate(now - DronePicks.StampedAt, dealt);
         int n = DronePicks.Cards.Length, landed = DronePicks.RevealSkipped ? n : VaultLine.Landed(dealt, n);
         if (DronePicks.RevealSkipped) vaultTicks = landed;
+        if (landed > vaultTicks + 1) vaultTicks = landed - 1;   // (a page turned by a tap lands at once: one tick)
         while (vaultTicks < landed) { vaultTicks++; IntroAudio.PlayTick(); }
         if (!DronePicks.RevealDone(now)) { vaultDown = false; return; }
         if (holdStart < 0f) { holdStart = now; Haptics.Play(Haptics.Pulse.Firm); }
@@ -880,7 +895,15 @@ public sealed class DronePickRunner : MonoBehaviour
         if (pressed && !wasDown) vaultDown = true;
         bool tapped = !pressed && wasDown && vaultDown;
         if (!pressed) vaultDown = false;
-        if (tapped || now - holdStart >= VaultLine.HoldSeconds) HandOverVault();
+        if (tapped || now - holdStart >= VaultLine.HoldSeconds / UpgradeQueue.Speed) HandOverVault();
+    }
+
+    // A boss drain is not a pause (and its first pages come before any box has broken open): its own word.
+    public const string DrainWord = "POWER UP!";
+    static void SetStampWord(Text stamp)
+    {
+        string word = UpgradeQueue.Draining ? DrainWord : DronePickView.StampWord;
+        if (stamp.text != word) stamp.text = word;
     }
 
     void HandOverVault()
@@ -892,7 +915,7 @@ public sealed class DronePickRunner : MonoBehaviour
         var results = DronePicks.VaultResults;
         var targets = new Vector2[n];   // (once per vault)
         for (int i = 0; i < n; i++) targets[i] = DroneScreenPoint(results[i].slot);
-        vaultView.BeginFlyAll(targets, n, Time.unscaledTime);
+        vaultView.BeginFlyAll(targets, n, DronePicks.Now);
     }
 
     void HandOverGift(bool all)
@@ -902,7 +925,7 @@ public sealed class DronePickRunner : MonoBehaviour
         if (n == 0) return;
         Haptics.Play(Haptics.Pulse.Firm);
         for (int i = 0; i < n; i++) giftTargets[i] = DroneScreenPoint(DronePicks.GiftResults[i].slot);
-        view.BeginFlyAll(giftTargets, n, Time.unscaledTime);
+        view.BeginFlyAll(giftTargets, n, DronePicks.Now);
     }
 
     void Finger(bool pressed, Vector2 at)
@@ -927,12 +950,12 @@ public sealed class DronePickRunner : MonoBehaviour
             if (on == DronePickView.TakeIndex && view.Hit(lastAt) == DronePickView.TakeIndex)
             {
                 var merged = DronePicks.AcceptOffer();
-                if (merged.ok) { Haptics.Play(Haptics.Pulse.Firm); view.BeginFly(0, DroneScreenPoint(merged.slot), Time.unscaledTime); }
+                if (merged.ok) { Haptics.Play(Haptics.Pulse.Firm); view.BeginFly(0, DroneScreenPoint(merged.slot), DronePicks.Now); }
             }
             else if (on == DronePickView.SkipIndex && view.Hit(lastAt) == DronePickView.SkipIndex && DronePicks.SkipOffer())
             {
                 Haptics.Play(Haptics.Pulse.Light);
-                view.BeginDismiss(Time.unscaledTime);
+                view.BeginDismiss(DronePicks.Now);
             }
             return;
         }
@@ -952,7 +975,7 @@ public sealed class DronePickRunner : MonoBehaviour
         var result = DronePicks.Choose(on);
         if (!result.ok) return;
         Haptics.Play(Haptics.Pulse.Firm);
-        view.BeginFly(on, DroneScreenPoint(result.slot), Time.unscaledTime);
+        view.BeginFly(on, DroneScreenPoint(result.slot), DronePicks.Now);
     }
 
     // Where the changed drone is on the screen (the card's flight ends there); low centre when it cannot be found.

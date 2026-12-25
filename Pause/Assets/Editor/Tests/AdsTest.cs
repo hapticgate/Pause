@@ -82,6 +82,7 @@ public static class AdsTest
             Cadence();
             RunEndAndShopFlow();
             ReplaySpam();
+            ReplayAfterLeaving();
             RewardEventOrder();
             ReviveAd();
             QuickAdFlow();
@@ -494,6 +495,43 @@ public static class AdsTest
 
     // The banner never overlaps the panel or the double dust button under its frame, on tall phones, foldables (the Flip
     // cover screen too) and tablets; the button never overlaps REPLAY / MENU / SPACE DOCK and its label fits one line.
+    // The forced Replay ad was asked for and the pilot left for the menu before it opened (MENU or Back are live until the ad covers
+    // the screen). When the ad ends, its continuation must not restart a run from the home screen.
+    static void ReplayAfterLeaving()
+    {
+        PlayerPrefs.DeleteKey(ReplayAdCounter.Key);
+        PlayerPrefs.SetInt(AdFree.Key, 0);
+        float playWas = PlayerPrefs.GetFloat(PlayTime.Key, -1f);
+        PlayerPrefs.SetFloat(PlayTime.Key, AdPolicy.AdFreePlaySeconds + 60f);
+        float speedWas = moveBackGround.speed;
+        var r = new Rig(); r.BootReady();
+        AdManager.Install(r.controller);
+        var go = new GameObject("~replayButtons");
+        try
+        {
+            var buttons = go.AddComponent<buttonClicks>();
+            typeof(buttonClicks).GetField("replayFrame", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).SetValue(null, -1);
+            AdManager.TryReplayAd(() => { });
+            AdManager.TryReplayAd(() => { });
+            moveBackGround.speed = 7f;
+            buttons.replay();
+            Check("LEAVE: the 3rd Replay is waiting on its interstitial", r.provider.interstitialShows == 1 && AdManager.ShowInProgress && moveBackGround.speed == 7f);
+            UnityEngine.Object.DestroyImmediate(go);   // MENU / Back: the run's scene is gone
+            bool threw = false;
+            try { r.provider.lastEvents.opened(); r.provider.lastEvents.closed(); } catch (System.Exception) { threw = true; }
+            Check("LEAVE: the ad ends after the pilot left: no replay is prepared, no run is started from the menu",
+                  !threw && !AdManager.ShowInProgress && moveBackGround.speed == 7f);
+        }
+        finally
+        {
+            if (go != null) UnityEngine.Object.DestroyImmediate(go);
+            moveBackGround.speed = speedWas;
+            if (playWas < 0f) PlayerPrefs.DeleteKey(PlayTime.Key); else PlayerPrefs.SetFloat(PlayTime.Key, playWas);
+            PlayerPrefs.DeleteKey(ReplayAdCounter.Key);
+            AdManager.Reset();
+        }
+    }
+
     // Replay presses (results Replay, pause-menu / quick-action restart: all via buttonClicks.replay) count toward a forced ad; run length is irrelevant.
     static void ReplaySpam()
     {

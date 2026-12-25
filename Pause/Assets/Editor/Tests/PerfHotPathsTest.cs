@@ -22,6 +22,8 @@ public static class PerfHotPathsTest
         ShotCellsAreReadOnce();
         PrefsOnlyWhenFrozen();
         BoltsShareATexture();
+        CutsReuseTheirBuffers();
+        RetiredCutsAreDestroyed();
         Debug.Log("[PERF] failures: " + fails);
         return fails;
     }
@@ -165,6 +167,121 @@ public static class PerfHotPathsTest
         {
             ShotSkins.Enable(Storm, was);
             ShotOutline.ForgetPixels();
+        }
+    }
+
+    // AN ENEMY CUT INTO PIECES (DeathCrash.CutPixels, run when a kill's pixels arrive from the GPU) allocated its owner map and every
+    // piece's pixels anew: about five bytes a pixel of the drawing, 1.3 MB for a 580 px cell, on a frame in the middle of a fight, and
+    // hashed every pixel once a piece. The buffers are kept and the jag is hashed once a 3 x 3 block; the pieces are the same.
+    static void CutsReuseTheirBuffers()
+    {
+        const int W = 256, H = 256;
+        var px = new Color32[W * H];
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float dx = x - 128f, dy = y - 120f;
+                bool body = dx * dx / (100f * 100f) + dy * dy / (80f * 80f) < 1f || (Mathf.Abs(dx) < 18f && y > 100);
+                px[y * W + x] = body ? new Color32((byte)(x & 255), (byte)(y & 255), (byte)((x * 7 + y * 13) & 255), 255) : new Color32(0, 0, 0, 0);
+            }
+        var tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+        tex.SetPixels32(px); tex.Apply(false, false);
+        var sprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+        var sets = new System.Collections.Generic.List<DeathCrash.FragmentSet>();
+        try
+        {
+            var first = DeathCrash.CutForTests(sprite, px, W, H, 5);   // (grows the scratch buffers)
+            sets.Add(first);
+            Check("a 256 px drawing is cut into its 5 pieces", first != null && first.count == 5 && first.sprites[0] != null);
+            // the pieces themselves: every drawn pixel in exactly one piece, and a checksum of them (the same before and after the change)
+            uint sum = 2166136261u; int drawn = 0, inPieces = 0;
+            foreach (var p in px) if (p.a >= 8) drawn++;
+            for (int k = 0; k < first.count; k++)
+            {
+                var t = first.textures[k];
+                sum = (sum ^ (uint)t.width) * 16777619u; sum = (sum ^ (uint)t.height) * 16777619u;
+                foreach (var c in t.GetPixels32())
+                {
+                    if (c.a >= 8) inPieces++;
+                    sum = (sum ^ c.r) * 16777619u; sum = (sum ^ c.g) * 16777619u; sum = (sum ^ c.b) * 16777619u; sum = (sum ^ c.a) * 16777619u;
+                }
+                sum = (sum ^ (uint)Mathf.RoundToInt(first.local[k].x * 1000f)) * 16777619u;
+                sum = (sum ^ (uint)Mathf.RoundToInt(first.radius[k] * 1000f)) * 16777619u;
+            }
+            Check("every drawn pixel is in exactly one piece (" + inPieces + " of " + drawn + ")", inPieces == drawn);
+            // ... and they are the pieces the cut made when it hashed every pixel (the reference path)
+            var old = DeathCrash.CutForTests(sprite, px, W, H, 5, true);
+            sets.Add(old);
+            uint oldSum = 2166136261u;
+            for (int k = 0; k < old.count; k++)
+            {
+                var t = old.textures[k];
+                oldSum = (oldSum ^ (uint)t.width) * 16777619u; oldSum = (oldSum ^ (uint)t.height) * 16777619u;
+                foreach (var c in t.GetPixels32()) { oldSum = (oldSum ^ c.r) * 16777619u; oldSum = (oldSum ^ c.g) * 16777619u; oldSum = (oldSum ^ c.b) * 16777619u; oldSum = (oldSum ^ c.a) * 16777619u; }
+                oldSum = (oldSum ^ (uint)Mathf.RoundToInt(old.local[k].x * 1000f)) * 16777619u;
+                oldSum = (oldSum ^ (uint)Mathf.RoundToInt(old.radius[k] * 1000f)) * 16777619u;
+            }
+            Check("the pieces are pixel for pixel the ones the per-pixel hash cut (checksum " + sum.ToString("x8") + " / " + oldSum.ToString("x8") + ")", sum == oldSum && old.count == first.count);
+            long control;
+            if (TestHarness.AllocMeterWorks(out control))
+            {
+                DeathCrash.FragmentSet again = null;
+                long bytes = TestHarness.AllocatedBytesSingle(() => { again = DeathCrash.CutForTests(sprite, px, W, H, 5); });
+                sets.Add(again);
+                // (what is left is the set itself: its five sprites, textures and small arrays. The old cut added 5 bytes a pixel: 327 KB here.)
+                Check("a second cut of the same size allocates no pixel buffers (" + bytes + " B managed; it was about " + (W * H * 5) + ")", again != null && bytes < 16 * 1024);
+            }
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 8; i++) sets.Add(DeathCrash.CutForTests(sprite, px, W, H, 5));
+            double fast = sw.Elapsed.TotalMilliseconds / 8.0;
+            sw.Restart();
+            for (int i = 0; i < 8; i++) sets.Add(DeathCrash.CutForTests(sprite, px, W, H, 5, true));
+            double slow = sw.Elapsed.TotalMilliseconds / 8.0;
+            Debug.Log("[PERF] INFO  a 256 px cut takes " + fast.ToString("F2") + " ms here (hashing every pixel: " + slow.ToString("F2") + " ms)");
+        }
+        finally
+        {
+            foreach (var s in sets) if (s != null) s.Destroy();
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(tex);
+        }
+    }
+
+    // THE CUT CACHE LETS GO OF ITS SETS WHEN IT IS FULL; they used to stay alive until a world change's asset sweep (a soak in one
+    // world held 442 piece textures after fifteen minutes; 106 now). A set let go is destroyed RetireSeconds of flight later, never in a death.
+    static void RetiredCutsAreDestroyed()
+    {
+        const int W = 32, H = 32;
+        var px = new Color32[W * H];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
+        var tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+        tex.SetPixels32(px); tex.Apply(false, false);
+        var sprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+        bool died = buttonClicks.playerDied;
+        try
+        {
+            buttonClicks.playerDied = false;
+            DeathCrash.TickRetired(DeathCrash.RetireSeconds + 1f);   // (whatever an earlier suite left)
+            var set = DeathCrash.CutForTests(sprite, px, W, H, 3);
+            var piece = set.textures[0];
+            int before = DeathCrash.RetiredDestroyed;
+            DeathCrash.RetireForTests(set);
+            DeathCrash.TickRetired(DeathCrash.RetireSeconds - 1f);
+            Check("a set the cache let go of is still alive while a piece of it could be tumbling or on the kill cam's tape", piece != null && DeathCrash.RetiredSets == 1);
+            DeathCrash.TickRetired(0f);
+            Check("... and a frozen world does not age it", piece != null && DeathCrash.RetiredSets == 1);
+            buttonClicks.playerDied = true;
+            DeathCrash.TickRetired(DeathCrash.RetireSeconds);
+            Check("... nor is it destroyed during a death, however long (the crash, the kill cam, the Last Stand archive draw the tape)", piece != null && DeathCrash.RetiredSets == 1);
+            buttonClicks.playerDied = false;
+            DeathCrash.TickRetired(.1f);
+            Check("back in flight, past " + DeathCrash.RetireSeconds + " s, its textures and sprites are destroyed", piece == null && set.sprites[0] == null && DeathCrash.RetiredSets == 0 && DeathCrash.RetiredDestroyed == before + 1);
+        }
+        finally
+        {
+            buttonClicks.playerDied = died;
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(tex);
         }
     }
 

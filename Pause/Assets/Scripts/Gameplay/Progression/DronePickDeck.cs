@@ -53,6 +53,8 @@ public static class DronePickDeck
         new[] { 0f, 55f, 38f, 7f },
         new[] { 0f, 0f, 80f, 20f },
     };
+    // The same table in a RARE FINDS run.
+    public static readonly float[][] FindsOdds = { BoostMath.Better(Odds[0]), BoostMath.Better(Odds[1]), BoostMath.Better(Odds[2]) };
     // Levels a level-up card adds / the level a new type starts at.
     public static readonly int[] Step = { 1, 2, 3, DroneTypes.MaxLevel };   // (a Legendary jumps straight to the max level)
     // (A maxed squad's star dust cards: MaxedReward.)
@@ -66,7 +68,7 @@ public static class DronePickDeck
 
     public static PickRarity RollRarity(PickSource source, float roll01)
     {
-        var odds = Odds[(int)source];
+        var odds = Boosters.RunFindsActive ? FindsOdds[(int)source] : Odds[(int)source];
         float at = Mathf.Clamp01(roll01) * 100f, sum = 0f;
         for (int r = 0; r < odds.Length; r++)
         {
@@ -113,7 +115,7 @@ public static class DronePickDeck
             PickCard waiting;
             if (ReadyCard(out waiting)) return false;
             for (int s = 0; s < DroneSquad.Slots; s++)
-                if (DroneBuild.IsTyped(s) && !DroneTypes.IsFusion(DroneBuild.TypeOf(s)) && DroneBuild.LevelOf(s) < DroneTypes.MaxOf(DroneBuild.TypeOf(s))) return false;
+                if (DroneBuild.IsTyped(s) && DroneBuild.LevelOf(s) < DroneTypes.MaxOf(DroneBuild.TypeOf(s))) return false;
             if (DroneBuild.CanRecruit) return false;
             int room = DroneBuild.OpenSlot();
             foreach (var t in DroneTypes.DealPool)
@@ -197,11 +199,13 @@ public static class DronePickDeck
                 for (int s = 0; s < DroneSquad.Slots && !has; s++)
                 {
                     var t = DroneBuild.TypeOf(s);
-                    if (!DroneBuild.IsTyped(s) || !DroneTypes.IsEvolution(t) || DroneBuild.LevelOf(s) >= DroneTypes.EvoMaxLevel || used.Contains(t)) continue;
+                    // (an evolution first; a fusion that is not at F3 yet when there is none)
+                    if (!DroneBuild.IsTyped(s) || !DroneTypes.IsCombo(t) || DroneBuild.LevelOf(s) >= DroneTypes.MaxOf(t) || used.Contains(t)) continue;
+                    if (DroneTypes.IsFusion(t) && EvolutionToLevel(used)) continue;
                     int swap = 0;
                     for (int i = 1; i < cards.Length; i++) if (cards[i].rarity < cards[swap].rarity) swap = i;
                     if (cards[swap].kind == PickKind.Combo || cards[swap].kind == PickKind.Fusion) continue;
-                    cards[swap] = new PickCard { rarity = PickRarity.Epic, kind = PickKind.LevelUp, type = t, slot = s, from = DroneBuild.LevelOf(s), to = DroneBuild.LevelOf(s) + 1 };
+                    cards[swap] = new PickCard { rarity = DroneTypes.RarityOf(t), kind = PickKind.LevelUp, type = t, slot = s, from = DroneBuild.LevelOf(s), to = DroneBuild.LevelOf(s) + 1 };
                     has = true;
                 }
         }
@@ -281,7 +285,8 @@ public static class DronePickDeck
 
         if (options.Count == 0)
             return MaxedReward.RollCardOfRarity(rarity, roll);
-        var pick = anyRarity ? options[Mathf.Min(options.Count - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * options.Count))] : Choose(rarity, roll);
+        var pick = !anyRarity ? Choose(rarity, roll) : Boosters.RunFindsActive ? ChooseRarer(roll())
+                 : options[Mathf.Min(options.Count - 1, Mathf.FloorToInt(Mathf.Clamp01(roll()) * options.Count))];
         if (pick.kind == PickKind.Recruit) recruitUsed = true; else used.Add(pick.type);
         // a module level-up names its drone now: the lowest copy (a tie is random)
         if (pick.kind == PickKind.LevelUp && DroneTypes.IsModule(pick.type))
@@ -291,6 +296,28 @@ public static class DronePickDeck
             pick.to = pick.from + 1;
         }
         return pick;
+    }
+
+    // RARE FINDS on a box's gift (otherwise any usable item, all alike): the items of each rarity above the lowest on offer
+    // weigh 1.5x together, the lowest rarity gives up the difference. One roll, as without the boost.
+    static readonly float[] rarityCount = new float[4], rarityShare = new float[4];
+    static PickCard ChooseRarer(float roll01)
+    {
+        for (int r = 0; r < 4; r++) rarityCount[r] = 0f;
+        for (int i = 0; i < options.Count; i++) rarityCount[(int)options[i].rarity]++;
+        BoostMath.Better(rarityCount, rarityShare);
+        float at = Mathf.Clamp01(roll01) * options.Count, sum = 0f;
+        int last = 0;
+        for (int i = 0; i < options.Count; i++)
+        {
+            int r = (int)options[i].rarity;
+            float w = rarityShare[r] / rarityCount[r];
+            if (w <= 0f) continue;
+            last = i;
+            sum += w;
+            if (at < sum) return options[i];
+        }
+        return options[last];
     }
 
     // a random option of the rolled rarity; none: the nearest rarity below, then above
@@ -312,10 +339,20 @@ public static class DronePickDeck
         return options[0];
     }
 
+    static bool EvolutionToLevel(List<DroneType> used)
+    {
+        for (int s = 0; s < DroneSquad.Slots; s++)
+        {
+            var t = DroneBuild.TypeOf(s);
+            if (DroneBuild.IsTyped(s) && DroneTypes.IsEvolution(t) && DroneBuild.LevelOf(s) < DroneTypes.EvoMaxLevel && !used.Contains(t)) return true;
+        }
+        return false;
+    }
+
     static bool Levelable(int slot, List<DroneType> used)
     {
         var t = DroneBuild.TypeOf(slot);
-        return DroneBuild.IsTyped(slot) && !DroneTypes.IsFusion(t) && !used.Contains(t);
+        return DroneBuild.IsTyped(slot) && !used.Contains(t);   // (a fusion levels too: F1..F3)
     }
 
     public struct Result
@@ -499,7 +536,7 @@ public static class DronePickDeck
         switch (c.kind)
         {
             case PickKind.NewType: return "NEW" + Dot + "LV " + c.to;
-            case PickKind.LevelUp: return DroneTypes.IsEvolution(c.type) ? "E" + c.from + Arrow + "E" + c.to : "LV " + c.from + Arrow + c.to;
+            case PickKind.LevelUp: return DroneTypes.IsEvolution(c.type) ? "E" + c.from + Arrow + "E" + c.to : DroneTypes.IsFusion(c.type) ? "F" + c.from + Arrow + "F" + c.to : "LV " + c.from + Arrow + c.to;
             case PickKind.Mastery: return "MASTERY";
             case PickKind.Combo: return "EVOLVE";
             case PickKind.Fusion: return "FUSION";
@@ -522,13 +559,28 @@ public static class DronePickDeck
             case PickKind.Recruit: return "A NEW " + DroneTypes.Name(DroneType.Gunner) + " JOINS: ROOM FOR ONE MORE TYPE";   // (the roster's name for it: PICKET)
             case PickKind.Dust: return "SQUAD MAXED: PAID IN STAR DUST";
             case PickKind.Combo: return DroneTypes.Line(c.type, c.to);   // (the title and the hint carry the recipe: the line is authored to fit two lines on any card)
-            case PickKind.Fusion: return DroneSquad.Slots >= DroneSquad.Capacity ? "SIX DRONES: IT TAKES ONE SLOT, THE OTHER IS FREED" : "A NEW SLOT OPENS FOR IT";
+            case PickKind.Fusion:
+            {
+                // THE GAIN, AS MEASURED (FusionPower): x its stronger parent as that parent stands now, and where it goes
+                DroneType stronger = c.partA;
+                float gain = FusionPower.Target;
+                foreach (var f in DroneTypes.Fusions) if (f.type == c.type) { gain = DroneBuild.FusionGain(f, out stronger); break; }
+                return FusionPower.Gain(gain, stronger) + (DroneSquad.Slots >= DroneSquad.Capacity ? "; FREES A SLOT" : "; A NEW SLOT");
+            }
             default:
                 // A MODULE'S LINE SAYS WHAT IT DOES ON THE DRONE IT GOES TO (ModuleFit: balls, lasers, mines ... not always bullets): a level-up
                 // names its drone; a new module lands on a random one, so its line is the one true for every drone it could land on
                 if (DroneTypes.IsModule(c.type)) return c.slot >= 0 ? ModuleFit.Line(ModuleFit.TypeAt(c.slot), c.type, c.to) : ModuleFit.NewLine(c.type, c.to);
+                // (a fusion's own level: its Atlas Log text is a paragraph, the card says what the level gives against F1)
+                if (c.kind == PickKind.LevelUp && DroneTypes.IsFusion(c.type)) return FusionLevelLine(c.to);
                 return DroneTypes.Line(c.type, c.to);
         }
+    }
+
+    public static string FusionLevelLine(int level)
+    {
+        int f = Mathf.Clamp(level, 1, FusionPower.MaxLevel) - 1;
+        return "DAMAGE +" + Mathf.RoundToInt(FusionPower.LevelDamage * f * 100f) + "%, BEATS " + Mathf.RoundToInt(FusionPower.LevelBeat * f * 100f) + "% QUICKER THAN AT F1";
     }
 
     public const string RandomDroneWord = "RANDOM DRONE";

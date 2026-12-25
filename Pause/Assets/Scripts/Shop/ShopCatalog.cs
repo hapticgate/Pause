@@ -7,7 +7,7 @@ using UnityEngine;
 // A row is never buyable unless its product is Available (Play returned a price and the billing flow is
 // connected), so on iOS, in the editor, or with no price nothing looks buyable: the row reads UNAVAILABLE.
 // The Shop entry is on the home screen on every platform (nothing here is platform-specific).
-public enum ShopRowKind { RemoveAds, Paragon, Pack, DustBooster, HazardClear, HomingAtoms, AtomRush, WatchAd, QuickAd, Rez }
+public enum ShopRowKind { RemoveAds, Paragon, Pack, DustBooster, HazardClear, HomingAtoms, AtomRush, WatchAd, QuickAd, Rez, ChestHaul, RareFinds }
 
 public enum ShopRowState
 {
@@ -24,7 +24,7 @@ public sealed class ShopRow
     public ShopRowKind kind;
     public SupportPurchase.Pack pack;   // Pack rows only
     public Boosters.Kind booster;       // booster rows only
-    public bool IsBooster { get { return kind == ShopRowKind.DustBooster || kind == ShopRowKind.HazardClear || kind == ShopRowKind.HomingAtoms || kind == ShopRowKind.AtomRush; } }
+    public bool IsBooster { get { return kind == ShopRowKind.DustBooster || kind == ShopRowKind.HazardClear || kind == ShopRowKind.HomingAtoms || kind == ShopRowKind.AtomRush || kind == ShopRowKind.ChestHaul || kind == ShopRowKind.RareFinds; } }
     public ShopRowState state;
     public string title, subtitle, button;
     // Booster rows only: what is held, as one line ("ON  4:32 left", "OFF  x3", "NOT OWNED"), and the on/off switch.
@@ -65,7 +65,7 @@ public static class ShopCatalog
     public const string NoStoreNote = "Purchases are not available on this device yet.";
     public static string StoreDownText
     {
-        get { return Application.platform == RuntimePlatform.Android ? StoreDownNote : NoStoreNote; }
+        get { return Application.platform == RuntimePlatform.Android || AppStoreBilling.Supported ? StoreDownNote : NoStoreNote; }
     }
 
     // True while any product's purchase sheet is open. One purchase flow at a time: a second launch before
@@ -101,7 +101,8 @@ public static class ShopCatalog
             new ShopSection("SHIP", ParagonRow()),
             packs,
             new ShopSection("BOOSTERS", BoosterRow(Boosters.Kind.DustMultiplier), BoosterRow(Boosters.Kind.HazardClear),
-                            BoosterRow(Boosters.Kind.HomingAtoms), BoosterRow(Boosters.Kind.AtomRush)),
+                            BoosterRow(Boosters.Kind.HomingAtoms), BoosterRow(Boosters.Kind.AtomRush),
+                            BoosterRow(Boosters.Kind.ChestHaul), BoosterRow(Boosters.Kind.RareFinds)),
             new ShopSection("REVIVE", RezRow()),
             FreeDustSection(),
         };
@@ -272,6 +273,8 @@ public static class ShopCatalog
             case Boosters.Kind.DustMultiplier: return ShopRowKind.DustBooster;
             case Boosters.Kind.HomingAtoms: return ShopRowKind.HomingAtoms;
             case Boosters.Kind.AtomRush: return ShopRowKind.AtomRush;
+            case Boosters.Kind.ChestHaul: return ShopRowKind.ChestHaul;
+            case Boosters.Kind.RareFinds: return ShopRowKind.RareFinds;
             default: return ShopRowKind.HazardClear;
         }
     }

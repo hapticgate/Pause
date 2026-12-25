@@ -306,9 +306,20 @@ public sealed class PauseSlam : MonoBehaviour
             return;
         }
         var s = Ensure();
-        bool scripted = BossEncounter.FreePress || Planetfall.FreePress || Liftoff.FreePress || PortalArrival.FreePress || OrbitSling.FreePress || FirstTimeHints.FreePress || DronePicks.FreePress || ReviveOffer.FreePress;
+        bool scripted = BossEncounter.FreePress || Planetfall.FreePress || Liftoff.FreePress || PortalArrival.FreePress || OrbitSling.FreePress || FirstTimeHints.FreePress || DronePicks.FreePress || ReviveOffer.FreePress || BossSlowMo.Running;
         bool spend = !perfect && WillSpend(score.RunHasStarted, scripted || TestForceFree, AtomFusions.StasisFreeLeft > 0);
         s.Begin(icon, left, spend, perfect);
+    }
+
+    // The pause turned out to be free (the upgrade queue took something in it): the word and the -1 go, nothing is owed.
+    public static void CancelSpend()
+    {
+        var s = instance;
+        if (s == null) return;
+        s.Stop();
+        s.pending = false;
+        s.minusOn = false;
+        if (s.minusText != null) s.minusText.gameObject.SetActive(false);
     }
 
     public static void OnResumed()

@@ -583,7 +583,7 @@ public sealed class DroneChestOpening : MonoBehaviour
             o.celebration = ChestCelebration.Begin(source, o.rare, o.transform.position, units * o.popPeak, view, o.style.Total - o.style.CrackAt);
         }
         if (Application.isPlaying) ChestOpenAudio.Play(source, o.rare, o.style.CrackAt);
-        o.startedAt = Time.unscaledTime;
+        o.startedAt = DronePicks.Now;
         o.counted = true;
         o.wasDown = TouchInput.IsPressed;
         if (o.flight) InFlight++; else Playing++;
@@ -644,7 +644,7 @@ public sealed class DroneChestOpening : MonoBehaviour
     void Update()
     {
         if (!counted) return;
-        if (!flight) { Step(Time.unscaledTime - startedAt); return; }
+        if (!flight) { Step((DronePicks.Now - startedAt) * UpgradeQueue.Speed); return; }   // (the drain's later boxes are brisker)
         ChestOpenAudio.SetPaused(Time.timeScale <= 0f);
         flightAge += Mathf.Min(Time.deltaTime, .05f);
         Step(flightAge);

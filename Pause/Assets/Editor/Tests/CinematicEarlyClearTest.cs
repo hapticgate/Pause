@@ -218,7 +218,13 @@ public static class CinematicEarlyClearTest
 
         MissileHits(ship, a);
         Tick(ship);
-        Check("a target spawned on screen during the state keeps it running",
+        // (it failed twice with the cause unknown: a failure says where the state stood)
+        object Field(string name) => typeof(ShipPowerController).GetField(name, Inst).GetValue(ship);
+        string state = " -- active " + ShipPowerController.CinematicClearActive + ", exiting " + ShipPowerController.CinematicExiting + ", ended early " + ShipPowerController.LastCinematicEndedEarly +
+            ", on screen " + ClearTarget.CountOnScreen(CameraFit.Main) + ", late " + (late != null && late.GetComponent<ClearTarget>() != null ? "registered" : "gone") +
+            ", clock " + PauseClock.Now + ", hold until " + Field("holdUntil") + ", launches done " + Field("launchesDone") + ", player died " + buttonClicks.playerDied +
+            ", camera " + (CameraFit.Main != null ? CameraFit.Main.orthographicSize + " x " + CameraFit.Main.aspect : "none");
+        Check("a target spawned on screen during the state keeps it running" + (ShipPowerController.CinematicClearActive && !ShipPowerController.CinematicExiting ? "" : state),
               ShipPowerController.CinematicClearActive && !ShipPowerController.CinematicExiting);
 
         // Scrolling or despawning off screen counts as gone.

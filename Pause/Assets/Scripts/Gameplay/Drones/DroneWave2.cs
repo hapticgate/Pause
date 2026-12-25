@@ -28,7 +28,7 @@ public static class DroneWave2
     {
         // VANGUARD KEEPS THE PICKET'S GUN (2026-12-24: an evolution is never weaker than the drone it came from). It was a support with no
         // attack at all: a lone Picket that evolved stopped shooting. It still buffs the squad and marks the toughest enemy (RosterAttacks).
-        if (t == DroneType.Vanguard) return true;
+        if (t == DroneType.Vanguard || t == DroneType.Warhawk) return true;   // (WARHAWK = Deadeye + Vanguard: two guns never fuse into no gun)
         switch (t)
         {
             case DroneType.OrbitBlade: case DroneType.NovaPulse: case DroneType.Lance:

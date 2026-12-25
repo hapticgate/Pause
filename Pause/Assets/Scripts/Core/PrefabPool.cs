@@ -409,6 +409,16 @@ public sealed class PooledObject : MonoBehaviour
         state = State.InUse;
     }
 
+    // Parts taken off an instance for good after it was built (DustField takes a piece's collider, body and mover out of
+    // physics): they are no longer part of it.
+    internal void Forget(params Component[] gone)
+    {
+        if (behaviours == null) return;
+        behaviours = System.Array.FindAll(behaviours, s => System.Array.IndexOf(gone, s.b) < 0);
+        colliders = System.Array.FindAll(colliders, s => System.Array.IndexOf(gone, s.c) < 0);
+        bodies = System.Array.FindAll(bodies, s => System.Array.IndexOf(gone, s.rb) < 0);
+    }
+
     void Capture()
     {
         var ts = new List<TransformState>();
@@ -420,11 +430,14 @@ public sealed class PooledObject : MonoBehaviour
         knownTransforms = new HashSet<int>();
         knownComponents = new HashSet<int>();
 
+        // (managed star dust, DustField: its collider, body and mover are on their way out, and are not part of it)
+        bool stripped = TryGetComponent(out DustPourPiece dust) && dust.Managed;
         GetComponentsInChildren(true, scratch);
         for (int i = 0; i < scratch.Count; i++)
         {
             var c = scratch[i];
             if (c == null) continue;
+            if (stripped && (c is Collider2D || c is Rigidbody2D || c is moveItemEnmInStrightLine)) continue;
             knownComponents.Add(c.GetInstanceID());
             var t = c as Transform;
             if (t != null)

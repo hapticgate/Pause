@@ -60,8 +60,12 @@ public static class ReviveRezTest
             Tags();
             Routing();
             Offer();
+            EndRunKills();
             Cards();
+            AdOpening();
             Perk();
+            AdLoadsUnderCard();
+            NothingUsable();
             ShopRow();
         }
         finally
@@ -280,7 +284,7 @@ public static class ReviveRezTest
 
     static void Tags()
     {
-        Check("bits: the Rez is 8 and PowerAll covers it", LeaderboardRunTag.PowerRevive == 8 && LeaderboardRunTag.PowerAll == 15);
+        Check("bits: the Rez is 8 and PowerAll covers it", LeaderboardRunTag.PowerRevive == 8 && LeaderboardRunTag.PowerAll == 63);
         string tag = LeaderboardRunTag.Encode(7, 4, 0, 3, 0, 500, 3, LeaderboardRunTag.PowerRevive);
         int ship, hearts, end, pauses, skin, worlds, powerUps; long dust;
         Check("tag: u8 for a paid revive, no r (its score is the board value)", tag == "s7h4e0p3d500w3u8" && !LeaderboardRunTag.HasRunScore(tag));
@@ -296,12 +300,12 @@ public static class ReviveRezTest
         Check("icons: HUD order, the Rez last", icons.Length == 2 && icons[0] == "booster_dust_x2" && icons[1] == LeaderboardRunTag.RezIconName);
 
         var power = new SharedRun { ship = 7, hearts = 4, endHearts = 0, pauses = 2, skin = 0, powerUps = 8 };
-        Check("rules (C# mirror): the Power-Ups table takes 8 and 15, not 0 or 16; Main takes only 0",
-              SharedBoardLimits.ValidDetails(power, SharedTable.Power) && !SharedBoardLimits.ValidDetails(WithBits(power, 16), SharedTable.Power) &&
-              SharedBoardLimits.ValidDetails(WithBits(power, 15), SharedTable.Power) && !SharedBoardLimits.ValidDetails(WithBits(power, 0), SharedTable.Power) &&
+        Check("rules (C# mirror): the Power-Ups table takes 8, 16 and 63, not 0 or 64; Main takes only 0",
+              SharedBoardLimits.ValidDetails(power, SharedTable.Power) && !SharedBoardLimits.ValidDetails(WithBits(power, 64), SharedTable.Power) &&
+              SharedBoardLimits.ValidDetails(WithBits(power, 16), SharedTable.Power) && SharedBoardLimits.ValidDetails(WithBits(power, 63), SharedTable.Power) && !SharedBoardLimits.ValidDetails(WithBits(power, 0), SharedTable.Power) &&
               !SharedBoardLimits.ValidDetails(power, SharedTable.Main) && SharedBoardLimits.ValidDetails(WithBits(power, 0), SharedTable.Main));
         string rules = System.IO.File.ReadAllText("../firebase/firestore.rules");
-        Check("firestore.rules takes 1..15 on the power table", rules.Contains("ofInt(r.powerUps, 1, 15)") && !rules.Contains("ofInt(r.powerUps, 1, 7)"));
+        Check("firestore.rules takes 1..63 on the power table", rules.Contains("ofInt(r.powerUps, 1, 63)") && !rules.Contains("ofInt(r.powerUps, 1, 15)"));
     }
 
     static SharedRun WithBits(SharedRun r, int bits) { r.powerUps = bits; return r; }
@@ -550,6 +554,77 @@ public static class ReviveRezTest
         Clear();
     }
 
+    // ---- 7a END RUN really ends the run ----
+    // The held hit is replayed through the ship's own handler (no ReplayOverride). PLATING already had its roll when the hit first
+    // landed: the replay must not roll it again, or END RUN would leave a pilot who asked to stop alive and flying.
+    static void EndRunKills()
+    {
+        Clear();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        AdManager.Reset();
+        bool forced = RunLevel.ForceForTests;
+        var rootsBefore = new HashSet<GameObject>(UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects());
+        var state = Random.state;
+        var dressed = new List<GameObject>();
+        try
+        {
+            using (var s = new RunScene())
+            {
+                RunLevel.ForceForTests = true;
+                ShotAtoms.BeginRun(3);
+                DroneBuild.BeginRun();
+                for (int i = 0; i < 3; i++) DroneSquad.CollectCore(DroneMode.Straight);
+                DroneBuild.Sync();
+                DroneBuild.AddModule(0, DroneType.Plating, 7);
+                float p = RosterModules.PlatingChance;
+                Check("END RUN: the squad holds a PLATING chip (" + p + ")", p > 0f);
+
+                // (what the ship's handler touches on a death)
+                s.who.explosionAnimation = new GameObject("~TestExplosion"); dressed.Add(s.who.explosionAnimation);
+                s.who.boostSound = s.ship.AddComponent<AudioSource>();
+                s.who.boostText = new GameObject("~boostText", typeof(RectTransform)).AddComponent<Text>(); dressed.Add(s.who.boostText.gameObject);
+                s.who.hypeText = new GameObject("~hypeText", typeof(RectTransform)).AddComponent<Text>(); dressed.Add(s.who.hypeText.gameObject);
+                s.who.boost = new GameObject("~boost"); dressed.Add(s.who.boost);
+                s.hitGo.tag = "Enimey";
+                s.hitGo.name = "alien1(Clone)";
+                RezStore.Record("end-run-1");
+                collisionDetection.atomCheck = false; collisionDetection.invTimer = 0f; collisionDetection.cloakTimer = 0f;
+                PlayerInvuln.Reset();
+                collisionDetection.lifeCounter = collisionDetection.MAXLIFE - 1;
+                Check("END RUN: the fatal hit is held by the card", ReviveOffer.TryBegin(s.who, s.hit) && ReviveOffer.IsOpen && s.Card != null);
+
+                // every roll the replay could make says "shrugged"
+                int seed = 1;
+                for (; seed < 200000; seed++)
+                {
+                    Random.InitState(seed);
+                    bool all = true;
+                    for (int k = 0; k < 6 && all; k++) all = Random.value < p;
+                    if (all) break;
+                }
+                Random.InitState(seed);
+                try { s.Card.EndButton.onClick.Invoke(); }
+                catch (System.Exception e) { Debug.Log("[REVIVE] (the bare test ship's crash threw after the death: " + e.GetType().Name + ")"); }
+                Check("END RUN with PLATING flying: the held hit kills (no second PLATING roll), no i-frames, nothing left armed",
+                      buttonClicks.playerDied && !PlayerInvuln.Active && !ReviveOffer.IsOpen && !ReviveOffer.DeclineArmed && ReviveOffer.Declined == 1);
+                Check("END RUN: no Rez was spent", RezStore.Held == 1);
+            }
+        }
+        finally
+        {
+            Random.state = state;
+            RunLevel.ForceForTests = forced;
+            ShotAtoms.BeginRun();
+            buttonClicks.playerDied = false;
+            PlayerInvuln.Reset();
+            foreach (var go in dressed) if (go != null) Object.DestroyImmediate(go);
+            foreach (var go in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+                if (go != null && !rootsBefore.Contains(go)) Object.DestroyImmediate(go);
+            AdManager.Reset();
+            Clear();
+        }
+    }
+
     // ---- 7b the card itself ----
     static void Cards()
     {
@@ -587,12 +662,177 @@ public static class ReviveRezTest
         finally { Object.DestroyImmediate(canvasGo); Clear(); }
     }
 
+    // ---- 7b2 while the revive ad is opening, the card answers nothing else ----
+    // WATCH AD was tapped and the ad has not covered the screen yet: END RUN, Back and the Rez button must wait for it, or the pilot
+    // watches an ad over a run that already ended (or pays a Rez and gets the ad too).
+    static void AdOpening()
+    {
+        Clear();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.SetInt(AdFree.Key, 0);
+        var ctl = new AdController(new StubAdProvider(), () => now, () => true, new FakeEnv(), new FakeStore());
+        AdManager.Install(ctl);
+        ctl.Tick();
+        var provider = (StubAdProvider)ctl.Provider;
+        try
+        {
+            using (var s = new RunScene())
+            {
+                RezStore.Record("opening-1");
+                int replays = 0;
+                ReviveOffer.ReplayOverride = (w, h) => replays++;
+                ReviveOffer.TryBegin(s.who, s.hit);
+                var card = s.Card;
+                card.AdButton.onClick.Invoke();
+                Check("opening: the ad was asked for and has not opened yet", provider.rewardedShows == 1 && AdManager.ShowInProgress && ReviveOffer.IsOpen);
+                card.EndButton.onClick.Invoke();
+                Check("opening: END RUN waits for the ad (the run is not ended under it)", replays == 0 && ReviveOffer.IsOpen && s.Card == card);
+                BackNavigator.Back();
+                Check("opening: Back waits too, and is consumed", replays == 0 && ReviveOffer.IsOpen && s.Card == card);
+                card.RezButton.onClick.Invoke();
+                Check("opening: the Rez button spends nothing", RezStore.Held == 1 && ReviveRun.RezRevives == 0 && ReviveOffer.IsOpen);
+                provider.lastEvents.opened(); provider.lastEvents.earned(); provider.lastEvents.closed();
+                Check("opening: the ad's reward revives, once, with the Rez kept",
+                      !ReviveOffer.IsOpen && ReviveRun.AdRevives == 1 && RezStore.Held == 1 && replays == 0 && ReviveOffer.LastKind == ReviveKind.Ad);
+
+                // an ad that closes with no reward gives the buttons back
+                ReviveRun.BeginRun();
+                collisionDetection.lifeCounter = 3;
+                ReviveOffer.TryBegin(s.who, s.hit);
+                card = s.Card;
+                card.AdButton.onClick.Invoke();
+                provider.lastEvents.opened(); provider.lastEvents.closed();
+                card.EndButton.onClick.Invoke();
+                Check("opening: after an ad with no reward END RUN works again", replays == 1 && !ReviveOffer.IsOpen);
+            }
+        }
+        finally { ReviveOffer.ReplayOverride = null; AdManager.Reset(); Clear(); }
+    }
+
     sealed class FakeEnv : IAdEnvironment { public void Suspend() { } public void Resume() { } }
     sealed class FakeStore : IRewardStore
     {
         public long LastPaidToken { get { return 0; } }
         public void Pay(long token, float amount) { }
         public void Grant(float amount) { }
+    }
+
+    // ---- 7b3 the revive ad may load while the card is up ----
+    // No ad request is made mid-run (a load can hitch the flight). The card freezes the world, so its WATCH AD -- dark while no ad is
+    // loaded -- is allowed its retry there; otherwise an ad that had not loaded when the run began could never light for that run.
+    static void AdLoadsUnderCard()
+    {
+        Clear();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.SetInt(AdFree.Key, 0);
+        var provider = new StubAdProvider { loadSucceeds = false };
+        var ctl = new AdController(provider, () => now, () => true, new FakeEnv(), new FakeStore());
+        AdManager.Install(ctl);
+        ctl.Tick();   // (boot)
+        ctl.Tick();   // (the launch's loads fail: no fill, or no network)
+        try
+        {
+            using (var s = new RunScene())
+            {
+                RezStore.Record("load-1");
+                ctl.OnRunStart();
+                provider.loadSucceeds = true;
+                now += 10000f;
+                int loads = provider.rewardedLoads, interstitials = provider.interstitialLoads;
+                ctl.Tick();
+                Check("mid-run, no card: no ad is requested", provider.rewardedLoads == loads && provider.interstitialLoads == interstitials && !AdManager.RewardedReady);
+                ReviveOffer.TryBegin(s.who, s.hit);
+                Check("the card is up with WATCH AD on it, not loaded yet", s.Card != null && s.Card.AdButton != null && !AdManager.RewardedReady);
+                ctl.Tick();
+                Check("the card is up: the rewarded ad (and only it) is asked for again, and it lights",
+                      provider.rewardedLoads == loads + 1 && provider.interstitialLoads == interstitials && AdManager.RewardedReady);
+                s.Card.AdButton.onClick.Invoke();
+                Check("...and WATCH AD now shows it", provider.rewardedShows == 1);
+                provider.lastEvents.opened(); provider.lastEvents.earned(); provider.lastEvents.closed();
+                Check("...and revives", !ReviveOffer.IsOpen && ReviveRun.AdRevives == 1);
+                provider.rewardedReady = false; provider.loadSucceeds = false;
+                loads = provider.rewardedLoads;
+                now += 10000f;
+                ctl.Tick();
+                provider.loadSucceeds = true;
+                now += 10000f;
+                loads = provider.rewardedLoads;
+                ctl.Tick();
+                Check("the card answered: the run is back to no ad requests", provider.rewardedLoads == loads);
+            }
+        }
+        finally { AdManager.Reset(); Clear(); }
+    }
+
+    // ---- 7b4 a card with nothing usable on it is not shown ----
+    // No free revive, no Rez held or for sale, and an ad that is neither loaded nor able to load: the card would only say END RUN.
+    static void NothingUsable()
+    {
+        Clear();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.SetInt(AdFree.Key, 0);
+        try
+        {
+            // the ad SDK never started (an offline launch: consent could not be gathered)
+            var off = new AdController(StubAdProvider.Off(), () => now, () => true, new FakeEnv(), new FakeStore());
+            AdManager.Install(off);
+            off.Tick();
+            using (var s = new RunScene())
+            {
+                Check("nothing usable: the ad is on the rules' offer, but the SDK is not up and there is no Rez and no store",
+                      ReviveOffer.CurrentOptions().ad && !ReviveOffer.CurrentOptions().rez && !ReviveOffer.CurrentOptions().perk && !off.Initialised && !AdManager.RewardedReady);
+                Check("nothing usable: no card, the hit lands as ever", !ReviveOffer.TryBegin(s.who, s.hit) && !ReviveOffer.IsOpen && s.Card == null);
+                ReviveOffer.Reset();
+                RezStore.Record("usable-1");
+                Check("... a Rez held: the card comes up as before", ReviveOffer.TryBegin(s.who, s.hit) && ReviveOffer.IsOpen && s.Card != null);
+                ReviveOffer.Reset();
+                RezStore.TryConsume();
+            }
+
+            // the SDK is up but the ad has not loaded, and there is no network to load it from
+            var provider = new StubAdProvider { loadSucceeds = false };
+            var ctl = new AdController(provider, () => now, () => true, new FakeEnv(), new FakeStore());
+            AdManager.Install(ctl);
+            ctl.Tick(); ctl.Tick();
+            float clock = 50f;
+            ReviveOffer.Clock = () => clock;
+            using (var s = new RunScene())
+            {
+                ctl.OnRunStart();
+                AdManager.Online = () => false;
+                Check("no network, ad not loaded, no Rez: no card", ctl.Initialised && !AdManager.RewardedReady && !AdManager.RewardedCouldLoad && !ReviveOffer.TryBegin(s.who, s.hit) && s.Card == null);
+
+                // a network: the ad could still load, so the card comes up and waits a little for it
+                AdManager.Online = () => true;
+                int replays = 0;
+                ReviveOffer.ReplayOverride = (w, h) => replays++;
+                Check("a network: the card comes up for the ad that may still load", ReviveOffer.TryBegin(s.who, s.hit) && s.Card != null && s.Card.AdButton != null);
+                clock += ReviveOffer.AdWaitSeconds - .5f;
+                ReviveOffer.TickWait();
+                Check("... and waits", ReviveOffer.IsOpen && replays == 0);
+                clock += 1f;
+                ReviveOffer.TickWait();
+                Check("... the ad never loaded: after " + ReviveOffer.AdWaitSeconds + " s the run ends as END RUN would (once)", !ReviveOffer.IsOpen && s.Card == null && replays == 1 && ReviveOffer.Declined == 1);
+                ReviveOffer.TickWait();
+                Check("... once", replays == 1);
+
+                // the ad loads inside the wait: the card is the pilot's, for as long as they like
+                ReviveOffer.Reset();
+                ReviveOffer.TryBegin(s.who, s.hit);
+                provider.loadSucceeds = true;
+                now += 10000f;
+                ctl.Tick();
+                clock += 60f;
+                ReviveOffer.TickWait();
+                clock += 60f;
+                ReviveOffer.TickWait();
+                Check("the ad loaded while the card waited: no timeout, WATCH AD revives", AdManager.RewardedReady && ReviveOffer.IsOpen && replays == 1);
+                s.Card.AdButton.onClick.Invoke();
+                provider.lastEvents.opened(); provider.lastEvents.earned(); provider.lastEvents.closed();
+                Check("... revived by the ad", !ReviveOffer.IsOpen && ReviveRun.AdRevives == 1 && replays == 1);
+            }
+        }
+        finally { AdManager.Online = AdManager.DefaultOnline; ReviveOffer.Clock = ReviveOffer.DefaultClock; ReviveOffer.ReplayOverride = null; AdManager.Reset(); Clear(); }
     }
 
     // ---- 7c the Remove Ads owner's free revive ----

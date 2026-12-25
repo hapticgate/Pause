@@ -20,9 +20,10 @@ using System.Collections.Generic;
 //                                    stays acknowledged
 //   Remove Ads (adFree)              true if either side has it (never lost)
 //   play time (playTimeSeconds)      max
-//   randomUpgradesChoice             the newer side's, unless the player never touched it there
-//   randomUpgradesStage              max (a side without one is read from its play time)
-//   boosters (8 counters)            per counter the LARGER (never summed, never lowered):
+//   randomUpgradesChoice             (old setting, carried only) the newer side's, unless never touched there
+//   randomUpgradesStage              (old setting, carried only) max
+//   upgradeQueueChoice               the newer side's, unless the player never touched it there
+//   boosters (14 counters)           per counter the LARGER (never summed, never lowered):
 //                                    dust-multiplier purchases, milliseconds of
 //                                    boosted play spent, hazard-clear charges
 //                                    bought, charges fired. Held = bought - used,
@@ -140,9 +141,9 @@ public static class ProgressMerge
             droneLog = DroneDiscoveryStore.Merge(local.droneLog, cloud.droneLog),
             adFree = local.adFree || cloud.adFree,
             playTimeSeconds = PlayTime.Merge(local.playTimeSeconds, cloud.playTimeSeconds),
-            randomUpgradesChoice = RandomUpgrades.MergeChoice(newer.randomUpgradesChoice, other.randomUpgradesChoice),
-            randomUpgradesStage = Math.Max(RandomUpgrades.StageOf(local.randomUpgradesStage, local.playTimeSeconds),
-                                           RandomUpgrades.StageOf(cloud.randomUpgradesStage, cloud.playTimeSeconds)),
+            randomUpgradesChoice = UpgradeQueue.MergeChoice(newer.randomUpgradesChoice, other.randomUpgradesChoice),
+            upgradeQueueChoice = UpgradeQueue.MergeChoice(newer.upgradeQueueChoice, other.upgradeQueueChoice),
+            randomUpgradesStage = Math.Max(local.randomUpgradesStage, cloud.randomUpgradesStage),
             boostDustBought = Math.Max(local.boostDustBought, cloud.boostDustBought),
             boostDustUsedMs = Math.Max(local.boostDustUsedMs, cloud.boostDustUsedMs),
             boostClearBought = Math.Max(local.boostClearBought, cloud.boostClearBought),
@@ -153,6 +154,10 @@ public static class ProgressMerge
             boostHomingBought5m = Math.Max(local.boostHomingBought5m, cloud.boostHomingBought5m),
             boostRushBought = Math.Max(local.boostRushBought, cloud.boostRushBought),
             boostRushUsed = Math.Max(local.boostRushUsed, cloud.boostRushUsed),
+            boostHaulBought = Math.Max(local.boostHaulBought, cloud.boostHaulBought),
+            boostHaulUsed = Math.Max(local.boostHaulUsed, cloud.boostHaulUsed),
+            boostFindsBought = Math.Max(local.boostFindsBought, cloud.boostFindsBought),
+            boostFindsUsed = Math.Max(local.boostFindsUsed, cloud.boostFindsUsed),
             // Season markers: the later season, the newer writer, a refund granted on either side stays granted.
             // Merging across seasons (a Season 1 save into a Season 2 one) is Season2Migration.Merge's job; this
             // rule is for two saves of the same season.
@@ -263,6 +268,8 @@ public static class ProgressMerge
                Math.Max(0, other.boostClearBought - newer.boostClearBought) * Boosters.HazardClearPrice +
                Math.Max(0, other.boostHomingBought - newer.boostHomingBought) * Boosters.HomingPrice +
                Math.Max(0, other.boostRushBought - newer.boostRushBought) * Boosters.AtomRushPrice +
+               Math.Max(0, other.boostHaulBought - newer.boostHaulBought) * Boosters.ChestHaulPrice +
+               Math.Max(0, other.boostFindsBought - newer.boostFindsBought) * Boosters.RareFindsPrice +
                Math.Max(0, other.boostDustBought5m - newer.boostDustBought5m) * Boosters.DustBoosterPrice +
                Math.Max(0, other.boostHomingBought5m - newer.boostHomingBought5m) * Boosters.HomingPrice;
     }
