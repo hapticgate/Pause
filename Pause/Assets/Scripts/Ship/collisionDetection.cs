@@ -178,21 +178,28 @@ public class collisionDetection : MonoBehaviour {
         var go = piece.gameObject;
         // (read before it is taken: taking it releases the object)
         int burst = piece.BurstParts;
+        bool itself = piece.PaysItself;
         for (int i = 0; i < extras.Length; i++) extras[i] = piece.Extra(i);
         AtlasLog.Discover(go);
         PickupBurst.Play(go);
-        if (PickupArt.IsStarDust(go)) AchievementTracker.OnStar();
-        TakeDust(go);
+        if (itself)
+        {
+            if (PickupArt.IsStarDust(go)) AchievementTracker.OnStar();
+            TakeDust(go);
+        }
+        bool tick = !itself;   // (someone has to make the catch's sound)
         for (int i = 0; i < DustPourPiece.Sizes.Length; i++)
             for (int n = extras[i]; n > 0; n--)
             {
                 int quarters = DustPourPiece.Sizes[i];
                 CreditDust(quarters);
                 if (!RunLevel.Active) continue;
-                DustStreak.OnCatch(quarters >= 16 || quarters == 12 ? DustSize.Medium : DustSize.Small, silent: true);
+                DustStreak.OnCatch(quarters >= 16 || quarters == 12 ? DustSize.Medium : DustSize.Small, silent: !tick);
+                tick = false;
                 LevelUpAchievements.OnPieceCaught(DustStreak.Streak);
             }
         DustDrops.OnBurstPartsCaught(burst);
+        if (!itself) Pooled.Destroy(go);
         return true;
     }
     static readonly int[] extras = new int[8];   // (one per DustPourPiece.Sizes)
