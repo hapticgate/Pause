@@ -35,6 +35,9 @@ public static class DroneReachStills
                 World(dir, tag, 0, "Space");
                 World(dir, tag, 1, "Frost");
                 World(dir, tag, 6, "Desert");
+                Sheet(dir, tag, 0, "Space");
+                Sheet(dir, tag, 1, "Frost");
+                Sheet(dir, tag, 6, "Desert");
             }
             catch (System.Exception ex) { Debug.Log("[REACHSTILLS] EXCEPTION " + ex); }
             finally
@@ -46,7 +49,64 @@ public static class DroneReachStills
         }
         EditorApplication.Exit(0);
     }
-    public const string Tag = "before";
+    public const string Tag = "after";
+
+    // Every dart there is, at phone size over the world's backdrop: each close-range drone and evolution in the roster's order, then the
+    // saw, charge and field fusions; six to a row, flying up, with its tail. <tag>-<world>-darts.png (the whole screen) and -darts-x3.png
+    // (the rows, three times the size, the pixels as they are).
+    static void Sheet(string dir, string tag, int world, string name)
+    {
+        ShotFeelTest.FreshScene();
+        var cam = Camera.main;
+        cam.aspect = Width / (float)Height;
+        cam.orthographicSize = CameraFit.ComputeSize(5f, CameraFit.GameplayHalfWidth, Width, Height);
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = Color.black;
+        PlayerPrefs.SetInt(WorldManager.PrefsCurrentWorld, world);
+        var backdrop = new GameObject("~Backdrop").AddComponent<WorldBackdrop>();
+        backdrop.Show(name, false);
+        for (int i = 0; i < 600; i++) backdrop.Step(Dt);
+        var types = new System.Collections.Generic.List<DroneType>();
+        for (int i = 1; i < RosterV3Data.Count; i++) if (RosterAttacks.ReachesBoss((DroneType)i) && !DroneTypes.IsFusion((DroneType)i)) types.Add((DroneType)i);
+        types.Add(DroneType.ShredderScreen); types.Add(DroneType.VoidScythe); types.Add(DroneType.Sapper); types.Add(DroneType.Stormwall);
+        string order = "";
+        for (int i = 0; i < types.Count; i++)
+        {
+            var t = types[i];
+            order += DroneTypes.Name(t) + ", ";
+            var at = new Vector3(-3f + (i % 6) * 1.2f, 1.6f - (i / 6) * 1.1f, 0f);
+            var head = new GameObject("dart", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+            head.sprite = RosterAttacks.ReachArt(t);
+            head.sortingOrder = 78;
+            head.transform.position = at;
+            head.transform.localScale = Vector3.one * (RosterAttacks.DartSize / Mathf.Max(.001f, Mathf.Max(head.sprite.bounds.size.x, head.sprite.bounds.size.y)));
+            head.color = RosterAttacks.ReachHead(t, world);
+            var tail = new GameObject("tail", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+            tail.sprite = DroneWave2Art.Beam;
+            tail.sortingOrder = 77;
+            var size = tail.sprite.bounds.size;
+            tail.transform.position = at + Vector3.down * RosterAttacks.DartTail;
+            tail.transform.localScale = new Vector3(.04f / Mathf.Max(.001f, size.x), RosterAttacks.DartTail / Mathf.Max(.001f, size.y), 1f);
+            Color tc = RosterAttacks.ReachColour(t, world); tc.a = .7f; tail.color = tc;
+        }
+        var tex = PreviewCapture.Render(cam, Width, Height);
+        string stem = Path.Combine(dir, tag + "-" + name.ToLowerInvariant());
+        File.WriteAllBytes(stem + "-darts.png", tex.EncodeToPNG());
+        // the rows, three times the size
+        float ppu = Height / (cam.orthographicSize * 2f);
+        int rows = (types.Count + 5) / 6;
+        int x0 = Mathf.Clamp(Mathf.RoundToInt(Width * .5f + (-3.5f) * ppu), 0, Width - 1), x1 = Mathf.Clamp(Mathf.RoundToInt(Width * .5f + 3.5f * ppu), 1, Width);
+        int y1 = Mathf.Clamp(Mathf.RoundToInt(Height * .5f + 2.1f * ppu), 1, Height), y0 = Mathf.Clamp(Mathf.RoundToInt(Height * .5f + (1.6f - (rows - 1) * 1.1f - .9f) * ppu), 0, Height - 1);
+        int w = x1 - x0, h = y1 - y0; const int K = 3;
+        var px = tex.GetPixels(x0, y0, w, h);
+        var big = new Texture2D(w * K, h * K, TextureFormat.RGB24, false);
+        var bp = new Color[w * K * h * K];
+        for (int y = 0; y < h * K; y++) for (int x = 0; x < w * K; x++) bp[y * w * K + x] = px[(y / K) * w + x / K];
+        big.SetPixels(bp); big.Apply();
+        File.WriteAllBytes(stem + "-darts-x3.png", big.EncodeToPNG());
+        Object.DestroyImmediate(big); Object.DestroyImmediate(tex);
+        Debug.Log("[REACHSTILLS] darts, " + name + ", six to a row from the top left: " + order);
+    }
 
     static void World(string dir, string tag, int world, string name)
     {

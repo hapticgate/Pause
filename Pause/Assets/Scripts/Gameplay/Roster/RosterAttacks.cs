@@ -199,7 +199,7 @@ public static class RosterAttacks
         bool running = hold == FloatieBattery.Hold.None && dt > 0f;
         if (hold == FloatieBattery.Hold.Frozen && lastHold == FloatieBattery.Hold.None) { pauseAnchor = shipAt; pauseSet = true; }
         lastHold = hold;
-        if (hold == FloatieBattery.Hold.Dead || hold == FloatieBattery.Hold.Transition) { HideAll(); return; }
+        if (hold == FloatieBattery.Hold.Dead || hold == FloatieBattery.Hold.Transition) { KillDarts(); bossWas = false; HideAll(); return; }
         if (running) { clock += dt; armCount = 0; }
         // the boss in the fight, if there is one: the attacks that fire behind or under the ship send part of their fire at it (BossAhead)
         bossNow = null;
@@ -209,7 +209,17 @@ public static class RosterAttacks
             var body = BossEncounter.Instance.Actor.BodyHitbox.GetComponent<ClearTarget>();
             if (Live_(body) && ViewRect().Contains(body.transform.position)) bossNow = body;
         }
-        if (running && bossNow != null) BossReach(dt, shipAt, battery);
+        lastShip = shipAt;
+        hullClear = HullReach(shipId) * (battery != null ? Mathf.Abs(battery.transform.lossyScale.x) : 1f);
+        if (bossNow == null) { KillDarts(); bossWas = false; }
+        else
+        {
+            bossWorld = BossEncounter.Instance.Boss.WorldIndex;
+            // (the drones throw one after another: each starts a little further into its beat)
+            if (!bossWas) for (int s = 0; s < Cap; s++) reachAcc[s] = (s % 6) * ReachStagger;
+            bossWas = true;
+            if (running) { BossReach(dt, shipAt, battery); StepDarts(dt); }
+        }
         // the squad buff first (every slot reads the finished total, whatever its place); and how many balls each ball drone may fly
         SquadBonus = 0f;
         int ballDrones = 0, ballWant = 0;
@@ -254,6 +264,7 @@ public static class RosterAttacks
             var L = LiveFor(s, t, lv);
             if (L.every > 1f) RosterSprites.SetCharge(s, slots[s].acc / L.every);
             Vector2 body = battery != null ? (Vector2)battery.BodyAt(s) : (Vector2)shipAt;
+            bodyAt[s] = body;
             if (!running) continue;
             // A FUSION MADE FROM A PULSAR KEEPS ITS SHIELD: a thin ring from the ship that clears the enemy shots round it (both parents' jobs show)
             if (DroneBuild.Shielded(s))
@@ -350,6 +361,7 @@ public static class RosterAttacks
         for (int i = 0; i < MaxMines; i++) mines[i].on = false;
         for (int i = 0; i < MaxZones; i++) zones[i].on = false;
         for (int i = 0; i < MaxLines; i++) lines[i].on = false;
+        KillDarts(); bossWas = false;
         for (int i = 0; i < MaxRings; i++) rings[i].on = false;
         for (int i = 0; i < MaxEchoes; i++) { echoes[i].on = false; echoes[i].t = null; }
         armCount = 0;
@@ -438,22 +450,129 @@ public static class RosterAttacks
 
     // A CLOSE-RANGE DRONE REACHES A BOSS (2026-12-25). A ring, a blade, a saw, a coil or a charge laid round the ship never touches a
     // boss from the row a pilot usually flies: an average squad was a gun or two and passengers. While a boss is in the fight every
-    // such DRONE or EVOLUTION (a fusion has its own ways) lashes at it once every ReachEvery: one thin line of its own colour from the
-    // drone to the boss, worth ReachShare of what its attack does to one enemy in that time, with its burn or its frost. Up close its
-    // own attack lands as well, so closing in still pays about twice over. Bosses only; nothing changes for any other enemy.
+    // such DRONE or EVOLUTION throws a DART at it once every ReachEvery, worth ReachShare of what its attack does to one enemy in that
+    // time, with its burn or its frost. Up close its own attack lands as well, so closing in still pays about twice over. Bosses
+    // only; nothing changes for any other enemy.
+    // THE DART (user, on the phone: "the first boss keeps shooting a quick lazer at player"). It was a thin line from the drone to the
+    // boss, there at full length for a sixth of a second in the world's cue colour -- the colour of the boss's own attacks: it read as
+    // the boss shooting the pilot. Now it plainly LEAVES THE DRONE AND FLIES UP: the drone's own small shot (a saw, a charge, a
+    // spark, a flame, a shard) with a short tail, in the drone's own colour and never the world's cue colour or pink, and a small
+    // hit mark where it lands. The drones throw one after another, not all on one frame. The fusions that send part of their fire
+    // forward use the same dart: SHREDDER SCREEN's and VOID SCYTHE's saw, SAPPER's charge, STORMWALL's field.
     public const float ReachEvery = 1.2f, ReachShare = .6f, ReachClose = 1.4f, ReachNear = 1.2f, ReachFar = 3.5f;
+    public const float DartSpeed = 15f, DartTail = .55f, DartSize = .3f, ReachStagger = .2f;
+    public const int MaxDarts = 24;
+    struct Dart { public bool on; public Vector2 at, from; public float dmg, radius, life; public AtFx fx; public int slot, kind; public DroneType type; public Color c; }
+    static readonly Dart[] darts = new Dart[MaxDarts];
+    static Wave2Pool dartPool, dartTailPool;
     static readonly float[] reachAcc = new float[Cap], bossReachBy = new float[Cap];
+    static readonly Vector2[] bodyAt = new Vector2[Cap];
+    static Vector2 lastShip; static float hullClear; static int bossWorld; static bool bossWas;
     static bool reaching;
     public static float BossReachDealtBy(int slot) { return slot >= 0 && slot < Cap ? bossReachBy[slot] : 0f; }
     public static int Reaches;
+    public static int LiveDarts { get { int n = 0; for (int i = 0; i < MaxDarts; i++) if (darts[i].on) n++; return n; } }
+    public static bool DartAt(int k, out Vector2 at) { at = Vector2.zero; for (int i = 0; i < MaxDarts; i++) if (darts[i].on && k-- == 0) { at = darts[i].at; return true; } return false; }
     public static bool ReachesBoss(DroneType t)
     {
-        if (t == DroneType.None || DroneTypes.IsFusion(t) || DroneTypes.IsModule(t)) return false;
+        if (t == DroneType.None || DroneTypes.IsModule(t)) return false;
+        // (the two fusions whose saw line patrols under the ship: their saw is thrown at the boss)
+        if (t == DroneType.ShredderScreen || t == DroneType.VoidScythe) return true;
+        if (DroneTypes.IsFusion(t)) return false;
         // (the drones on the older code: the saws, the coils, the mines)
         if (t == DroneType.OrbitBlade || t == DroneType.BuzzsawHalo || t == DroneType.TeslaCoil || t == DroneType.StormFront || t == DroneType.MineLayer) return true;
         var sp = DroneTypes.Row(t).spec;
         return sp.kind == AtKind.Aura || sp.kind == AtKind.Pulse || sp.kind == AtKind.Blade || (sp.kind == AtKind.Trap && sp.aim != AtAim.Column) || (sp.kind == AtKind.Zone && sp.aim == AtAim.Ship);
     }
+
+    // The dart's art: the drone's own small shot (DroneWave2Art, all of it in the game already).
+    public static Sprite ReachArt(DroneType t)
+    {
+        switch (t)
+        {
+            case DroneType.OrbitBlade: case DroneType.BuzzsawHalo: case DroneType.ArcWelder: case DroneType.PlasmaScythe: case DroneType.PrismRing:
+            case DroneType.Spectrum: case DroneType.ShredderScreen: case DroneType.VoidScythe: return DroneWave2Art.Saw;
+            // (a charge is thrown as the squad's small white missile: the mine itself is a dark ball, lost on a night sky and an enemy's mine to the eye)
+            case DroneType.MineLayer: case DroneType.DemolitionField: case DroneType.Sapper: return DroneWave2Art.Missile;
+            case DroneType.TeslaCoil: case DroneType.StormFront: case DroneType.Stormwall: return DroneWave2Art.Spark;
+            case DroneType.Corona: case DroneType.PlasmaMantle: return DroneWave2Art.FlameSprite;
+            case DroneType.AbsoluteZero: return DroneWave2Art.Frost;
+            // (a pulse throws a spark: the orb carries a violet rim of its own, too near pink)
+            default: return DroneWave2Art.Spark;
+        }
+    }
+
+    // The dart's colour: the drone's own (DroneLooks, where no two families read alike), unless that is pink or close to the world's cue
+    // colour -- the colour of everything the boss throws -- when it is the first of the roster's element colours that is neither.
+    static readonly Color[] reachSpare = { new Color(.35f, 1f, .95f), new Color(1f, .86f, .35f), new Color(.6f, 1f, .45f), Color.white };
+    public static bool Pinkish(Color c) { return c.r > .75f && c.b > .6f && c.g < .62f; }
+    public static bool NearCue(Color c, int world)
+    {
+        Color cue = BeamKeyline.CueColour(world);
+        float dr = c.r - cue.r, dg = c.g - cue.g, db = c.b - cue.b;
+        return dr * dr + dg * dg + db * db < .2f;
+    }
+    public static Color ReachColour(DroneType t, int world)
+    {
+        // (lifted toward white: a dart is small and has to read on a dark sky)
+        Color own = Color.Lerp(DroneLooks.FamilyColour(t), Color.white, .35f); own.a = 1f;
+        if (!Pinkish(own) && !NearCue(own, world)) return own;
+        for (int i = 0; i < reachSpare.Length; i++) if (!NearCue(reachSpare[i], world)) return reachSpare[i];
+        return Color.white;
+    }
+
+    // The head's tint. A sprite with a body of its own (the saw's steel, the missile's casing) is multiplied by it, so those take the
+    // drone's colour lifted most of the way to white: the dart reads as a light, friendly shot of that colour, never a dark ball.
+    public static Color ReachHead(DroneType t, int world)
+    {
+        Color c = ReachColour(t, world);
+        var art = ReachArt(t);
+        return art == DroneWave2Art.Saw || art == DroneWave2Art.Missile || art == DroneWave2Art.Orb ? Color.Lerp(c, Color.white, .6f) : c;
+    }
+
+    // Throws a dart from the drone (kind 0: one hit of the reach; 1: a charge that bursts; 2: a field that opens where it lands). With no
+    // dart free, or nothing of its path clear of the ship, it lands at once: nothing is lost.
+    static void Throw(int s, DroneType t, Vector2 body, float dmg, AtFx fx, int kind, float radius, float life)
+    {
+        Vector2 bossAt = bossNow.transform.position;
+        Vector2 end = bossAt + (body - bossAt).normalized * bossNow.Radius * .6f;
+        Vector2 from = body;
+        bool clear = ClipOffHull(ref from, end, lastShip, hullClear);
+        int free = -1;
+        for (int i = 0; i < MaxDarts && free < 0; i++) if (!darts[i].on) free = i;
+        var d = new Dart { on = true, at = from, from = body, dmg = dmg, radius = radius, life = life, fx = fx, slot = s, kind = kind, type = t, c = ReachColour(t, bossWorld) };
+        if (clear) { LastReachFrom = from; LastReachTo = end; LastReachColour = d.c; }
+        if (!clear || free < 0) { LandDart(ref d, end); return; }
+        darts[free] = d;
+    }
+
+    static void LandDart(ref Dart d, Vector2 at)
+    {
+        d.on = false;
+        if (bossNow == null) return;
+        if (d.kind == 1) Burst(d.slot, at, d.radius, d.dmg, d.fx, false);
+        else if (d.kind == 2) AddZone(d.slot, bossNow.transform.position, d.radius, d.life, d.dmg, d.fx, true);
+        else
+        {
+            reaching = true;
+            try { Hit(d.slot, bossNow, d.dmg, d.from, d.fx, 0, false); } finally { reaching = false; }
+        }
+    }
+
+    static void StepDarts(float dt)
+    {
+        for (int i = 0; i < MaxDarts; i++)
+        {
+            if (!darts[i].on) continue;
+            Vector2 bossAt = bossNow.transform.position;
+            Vector2 end = bossAt + (darts[i].at - bossAt).normalized * bossNow.Radius * .6f;
+            Vector2 to = end - darts[i].at;
+            float step = DartSpeed * dt;
+            if (to.magnitude <= step) { LandDart(ref darts[i], end); continue; }
+            darts[i].at += to.normalized * step;
+        }
+    }
+    static void KillDarts() { for (int i = 0; i < MaxDarts; i++) darts[i].on = false; }
 
     static void BossReach(float dt, Vector2 shipAt, FloatieBattery battery)
     {
@@ -475,23 +594,13 @@ public static class RosterAttacks
             }
             else dmg = ReachShare * (1f + .2f * (lv - 1));
             Vector2 body = battery != null ? (Vector2)battery.BodyAt(s) : shipAt;
-            Vector2 end = bossAt + (body - bossAt).normalized * bossNow.Radius * .6f;
-            // (up close the lash is harder: ReachClose within ReachNear of the boss's hull, falling to x1 at ReachFar)
+            // (up close the dart is harder: ReachClose within ReachNear of the boss's hull, falling to x1 at ReachFar)
             dmg *= Mathf.Lerp(ReachClose, 1f, Mathf.InverseLerp(ReachNear, ReachFar, (body - bossAt).magnitude - bossNow.Radius));
-            // (the line is the world's cue colour, pink only in Space, and never drawn across the pilot's ship)
-            Vector2 from = body;
-            float clear = HullReach(shipId) * (battery != null ? Mathf.Abs(battery.transform.lossyScale.x) : 1f);
-            if (ClipOffHull(ref from, end, shipAt, clear))
-            {
-                LastReachFrom = from; LastReachTo = end; LastReachColour = BeamKeyline.CueColour(BossEncounter.Instance.Boss.WorldIndex);
-                AddLine(from, end, .16f, .05f, LastReachColour);
-            }
-            reaching = true;
-            try { Hit(s, bossNow, dmg, body, fx, 0, false); } finally { reaching = false; }
+            Throw(s, t, body, dmg, fx, 0, 0f, 0f);
             Reaches++;
         }
     }
-    public static Vector2 LastReachFrom, LastReachTo;   // (tests: the last lash line drawn)
+    public static Vector2 LastReachFrom, LastReachTo;   // (tests: where the last dart left from, clear of the ship, and where it is going)
     public static Color LastReachColour;
 
     // How far the ship's drawing reaches from its centre (ship-local units).
@@ -549,7 +658,7 @@ public static class RosterAttacks
         {
             dmg *= BossWeight;
             // (each drone's own trim on a boss, and its lash's: FusionPower.BossTrim / BossReachTrim)
-            if (slot >= 0 && slot < Cap) dmg *= reaching ? FusionPower.BossReachTrim(DroneBuild.TypeOf(slot), DroneBuild.LevelOf(slot)) : FusionPower.BossTrim(DroneBuild.TypeOf(slot), DroneBuild.LevelOf(slot));
+            if (slot >= 0 && slot < Cap) dmg *= reaching && !DroneTypes.IsFusion(DroneBuild.TypeOf(slot)) ? FusionPower.BossReachTrim(DroneBuild.TypeOf(slot), DroneBuild.LevelOf(slot)) : FusionPower.BossTrim(DroneBuild.TypeOf(slot), DroneBuild.LevelOf(slot));
             // (with the health bars off a hit is rounded UP to a quarter heart: a share of one would count as a whole quarter, so it is
             //  banked for the drone and paid in whole quarters)
             if (!EnemyHp.Bars && slot >= 0 && slot < Cap)
@@ -868,8 +977,6 @@ public static class RosterAttacks
             for (int k = 0; k < linesN; k++)
             {
                 float y = ship.y - .9f - .32f * k;
-                // (a boss in the fight: a fusion's first saw line patrols across the boss's underside instead of under the ship)
-                if (k == 0 && bossNow != null && DroneTypes.IsFusion(sl.type)) y = bossNow.transform.position.y - bossNow.Radius * .5f;
                 float x = ship.x + Mathf.Sin(phase + k * 6.2832f / linesN) * sweep;
                 Vector2 a = new Vector2(x - half, y), b = new Vector2(x + half, y);
                 AddArm(a, b, k == 0 ? .07f : .05f, c);
@@ -1193,7 +1300,8 @@ public static class RosterAttacks
         if (room <= 0) return;
         ClearTarget target;
         Vector2 at = Aim(L.s.aim, ship, out target);
-        if (L.s.aim == AtAim.Column && BossAhead(s)) at = (Vector2)bossNow.transform.position + Vector2.down * bossNow.Radius * .5f;   // (a boss in the fight: every second charge is laid on it)
+        // (a boss in the fight: every second charge is thrown at it from the drone and bursts on it)
+        if (L.s.aim == AtAim.Column && BossAhead(s)) { Throw(s, slots[s].type, bodyAt[s], L.dmg, L.s.fx, 1, L.radius, 0f); return; }
         for (int k = 0; k <= L.extra && k < room; k++)
         {
             float dmg = k == 0 ? L.dmg : L.dmg * L.share;
@@ -1241,8 +1349,9 @@ public static class RosterAttacks
         slots[s].acc = 0f;
         ClearTarget target;
         Vector2 at = Aim(L.s.aim, ship, out target);
-        if (L.s.aim == AtAim.Rear && BossAhead(s)) at = bossNow.transform.position;   // (a boss in the fight: every second field opens on it)
         float life = L.s.dur > 0f ? L.s.dur : 4f;
+        // (a boss in the fight: every second field is thrown at it from the drone and opens where it lands)
+        if (L.s.aim == AtAim.Rear && BossAhead(s)) { Throw(s, slots[s].type, bodyAt[s], L.dmg, L.s.fx, 2, L.radius, life); return; }
         int main = AddZone(s, at, L.radius, life, L.dmg, L.s.fx, true);
         // (TWIN: more fields beside it, right then left, at their share; with no field free their damage is added to the first one)
         for (int e = 0; e < L.extra; e++)
@@ -1492,6 +1601,7 @@ public static class RosterAttacks
         if (armPool != null) armPool.HideAll();
         if (orbPool != null) orbPool.HideAll();
         if (ringPool != null) ringPool.HideAll();
+        if (dartPool != null) { dartPool.HideAll(); dartTailPool.HideAll(); }
     }
 
     static void DrawLine(SpriteRenderer sr, Vector2 a, Vector2 b, float width, Color c)
@@ -1512,6 +1622,21 @@ public static class RosterAttacks
             linePool = new Wave2Pool("rosterLine", MaxLines, 77); armPool = new Wave2Pool("rosterArm", MaxArms, 77);
             orbPool = new Wave2Pool("rosterOrb", MaxOrbs, 77); ringPool = new Wave2Pool("rosterRing", MaxRings + MaxZones + 2, 71);
         }
+        if (dartPool == null) { dartPool = new Wave2Pool("rosterDart", MaxDarts, 78); dartTailPool = new Wave2Pool("rosterDartTail", MaxDarts, 77); }
+        for (int i = 0; i < MaxDarts; i++)
+        {
+            if (!darts[i].on || bossNow == null) { dartPool.Hide(i); dartTailPool.Hide(i); continue; }
+            // the head: the drone's own small shot, nose to the boss; the tail: a short thin streak behind it, back toward the drone
+            Vector2 nose = darts[i].at, dir = ((Vector2)bossNow.transform.position - nose).normalized;
+            var head = dartPool.Get(i, ReachArt(darts[i].type));
+            head.transform.position = new Vector3(nose.x, nose.y, 0f);
+            head.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+            head.transform.localScale = Vector3.one * (DartSize / Mathf.Max(.001f, Mathf.Max(head.sprite.bounds.size.x, head.sprite.bounds.size.y)));
+            head.color = ReachHead(darts[i].type, bossWorld);
+            float tail = Mathf.Min(DartTail, (nose - darts[i].from).magnitude);
+            Color tc = darts[i].c; tc.a = .7f;
+            DrawLine(dartTailPool.Get(i, DroneWave2Art.Beam), nose - dir * tail, nose, .04f, tc);
+        }
         for (int i = 0; i < MaxLines; i++)
         {
             if (!lines[i].on) { linePool.Hide(i); continue; }
@@ -1526,7 +1651,14 @@ public static class RosterAttacks
         for (int s = 0; s < Cap; s++)
             for (int k = 0; k < BallsPerSlot; k++)
                 if (balls[s * BallsPerSlot + k].on && o < MaxOrbs) DrawOrb(o++, balls[s * BallsPerSlot + k].at, .3f * Mathf.Max(.5f, balls[s * BallsPerSlot + k].size), FxColour(DroneTypes.Row(slots[s].type).spec.fx));
-        for (int i = 0; i < MaxShots && o < MaxOrbs; i++) if (shots[i].on) DrawOrb(o++, shots[i].at, .16f * Mathf.Max(1f, shots[i].size), FxColour(shots[i].fx));
+        for (int i = 0; i < MaxShots && o < MaxOrbs; i++)
+        {
+            if (!shots[i].on) continue;
+            // (in a boss fight no shot of the squad wears the boss's colour: one that would is drawn in its drone's own)
+            Color sc = FxColour(shots[i].fx);
+            if (bossNow != null && (Pinkish(sc) || NearCue(sc, bossWorld))) sc = ReachColour(slots[shots[i].slot].type, bossWorld);
+            DrawOrb(o++, shots[i].at, .16f * Mathf.Max(1f, shots[i].size), sc);
+        }
         for (int i = 0; i < MaxMines && o < MaxOrbs; i++) if (mines[i].on) DrawOrb(o++, mines[i].at, .22f, FxColour(mines[i].fx));
         if (marked != null && marked.isActiveAndEnabled && o < MaxOrbs) DrawOrb(o++, marked.transform.position, .5f, DroneWave2Art.PlateGold);
         for (; o < MaxOrbs; o++) orbPool.Hide(o);
