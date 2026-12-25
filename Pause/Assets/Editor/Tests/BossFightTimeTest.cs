@@ -232,6 +232,10 @@ public static class BossFightTimeTest
             for (int k = 0; k < 4 && DronePickDeck.ReadyCard(out ready); k++) if (!DronePickDeck.Apply(ready).ok) break;
         }
         ShotAtoms.SetDroneCount(DroneSquad.ActiveCount);
+        // the boss's health grows with the pilot's run power: a live run, and not the test sandbox's pinned 0
+        startMenu.youAreInTutorial = false;
+        HeartTierRun.BeginRun(true);
+        PlayerPower.Override = -1f;
     }
 
     // ---- one fight ----------------------------------------------------------
