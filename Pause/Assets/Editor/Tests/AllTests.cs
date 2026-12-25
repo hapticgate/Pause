@@ -394,6 +394,7 @@ public static class AllTests
         ("RosterV3Test", RosterV3Test.Execute),
         ("ModuleSocketsTest", ModuleSocketsTest.Execute),
         ("ModuleFitTest", ModuleFitTest.Execute),
+        ("FusionPowerTest", FusionPowerTest.Execute),
         ("DustLingerTest", DustLingerTest.Execute),
         ("DustFieldTest", DustFieldTest.Execute),
         ("DockDroneProgressionTest", DockDroneProgressionTest.Execute),
