@@ -192,6 +192,35 @@ public static partial class LeaderboardTest
         Check("account switch: bound to the new player", PlayerPrefs.GetString(LeaderboardService.BoundPlayerKey) == "gp-B");
         Check("account switch: the new player's scores queue normally", switched.Offer(LeaderboardBoards.TopScore, 400));
 
+        // The device's route bests are one player's. A's best is never posted as B's, and neither loses theirs by the switch.
+        ConfirmContext();
+        PlayerPrefs.SetInt(LeaderboardService.NormalBestKey, 7000);
+        PlayerPrefs.SetInt(LeaderboardService.BoostedBestKey, 9000);
+        var boardA = new FakeLeaderboards();
+        var asA = PlayerService(boardA, "gp-A");
+        asA.Flush();
+        Check("bests per account: A's own best is offered as A's", boardA.SubmissionsTo(TopScoreId) == 1 && boardA.Submissions[0].score == 7000);
+        var boardB = new FakeLeaderboards();
+        var asB = PlayerService(boardB, "gp-B");
+        asB.Flush();
+        now += 100f;
+        asB.Tick();
+        Check("bests per account: B signs in on A's phone: nothing of A's is posted as B's (" + boardB.Submissions.Count + " sent)",
+              boardB.Submissions.Count == 0 && !asB.HasPending(LeaderboardBoards.TopScore, out v));
+        Check("bests per account: B starts from their own bests, not A's (" + LeaderboardService.LocalBest(false) + " / " + LeaderboardService.LocalBest(true) + ")",
+              LeaderboardService.LocalBest(false) == 0 && LeaderboardService.LocalBest(true) == 0);
+        LeaderboardService.RecordLocalBest(false, 1500);
+        var backA = PlayerService(new FakeLeaderboards(), "gp-A");
+        backA.Flush();
+        Check("bests per account: back to A: A's bests are still there (" + LeaderboardService.LocalBest(false) + " / " + LeaderboardService.LocalBest(true) + ")",
+              LeaderboardService.LocalBest(false) == 7000 && LeaderboardService.LocalBest(true) == 9000);
+        var backB = PlayerService(new FakeLeaderboards(), "gp-B");
+        backB.Flush();
+        Check("bests per account: ... and B's own came back too", LeaderboardService.LocalBest(false) == 1500 && LeaderboardService.LocalBest(true) == 0);
+        foreach (string player in new[] { "gp-A", "gp-B" })
+            foreach (string key in new[] { LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey })
+                PlayerPrefs.DeleteKey(key + ".s" + LeaderboardBoards.Season + "." + player);
+
         // The saved best is offered once too (a best made before the board existed).
         ConfirmContext();
         PlayerPrefs.SetInt(RunScore.BestScoreKey, 777);

@@ -38,7 +38,8 @@ public static class SharedLeaderboardTest
     {
         SharedLeaderboardService.SharingKey, SharedLeaderboardService.PendingKey, SharedLeaderboardService.SubmittedKey,
         SharedLeaderboardService.BoundUidKey, SharedLeaderboardService.RoundsKey,
-        SharedLeaderboardService.SeasonBestKey, SharedLeaderboardService.BoardSeasonKey,
+        SharedLeaderboardService.SeasonBestKey, SharedLeaderboardService.SeasonBestKey + ".uid-local", SharedLeaderboardService.SeasonBestKey + ".uid-second",
+        SharedLeaderboardService.SeasonBestKey + ".uid-someone-else", SharedLeaderboardService.BoardSeasonKey,
         SharedLeaderboardService.LastSeenKey, LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
         LeaderboardService.BoundPlayerKey, LeaderboardService.SeasonKey, RunScore.BestScoreKey, AccountLink.DisconnectedKey,
     };
@@ -461,11 +462,22 @@ public static class SharedLeaderboardTest
         tags.Save(LeaderboardService.SubmittedKey);
         fake.Uid = "uid-second";
         s.Flush();
-        Check("uid: a new uid drops the old record and re-queues the device's runs of the season",
+        Check("uid: a new uid drops the old record",
               !s.Submitted(SharedTable.Main).IsFull && PlayerPrefs.GetString(SharedLeaderboardService.BoundUidKey, "") == "uid-second");
         Advance(s, 3f);
         Advance(s, 13f);
-        Check("uid: and uploads them under the new uid", fake.Get(SharedTable.Main, "uid-second") != null);
+        Check("uid: the last account's runs are not uploaded under the new uid, and the new one starts with no season best",
+              fake.Get(SharedTable.Main, "uid-second") == null && !s.HasPending && s.SeasonBest(SharedTable.Main).IsEmpty);
+        s.OfferRun(Stats(1200, 1f, 1));
+        Advance(s, 3f);
+        Advance(s, 13f);
+        Check("uid: the new account's own run goes up under its uid", fake.Get(SharedTable.Main, "uid-second") != null && fake.Get(SharedTable.Main, "uid-second").score == 1200);
+        fake.Uid = "uid-local";
+        s.Flush();
+        Check("uid: back on the first account its season best is still the device's (" + s.SeasonBest(SharedTable.Main).score + ")", s.SeasonBest(SharedTable.Main).score == 7000);
+        fake.Uid = "uid-second";
+        s.Flush();
+        Check("uid: ... and the second account's came back too", s.SeasonBest(SharedTable.Main).score == 1200);
     }
 
     // ---- 4 reading ----

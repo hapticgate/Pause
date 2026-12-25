@@ -632,7 +632,18 @@ public sealed class SharedLeaderboardService
         if (string.IsNullOrEmpty(id) || PlayerPrefs.GetString(BoundUidKey, "") == id) return;
         if (LeaderboardService.SubmissionBlocked()) return;
         // Another account signed in on this device: the runs counted for the last one are not this one's.
-        if (!string.IsNullOrEmpty(PlayerPrefs.GetString(BoundUidKey, ""))) PlayerPrefs.DeleteKey(RoundsKey);
+        string last = PlayerPrefs.GetString(BoundUidKey, "");
+        if (!string.IsNullOrEmpty(last))
+        {
+            PlayerPrefs.DeleteKey(RoundsKey);
+            // ... and neither are the device's season bests or what is still queued: the bests are put away under the last uid
+            // and this uid's own come back (none on a first visit), so QueueDeviceBests below never uploads one player's runs
+            // as another's, and switching back loses nothing.
+            PlayerPrefs.SetString(SeasonBestKey + "." + last, PlayerPrefs.GetString(SeasonBestKey, ""));
+            string own = PlayerPrefs.GetString(SeasonBestKey + "." + id, "");
+            if (own.Length > 0) PlayerPrefs.SetString(SeasonBestKey, own); else PlayerPrefs.DeleteKey(SeasonBestKey);
+            PlayerPrefs.DeleteKey(PendingKey);
+        }
         foreach (var lane in lanes) lane.roundsStuck = false;
         SaveStore(SubmittedKey, new Store());
         PlayerPrefs.SetString(BoundUidKey, id);
