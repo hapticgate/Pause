@@ -21,6 +21,11 @@ using Object = UnityEngine.Object;
 //   PS_RUNS      "ship:world,ship:world,..."   (default "2:0")
 //   PS_SECONDS   simulated seconds per run     (default 240: a level is ~120 s, then its boss)
 //   PS_SAMPLE    simulated seconds per sample  (default 10)
+//   PS_GATE=1    the pilot flies into the gateway as a player does (else it waits there and is slung round the chain)
+//   PS_LEVEL     seconds of a world's level before it is ended early, so a run crosses more worlds (default 0: never)
+//
+// Each sample also names the textures that cost the most: by folder, and the largest single ones (editor bytes: the
+// phone's compressed formats are smaller, so read them as ratios).
 //
 // Editor only; nothing here reaches a player build.
 public class PerfSoakRunner : MonoBehaviour
@@ -95,6 +100,10 @@ public class PerfSoakRunner : MonoBehaviour
         yield return null;
         pilot.Enabled = true;
         Time.captureFramerate = 60;
+        bool gate = Environment.GetEnvironmentVariable("PS_GATE") == "1";
+        pilot.AimWorld = gate ? (Func<Vector2?>)Gateway : null;
+        float levelCap = EnvFloat("PS_LEVEL", 0f), levelFor = 0f;
+        int levelIn = -1;
 
         float fireEvery = EnvFloat("PS_FIRE", 0f), nextFire = 8f;
         Dictionary<string, int>[] baseline = null;
@@ -153,6 +162,12 @@ public class PerfSoakRunner : MonoBehaviour
                 }
             }
             runT = t;
+            var wm = WorldManager.Instance;
+            if (levelCap > 0f && wm != null && !held && !WorldEntry.Active && !wm.PortalIsOpen && !wm.HoldingForRewards && !BossEncounter.Running)
+            {
+                if (levelIn != WorldManager.CurrentIndex) { levelIn = WorldManager.CurrentIndex; levelFor = 0f; }
+                if ((levelFor += Time.deltaTime) > levelCap) { levelFor = 0f; wm.EndLevel(); }
+            }
             if (!benched && t > 5f) { benched = true; Bench(); }
             // PS_SQUAD=1: the heaviest squad a run can fly (six fusions, full shot modules) from the calm start on
             if (!squadded && t > 10f && Environment.GetEnvironmentVariable("PS_SQUAD") == "1") { squadded = true; Debug.Log("[PERFSOAK] " + PerfScenarioRunner.SetupSquad()); }
@@ -179,6 +194,7 @@ public class PerfSoakRunner : MonoBehaviour
             wall.Restart();
         }
         pilot.Enabled = false;
+        pilot.AimWorld = null;
         if (readsAtCalm < 0) { readsAtCalm = PerfProbe.PixelReads; gpuAtCalm = PerfProbe.GpuReadbacks; }
         Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
             "[PERFSOAK] summary {0} | bossStartMs={1:F1} bossWorstMs={2:F1} levelWorstMs={3:F1} worstGcBytes={4} | pixelReadsAfterCalm={5} gpuReadbacksAfterCalm={6} (whole run {7}/{8}) | tex {9} -> {10} | unbakedElites={11} unbakedShields={12}",
@@ -296,7 +312,48 @@ public class PerfSoakRunner : MonoBehaviour
             Profiler.GetMonoUsedSizeLong() / 1048576.0, Profiler.GetTotalAllocatedMemoryLong() / 1048576.0, Texture.currentTextureMemory / 1048576.0,
             gcBytes / f, gcMax, cpuMs / f, cpuMax,
             Profiler.GetAllocatedMemoryForGraphicsDriver() / 1048576.0, Profiler.GetTotalReservedMemoryLong() / 1048576.0, Rss(), fired));
+        Largest(tag, t);
+        if (WorldManager.Instance != null)
+            Debug.Log("[PERFSOAK] " + tag + " t=" + t.ToString("F0") + " where: world=" + WorldManager.Worlds[WorldManager.CurrentIndex].displayName +
+                      " orbit=" + (WorldManager.InSlingOrbit ? 1 : 0) + " gateway=" + (WorldManager.Instance.PortalIsOpen ? 1 : 0) + " loop=" + RunLoop.Index);
         return hist;
+    }
+
+    static Vector2? Gateway()
+    {
+        if (Planetfall.Live != null && !Planetfall.EntryActive && !Planetfall.HoldsShip) return (Vector2)Planetfall.Live.transform.position;
+        if (Portal.Live != null) return (Vector2)Portal.Live.transform.position;
+        return null;
+    }
+
+    // Where the texture memory is: MB (and count) by folder, then the largest single textures.
+    static void Largest(string tag, float t)
+    {
+        var folders = new Dictionary<string, long>();
+        var count = new Dictionary<string, int>();
+        var all = new List<KeyValuePair<string, long>>();
+        foreach (var o in Resources.FindObjectsOfTypeAll<Texture2D>())
+        {
+            string path = AssetDatabase.GetAssetPath(o);
+            if (path.StartsWith("Assets/Editor") || path.StartsWith("Library/")) continue;
+            long bytes = Profiler.GetRuntimeMemorySizeLong(o);
+            int cut = path.IndexOf("Resources/", StringComparison.Ordinal);
+            string name = string.IsNullOrEmpty(path) ? "made:" + Normal(o.name) : cut >= 0 ? path.Substring(cut + 10) : path;
+            int slash = name.IndexOf('/'), second = slash < 0 ? -1 : name.IndexOf('/', slash + 1);
+            string folder = string.IsNullOrEmpty(path) ? "(made in code)" : second > 0 ? name.Substring(0, second) : slash > 0 ? name.Substring(0, slash) : name;
+            long f; folders.TryGetValue(folder, out f); folders[folder] = f + bytes;
+            int n; count.TryGetValue(folder, out n); count[folder] = n + 1;
+            all.Add(new KeyValuePair<string, long>(name + " " + o.width + "x" + o.height, bytes));
+        }
+        var list = new List<KeyValuePair<string, long>>(folders);
+        list.Sort((x, y) => y.Value.CompareTo(x.Value));
+        all.Sort((x, y) => y.Value.CompareTo(x.Value));
+        var sb = new StringBuilder();
+        foreach (var kv in list) if (kv.Value > 1048576) sb.Append(' ').Append(kv.Key).Append('=').Append((kv.Value / 1048576.0).ToString("F1")).Append('/').Append(count[kv.Key]);
+        Debug.Log("[PERFSOAK] " + tag + " t=" + t.ToString("F0") + " texfolders(MB/count):" + sb);
+        sb.Length = 0;
+        for (int i = 0; i < all.Count && i < 16; i++) sb.Append(" | ").Append(all[i].Key).Append(' ').Append((all[i].Value / 1048576.0).ToString("F1"));
+        Debug.Log("[PERFSOAK] " + tag + " t=" + t.ToString("F0") + " texlargest:" + sb);
     }
 
     static void Growers(string tag, float t, Dictionary<string, int>[] a, Dictionary<string, int>[] b)
