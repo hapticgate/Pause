@@ -550,7 +550,7 @@ public static class ModuleFitTest
               Mathf.Approximately(ModuleFit.For(0).size, 1f) && ShotAtoms.Level(1, ShotAtom.Twin) == 0 && ModuleFit.For(1).extra == 3);
         Check("the guns: the eight gun drones, DEADEYE and (now) VANGUARD fire bullets; no other evolution does",
               DroneWave2.IsGun(DroneType.Gunner) && DroneWave2.IsGun(DroneType.Sentry) && DroneWave2.IsGun(DroneType.Deadeye) && DroneWave2.IsGun(DroneType.Vanguard) && !DroneWave2.IsGun(DroneType.GatlingWing) &&
-              !DroneWave2.IsGun(DroneType.Warhawk) && ModuleFit.ShapeOf(DroneType.Vanguard) == FitShape.Gun && ModuleFit.ShapeOf(DroneType.Deadeye) == FitShape.Gun);
+              DroneWave2.IsGun(DroneType.Warhawk) && ModuleFit.ShapeOf(DroneType.Vanguard) == FitShape.Gun && ModuleFit.ShapeOf(DroneType.Deadeye) == FitShape.Gun);
     }
 
     // ================= 6. toughness counts only modules that act =================
@@ -568,14 +568,15 @@ public static class ModuleFitTest
         Check("a module that does nothing makes no enemy tougher (a PIERCE L7 forced onto a Pinball: power " + p0.ToString("0.000") + " -> " + p1.ToString("0.000") + ", spawn points " + c0 + " -> " + c1 + "); one that acts counts (TWIN L7: +" + (h2 - h1) + " levels)",
               Mathf.Approximately(p0, p1) && h0 == h1 && c0 == c1 && h2 - h1 == 7 && p2 > p1);
         Begin(1);
-        DroneBuild.SetType(0, DroneType.Warhawk, 1);
+        // (a lone BEACON deals no damage: AMPLIFIER has nobody to act on. WARHAWK stood here until it got its gun.)
+        DroneBuild.SetType(0, DroneType.NovaPulse, 1);
         int w0 = DroneBuild.HiddenPowerAtoms;
         DroneBuild.AddModule(0, DroneType.Amplifier, 7);
         int w1 = DroneBuild.HiddenPowerAtoms;
         Begin(2);
-        DroneBuild.SetType(0, DroneType.Warhawk, 1); DroneBuild.AddModule(0, DroneType.Amplifier, 7);
+        DroneBuild.SetType(0, DroneType.NovaPulse, 1); DroneBuild.AddModule(0, DroneType.Amplifier, 7);
         int w2 = DroneBuild.HiddenPowerAtoms;
-        Check("a squad module counts only while some flying drone uses it (AMPLIFIER L7 on a lone marking support: +" + (w1 - w0) + "; with a Picket beside it: +" + (w2 - w0) + ")", w1 == w0 && w2 - w0 == 7);
+        Check("a squad module counts only while some flying drone uses it (AMPLIFIER L7 on a lone Beacon: +" + (w1 - w0) + "; with a Picket beside it: +" + (w2 - w0) + ")", w1 == w0 && w2 - w0 == 7);
         Begin(3);
         DroneBuild.SetType(0, DroneType.Hunter, 7); DroneBuild.AddModule(0, DroneType.Overclock, 4); DroneBuild.AddModule(1, DroneType.Overclock, 4);
         int two = DroneBuild.HiddenPowerAtoms;

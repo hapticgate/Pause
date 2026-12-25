@@ -364,6 +364,72 @@ sides). The roster data's `e1` lifts E1's damage and tapers to nothing at E3, so
 (hit 2.2), Event Horizon x1.2, Flak Curtain x1.67 (hit 1.2, radius 1.3: it bursts), Warhead x2.2. Vanguard keeps the Picket's gun (it had no attack
 at all). Absolute Zero needed no change once its ring was made frame-rate independent.
 
+### A fusion is stronger than its parents, an evolution than the drone it came from (2026-12-25)
+
+`Gameplay/Roster/FusionPower.cs`, measured tables `FusionCalibData.cs` and `FusionTrimData.cs`, tests `FusionPowerTest`.
+
+**The measure.** Every drone (L7), evolution (E1, E3) and fusion (F1) is FLOWN on the real attack code by `FusionArena` (editor): 30 s
+against one boss-sized target above the ship and 30 s in a crowd of eight, on the ship's nose and on its wing. The damage a second each
+landed is the table (`FusionCalibrate.Run` writes it; run it again after changing an attack, `FusionPowerTest` checks it is fresh).
+As flown, 99 of 100 fusions landed less than their stronger E3 parent, many under a tenth of it.
+
+**At the merge** (`DroneBuild.FuseLegendary`) the fusion gets one boost, fixed for the run: on the job it is built for (one target, or
+a crowd: `FusionPower.CrowdJob`) it is lifted to x1.4 on the table of what its STRONGER parent landed as that parent stood, with its level
+and its modules; on the other job it does not lose to that parent where that fits under x1.6.
+
+**Tuned per fusion, not with one shared boost.** The table is a model, and as flown it missed by fusion: with full sockets a few landed
+x3 and more. So `FusionCalibrate.Run` also makes every fusion by the real merge from its two E3 parents, with empty and with full
+sockets (Twin and Crit L7), flies it, and writes a trim per fusion (`FusionTrimData`, `FusionPower.Trim`) so each lands x1.4 its stronger
+parent as flown (the test holds x1.2 to x1.8, median x1.33 to x1.47, all 100, both socket states). Partly filled sockets blend the two
+trims. A fusion that is above x1.4 by itself keeps its own number up to x2.0 (Thunderblade, x2.64 before, is x2.0). The card says the
+gain ("HITS x1.4 YOUR GATLING WING; A NEW SLOT").
+
+**A fusion levels F1..F3** (+12% damage and a 6% quicker beat a level): Legendary level-up cards, and a vault holds one once the
+evolutions are at E3.
+
+**When a drone evolves** (`DroneBuild.Fuse`) the evolution is held above x1.15 of what the drone landed with its modules (a gun with
+Twin L4+ used to lose damage on becoming a non-gun). The floor fades as the evolution's own levels pass it. An evolution the floor
+has to raise is trimmed the same way to x1.5 of the gun with its Twin (Flak Curtain jumped x4.6 before the trim).
+
+**How a boost shows:** attacks on a beat (volleys, beams, rings, lightning, pods, turrets) beat up to x1.5 faster, the rest is harder
+hits and, for shots and balls, a bigger object. No object is added.
+
+**Support and control:** a support fusion's squad bonus is at least x1.25 the bonus of the support it was made from; a fusion freezes
+x1.25 as long and burns and tugs a step harder; a fusion made from a Pulsar keeps a shield ring that clears enemy shots round the ship;
+Warhawk (Deadeye + Vanguard) keeps a gun.
+
+**Bug fixed on the way:** a shot of the v3 primitives that touched anything bigger than an ordinary enemy landed on nothing (the hit was
+looked up again by the enemy's centre). Gatling Wing, Fortress, Salvage Fleet and every shot fusion did no damage to bosses and big
+elites. Mines now also go off on a big enemy's edge.
+
+**A roster attack on a boss takes `RosterAttacks.BossWeight` (x0.02).** Every other attack is converted on its way to a boss: a gun
+fires once every 5 s there (a fifth of a heart a second), an ultimate takes x0.75. The roster's attacks had no conversion, and against
+one big body they land 3 to 35 hearts a second each: with the shot fix a Gatling Wing and a Fortress killed any boss in 2 to 10 s, and
+the ones whose hits already landed (Solar Mortar, Lancer, Railgun, the balls, a ring up close) were doing it in the game before.
+Bosses only: ordinary enemies and elites take the hit as it is. No cap, no window, no change to boss health. One attack hits the
+Hollow Warden's two bodies once, and a piercing shot hits a boss once. A burn's ticks on a boss take the same weight.
+
+**Every drone has its own trim on a boss** (`FusionPower.BossTrim`, `FusionTrimData.Boss*`, written by `FusionCalibrate.Boss`): each
+is flown alone against the world-1 boss and its roster hits trimmed to a ladder in plain guns: a drone L1 x1.0, L4 x1.3, L7 x1.6; an
+evolution E1 x1.7, E2 x1.85, E3 x2.0; a fusion x1.25 its stronger E3 parent (never under x1.1, at most 2.5 guns). A gun's bullets are
+not touched (a gun fires once every 5 s at a boss: `FloatieTuning.BossCooldown`, there since the guns came in, 2026-11-21).
+
+**A close-range drone reaches a boss** (`RosterAttacks.BossReach`): a ring, a blade, a saw, a coil or a charge round the ship never
+touched a boss from the row a pilot usually flies, so an average squad was a gun or two and passengers. While a boss is in the fight
+every such drone or evolution lashes at it every 1.2 s: one thin line of its own colour from the drone to the boss. Its trim
+(`FusionPower.BossReachTrim`, `FusionTrimData.Reach*`) gives it 0.65 of its rung from the row and the whole rung up close. The six
+fusions that fire behind, under or round the ship send part of their own fire at the boss (every second volley or field, the saw line,
+every second charge, the spiral's first shot). Bosses only: nothing changes against any other enemy.
+
+`BossFightTimeTest` holds it all: nothing alone does zero to a boss or kills one in under 25 s, a fusion beats its parent there, nothing
+but a gun is worth more than 3 guns, L4 < L7 < E1 < E3, and a close-range drone lands from the row and x1.25 more up close.
+
+**Elites take a shot exactly as before:** the shot fix does not apply to an elite (the user: enemy difficulty is fine as it is).
+
+**Boss fights:** `BossFightTimeTest.Report` could not see any of this until 2026-12-25 (it now flies with the roster live): the test sandbox pins the dust level-ups off, so its typed drones,
+evolutions and fusions sit idle. `BossFightTimeTest.ReportFusions` flies squads with fusions and v3 shots with the roster live, before
+and after.
+
 Built so far (14 types, 2 fusions); the build writes through to `DroneSquad` and `ShotAtoms`, so the guns, the HUD
 strip and enemy scaling read it unchanged:
 
