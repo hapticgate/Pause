@@ -29,6 +29,7 @@ public static class PerfPassTest
             PhysicsSettings();
             PhysicsQueriesSyncThemselves(made);
             PhysicsTriggersStillSeeMoves(made);
+            DustNeverTouchesDust(made);
             RecorderGap();
             RecorderCache(made);
             PreloadHitsTheCache();
@@ -143,6 +144,63 @@ public static class PerfPassTest
         Physics2D.Simulate(Time.fixedDeltaTime);
         Check("moved off again, they part", !player.GetComponent<Collider2D>().IsTouching(hazard.GetComponent<Collider2D>()));
         Physics2D.simulationMode = SimulationMode2D.FixedUpdate;
+    }
+
+    // Star dust is on its own layer, which does not collide with itself (DustPhysics): a heap of pieces makes no contact
+    // pairs, while the ship still catches every piece, layerless queries still find it and every camera still draws it.
+    static void DustNeverTouchesDust(List<Object> made)
+    {
+        DustPhysics.Apply();
+        int L = DustPhysics.Layer;
+        Check("layer " + L + " is named " + DustPhysics.LayerName, LayerMask.LayerToName(L) == DustPhysics.LayerName);
+        Check("the dust layer does not collide with itself", Physics2D.GetIgnoreLayerCollision(L, L));
+        bool others = true;
+        for (int i = 0; i < 32; i++) if (i != L && Physics2D.GetIgnoreLayerCollision(L, i)) others = false;
+        Check("... and collides with every other layer as before", others);
+        string proj = File.ReadAllText("ProjectSettings/Physics2DSettings.asset");
+        var matrix = Regex.Match(proj, @"m_LayerCollisionMatrix: ([0-9a-f]{256})");
+        Check("the project's collision matrix holds it (row " + L + " without bit " + L + ", every other row full)",
+              matrix.Success && matrix.Groups[1].Value == new string('f', L * 8) + "fffdffff" + new string('f', (31 - L) * 8));
+
+        var a = DustBitPickup.Build(1, Vector3.one, null);
+        var b = DustBitPickup.Build(2, Vector3.one, null);
+        made.Add(a); made.Add(b);
+        Check("a code-built piece of star dust is on the dust layer", a.layer == L && b.layer == L);
+        var star = new GameObject("~PerfStar");
+        made.Add(star);
+        star.AddComponent<SpriteRenderer>();
+        star.AddComponent<CircleCollider2D>().isTrigger = true;
+        DustPourPiece.Ensure(star);
+        Check("a star pickup joins it when it becomes dust (DustPourPiece.Ensure)", star.layer == L);
+
+        Physics2D.simulationMode = SimulationMode2D.Script;
+        a.transform.position = b.transform.position = new Vector3(40f, 40f, 0f);
+        var ship = Box(made, "~PerfShip", new Vector2(40f, 40f), Vector2.one, true);
+        Physics2D.Simulate(Time.fixedDeltaTime);
+        var ca = a.GetComponent<Collider2D>(); var cb = b.GetComponent<Collider2D>(); var cs = ship.GetComponent<Collider2D>();
+        Check("two pieces lying on each other make no contact", !ca.IsTouching(cb));
+        Check("the ship on the same spot touches both", cs.IsTouching(ca) && cs.IsTouching(cb));
+        Physics2D.SyncTransforms();
+        var hits = new Collider2D[8];
+        var all = new ContactFilter2D(); all.NoFilter();
+        int n = Physics2D.OverlapCircle(new Vector2(40f, 40f), .05f, all, hits);
+        bool sawA = false, sawB = false;
+        for (int i = 0; i < n; i++) { sawA |= hits[i] == ca; sawB |= hits[i] == cb; }
+        Check("a query with no layer mask still finds the dust (the pause line, the blink's blast)", sawA && sawB);
+        Check("the default raycast layers include the dust layer", (Physics2D.DefaultRaycastLayers & (1 << L)) != 0);
+        Physics2D.simulationMode = SimulationMode2D.FixedUpdate;
+
+        // every camera of the run's scene draws the layer
+        string scene = File.ReadAllText("Assets/Scenes/gameS1.unity");
+        int cams = 0, blind = 0;
+        foreach (Match mm in Regex.Matches(scene, @"m_CullingMask:\s*\n\s*serializedVersion: 2\s*\n\s*m_Bits: (\d+)"))
+        {
+            cams++;
+            if ((uint.Parse(mm.Groups[1].Value) & (1u << L)) == 0) blind++;
+        }
+        Check("all " + cams + " cameras of gameS1 draw the dust layer", cams >= 1 && blind == 0);
+        // (gone now: the recorder checks after this count the sprites of the scene)
+        Object.DestroyImmediate(a); Object.DestroyImmediate(b); Object.DestroyImmediate(star); Object.DestroyImmediate(ship);
     }
 
     // ---- 2. the kill-cam recorder ----

@@ -174,6 +174,7 @@ public sealed class DustPourPiece : MonoBehaviour, IPoolReset
     void Wire()
     {
         if (art != null) return;
+        DustPhysics.Put(gameObject);   // (its own layer: dust does not make physics contacts with dust)
         art = GetComponent<SpriteRenderer>();
         body = GetComponent<Collider2D>();
         mover = GetComponent<moveItemEnmInStrightLine>();
