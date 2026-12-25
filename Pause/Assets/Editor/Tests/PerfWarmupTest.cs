@@ -27,15 +27,35 @@ public static class PerfWarmupTest
             Attachers();
             Physics();
             Transitions();
+            CloudTones();
         }
         finally
         {
+            WorldArtPreload.SyncLoader = null;
+            WorldArtPreload.Clear();
             ArtWarm.SyncLoader = null;
             ArtWarm.Forget();
             ShipSpawn.Reset();
         }
         Debug.Log("[WARM] " + (fails == 0 ? "ALL PASS" : fails + " FAILED"));
         return fails;
+    }
+
+    // ---- the next world's cloud tones are read a stage a frame, not in one (20 ms under the boss's entrance) ----
+    static void CloudTones()
+    {
+        EntryClouds.Clear();
+        int reads = EntryClouds.Reads, calls = 1;
+        while (calls < 10 && !AltitudeClouds.WarmEntry("Storm")) calls++;
+        Check("Storm's cloud tones are warmed in " + EntryClouds.Stages + " calls, one read in the end",
+              calls == EntryClouds.Stages && EntryClouds.Reads == reads + 1, calls + " calls, " + (EntryClouds.Reads - reads) + " reads");
+        AltitudeClouds.Palette staged = default, whole = default;
+        bool a = EntryClouds.Sample("Storm", ref staged);
+        EntryClouds.Clear();
+        AltitudeClouds.WarmEntry("Storm");                 // a warm left half done ...
+        bool b = EntryClouds.Sample("Storm", ref whole);   // ... is finished by whoever needs the tones first
+        Check("... and a half-done warm is finished when the tones are asked for, to the same four",
+              a && b && staged.light.Equals(whole.light) && staged.mid.Equals(whole.mid) && staged.shadow.Equals(whole.shadow) && staged.deep.Equals(whole.deep));
     }
 
     // ---- what a world warms: exactly the paths its lazy loaders read ----
