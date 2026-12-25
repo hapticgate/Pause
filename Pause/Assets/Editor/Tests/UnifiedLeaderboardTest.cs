@@ -51,6 +51,7 @@ public static class UnifiedLeaderboardTest
             Tags();
             Panel();
             Season();
+            NewPhone();
         }
         finally
         {
@@ -73,6 +74,38 @@ public static class UnifiedLeaderboardTest
         PlayerPrefs.SetString("HasDoneTut", "true");
         startMenu.youAreInTutorial = false;
         LeaderboardPanel.Close();
+    }
+
+    // A NEW PHONE. The launch runs on an empty save (Season2Migration stamps the season, Install finds nothing to wipe), and only
+    // THEN the account's cloud save restores RunScore.SavedBest -- which also holds boosted and paid-Rez runs. That figure must never
+    // be read as the device's NORMAL best: the account-bind backfill would post it to the Top Score board.
+    static void NewPhone()
+    {
+        int seasonWas = PlayerPrefs.GetInt(Season2Migration.SeasonKey, -1);
+        try
+        {
+            Context();
+            LeaderboardBoards.OverrideSeasonForTests(null);
+            PlayerPrefs.SetInt(Season2Migration.SeasonKey, SeasonConfig.CurrentSeason);   // (what RunAtBoot's fresh-install branch stamps)
+            LeaderboardService.Install();
+            const int Boosted = 5000;
+            PlayerPrefs.SetInt(RunScore.BestScoreKey, Boosted);   // the cloud save lands (ProgressSnapshot.Apply)
+            Check("new phone: the normal best was pinned at launch, the cloud's saved best (" + Boosted + ") is not it (" + LeaderboardService.LocalBest(false) + ")",
+                  RunScore.SavedBest == Boosted && LeaderboardService.LocalBest(false) == 0);
+            var fake = new FakeLeaderboards();
+            var service = Service(fake, false, "gp-new");
+            service.Flush();
+            now += 100f;
+            service.Tick();
+            long v;
+            Check("new phone: the account-bind backfill offers nothing to Top Score",
+                  fake.Submissions.Count == 0 && !service.HasPending(LeaderboardBoards.TopScore, out v));
+        }
+        finally
+        {
+            if (seasonWas < 0) PlayerPrefs.DeleteKey(Season2Migration.SeasonKey); else PlayerPrefs.SetInt(Season2Migration.SeasonKey, seasonWas);
+            Context();
+        }
     }
 
     static LeaderboardService Service(FakeLeaderboards fake, bool ios = false, string player = null)
