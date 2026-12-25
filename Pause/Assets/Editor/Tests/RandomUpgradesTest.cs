@@ -132,6 +132,7 @@ public static class RandomUpgradesTest
         PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
         PlayerPrefs.SetString("HasDoneTut", "true");
         foreach (var h in FirstTimeHints.Table) if (h.id != HintId.LevelUp) FirstTimeHints.MarkSeen(h.id);
+        PlayerPrefs.DeleteKey(FirstTimeHints.KeyOf(HintId.LevelUp));   // (this Mac's editor may have seen it)
         FirstFlightRamp.Reset();
         RunLevel.ForceForTests = true;
         ShotAtoms.BeginRun(3);
