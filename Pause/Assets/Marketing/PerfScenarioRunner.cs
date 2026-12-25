@@ -17,7 +17,7 @@ using Object = UnityEngine.Object;
 // worst PlayerLoop CPU ms, managed bytes allocated per frame, collections, SetPass calls and batches, hazards on the board, an
 // overdraw estimate, texture memory, and the worst frames with what was on screen. One "[PERFSCN]" line per phase.
 //
-//   PS_SCENARIO  comma list of: worlds | chests | pauses
+//   PS_SCENARIO  comma list of: dust | crowds | worlds | chests | pauses
 //   PS_WORLDS    worlds the "worlds" scenario flies (default "0,5,6,7": Space, Storm, Desert, Spire)
 //   PS_SHIP      ship id (default 2)        PS_LOOP   loops already flown (default 2: the late run a fused squad belongs to)
 //   PS_BOSS_HP   boss health multiplier (default 3: the fight lasts long enough to show every attack)
@@ -97,6 +97,15 @@ public class PerfScenarioRunner : MonoBehaviour
                 foreach (string w in EnvS("PS_WORLDS", "0,5,6,7").Split(','))
                 {
                     yield return Guarded(World(ship, int.Parse(w)), "worlds:" + w);
+                    Report();
+                }
+                continue;
+            }
+            if (s == "crowds")
+            {
+                foreach (string w in EnvS("PS_WORLDS", "0,5,6,7").Split(','))
+                {
+                    yield return Guarded(Crowd(ship, int.Parse(w)), "crowds:" + w);
                     Report();
                 }
                 continue;
@@ -358,7 +367,24 @@ public class PerfScenarioRunner : MonoBehaviour
         return s;
     }
 
-    // (1) the crowd, (2) the boss, (4) its death, the vault, the gateway and the next world's entry
+    // (1) the crowd: the board kept at PS_HAZARDS bodies for PS_CROWD seconds, in a world of its own run (the dust a crowd pours
+    // stays on the board, so the boss is measured in a run that did not have one forced on it)
+    IEnumerator Crowd(int ship, int world)
+    {
+        yield return Load(ship, world);
+        yield return Phase("calm", 10f);
+        Debug.Log("[PERFSCN] " + SetupSquad());
+        int loops = (int)Env("PS_LOOP", 2f);
+        for (int i = 0; i < loops; i++) RunLoop.Advance();
+        yield return Phase("settle", 3f);
+        Census("before crowd " + worldName);
+        crowdWorld = world; crowdTarget = (int)Env("PS_HAZARDS", 40f);
+        yield return Phase("crowd:" + worldName, Env("PS_CROWD", 15f));
+        crowdTarget = 0;
+        Census("after crowd " + worldName);
+    }
+
+    // (2) the boss, (4) its death, the vault, the gateway and the next world's entry
     IEnumerator World(int ship, int world)
     {
         yield return Load(ship, world);
@@ -367,12 +393,8 @@ public class PerfScenarioRunner : MonoBehaviour
         int loops = (int)Env("PS_LOOP", 2f);
         for (int i = 0; i < loops; i++) RunLoop.Advance();
         yield return Phase("settle", 3f);
-        yield return Phase("flight:" + worldName, 12f);
-        Census("before crowd " + worldName);
-        crowdWorld = world; crowdTarget = (int)Env("PS_HAZARDS", 40f);
-        yield return Phase("crowd:" + worldName, Env("PS_CROWD", 25f));
-        crowdTarget = 0;
-        Census("after crowd " + worldName);
+        yield return Phase("flight:" + worldName, 15f);
+        Census("before boss " + worldName);
         BossConfig.HealthScaleOverride = BossConfig.HealthScale(world) * Env("PS_BOSS_HP", 3f);
         bool started = BossDev.TriggerNow();
         Debug.Log("[PERFSCN] boss trigger " + worldName + ": " + started);
