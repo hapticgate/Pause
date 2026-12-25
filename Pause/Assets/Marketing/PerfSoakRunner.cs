@@ -107,7 +107,7 @@ public class PerfSoakRunner : MonoBehaviour
         int reads0 = PerfProbe.PixelReads, gpu0 = PerfProbe.GpuReadbacks, readsAtCalm = -1, gpuAtCalm = -1;
         int tex0 = Resources.FindObjectsOfTypeAll<Texture2D>().Length;
         runT = 0f;
-        bool baselined = false;
+        bool baselined = false, squadded = false;
         wall.Restart();
         while (t < seconds)
         {
@@ -154,6 +154,8 @@ public class PerfSoakRunner : MonoBehaviour
             }
             runT = t;
             if (!benched && t > 5f) { benched = true; Bench(); }
+            // PS_SQUAD=1: the heaviest squad a run can fly (six fusions, full shot modules) from the calm start on
+            if (!squadded && t > 10f && Environment.GetEnvironmentVariable("PS_SQUAD") == "1") { squadded = true; Debug.Log("[PERFSOAK] " + PerfScenarioRunner.SetupSquad()); }
             RenderCameras();
             if (fireEvery > 0f && t >= nextFire)
             {
