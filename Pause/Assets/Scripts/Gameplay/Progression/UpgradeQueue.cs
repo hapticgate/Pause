@@ -145,7 +145,7 @@ public static class UpgradeQueue
     {
         get
         {
-            return Banking && !Session && !DronePicks.IsOpen && !buttonClicks.playerDied && score.RunHasStarted && !Held;
+            return Banking && !Session && !DronePicks.IsOpen && !buttonClicks.playerDied && score.RunHasStarted && !Held && !ReviveOffer.IsOpen;
         }
     }
 
@@ -181,7 +181,7 @@ public static class UpgradeQueue
         }
     }
 
-    static bool StillStands(ref PickCard card)
+    public static bool StillStands(ref PickCard card)
     {
         switch (card.kind)
         {
@@ -319,7 +319,7 @@ public static class UpgradeQueue
     // ---- taking ----
     public static bool CanTake
     {
-        get { return Banking && !Session && !Draining && !DronePicks.IsOpen && DroneChestOpening.Playing == 0 && !buttonClicks.playerDied && items.Count > 0; }
+        get { return Banking && !Session && !Draining && !DronePicks.IsOpen && DroneChestOpening.Playing == 0 && !buttonClicks.playerDied && !ReviveOffer.IsOpen && items.Count > 0; }
     }
 
     // The player opens the oldest item of this kind.

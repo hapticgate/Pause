@@ -82,7 +82,7 @@ public class moveBackGround : MonoBehaviour {
         }
         // A boss's killing hit (BossSlowMo): slow motion for about a second, finger down or not, then on at full speed or down
         // into the freeze of the upgrade queue's drain. The clock is BossSlowMo's; the time scale is written here alone.
-        if (BossSlowMo.Running && !buttonClicks.playerDied)
+        if (BossSlowMo.Running && !buttonClicks.playerDied && !ReviveOffer.HoldsWorld && !ReviveOffer.WaitingForPress)
         {
             Time.timeScale = BossSlowMo.Step(Time.unscaledDeltaTime);
             if (Time.timeScale > 0f) moveBackground();

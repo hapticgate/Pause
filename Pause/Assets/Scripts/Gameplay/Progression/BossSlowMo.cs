@@ -13,8 +13,9 @@ public static class BossSlowMo
     static bool decided, toFreeze;
 
     public static bool Running { get { return clock >= 0f; } }
-    // Nothing can hurt the ship in the slow motion or the drain that follows it.
-    public static bool ShieldsShip { get { return Running || UpgradeQueue.Draining; } }
+    // Nothing can hurt the ship from the killing hit on: the frame before the outro, the slow motion and the drain. Not the
+    // one hit the revive card is holding, replayed on END RUN (ReviveOffer.DeclineArmed): it landed before the kill.
+    public static bool ShieldsShip { get { return (Running || UpgradeQueue.Draining || BossEncounter.KillPending) && !ReviveOffer.DeclineArmed; } }
     public static int Begun { get; private set; }
 
     public static void Begin()

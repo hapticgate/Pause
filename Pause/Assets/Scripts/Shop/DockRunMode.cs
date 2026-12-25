@@ -112,7 +112,7 @@ public class DockRunMode : MonoBehaviour
         underStart = picker != null && picker.Row != null && picker.Row.activeSelf;
         shown = random;
         label.text = Label(random);
-        label.color = AkiraPalette.WithAlpha(random ? AkiraPalette.Amber : AkiraPalette.Cyan, .95f);
+        label.color = random ? AkiraPalette.Amber : AkiraPalette.Bone;   // (white like the picker above it; amber says it is on)
         line.gameObject.SetActive(random);
         // finger-tall targets; toward the picker above they stop half way
         float top = underStart ? Gap * .5f : DockStartWorld.TapPad;
