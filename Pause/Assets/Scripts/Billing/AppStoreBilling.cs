@@ -57,6 +57,8 @@ public class AppStoreBilling : MonoBehaviour
             try { work(); }
             catch (Exception e) { Debug.Log("[AppStore] handler failed: " + e.Message); }
         }
+        // (the prices of an offline launch are asked for again when the network is back: AppleStoreRouter.RequestProducts)
+        AppleStoreRouter.NetworkTick(Application.internetReachability != NetworkReachability.NotReachable);
     }
 
 #if UNITY_IOS && !UNITY_EDITOR
@@ -78,7 +80,8 @@ public class AppStoreBilling : MonoBehaviour
             AppleStoreRouter.NativeRestore = PauseStore_Restore;
             AppleStoreRouter.Attach();
             PauseStore_Init(OnNative);
-            PauseStore_LoadProducts(string.Join(",", AppleProducts.Ids()));
+            AppleStoreRouter.NativeLoadProducts = PauseStore_LoadProducts;
+            AppleStoreRouter.RequestProducts(true);
         }
         catch (Exception e)
         {
@@ -93,6 +96,8 @@ public class AppStoreBilling : MonoBehaviour
         if (!focused || instance != this) return;
         try { PauseStore_QueryEntitlements(); }
         catch (Exception e) { Debug.Log("[AppStore] entitlement query failed: " + e.Message); }
+        try { AppleStoreRouter.RequestProducts(); }
+        catch (Exception e) { Debug.Log("[AppStore] product reload failed: " + e.Message); }
     }
 
     [MonoPInvokeCallback(typeof(NativeCallback))]

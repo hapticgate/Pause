@@ -52,6 +52,7 @@ public class ShopPanel : MonoBehaviour
 
     public static ShopPanel Open()
     {
+        AppleStoreRouter.RequestProducts();   // (iOS: prices still missing from an offline launch are asked for again; nothing elsewhere)
         if (instance == null) instance = Build();
         instance.Show();
         return instance;
