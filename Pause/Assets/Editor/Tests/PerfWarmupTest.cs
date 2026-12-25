@@ -64,12 +64,15 @@ public static class PerfWarmupTest
     static void SkyOnTheWayRound()
     {
         var asked = new List<string>();
+        var textures = new List<string>();
         WorldArtPreload.Clear();
-        WorldArtPreload.SyncLoader = (type, path) => { if (type == typeof(Sprite)) asked.Add(path); return null; };
+        WorldArtPreload.SyncLoader = (type, path) => { (type == typeof(Sprite) ? asked : textures).Add(path); return null; };
         WorldArtPreload.QueueNext(WorldManager.LiveWorldCount - 1, WorldManager.LoopWorld, true, WorldManager.Worlds[WorldManager.LoopWorld].displayName);
         for (int i = 0; i < 50 && !WorldArtPreload.Done; i++) WorldArtPreload.Pump();
         string sky = BackdropCatalog.Folder("Space") + SpaceSkySelection.Texture;
         Check("round the chain to Space: the run's sky is asked for before the lift-off", asked.Contains(sky), sky);
+        string flares = BackdropCatalog.Folder("Space") + "flares_" + SpaceSunPick.Current;
+        Check("... and so is the run's sun", textures.Contains(flares), flares);
         WorldArtPreload.SyncLoader = null;
         WorldArtPreload.Clear();
     }

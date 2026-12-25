@@ -325,7 +325,17 @@ public static class WorldArtPreload
     // PlanetfallHitchTest fails when a director loads something that is not queued here.
     static void QueueLayoutData(string world, string folder, string tileFolder, int variant)
     {
-        if (world == "Space") { Request<Shader>(SpaceAsteroidDrift.AdditiveShader); return; }   // the drift's sparks
+        if (world == "Space")
+        {
+            Request<Shader>(SpaceAsteroidDrift.AdditiveShader);   // the drift's sparks
+            // the run's sun (SpaceSunLayer): its disc, corona and 4096 x 2048 flare sheet, else read on the frame Space's
+            // set is built -- the lift-off's swap
+            string sun = BackdropCatalog.Folder("Space") + "sun_" + SpaceSunPick.Current, flares = BackdropCatalog.Folder("Space") + "flares_" + SpaceSunPick.Current;
+            Request<Texture2D>(sun);
+            Request<Texture2D>(sun + "_corona");
+            Request<Texture2D>(flares);
+            return;
+        }
         // the ground planner's class grid (GroundMask.Load) and its optional context grid
         Request<TextAsset>(tileFolder + GroundMask.MaskFile);
         Request<TextAsset>(tileFolder + GroundMask.ContextFile);
