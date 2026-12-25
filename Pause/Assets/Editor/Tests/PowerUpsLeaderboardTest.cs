@@ -52,6 +52,7 @@ public static class PowerUpsLeaderboardTest
             LocalBests();
             Tags();
             Panel();
+            ChestBoosts();
         }
         finally
         {
@@ -67,6 +68,52 @@ public static class PowerUpsLeaderboardTest
         }
         Debug.Log("[PU-LB] failures: " + failures);
         return failures;
+    }
+
+    // ---- CHEST HAUL / RARE FINDS: the Power-Ups board only, and only what today's shared rules take goes there ----
+
+    static void ChestBoosts()
+    {
+        int ship, hearts, end, pauses, skin, worlds, powerUps; long dust;
+        int both = LeaderboardRunTag.PowerHaul | LeaderboardRunTag.PowerFinds;
+        foreach (int bits in new[] { LeaderboardRunTag.PowerHaul, LeaderboardRunTag.PowerFinds, both, LeaderboardRunTag.PowerDust | LeaderboardRunTag.PowerHaul, LeaderboardRunTag.PowerAll })
+        {
+            string tag = LeaderboardRunTag.Encode(7, 4, 0, 3, 0, 500, 3, bits);
+            Check("chest boosts " + bits + ": the tag keeps them (" + tag + ")", LeaderboardRunTag.TryParse(tag, out ship, out hearts, out end, out pauses, out skin, out dust, out worlds, out powerUps) && powerUps == bits && dust == 500);
+
+            Context();
+            var service = Service(new FakeLeaderboards());
+            Check("chest boosts " + bits + ": a death goes to the Power-Ups board only", service.SubmitRun(Run(900, bits)) == 1
+                  && Pending(service, LeaderboardBoards.BoostedRuns) && !Pending(service, LeaderboardBoards.TopScore));
+
+            var shared = SharedRun.From(Run(900, bits));
+            bool fits = (bits & LeaderboardRunTag.SharedPowerAll) != 0;
+            Check("chest boosts " + bits + ": the shared row carries only bits the deployed rules take (" + shared.powerUps + ")",
+                  shared.powerUps == (bits & 15) && SharedBoardLimits.ValidRun(shared, SharedTable.Power) == fits);
+            Check("chest boosts " + bits + ": never claimed as a shared record when the board will not take it", LeaderboardRunTag.OnSharedBoard(bits) == fits);
+        }
+        Check("chest boosts: an older reader still reads the boosters beside them", LeaderboardRunTag.Encode(7, 4, powerUps: 3 | both).Contains("u3c3"));
+        Check("chest boosts: their names and icons", LeaderboardRunTag.PowerUpShort(16) == "HAUL" && LeaderboardRunTag.PowerUpShort(32) == "FINDS" && LeaderboardRunTag.PowerUpShort(48) == "BOTH" &&
+              LeaderboardRunTag.PowerUpShort(49) == "ALL 3" && LeaderboardRunTag.PowerUpLabel(48) == "CHEST HAUL + RARE FINDS" &&
+              string.Join(",", LeaderboardRunTag.PowerUpIcons(48)) == "booster_chest_haul,booster_rare_finds" && ShopIconArt.Get("booster_chest_haul") != null && ShopIconArt.Get("booster_rare_finds") != null);
+
+        // the live run latches them
+        var go = new GameObject("~pu-chest");
+        try
+        {
+            Context();
+            Service(new FakeLeaderboards());
+            var t = NewTracker(go);
+            Invoke(t, "Sample");
+            Check("chest boosts: a run without them carries no bit", Bits(t) == 0);
+            Boosters.SetRunHaulForTest(true);
+            Boosters.SetRunFindsForTest(true);
+            Invoke(t, "Sample");
+            Boosters.ResetRun();
+            Invoke(t, "Sample");
+            Check("chest boosts: a run that spent them is latched as powered up", Bits(t) == both);
+        }
+        finally { Object.DestroyImmediate(go); Boosters.ResetRun(); }
     }
 
     // ---- helpers ----
@@ -616,7 +663,7 @@ public static class PowerUpsLeaderboardTest
               && LeaderboardRunTag.PowerUpIcons(5).Length == 2
               && string.Join(",", LeaderboardRunTag.PowerUpIcons(7)) == "booster_dust_x2,booster_homing_atoms,booster_hazard_clear"
               && string.Join(",", LeaderboardRunTag.PowerUpIcons(8)) == LeaderboardRunTag.RezIconName
-              && LeaderboardRunTag.PowerUpIcons(16).Length == 0);   // (8 is the paid Rez; bits past PowerAll are none)
+              && LeaderboardRunTag.PowerUpIcons(64).Length == 0);   // (8 is the paid Rez, 16 / 32 the chest boosts; bits past PowerAll are none)
         Check("panel: score is the value", rows.Find("Row0/Value").GetComponent<Text>().text == "9,000");
         Check("panel: ship shown, hearts and pauses on the run line under the name", rows.Find("Row0/Ship") != null && rows.Find("Row0/Hearts") != null && rows.Find("Row0/Pauses") != null);
         Check("panel: an untagged score shows its score and blank columns", rows.Find("Row3/Value") != null && rows.Find("Row3/Stats") == null

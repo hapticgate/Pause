@@ -63,6 +63,7 @@ public static class NewBestCheck
             f.score = RunScore.IsNewBest;
             return f;
         }
+        if (!LeaderboardRunTag.OnSharedBoard(run.powerUps)) return f;   // the shared board will not take this run: no record to claim
         var table = run.PoweredUp ? SharedTable.Power : SharedTable.Main;
         var shared = SharedRun.From(run);
         foreach (SharedColumn c in SharedDoc.Columns)

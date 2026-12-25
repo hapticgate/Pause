@@ -24,6 +24,8 @@ using Object = UnityEngine.Object;
 //   11 legacy 10-minute purchases keep their 10 minutes next to the new 5-minute ones (prefs and cloud)
 //   13 ATOM RUSH (500 dust, a charge spent when a real run starts): shop entry, buying, per-run use only, consumption, cloud counters, the HUD indicator
 //   12 the read-only API the HUD reads (IsTimed / Owns / IsOn / IsActive / SecondsLeft / ChargesLeft / Changed)
+//   14..17 CHEST HAUL and RARE FINDS: the charges (as Atom Rush), the box counts and the rarity odds over many rolls (alone and
+//      together, unchanged without them), the prices and the Shop's odds view
 public static class BoostersTest
 {
     static int fails;
@@ -68,6 +70,10 @@ public static class BoostersTest
             Legacy();
             ReadApi();
             AtomRush();
+            ChestBoostCharges();
+            ChestBoostCounts();
+            ChestBoostRarity();
+            ChestBoostShop();
         }
         finally
         {
@@ -77,6 +83,10 @@ public static class BoostersTest
             moveItemEnmInStrightLine.HomingTargetOverride = null;
             startMenu.youAreInTutorial = false;
             buttonClicks.playerDied = false;
+            DronePicks.Roll = null;
+            RunLevel.ForceForTests = false;
+            RandomMode.InRun = false;
+            Boosters.ResetRun();
             RunScore.EndRun(RunScore.RunId);
             StarDustLedger.EndRun(StarDustLedger.RunId);
             foreach (string k in Keys) PlayerPrefs.DeleteKey(k);
@@ -506,9 +516,7 @@ public static class BoostersTest
         {
             var sprite = ShopIconArt.Get(BoosterHudSource.IconName(k));
             Check("the " + k + " icon is the Shop's own icon, point filtered", sprite != null && sprite.texture.filterMode == FilterMode.Point &&
-                  sprite == ShopIconArt.Get(ShopIconArt.NameFor(new ShopRow { kind = k == Boosters.Kind.DustMultiplier ? ShopRowKind.DustBooster :
-                                                                                    k == Boosters.Kind.HomingAtoms ? ShopRowKind.HomingAtoms :
-                                                                                    k == Boosters.Kind.AtomRush ? ShopRowKind.AtomRush : ShopRowKind.HazardClear })));
+                  sprite == ShopIconArt.For(ShopCatalog.BoosterRow(k)));
         }
 
         HudBehaviour();
@@ -1099,6 +1107,322 @@ public static class BoostersTest
         Check("api: off is owned but not active, time still read", Boosters.Owns(Boosters.Kind.HomingAtoms) && !Boosters.IsActive(Boosters.Kind.HomingAtoms) &&
               Mathf.Approximately(Boosters.SecondsLeft(Boosters.Kind.HomingAtoms), 300f) && Boosters.Status(Boosters.Kind.HomingAtoms) == "5:00 left");
         Reset(0f);
+    }
+
+    // ---- 14: CHEST HAUL and RARE FINDS: the charges ----
+    static void ChestBoostCharges()
+    {
+        foreach (var kind in new[] { Boosters.Kind.ChestHaul, Boosters.Kind.RareFinds })
+        {
+            bool haul = kind == Boosters.Kind.ChestHaul;
+            string tag = haul ? "haul" : "finds";
+            float price = haul ? 700f : 500f;
+            Func<int> held = () => haul ? Boosters.HaulCharges : Boosters.FindsCharges;
+            Func<int> used = () => haul ? Boosters.UsedHaul : Boosters.UsedFinds;
+            Func<bool> running = () => haul ? Boosters.RunHaulActive : Boosters.RunFindsActive;
+            Func<bool, bool> begin = real => haul ? Boosters.BeginHaul(real) : Boosters.BeginFinds(real);
+
+            Reset(3000f);
+            var row = ShopCatalog.BoosterRow(kind);
+            Check(tag + ": the Shop entry, its price, short text and icon",
+                  Boosters.Price(kind) == price && row.IsBooster && row.title == (haul ? "CHEST HAUL" : "RARE FINDS") && row.button == price.ToString("N0") + " DUST" &&
+                  row.subtitle == (haul ? "50% more rewards from every chest, for one run" : "50% better odds of rare upgrades, for one run") &&
+                  ShopIconArt.For(row) != null && ShopIconArt.For(row) == ShopIconArt.Get(BoosterHudSource.IconName(kind)) &&
+                  ShopCatalog.Rows().Exists(r => r.IsBooster && r.booster == kind));
+            Check(tag + ": it is a charge, not a clock", !Boosters.IsTimed(kind) && !Boosters.Owns(kind) && Boosters.Status(kind) == "");
+            Check(tag + ": buying takes the price and holds one charge", Boosters.Buy(kind) == Boosters.BuyResult.Bought &&
+                  Mathf.Approximately(PlayerPrefs.GetFloat(StarDustLedger.CurrencyKey), 3000f - price) && held() == 1 && Boosters.Status(kind) == "x1" && !Boosters.AnyActive);
+            Boosters.Reload();
+            Check(tag + ": a restart keeps it", held() == 1);
+            Reset(price - 1f);
+            Check(tag + ": one dust short cannot buy", Boosters.Buy(kind) == Boosters.BuyResult.NotEnoughDust && held() == 0 && !Boosters.CanBuy(kind));
+            Reset(100000f);
+            int bought = 0;
+            while (Boosters.Buy(kind) == Boosters.BuyResult.Bought && bought < 30) bought++;
+            Check(tag + ": at most 9 charges", bought == 9 && Boosters.AtLimit(kind) && ShopCatalog.BoosterRow(kind).button == ShopCatalog.MaxLabel);
+
+            Reset(5000f);
+            Boosters.Buy(kind);
+            Boosters.Buy(kind);
+            Check(tag + ": a practice run spends nothing", !begin(false) && held() == 2 && !running());
+            startMenu.youAreInTutorial = true;
+            Check(tag + ": the tutorial spends nothing", !begin(true) && held() == 2 && !running());
+            startMenu.youAreInTutorial = false;
+            Boosters.SetOn(kind, false);
+            Check(tag + ": switched off it is not spent", !begin(true) && held() == 2 && !running());
+            Boosters.SetOn(kind, true);
+
+            var s = BeginRealRun(5000f);
+            Check(tag + ": score.Awake of a real run spends one charge for the run", running() && held() == 1 && used() == 1);
+            // a death and a revive (no scene reload): the run keeps its boost, nothing more is spent
+            buttonClicks.playerDied = true;
+            s.SendMessage("Update");
+            buttonClicks.playerDied = false;
+            s.SendMessage("Update");
+            Check(tag + ": a revive keeps it and spends nothing", running() && held() == 1);
+            BoosterHudSource.Entry e;
+            var list = HudEntries();
+            Check(tag + ": the paused column shows its icon with +50%", Has(list, kind, out e) && e.Label == "+50%" && list.Count == 1);
+            EndRun(s);
+            s = BeginRealRun(5000f);   // replay: a new run spends a new charge
+            Check(tag + ": a replay spends the next charge", running() && held() == 0 && used() == 2);
+            EndRun(s);
+            s = BeginRealRun(5000f);
+            Check(tag + ": with none left the run has no boost and no icon", !running() && held() == 0 && HudEntries().Count == 0);
+            EndRun(s);
+
+            // cloud: the counters round trip, merge by max, charged on merge
+            Reset(5000f);
+            Boosters.Buy(kind);
+            Boosters.Buy(kind);
+            begin(true);
+            var snap = ProgressSnapshot.Capture(1000);
+            Check(tag + ": the snapshot carries bought 2 / used 1", (haul ? snap.boostHaulBought : snap.boostFindsBought) == 2 && (haul ? snap.boostHaulUsed : snap.boostFindsUsed) == 1);
+            foreach (string k in Keys) PlayerPrefs.DeleteKey(k);
+            snap.Apply();
+            Check(tag + ": apply writes them back", held() == 1 && used() == 1);
+            var newer = new ProgressSnapshot { savedAtUtc = 3000, currency = price * 2f };
+            var older = new ProgressSnapshot { savedAtUtc = 1000, currency = 5000f };
+            if (haul) { newer.boostHaulBought = 1; newer.boostHaulUsed = 1; older.boostHaulBought = 3; }
+            else { newer.boostFindsBought = 1; newer.boostFindsUsed = 1; older.boostFindsBought = 3; }
+            var merged = ProgressMerge.Merge(newer, older);
+            Check(tag + ": merge keeps the larger counters and charges the purchases only the other side knows",
+                  (haul ? merged.boostHaulBought : merged.boostFindsBought) == 3 && (haul ? merged.boostHaulUsed : merged.boostFindsUsed) == 1 &&
+                  Mathf.Approximately(merged.currency, 0f) && Mathf.Approximately(ProgressMerge.UnpaidBoosters(newer, older), 2f * price));
+            Check(tag + ": a save holding only this purchase counts as progress", (haul ? new ProgressSnapshot { boostHaulBought = 1 } : new ProgressSnapshot { boostFindsBought = 1 }).HasProgress());
+            Check(tag + ": a season reset refunds it like any booster", Season2Migration.SpentOf(older).boosters == (long)(3f * price));
+        }
+
+        // both at once
+        Reset(5000f);
+        Boosters.BuyChestHaul();
+        Boosters.BuyRareFinds();
+        var run = BeginRealRun(5000f);
+        Check("both boosts can be used in one run, one charge each", Boosters.RunHaulActive && Boosters.RunFindsActive && Boosters.HaulCharges == 0 && Boosters.FindsCharges == 0 && HudEntries().Count == 2);
+        EndRun(run);
+        Reset(0f);
+    }
+
+    // ---- 15: CHEST HAUL, the counts over many boxes ----
+    static float[] BoxCounts(PickSource source, bool haul, bool finds, int boxes, int seed)
+    {
+        var rng = new System.Random(seed);
+        DronePicks.Roll = () => (float)rng.NextDouble();
+        Boosters.SetRunHaulForTest(haul);
+        Boosters.SetRunFindsForTest(finds);
+        var seen = new float[VaultLine.Most + 1];
+        for (int i = 0; i < boxes; i++) seen[BoxGifts.Hauled(source, BoxGifts.RollTier((float)rng.NextDouble()))] += 100f / boxes;
+        Boosters.ResetRun();
+        DronePicks.Roll = null;
+        return seen;
+    }
+
+    static bool Near(float[] got, float[] want, float within)
+    {
+        for (int i = 0; i < want.Length; i++) if (Mathf.Abs(got[i] - want[i]) > within) return false;
+        return true;
+    }
+
+    static float Mean(float[] dist) { float m = 0f; for (int i = 0; i < dist.Length; i++) m += i * dist[i] / 100f; return m; }
+
+    static void ChestBoostCounts()
+    {
+        Check("haul: 2 -> 3, 4 -> 6, 6 -> 9; an odd count rolls the half (3 -> 4 or 5, 5 -> 7 or 8)",
+              BoostMath.Haul(2, 0f) == 3 && BoostMath.Haul(4, 0f) == 6 && BoostMath.Haul(6, 0f) == 9 &&
+              BoostMath.Haul(3, .49f) == 5 && BoostMath.Haul(3, .5f) == 4 && BoostMath.Haul(5, .49f) == 8 && BoostMath.Haul(5, .5f) == 7);
+        Boosters.ResetRun();
+        int rolls = 0;
+        DronePicks.Roll = () => { rolls++; return 0f; };
+        bool plain = true;
+        for (int t = 0; t < 4; t++)
+            plain &= BoxGifts.Hauled(PickSource.EliteChest, (BoxTier)t) == BoxGifts.Count(PickSource.EliteChest, (BoxTier)t) &&
+                     BoxGifts.Hauled(PickSource.BossVault, (BoxTier)t) == BoxGifts.Count(PickSource.BossVault, (BoxTier)t);
+        Check("without the boost every box holds what it always did and no roll is taken", plain && rolls == 0);
+        DronePicks.Roll = null;
+
+        const int N = 200000;
+        var elite = new[] { new float[10], new float[10] };
+        var vault = new[] { new float[10], new float[10] };
+        elite[0][2] = 70f; elite[0][3] = 22f; elite[0][4] = 8f;
+        elite[1][3] = 70f; elite[1][4] = 11f; elite[1][5] = 11f; elite[1][6] = 8f;
+        vault[0][3] = 70f; vault[0][4] = 22f; vault[0][5] = 6f; vault[0][6] = 2f;
+        vault[1][4] = 35f; vault[1][5] = 35f; vault[1][6] = 22f; vault[1][7] = 3f; vault[1][8] = 3f; vault[1][9] = 2f;
+        foreach (var source in new[] { PickSource.EliteChest, PickSource.BossVault })
+        {
+            var want = source == PickSource.EliteChest ? elite : vault;
+            float[] without, with;
+            ShopOdds.CountOdds(source, out without, out with);
+            Check(source + ": the Shop's count table is the real one", Near(without, want[0], .001f) && Near(with, want[1], .001f));
+            var plainCounts = BoxCounts(source, false, false, N, 11);
+            var hauled = BoxCounts(source, true, false, N, 12);
+            Debug.Log("[BOOSTERS] " + source + " mean items " + Mean(plainCounts).ToString("0.00") + " -> " + Mean(hauled).ToString("0.00"));
+            Check(source + ": over " + N + " boxes the counts match the table without the boost", Near(plainCounts, want[0], .5f));
+            Check(source + ": ... and with CHEST HAUL, 50% more on average", Near(hauled, want[1], .5f) && Mathf.Abs(Mean(hauled) - 1.5f * Mean(plainCounts)) < .03f);
+            // both: the richer tiers, then the haul
+            var both = new float[10];
+            for (int t = 0; t < 4; t++)
+            {
+                int n = BoxGifts.Count(source, (BoxTier)t);
+                both[BoostMath.Haul(n, 0f)] += BoxGifts.FindsTierOdds[t] * .5f;
+                both[BoostMath.Haul(n, 1f)] += BoxGifts.FindsTierOdds[t] * .5f;
+            }
+            var got = BoxCounts(source, true, true, N, 13);
+            Check(source + ": both together (richer tiers, then 50% more; mean " + Mean(got).ToString("0.00") + ")", Near(got, both, .5f) && Mean(got) > Mean(hauled));
+        }
+
+        // what a run actually queues (a chest taken from the upgrade queue, Random Mode or the air all come through Queue / Hauled)
+        foreach (bool random in new[] { false, true })
+        {
+            RunLevel.ForceForTests = true;
+            DronePicks.Roll = () => .25f;
+            DronePicks.BeginRun(); DroneBuild.BeginRun();
+            RandomMode.InRun = random;
+            Boosters.SetRunHaulForTest(true);
+            int hauledCards = BoxGifts.Queue(PickSource.EliteChest, BoxTier.Normal);
+            Boosters.SetRunHaulForTest(false);
+            DronePicks.BeginRun();
+            int plainCards = BoxGifts.Queue(PickSource.EliteChest, BoxTier.Normal);
+            Check("haul: a chest queues 3 upgrades instead of 2" + (random ? " in Random Mode too" : ""), hauledCards == 3 && plainCards == 2);
+            RandomMode.InRun = false;
+            DronePicks.BeginRun(); DroneBuild.BeginRun();
+            DronePicks.Roll = null;
+            RunLevel.ForceForTests = false;
+        }
+
+        // a real vault in a hauled run holds up to nine, and never more
+        RunLevel.ForceForTests = true;
+        var rng = new System.Random(5);
+        DronePicks.Roll = () => (float)rng.NextDouble();
+        Boosters.SetRunHaulForTest(true);
+        int most = 0, fewest = 99;
+        for (int i = 0; i < 30; i++)
+        {
+            DronePicks.BeginRun(); DroneBuild.BeginRun();
+            BoxGifts.Queue(PickSource.BossVault, BoxTier.Legendary);
+            if (!DronePicks.OpenNext() || DronePicks.Cards == null) { fewest = 0; break; }
+            most = Mathf.Max(most, DronePicks.Cards.Length);
+            fewest = Mathf.Min(fewest, DronePicks.Cards.Length);
+            DronePicks.CollectVault();
+        }
+        Check("haul: a LEGENDARY vault opens with nine items (" + fewest + " to " + most + "), past the usual six", fewest == 9 && most == 9 && DronePicks.VaultMax == 9);
+        Boosters.ResetRun();
+        Check("haul: the next run's cap is six again", DronePicks.VaultMax == 6);
+        DronePicks.BeginRun(); DroneBuild.BeginRun();
+        DronePicks.Roll = null;
+        RunLevel.ForceForTests = false;
+    }
+
+    // ---- 16: RARE FINDS, the odds ----
+    static float[] CardRarities(PickSource source, int rolls, int seed)
+    {
+        var rng = new System.Random(seed);
+        var seen = new float[4];
+        for (int i = 0; i < rolls; i++) seen[(int)DronePickDeck.RollRarity(source, (float)rng.NextDouble())] += 100f / rolls;
+        return seen;
+    }
+
+    static float[] GiftRarities(bool finds, int rolls)
+    {
+        DroneBuild.BeginRun();
+        var rng = new System.Random(77);
+        Boosters.SetRunFindsForTest(finds);
+        var seen = new float[4];
+        for (int i = 0; i < rolls; i++) seen[(int)DronePickDeck.GiftUpgrade(() => (float)rng.NextDouble()).rarity] += 100f / rolls;
+        Boosters.SetRunFindsForTest(false);
+        return seen;
+    }
+
+    static void ChestBoostRarity()
+    {
+        var level = BoostMath.Better(DronePickDeck.Odds[0]);
+        Check("finds: level-up cards 72 / 23.5 / 4 / 0.5 -> 58 / 35.25 / 6 / 0.75", Near(level, new[] { 58f, 35.25f, 6f, .75f }, .001f));
+        Check("finds: box tiers 70 / 22 / 6 / 2 -> 55 / 33 / 9 / 3", Near(BoxGifts.FindsTierOdds, new[] { 55f, 33f, 9f, 3f }, .001f));
+        bool sound = true;
+        foreach (var odds in new[] { DronePickDeck.Odds[0], DronePickDeck.Odds[1], DronePickDeck.Odds[2], BoxGifts.TierOdds, new[] { 5f, 95f, 0f, 0f }, new[] { 1f, 0f, 60f, 39f },
+                                     new[] { 0f, 0f, 0f, 100f }, new[] { 100f, 0f, 0f, 0f }, new[] { 0f, 0f, 0f, 0f } })
+        {
+            var b = BoostMath.Better(odds);
+            float a = 0f, c = 0f;
+            for (int i = 0; i < 4; i++) { a += odds[i]; c += b[i]; sound &= b[i] >= 0f && (odds[i] > 0f || b[i] == 0f); }
+            sound &= Mathf.Abs(a - c) < .001f;
+        }
+        Check("finds: the odds always add up, nothing goes negative (also where the lowest is small) and nothing appears from nothing", sound);
+        Check("finds: a lowest rarity too small to give it all goes to 0, the rest share the total", Near(BoostMath.Better(new[] { 5f, 95f, 0f, 0f }), new[] { 0f, 100f, 0f, 0f }, .001f));
+
+        Boosters.ResetRun();
+        bool same = true;
+        for (int i = 0; i < 1000; i++)   // (mid-step rolls: never on a boundary)
+        {
+            float at = (i + .5f) / 10f;
+            foreach (PickSource src in new[] { PickSource.LevelUp, PickSource.EliteChest, PickSource.BossVault })
+            {
+                float sum = 0f;
+                var want = PickRarity.Legendary;
+                for (int k = 0; k < 4; k++) { sum += DronePickDeck.Odds[(int)src][k]; if (at < sum) { want = (PickRarity)k; break; } }
+                same &= DronePickDeck.RollRarity(src, at / 100f) == want;
+            }
+        }
+        Check("finds off: every roll gives the rarity it always did", same);
+
+        const int N = 200000;
+        var plain = CardRarities(PickSource.LevelUp, N, 21);
+        Boosters.SetRunFindsForTest(true);
+        var better = CardRarities(PickSource.LevelUp, N, 21);
+        var tiers = new float[4];
+        var rng = new System.Random(22);
+        for (int i = 0; i < N; i++) tiers[(int)BoxGifts.RollTier((float)rng.NextDouble())] += 100f / N;
+        Boosters.SetRunFindsForTest(false);
+        Check("finds: " + N + " level-up cards land on the plain table without it", Near(plain, DronePickDeck.Odds[0], .4f));
+        Check("finds: ... and on the boosted one with it", Near(better, level, .4f));
+        Check("finds: box tiers land on 55 / 33 / 9 / 3", Near(tiers, BoxGifts.FindsTierOdds, .4f));
+
+        // what a box hands over: items above the lowest rarity on offer, half again as likely
+        var g0 = GiftRarities(false, 100000);
+        var g1 = GiftRarities(true, 100000);
+        var g2 = BoostMath.Better(g0);
+        Debug.Log("[BOOSTERS] box items on a fresh squad " + g0[0].ToString("0.0") + "/" + g0[1].ToString("0.0") + "/" + g0[2].ToString("0.0") + "/" + g0[3].ToString("0.0") +
+                  " -> " + g1[0].ToString("0.0") + "/" + g1[1].ToString("0.0") + "/" + g1[2].ToString("0.0") + "/" + g1[3].ToString("0.0"));
+        Check("finds: box items too -- rarer ones 1.5x as likely, the lowest gives up the difference", Near(g1, g2, .8f) && g1[0] < g0[0] && g1[1] > g0[1]);
+        int rolls = 0;
+        DroneBuild.BeginRun();
+        DronePickDeck.GiftUpgrade(() => { rolls++; return .3f; });
+        int plainRolls = rolls;
+        rolls = 0;
+        DroneBuild.BeginRun();
+        Boosters.SetRunFindsForTest(true);
+        DronePickDeck.GiftUpgrade(() => { rolls++; return .3f; });
+        Boosters.SetRunFindsForTest(false);
+        Check("finds: the same single roll either way (" + plainRolls + " / " + rolls + ")", rolls == plainRolls);
+    }
+
+    // ---- 17: the price and the Shop's odds ----
+    static void ChestBoostShop()
+    {
+        float dust = 0f;
+        foreach (var t in MaxedReward.Tiers) dust += t.weight * (t.min + t.max) * .5f;
+        dust /= MaxedReward.TotalWeight;
+        float[] without, with;
+        ShopOdds.CountOdds(PickSource.BossVault, out without, out with);
+        float extraPerVault = Mean(with) - Mean(without);
+        Check("haul never pays for itself: it takes " + (Boosters.ChestHaulPrice / dust).ToString("0") + " extra maxed-squad dust items in one run (about " +
+              (Boosters.ChestHaulPrice / dust / extraPerVault).ToString("0") + " vaults)", Boosters.ChestHaulPrice / dust / extraPerVault > 20f);
+        float run = 0f;
+        for (int s = 1; s <= 12; s++) run += SimulatedDust(s * 104729 + 3, 4);
+        run /= 12f;
+        Check("neither boost is cheap enough to buy every run (over one run's earnings)", Boosters.RareFindsPrice > run && Boosters.ChestHaulPrice > Boosters.RareFindsPrice);
+
+        foreach (var kind in new[] { Boosters.Kind.ChestHaul, Boosters.Kind.RareFinds })
+        {
+            var lines = ShopOdds.Lines(kind);
+            Check(kind + ": the odds view has numbers without and with the boost", lines.FindAll(l => !l.heading && !l.note).Count >= 8 &&
+                  lines.TrueForAll(l => l.heading || l.note || (l.without != null && l.with != null)));
+        }
+        var finds = ShopOdds.Lines(Boosters.Kind.RareFinds);
+        Check("the odds view shows the level-up table as rolled", finds.Exists(l => l.label == "COMMON" && l.without == "72%" && l.with == "58%") &&
+              finds.Exists(l => l.label == "RARE" && l.without == "23.5%" && l.with == "35.25%") && finds.Exists(l => l.label == "LEGENDARY" && l.without == "0.5%" && l.with == "0.75%") &&
+              finds.Exists(l => l.label == "NORMAL" && l.without == "70%" && l.with == "55%"));
+        var haul = ShopOdds.Lines(Boosters.Kind.ChestHaul);
+        Check("... and the chest counts", haul.Exists(l => l.label == "9 rewards" && l.without == "-" && l.with == "2%") && haul.Exists(l => l.label == "2 rewards" && l.without == "70%" && l.with == "-"));
     }
 
     // ---- 13: ATOM RUSH ----

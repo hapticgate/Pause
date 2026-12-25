@@ -70,6 +70,7 @@ public sealed class NewRecordTracker
         fresh.Clear();
         if (entries.Count == 0 || !Eligible()) return fresh;
         var run = Live();
+        if (SharedMode() && !LeaderboardRunTag.OnSharedBoard(run.powerUps)) return fresh;   // the shared board will not take this run
         for (int i = 0; i < entries.Count; i++)
         {
             var e = entries[i];
@@ -95,7 +96,8 @@ public sealed class NewRecordTracker
     {
         return new LeaderboardRunStats { score = RunScore.Total, starDust = Boosters.RankedDust(StarDustLedger.Earned), worldsCleared = RunScore.Parts.worldCount, dustEarned = StarDustLedger.Earned,
             powerUps = (Boosters.RunDustUsed ? LeaderboardRunTag.PowerDust : 0) | (HazardClear.UsedThisRun > 0 ? LeaderboardRunTag.PowerClear : 0) |
-                       (Boosters.RunHomingUsed ? LeaderboardRunTag.PowerHoming : 0) | (ReviveRun.PaidRevive ? LeaderboardRunTag.PowerRevive : 0) };
+                       (Boosters.RunHomingUsed ? LeaderboardRunTag.PowerHoming : 0) | (ReviveRun.PaidRevive ? LeaderboardRunTag.PowerRevive : 0) |
+                       (Boosters.RunHaulActive ? LeaderboardRunTag.PowerHaul : 0) | (Boosters.RunFindsActive ? LeaderboardRunTag.PowerFinds : 0) };
     }
 
     public static bool StoredBest(LeaderboardBoard board, out long best)

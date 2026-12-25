@@ -138,7 +138,7 @@ public static class UnifiedLeaderboardTest
         };
         Check("tag: a maxed normal run's tag fits (" + big.Tag.Length + ")", big.Tag.Length > 0 && big.Tag.Length <= LeaderboardRunTag.MaxLength
               && System.Text.RegularExpressions.Regex.IsMatch(big.Tag, "^[a-z0-9]+$"));
-        big.powerUps = LeaderboardRunTag.PowerAll;
+        big.powerUps = LeaderboardRunTag.SharedPowerAll;
         Check("tag: a maxed Power-Ups run's tag fits (" + big.Tag.Length + ")", big.Tag.Length > 0 && big.Tag.Length <= LeaderboardRunTag.MaxLength);
 
         // Stats -> tag: normal runs carry the ranked dust (no booster doubling) and the score; powered-up runs the dust earned.

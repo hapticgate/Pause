@@ -64,6 +64,7 @@ public static class PickPopupTest
             Vault();
             Layout();
             VaultLayout();
+            VaultPages();
         }
         finally
         {
@@ -478,6 +479,54 @@ public static class PickPopupTest
         }
     }
 
+    // ---- CHEST HAUL: a nine-item vault flows onto a second page, tiles the same size ----
+    static void VaultPages()
+    {
+        Open(71); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(72);
+        Boosters.SetRunHaulForTest(true);
+        DroneVaultLineView view = null;
+        try
+        {
+            BoxGifts.Queue(PickSource.BossVault, BoxTier.Legendary);
+            bool opened = DronePicks.OpenNext();
+            int n = DronePicks.Cards != null ? DronePicks.Cards.Length : 0;
+            Check("a hauled LEGENDARY vault holds nine items (" + n + "), all applied", opened && n == 9 && DronePicks.Taken == 9);
+            float turn = VaultLine.PageStart(9);
+            Check("one page of six, then the rest: page 1 lands and is held (" + turn.ToString("0.00") + " s), then page 2; six or fewer stay one page",
+                  VaultLine.PageStart(6) == 0f && turn >= VaultLine.LandAt(5, 9) + VaultLine.PopSeconds + 1f && VaultLine.LandAt(6, 9) >= turn &&
+                  VaultLine.LandAt(5, 9) == VaultLine.LandAt(5, 6) && DronePicks.RevealLength == VaultLine.Length(9) && VaultLine.Length(9) < 6f);
+
+            view = DroneVaultLineView.Build();
+            view.Show(DronePicks.Cards, DronePicks.VaultTier, DronePicks.Version);
+            System.Func<int, float> alpha = i => view.Slot(i).GetComponent<CanvasGroup>().alpha;
+            view.Animate(1f, turn - .05f);
+            bool first = view.Head.text.EndsWith("1/2");
+            for (int i = 0; i < 9; i++) first &= i < 6 ? alpha(i) == 1f : alpha(i) == 0f;
+            Check("page 1: the first six, headed 1/2", view.Count == 9 && first);
+            view.Snap();
+            bool second = view.Head.text.EndsWith("2/2");
+            for (int i = 0; i < 9; i++) second &= i < 6 ? alpha(i) == 0f : alpha(i) == 1f;
+            Check("page 2: the other three, headed 2/2", second);
+            // a tap turns the page, the next one skips to the end
+            bool turned = DronePicks.SkipReveal() && !DronePicks.RevealSkipped && DronePicks.RevealSince(Time.unscaledTime) >= turn - .001f && !DronePicks.RevealDone(Time.unscaledTime);
+            bool skipped = DronePicks.SkipReveal() && DronePicks.RevealSkipped && DronePicks.RevealDone(Time.unscaledTime);
+            Check("a tap on page 1 turns to page 2, a tap there skips to the end", turned && skipped);
+            view.Show(DronePicks.Cards, DronePicks.VaultTier, DronePicks.Version);
+            view.Snap();
+            int handed = DronePicks.CollectVault();
+            view.BeginFlyAll(new[] { Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero }, handed, 10f);
+            view.AnimateResolve(10.01f, true);
+            bool only = handed == 9;
+            for (int i = 0; i < 9; i++) only &= i < 6 ? alpha(i) == 0f : alpha(i) == 1f;
+            Check("handed over: only the page that is up flies", only);
+        }
+        finally
+        {
+            Boosters.SetRunHaulForTest(false);
+            if (view != null) Object.DestroyImmediate(view.Ui.gameObject);
+        }
+    }
+
     // ---- 5d: THE BOSS VAULT'S LINE (DroneVaultLineView): everything it holds, at once, no TAKE / SKIP ----
     static PickCard Lv(DroneType t, int slot, int from, PickRarity r = PickRarity.Common) { return new PickCard { rarity = r, kind = PickKind.LevelUp, type = t, slot = slot, from = from, to = from + 1 }; }
 
@@ -771,7 +820,7 @@ public static class PickPopupTest
         Object.DestroyImmediate(view.Ui.gameObject);
     }
 
-    static FitScreen VaultScreen()
+    static FitScreen VaultScreen(int items)
     {
         var paused = ScreenFitScreens.Find("game-paused");
         return new FitScreen
@@ -783,13 +832,16 @@ public static class PickPopupTest
                 var mark = SceneUtil.FindAny("paused");
                 if (mark != null) mark.SetActive(false);
                 Canvas.ForceUpdateCanvases();
+                Boosters.SetRunHaulForTest(items > VaultLine.Max);   // (after the scene: its score.Awake resets the run's boosts)
                 var view = DroneVaultLineView.Build();
                 rig.Sync();
                 var combo = DroneTypes.ActiveCombos[0];
                 var seven = new[] { Lv(DroneType.Twin, 0, 2), Lv(DroneType.Gunner, 1, 3, PickRarity.Rare), Lv(DroneType.Siphon, 3, 4, PickRarity.Epic),
                     new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = combo.type, slot = 0, otherSlot = 1, partA = combo.a, partB = combo.b, to = DroneTypes.MaxLevel },
                     Lv(DroneType.Arc, 2, 1), new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, slot = -1, dust = 12f } };
-                view.Show(seven, BoxTier.Legendary, 1);
+                var line = new System.Collections.Generic.List<PickCard>(seven);
+                while (line.Count < items) line.Add(Lv(DroneType.Gunner, line.Count % 4, 2, PickRarity.Rare));
+                view.Show(line.ToArray(), BoxTier.Legendary, 1);
                 view.Snap();
                 rig.Sync();
                 view.Layout();
@@ -805,6 +857,7 @@ public static class PickPopupTest
         var all = new System.Collections.Generic.List<FitDevice>(FitDevice.All);
         all.AddRange(FitDevice.Desktops);
         all.AddRange(ResponsiveLayoutTest.Devices);
+        foreach (int items in new[] { VaultLine.Max, VaultLine.Most })
         foreach (var device in all)
         {
             devices++;
@@ -819,7 +872,8 @@ public static class PickPopupTest
                 {
                     rects[i] = rig.PixelRect(view.Slot(i));
                     if (rects[i].xMin < safe.xMin - 1f || rects[i].xMax > safe.xMax + 1f || rects[i].yMin < safe.yMin - 1f || rects[i].yMax > safe.yMax + 1f) if (why == null) why = device.id + ": item " + i + " leaves the safe area";
-                    for (int j = 0; j < i; j++) if (rects[i].Overlaps(rects[j])) if (why == null) why = device.id + ": items " + j + " and " + i + " overlap";
+                    if (Mathf.Abs(view.Slot(i).sizeDelta.x - view.Slot(0).sizeDelta.x) > .5f || view.Count != items) if (why == null) why = device.id + ": item " + i + " is not the size of the others, or the line holds " + view.Count;
+                    for (int j = i / VaultLine.Max * VaultLine.Max; j < i; j++) if (rects[i].Overlaps(rects[j])) if (why == null) why = device.id + ": items " + j + " and " + i + " overlap";
                     if (rects[i].Overlaps(stamp) || rects[i].Overlaps(head) || rects[i].Overlaps(callout)) if (why == null) why = device.id + ": item " + i + " runs into the heading or the callout";
                     Rect nm = rig.PixelRect(view.Name(i).rectTransform), lv = rig.PixelRect(view.Level(i).rectTransform);
                     if (nm.xMin < rects[i].xMin - 1f || nm.xMax > rects[i].xMax + 1f || lv.xMin < rects[i].xMin - 1f || lv.xMax > rects[i].xMax + 1f || nm.yMax > lv.yMin + 1f && nm.Overlaps(lv)) if (why == null) why = device.id + ": item " + i + "'s words leave its plate (plate " + rects[i] + ", name " + nm + ", level " + lv + ")";
@@ -840,11 +894,12 @@ public static class PickPopupTest
                 if (word.xMin < safe.xMin - 1f || word.xMax > safe.xMax + 1f) if (why == null) why = device.id + ": the stamp leaves the screen at the impact";
                 view.Snap();
             };
-            var shot = ScreenFitRunner.Run(VaultScreen(), device, null, 0);
+            var shot = ScreenFitRunner.Run(VaultScreen(items), device, null, 0);
             ScreenFitRunner.Inspect = null;
             if (shot.error != null) if (why == null) why = device.id + ": " + shot.error;
         }
-        Check("the vault line (6 items, a fusion callout) fits inside the safe area, clear of the heading, with every tag inside its plate, on all " + devices + " test resolutions (phones, foldable covers, wide, short, tablets, desktops)" + (why != null ? " -- " + why : ""), why == null && devices > 10);
+        Boosters.SetRunHaulForTest(false);
+        Check("the vault line (6 items, or 9 on two pages; a fusion callout) fits inside the safe area, clear of the heading, with every tag inside its plate, on all " + devices / 2 + " test resolutions (phones, foldable covers, wide, short, tablets, desktops)" + (why != null ? " -- " + why : ""), why == null && devices > 20);
     }
 
     // ---- 6 ----

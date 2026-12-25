@@ -39,8 +39,8 @@ public struct LeaderboardRunStats
     // The pauses the run FINISHED with (score.pauseCounter at its end).
     public bool hasPauses;
     public int endPauses;
-    // Boosters the run used (LeaderboardRunTag.PowerDust / PowerClear / PowerHoming bits): Dust x2 or homing atoms active during real flight at any
-    // point, or a Hazard Clear charge fired. Non-zero routes the run to the Power-Ups board ONLY, and every
+    // Boosters the run used (LeaderboardRunTag.Power* bits): Dust x2 or homing atoms active during real flight at any
+    // point, a Hazard Clear charge fired, or a Chest Haul / Rare Finds charge spent at its start. Non-zero routes the run to the Power-Ups board ONLY, and every
     // other board then gets nothing from it.
     public int powerUps;
     // All the star dust the run earned, booster doubling included (the Power-Ups row's star dust column).

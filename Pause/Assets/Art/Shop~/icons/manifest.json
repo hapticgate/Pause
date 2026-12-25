@@ -107,6 +107,27 @@
         "#fff4c7"
       ],
       "description": "Teal retro TV with a cream play triangle and orange-gold dust stars bursting out; the watch-an-ad row."
+    },
+    {
+      "file": "booster_chest_haul.png",
+      "palette": [
+        "#111735",
+        "#ffc42a",
+        "#ff7b16",
+        "#fff4c7"
+      ],
+      "description": "The vault chest with dust stars heaped out of its top and an up-arrow; composed from game art by compose_chest_boosts.py."
+    },
+    {
+      "file": "booster_rare_finds.png",
+      "palette": [
+        "#111735",
+        "#ffc42a",
+        "#2ec4f6",
+        "#7c3aed",
+        "#fff4c7"
+      ],
+      "description": "A great dust star with a blue and a violet one (rarity colours) and an up-arrow; composed from game art by compose_chest_boosts.py."
     }
   ]
 }

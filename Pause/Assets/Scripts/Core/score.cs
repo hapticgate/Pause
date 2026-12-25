@@ -58,6 +58,8 @@ public class score : MonoBehaviour {
         ledgerRun = StarDustLedger.BeginRun(paysRealDust);
         Boosters.ResetRun();
         Boosters.BeginRush(paysRealDust);   // an Atom Rush charge is spent here, for this run only
+        Boosters.BeginHaul(paysRealDust);   // so are CHEST HAUL
+        Boosters.BeginFinds(paysRealDust);  // and RARE FINDS
         HazardClear.BeginRun();
         ReviveRun.BeginRun();   // no revives yet; the offer card and its freeze are cleared with the run
         PerfectPause.BeginRun();

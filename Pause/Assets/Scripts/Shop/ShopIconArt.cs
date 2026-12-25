@@ -34,6 +34,8 @@ public static class ShopIconArt
             case ShopRowKind.HazardClear: return "booster_hazard_clear";
             case ShopRowKind.HomingAtoms: return "booster_homing_atoms";
             case ShopRowKind.AtomRush: return "booster_atom_rush";
+            case ShopRowKind.ChestHaul: return "booster_chest_haul";
+            case ShopRowKind.RareFinds: return "booster_rare_finds";
             default: return null;
         }
     }

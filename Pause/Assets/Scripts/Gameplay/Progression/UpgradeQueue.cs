@@ -352,7 +352,7 @@ public static class UpgradeQueue
         var source = item.kind == QueueKind.Vault ? PickSource.BossVault : PickSource.EliteChest;
         if (source == PickSource.EliteChest) LevelUpAchievements.OnEliteChestOpened();
         // in the drain a chest hands its items over as one page; opened from the row it shows them as it always has
-        if (Draining && item.kind == QueueKind.Chest) DronePicks.QueueLine(source, BoxGifts.Count(source, item.tier), item.tier);
+        if (Draining && item.kind == QueueKind.Chest) DronePicks.QueueLine(source, BoxGifts.Hauled(source, item.tier), item.tier);
         else BoxGifts.Queue(source, item.tier);
         if (Application.isPlaying || DroneChestPickup.OpensForTests)
         {
