@@ -518,6 +518,12 @@ public static class WorldArtPreload
                 QueueRails(interlude);
             }
             QueueRails(WorldManager.Worlds[Mathf.Clamp(to, 0, WorldManager.Worlds.Length - 1)]);
+            // ... and Space's run sky when the way on ends in Space itself (round the chain: the lift-off's interlude is then
+            // the destination, so the branch above asks for nothing, and QueueBackdrop leaves Space's sky out): unasked, the
+            // 4096 px sky loaded on the swap frame
+            var toSpec = BackdropCatalog.For(toDisplayName);
+            if (toSpec.world == "Space" && toSpec.variantSets == 0)
+                Request<Sprite>(BackdropCatalog.Folder("Space") + SpaceSkySelection.Texture);
             if (def != null) QueuePlanetfall(def);
             // the Space sky's next-world planet (SpaceDirector: after a boss the planet turning there is the next
             // world's): its sheet is held before the director asks for it, so the first spawn is not a load
