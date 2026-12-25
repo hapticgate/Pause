@@ -72,6 +72,8 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
     // the entrance until the fight begins. Derived from the phase, so it can
     // never outlive the intro (the fight, a death, a scene load).
     public static bool ShieldsShip => ScriptedEntrance;
+    // The killing hit has landed and the outro starts on the next step: the pilot is already safe (BossSlowMo.ShieldsShip).
+    public static bool KillPending => Instance != null && Instance.state == Phase.Fight && Instance.hp <= 0;
     // The landing's shockwave while it runs (tests).
     public BossShockwave Shockwave => shockwave;
     public bool Landed => landed;
@@ -287,7 +289,15 @@ public class BossEncounter : MonoBehaviour, IHpBarSource
         float dt = realDt * Mathf.Max(0f, timeScale);
 
         if (buttonClicks.playerDied && (state == Phase.Pending || state == Phase.Intro || state == Phase.Fight))
+        {
+            // a boss already out of hit points was killed: it is paid even with the pilot down on the same frame
+            if (state == Phase.Fight && hp <= 0)
+            {
+                RunScore.OnBoss(true, remaining, false, actor != null ? actor.transform.position : new Vector3(0f, BossConfig.BossY, 0f));
+                AchievementTracker.OnBossOutro(world, true);
+            }
             Abort();
+        }
 
         switch (state)
         {

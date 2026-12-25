@@ -56,6 +56,8 @@ public static class UpgradeQueueTest
             OneLanding();
             DeathAndRestart();
             RandomOn();
+            ReviveCard();
+            TwoEvolutions();
             SwitchedOff();
             Layout();
             string stills = System.Environment.GetEnvironmentVariable("PAUSE_UPGRADEQUEUE_STILLS");
@@ -737,6 +739,50 @@ public static class UpgradeQueueTest
         UpgradeQueue.Enabled = true;
         RandomMode.Selected = false;
         RandomMode.InRun = false;
+    }
+
+    // Nothing from the queue opens over the revive card, and no row shows there.
+    static void ReviveCard()
+    {
+        WithSeed(choiceSeed);
+        Bank(1, 1, 0);
+        Lift();
+        DronePicks.Queue(PickSource.LevelUp);
+        var card = typeof(ReviveOffer).GetProperty("IsOpen").GetSetMethod(true);
+        card.Invoke(null, new object[] { true });
+        try
+        {
+            Check("revive card up: no pick opens over it", !DronePicks.CanOpen && !DronePicks.TryOpen() && !DronePicks.IsOpen);
+            Check("... no row, nothing to take from the queue, no forced hold", !UpgradeQueue.RowWanted && !UpgradeQueue.CanTake && !UpgradeQueue.Take(QueueKind.Chest) && !UpgradeQueue.ForcedHold);
+        }
+        finally { card.Invoke(null, new object[] { false }); }
+        Check("... and once it is answered the pick may open", DronePicks.CanOpen);
+    }
+
+    // Two evolutions that share a drone, both ready at once: after the first is taken the second is dropped, never a card
+    // whose TAKE cannot work.
+    static void TwoEvolutions()
+    {
+        WithSeed(choiceSeed);
+        var all = DroneTypes.ActiveCombos;
+        int first = -1, second = -1;
+        for (int i = 0; i < all.Length && first < 0; i++)
+            for (int j = i + 1; j < all.Length; j++)
+                if (all[i].a == all[j].a && all[i].b != all[j].b) { first = i; second = j; break; }
+        Check("two recipes share a drone", first >= 0);
+        if (first < 0) return;
+        DroneBuild.BeginRun();
+        bool set = DroneBuild.SetType(0, all[first].a, DroneTypes.MaxLevel) && DroneBuild.AddModule(0, all[first].b, DroneTypes.MaxLevel) &&
+                   DroneBuild.AddModule(0, all[second].b, DroneTypes.MaxLevel);
+        ulong ready = DronePickDeck.ReadyEvolutions();
+        Check("both are ready on the one drone", set && (ready & (ready - 1UL)) != 0UL);
+        typeof(DronePicks).GetMethod("QueueNewEvolutions", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+            .Invoke(null, new object[] { 0UL, PickSource.EliteChest });
+        int offered = DronePicks.PendingCount;
+        Lift();
+        for (int i = 0; i < 120; i++) { Frame(); if (DronePicks.IsOpen) ClosePick(); }
+        Check("two offers were queued; one is taken and no dead card is left up (" + offered + " offered)",
+              offered == 2 && !DronePicks.IsOpen && DronePicks.PendingCount == 0 && (DroneBuild.Owns(all[first].type) || DroneBuild.Owns(all[second].type)));
     }
 
     static void SwitchedOff()

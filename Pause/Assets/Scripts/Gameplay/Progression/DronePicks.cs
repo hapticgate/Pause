@@ -190,6 +190,20 @@ public static class DronePicks
                 queue.Insert(0, new Pending { source = source, offer = true, gift = new[] { DronePickDeck.EvolutionCard(i) } });
     }
 
+    // An evolution or fusion offered earlier can be impossible by the time it is dealt (two recipes share a drone: taking one
+    // spends it). It is dropped, never put up with a TAKE that cannot work.
+    static void DropDeadOffers()
+    {
+        if (IsOpen) return;
+        for (int i = queue.Count - 1; i >= 0; i--)
+        {
+            var p = queue[i];
+            if (!p.offer || p.gift == null || p.gift.Length != 1) continue;
+            var card = p.gift[0];
+            if ((card.kind == PickKind.Combo || card.kind == PickKind.Fusion) && !UpgradeQueue.StillStands(ref card)) queue.RemoveAt(i);
+        }
+    }
+
     // A box that GIFTS `items` (up to three; DronePickDeck cards describe them): nothing to choose. Opens like a pick, in order.
     public static void QueueGift(PickSource source, PickCard[] items)
     {
@@ -217,7 +231,8 @@ public static class DronePicks
         get
         {
             bool free = RunLevel.Active && !buttonClicks.playerDied && score.RunHasStarted && !WorldEntry.Active && !ScriptedFlight &&
-                        !BossEncounter.ScriptedEntrance && !FirstTimeHints.HoldsWorld && DroneChestOpening.Playing == 0;
+                        !BossEncounter.ScriptedEntrance && !FirstTimeHints.HoldsWorld && DroneChestOpening.Playing == 0 &&
+                        !ReviveOffer.IsOpen && !ReviveOffer.WaitingForPress;   // (the revive card has the screen: nothing opens over it)
             return free && (NextIsBox || (!WorldTransition.InProgress && !HeldForOnboarding));
         }
     }
@@ -275,7 +290,8 @@ public static class DronePicks
     // True when a pick opened.
     public static bool TryOpen()
     {
-        if (IsOpen || queue.Count == 0) return false;
+        DropDeadOffers();
+        if (IsOpen || queue.Count == 0 || ReviveOffer.IsOpen || ReviveOffer.WaitingForPress) return false;
         // something the player opened from the queue (or the drain): nothing else holds it back
         bool session = UpgradeQueue.HoldsWorld;
         if (session ? buttonClicks.playerDied || DroneChestOpening.Playing > 0 : !CanOpen) return false;
@@ -304,6 +320,7 @@ public static class DronePicks
     // Deals the next queued pick and puts it up. False: nothing queued, or one is already up.
     public static bool OpenNext()
     {
+        DropDeadOffers();
         if (IsOpen || queue.Count == 0) return false;
         Deal();
         IsOpen = true; OpenedAt = StampedAt = Time.unscaledTime;

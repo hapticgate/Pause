@@ -591,6 +591,25 @@ public static class BossEncounterTest
               e.State == BossEncounter.Phase.Outro && e.Destroyed && e.Remaining <= 0f &&
               RunScore.Total - score == ScoreRules.BossDestroyed);
 
+        // The killing hit, and the pilot down before the next step: the kill is paid all the same, and from the hit on
+        // nothing can hurt the pilot.
+        FreshScene();
+        RunScore.EndRun(RunScore.RunId);
+        RunScore.BeginRun(true, true);
+        e = StartFight();
+        for (int i = 0; i < BossConfig.HitPoints; i++) e.OnUltimateHit();
+        Check("killing hit: the pilot is safe before the outro has started", BossSlowMo.ShieldsShip && BossEncounter.KillPending);
+        var declined = typeof(ReviveOffer).GetField("declinedOnce", BindingFlags.NonPublic | BindingFlags.Static);
+        declined.SetValue(null, true);
+        Check("... but not from a fatal hit the revive card held before it (END RUN replays it)", !BossSlowMo.ShieldsShip);
+        declined.SetValue(null, false);
+        score = RunScore.Total;
+        buttonClicks.playerDied = true;
+        e.Step(.1f, 1f);
+        Check("killed, then the pilot dies on the next frame: the boss is still paid (" + (RunScore.Total - score) + ")",
+              RunScore.Total - score == ScoreRules.BossDestroyed);
+        buttonClicks.playerDied = false;
+
         // ... and one point short on that frame: SURVIVED.
         FreshScene();
         e = StartFight();
