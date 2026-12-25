@@ -825,7 +825,7 @@ public partial class LeaderboardPanel
         for (int size = NameSize; size >= NameMinSize; size -= 2)
         {
             text.fontSize = size;
-            if (MeasuredWidth(text, scale, true) <= width) return;
+            if (MeasuredWidth(text, scale, true) <= width) { PinSize(text, size); return; }
         }
         text.fontSize = NameMinSize;
         int lo = 0, hi = full.Length;   // longest prefix that fits with the ellipsis
@@ -836,6 +836,16 @@ public partial class LeaderboardPanel
             if (MeasuredWidth(text, scale, true) <= width) lo = mid; else hi = mid - 1;
         }
         text.text = Cut(full, lo);
+        PinSize(text, NameMinSize);
+    }
+
+    // The size FitName settled on is the size drawn: the label's own one-size fit (OneSizeText, which knows nothing of the
+    // stroke or the margin) may shrink it further but never grows it back.
+    static void PinSize(Text text, int size)
+    {
+        if (text.GetComponent<OneSizeText>() == null) return;
+        text.resizeTextMaxSize = Mathf.Max(text.resizeTextMinSize, size);
+        OneSizeText.FitNow(text);
     }
 
     static string Cut(string s, int n)
