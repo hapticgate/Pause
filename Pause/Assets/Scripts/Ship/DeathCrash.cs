@@ -845,6 +845,9 @@ public partial class DeathCrash : MonoBehaviour
     const int MaxCachedSets = 12;
 
     // Scratch (fragment cutting happens once per new hull drawing at most).
+    static Color32[] partScratch = new Color32[0];
+    static byte[] ownerScratch = new byte[0];
+    static float[] jitterScratch = new float[0];
     const int PolyMax = 48;
     static readonly Vector2[] poly = new Vector2[PolyMax];
     static readonly Vector2[] seeds = new Vector2[MaxFragments];
@@ -931,8 +934,12 @@ public partial class DeathCrash : MonoBehaviour
         return set;
     }
 
+    // Tests: one cut of an enemy drawing from pixels in hand (what the async read-back's callback does), uncached.
+    // 'reference': the jag hashed for every pixel and piece, as the cut was first written (the pieces must come out the same).
+    public static FragmentSet CutForTests(Sprite sprite, Color32[] pixels, int w, int h, int count, bool reference = false) { return CutPixels(sprite, pixels, w, h, -1, 0, count, reference); }
+
     // The cut itself, from the drawing's pixels (row-major from the bottom row, w x h).
-    static FragmentSet CutPixels(Sprite hull, Color32[] pixels, int w, int h, int id, int variant, int forceCount)
+    static FragmentSet CutPixels(Sprite hull, Color32[] pixels, int w, int h, int id, int variant, int forceCount, bool reference = false)
     {
         float ppu = hull.pixelsPerUnit;
         Vector2 pivot = hull.pivot;
@@ -1003,21 +1010,39 @@ public partial class DeathCrash : MonoBehaviour
         float spacing = Mathf.Sqrt(area / count);
         float jag = Mathf.Max(2f, spacing * .12f);
         uint salt = (uint)(variant * 977 + id * 131);
-        var owner = new byte[w * h];
+        // (the scratch buffers are kept: a cut used to allocate the owner map and every piece's pixels anew, about five bytes a
+        //  pixel of the drawing -- 1.3 MB for a 580 px enemy cell -- on the frame the read-back arrived)
+        if (ownerScratch.Length < w * h) ownerScratch = new byte[w * h];
+        var owner = ownerScratch;
+        // the jag is the same for a whole 3 x 3 block of pixels: one hash a block and piece, not one a pixel and piece
+        int blocks = (w + 2) / 3;
+        if (jitterScratch.Length < blocks * count) jitterScratch = new float[blocks * MaxFragments];
+        var jitters = jitterScratch;
         int drawn = 0;
         for (int y = 0; y < h; y++)
+        {
+            if (y % 3 == 0)
+            {
+                uint by = (uint)(y / 3);
+                for (int b = 0; b < blocks; b++)
+                    for (int k = 0; k < count; k++)
+                    {
+                        uint hsh = Hash((uint)b * 73856093u ^ by * 19349663u ^ (uint)k * 83492791u ^ salt);
+                        jitters[b * count + k] = ((hsh & 1023) / 1023f - .5f) * jag;
+                    }
+            }
             for (int x = 0; x < w; x++)
             {
                 int at = y * w + x;
                 if (pixels[at].a < 8) { owner[at] = 255; continue; }
                 var p = new Vector2(x + .5f, y + .5f);
-                uint bx = (uint)(x / 3), by = (uint)(y / 3);
+                int jb = x / 3 * count;
                 int near = 0;
                 float nd = float.MaxValue;
                 for (int k = 0; k < count; k++)
                 {
-                    uint hsh = Hash(bx * 73856093u ^ by * 19349663u ^ (uint)k * 83492791u ^ salt);
-                    float jitter = ((hsh & 1023) / 1023f - .5f) * jag;
+                    float jitter = !reference ? jitters[jb + k]
+                        : ((Hash((uint)(x / 3) * 73856093u ^ (uint)(y / 3) * 19349663u ^ (uint)k * 83492791u ^ salt) & 1023) / 1023f - .5f) * jag;
                     float d = (p - seeds[k]).magnitude + jitter;
                     if (d < nd) { nd = d; near = k; }
                 }
@@ -1030,6 +1055,7 @@ public partial class DeathCrash : MonoBehaviour
                 if (y > maxY[near]) maxY[near] = y;
                 drawn++;
             }
+        }
 
         var set = new FragmentSet
         {
@@ -1048,18 +1074,21 @@ public partial class DeathCrash : MonoBehaviour
             }
             int x0 = minX[k], y0 = minY[k];
             int bw = maxX[k] - x0 + 1, bh = maxY[k] - y0 + 1;
-            var part = new Color32[bw * bh];
-            for (int y = 0; y < bh; y++)
-                for (int x = 0; x < bw; x++)
-                {
-                    int at = (y0 + y) * w + x0 + x;
-                    part[y * bw + x] = owner[at] == k ? pixels[at] : new Color32(0, 0, 0, 0);
-                }
             var tex = new Texture2D(bw, bh, TextureFormat.RGBA32, false);
             tex.name = "crash_" + id + "_" + variant + "_" + k;
             tex.filterMode = filter;
             tex.wrapMode = TextureWrapMode.Clamp;
-            tex.SetPixels32(part);
+            if (partScratch.Length < bw * bh) partScratch = new Color32[bw * bh];
+            var part = partScratch;
+            var clear = new Color32(0, 0, 0, 0);
+            for (int y = 0; y < bh; y++)
+                for (int x = 0; x < bw; x++)
+                {
+                    int at = (y0 + y) * w + x0 + x;
+                    part[y * bw + x] = owner[at] == k ? pixels[at] : clear;
+                }
+            // (copied straight into the texture's own pixels: SetPixels32 wants an array of exactly the piece's size, a new one a piece)
+            Unity.Collections.NativeArray<Color32>.Copy(part, 0, tex.GetRawTextureData<Color32>(), 0, bw * bh);
             tex.Apply(false, false);
 
             Vector2 centre = mass[k] > 0 ? massSum[k] / mass[k] : seeds[k];
