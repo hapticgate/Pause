@@ -178,6 +178,12 @@ public static class BossSectionBarTest
                 Rect a = PauseQuickActions.ScreenRectFor(TopBand.FrameFor(rig.device.Safe, size, BossRails.InnerEdge, rig.device.Cutouts), size);
                 Clear(where, "the quick actions", r, a, 0f);
                 if (paused) Clear(where, "the DRONES button", r, PauseQuickActions.DronesRect(TopBand.FrameFor(rig.device.Safe, size, BossRails.InnerEdge, rig.device.Cutouts), size), 0f);
+                if (board != null && board.BoardPanel != null)
+                    for (int rows = 1; rows <= 3; rows++)
+                    {
+                        var line = ShotAtomHud.Compute(TopBand.FrameFor(rig.device.Safe, size), rig.device.Safe, size, rig.PixelRect(board.BoardPanel), 0, rows);
+                        Clear(where, "the drone line (" + rows + " rows)", r, ShotAtomHud.BlockRect(line), 0f);
+                    }
                 var level = Object.FindFirstObjectByType<LevelBarHud>();
                 if (level != null && level.Plate != null) Clear(where, "the level bar", r, rig.PixelRect(level.Plate.rectTransform), 0f);
                 Object.DestroyImmediate(host);

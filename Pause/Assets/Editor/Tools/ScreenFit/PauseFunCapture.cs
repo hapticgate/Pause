@@ -8,6 +8,7 @@ using UnityEngine;
 //   perfect_*   the PERFECT!! slam
 //   line_*      the pause line's slash and its word
 //   exhale_*    the squad idle and wound up
+//   hud_*       the flying HUD in a boss fight: x2 plate, boss bar, level bar, upgrade line (PAUSEFUN_ONLY=hud: only these)
 //   roll_*      a shielded ship through the barrel roll (the PERFECT PAUSE's: the dive's and the climb's are the same drawing
 //               with the pass's pitch), seven frames each, three hulls
 //   PAUSEFUN_DIR = output folder
@@ -34,6 +35,8 @@ public static class PauseFunCapture
                 UnityEditor.EditorApplication.Exit(0);
                 return;
             }
+            foreach (var id in Three) Shoot("hud_" + id, id, StageBossHud);
+            if (Environment.GetEnvironmentVariable("PAUSEFUN_ONLY") == "hud") { UnityEditor.EditorApplication.Exit(0); return; }
             foreach (var id in Five) Shoot("x2_" + id, id, rig => PauseWindowCueTest.Stage(rig, FitDevice.Find(id)));
             foreach (var id in Three)
                 foreach (int w in new[] { 0, 1 })
@@ -88,6 +91,9 @@ public static class PauseFunCapture
                 Exhale.DeltaOverride = null;
                 ScoreHud.LampShownSource = null; ScoreHud.LampReadySource = null; ScoreHud.WindowLeftSource = null;
                 collisionDetection.atomCheck = false;
+                BossEncounter.ResetRun();
+                PlayField.Reset();
+                RunLevel.ForceForTests = false;
             }
         }
     }
@@ -133,6 +139,57 @@ public static class PauseFunCapture
         return ship;
     }
 
+    // The whole flying HUD in a boss fight: the x2 plate, the boss bar, the level bar and the upgrade line at once.
+    static void StageBossHud(ScreenFitRig rig)
+    {
+        ScoreHud.LampShownSource = () => true;
+        ScoreHud.LampReadySource = () => true;
+        ScoreHud.WindowLeftSource = () => 3.3f;
+        BossEncounter.ResetRun();
+        RunLevel.ForceForTests = true;   // (the scene builds its level bar only in a run with levels)
+        var ship = StageShip(rig, 0, true, 1);
+        score.pauseCounter = 15;
+        // edit mode: nobody looks the HUD up by itself, and the boss bar hangs under it
+        PlayField.Reset();
+        PlayField.UseHud(UnityEngine.Object.FindFirstObjectByType<HudStyler>());
+        var boss = PauseFunFixture.Boss();
+        var strip = new GameObject("~ShotAtomHud").AddComponent<ShotAtomHud>();
+        strip.BuildForTest();
+        strip.SendMessage("Update");
+        strip.ForceAlphaForTest(1f);   // (as in its peek at something new)
+        var board = UnityEngine.Object.FindFirstObjectByType<ScoreHud>();
+        if (board != null)
+        {
+            float t = 600f;
+            for (int i = 0; i < 20; i++) { t += .05f; board.TickStatus(t); board.TickBoardFade(t, .05f); board.TickPauseWindow(); }
+        }
+        var bar = boss != null && boss.Actor != null ? boss.Actor.GetComponent<BossSectionBar>() : null;
+        if (bar != null) bar.Refresh();
+        Canvas.ForceUpdateCanvases();
+        rig.Sync();
+        if (bar != null) bar.Refresh();
+        strip.SendMessage("Update");
+        strip.ForceAlphaForTest(1f);
+        Canvas.ForceUpdateCanvases();
+        rig.Sync();
+        var level = UnityEngine.Object.FindFirstObjectByType<LevelBarHud>();
+        if (level != null) level.Refresh(1000f, true);
+        rig.Sync();
+        Rect line = board != null ? rig.PixelRect(board.StatusStrip) : default(Rect);
+        Rect barAt = default(Rect);
+        if (bar != null)
+        {
+            float ppu = rig.PixelsPerWorldUnit; var view = rig.WorldView;
+            float w = bar.LastWidth * ppu, h = BossSectionBar.Height * ppu;
+            barAt = new Rect((bar.LastCentre.x - view.center.x) * ppu + rig.W * .5f - w * .5f, (bar.LastCentre.y - view.yMin) * ppu - h * .5f, w, h);
+        }
+        Rect levelPlate = level != null && level.Plate != null ? rig.PixelRect(level.Plate.rectTransform) : default(Rect);
+        Rect levelTrack = level != null && level.Back != null ? rig.PixelRect(level.Back.rectTransform) : default(Rect);
+        Debug.Log("[PAUSEFUN] hud: line " + line + " level plate " + levelPlate + " track " + levelTrack + " boss bar " + barAt +
+                  " overlaps " + (barAt.Overlaps(line) || barAt.Overlaps(levelPlate) || barAt.Overlaps(levelTrack)));
+        Debug.Log("[PAUSEFUN] hud: boss " + (boss != null ? boss.State.ToString() : "none") + " bar " + (bar != null && bar.Showing) + " plate " + (board != null && board.PauseWindowShown) + " level " + (level != null) + " line " + strip.GroupAlpha);
+    }
+
     static void StagePerfect(ScreenFitRig rig)
     {
         var ship = StageShip(rig, 0, false, 1);
@@ -154,7 +211,7 @@ public static class PauseFunCapture
         PauseSlam.OnPaused(null);
         PauseSlam.Advance(.3f);
         for (int i = 0; i < 4; i++) AltitudeShipFx.StepCosmetic(.04f);
-        Debug.Log("[PAUSEFUN] perfect: armed " + PerfectPause.Armed + " caption " + PauseSlam.ShownCaption + " roll " + AltitudeShipFx.RollDegrees);
+        Debug.Log("[PAUSEFUN] perfect: armed " + PerfectPause.Armed + " caption " + PauseSlam.ShownCaption + " roll " + AltitudeShipFx.RollDegrees + " word " + PauseSlam.LastWordRect + " ship " + PauseSlam.LastShipRect);
         Canvas.ForceUpdateCanvases();
         rig.Sync();
     }

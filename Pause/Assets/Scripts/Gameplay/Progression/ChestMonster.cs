@@ -228,7 +228,7 @@ public static class ChestMonster
 public sealed class ChestTrail
 {
     public const int Links = 6;
-    public const float Back = .055f;   // of the flight, per link
+    public const float Back = .03f;   // of the flight, per link
     readonly SpriteRenderer[] links = new SpriteRenderer[Links];
     bool released;
 

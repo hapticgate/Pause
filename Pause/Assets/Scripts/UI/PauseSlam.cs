@@ -136,6 +136,106 @@ public sealed class PauseSlam : MonoBehaviour
         return new Vector2(x, y);
     }
 
+    // ---- where PERFECT!! goes ----
+    // The word never covers the ship, its shield or its drones (the roll is the point). It stands above them, or under them when
+    // there is no room above, and keeps off the HUD (`hud`) and then the dodged threat where it can. All in screen pixels;
+    // `half` is the word's half size. The nearest such spot to "just above the ship" wins. Pure.
+    public static Vector2 PerfectPlace(Vector2 half, Rect safe, Rect ship, System.Collections.Generic.IList<Rect> hud, Rect threat, float gap)
+    {
+        float above = ship.yMax + half.y + gap, sx = ship.center.x;
+        Vector2 best = Clamp(new Vector2(sx, above), half, safe);
+        float bestCost = float.MaxValue;
+        int n = hud != null ? hud.Count : 0;
+        // heights: just above / under the ship, and just above / under each thing in the way
+        for (int yi = 0; yi < 2 + 2 * (n + 1); yi++)
+        {
+            float y;
+            if (yi == 0) y = above;
+            else if (yi == 1) y = ship.yMin - half.y - gap;
+            else
+            {
+                int k = (yi - 2) / 2;
+                Rect r = k < n ? hud[k] : threat;
+                if (r.height <= 0f) continue;
+                y = yi % 2 == 0 ? r.yMax + half.y + gap : r.yMin - half.y - gap;
+            }
+            for (int xi = 0; xi < 3; xi++)
+            {
+                Vector2 c = Clamp(new Vector2(xi == 0 ? sx : xi == 1 ? safe.xMin + half.x : safe.xMax - half.x, y), half, safe);
+                var box = new Rect(c - half, half * 2f);
+                float cost = Mathf.Abs(c.y - above) + 2f * Mathf.Abs(c.x - sx) + (c.y < ship.center.y ? safe.height : 0f);
+                if (box.Overlaps(ship)) cost += 1e8f;
+                for (int k = 0; k < n; k++) if (hud[k].height > 0f && box.Overlaps(hud[k])) { cost += 1e6f; break; }
+                if (threat.height > 0f && box.Overlaps(threat)) cost += 1e4f;
+                if (cost < bestCost) { bestCost = cost; best = c; }
+            }
+        }
+        return best;
+    }
+
+    // The last PERFECT!! word's box and what it kept clear of (tests, review stills).
+    public static Rect LastWordRect { get; private set; }
+    public static Rect LastShipRect { get; private set; }
+
+    public const float ShipClearWorld = .8f;   // at least this far each way round the ship: its shield, its roll, its near drones
+    static readonly System.Collections.Generic.List<SpriteRenderer> shipArt = new System.Collections.Generic.List<SpriteRenderer>(32);
+    static readonly System.Collections.Generic.List<Rect> hudRects = new System.Collections.Generic.List<Rect>(4);
+
+    static Rect OnScreen(Camera cam, Bounds b)
+    {
+        Vector2 a = cam.WorldToScreenPoint(b.min), c = cam.WorldToScreenPoint(b.max);
+        return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y));
+    }
+
+    static void Include(ref Bounds all, GameObject go)
+    {
+        go.GetComponentsInChildren(false, shipArt);
+        foreach (var sr in shipArt)
+        {
+            if (!sr.enabled || sr.sprite == null) continue;
+            var b = sr.bounds;
+            if (b.size.x > 3f || b.size.y > 3f) continue;   // (a screen-wide effect is not the ship)
+            all.Encapsulate(b);
+        }
+    }
+
+    static Rect ShipRect(Camera cam, GameObject ship)
+    {
+        var all = new Bounds(ship.transform.position, new Vector3(ShipClearWorld, ShipClearWorld, 0f) * 2f);
+        Include(ref all, ship);
+        var battery = ship.GetComponent<FloatieBattery>();
+        if (battery != null)
+            for (int i = 0; i < battery.Count; i++) if (battery.Extra(i) != null) Include(ref all, battery.Extra(i).gameObject);
+        return OnScreen(cam, all);
+    }
+
+    // What is up top (or on the pause screen) when the word lands: the score board, the boss bar, the squad panel.
+    static void GatherHud(Camera cam)
+    {
+        hudRects.Clear();
+        var hud = ScoreHud.Current;
+        var board = hud != null && hud.BoardGroup != null ? hud.BoardGroup.transform as RectTransform : null;
+        if (board != null)
+        {
+            var frame = board.Find(HudStyler.SkinFrameName) as RectTransform;
+            hudRects.Add(ShotAtomHud.DrawnRect(frame != null ? frame : board, board.GetComponentInParent<Canvas>()));
+        }
+        var bar = Object.FindFirstObjectByType<BossSectionBar>();
+        if (bar != null && bar.Showing && bar.Root != null && cam != null)
+        {
+            bar.Root.GetComponentsInChildren(false, shipArt);
+            Bounds all = default(Bounds); bool any = false;
+            foreach (var sr in shipArt)
+            {
+                if (!sr.enabled) continue;
+                if (!any) { all = sr.bounds; any = true; } else all.Encapsulate(sr.bounds);
+            }
+            if (any) hudRects.Add(OnScreen(cam, all));
+        }
+        var panel = PauseDronePanel.Instance;
+        if (panel != null && panel.Visible) hudRects.Add(panel.PanelRect);
+    }
+
     // The "-1" label's pose at age m: rise (in lines), scale, opacity.
     public static void Minus(float m, out float rise, out float scale, out float alpha)
     {
@@ -339,7 +439,7 @@ public sealed class PauseSlam : MonoBehaviour
         // At the ship, a little above it; the icon's own spot is where it flies to.
         Vector2 ship = screen * new Vector2(0.5f, 0.3f);
         var cam = Camera.main;
-        var live = ShipSpawn.Live;
+        var live = AltitudeShipFx.ShipOverride != null ? AltitudeShipFx.ShipOverride : ShipSpawn.Live;
         if (cam != null && live != null) ship = cam.WorldToScreenPoint(live.transform.position);
         Vector2 iconPx = screen * 0.5f;
         if (cam != null && icon != null) iconPx = cam.WorldToScreenPoint(icon.transform.position);
@@ -348,6 +448,17 @@ public sealed class PauseSlam : MonoBehaviour
         half = new Vector2(body.sizeDelta.x * 0.5f * Overshoot * 1.1f, body.sizeDelta.y * 0.5f * Overshoot * 1.3f);
         slamAt = Clamp(ship + new Vector2(0f, fontPx * 1.3f), half, ScreenInfo.SafeArea);
         iconAt = iconPx;
+        if (perfect && cam != null && live != null)
+        {
+            Rect shipRect = ShipRect(cam, live);
+            float r = PerfectPause.LastThreatRadius;
+            Rect threat = OnScreen(cam, new Bounds(PerfectPause.LastThreatAt, new Vector3(r, r, 0f) * 2f));
+            GatherHud(cam);
+            slamAt = PerfectPlace(half, ScreenInfo.SafeArea, shipRect, hudRects, threat, fontPx * .3f);
+            iconAt = slamAt;   // (it fades where it stands: flying to the icon it would cross the rolling ship)
+            LastShipRect = shipRect;
+            LastWordRect = new Rect(slamAt - half, half * 2f);
+        }
 
         active = true;
         age = 0f;

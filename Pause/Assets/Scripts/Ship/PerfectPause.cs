@@ -66,6 +66,8 @@ public static class PerfectPause
     public static int Lent { get { return armed && lent && !taken ? 1 : 0; } }
     public static int Count { get; private set; }          // perfects this run (tests, the death panel's facts)
     public static int Tracked { get { return count; } }
+    public static Vector2 LastThreatAt { get; private set; }     // the dodged body, where it was at the lift
+    public static float LastThreatRadius { get; private set; }
     public static int Rolls { get; private set; }          // rolls the perfects started (one each, none over a roll already running)
     public static int LastRollDirection { get; private set; } = 1;   // +1 rolls left (the threat was on the right)
 
@@ -182,6 +184,7 @@ public static class PerfectPause
         // what it dodged: a threat on the right rolls it left. Only a look -- no shield, no hit-area change -- and never a
         // second roll over one already running (the dive's, the climb's).
         LastRollDirection = at[i].x - shipAt.x >= 0f ? 1 : -1;
+        LastThreatAt = at[i]; LastThreatRadius = radii[i];   // (the PERFECT!! word keeps off it: PauseSlam)
         if (AltitudeShipFx.BeginPerfectRoll(LastRollDirection)) Rolls++;
         if (score.pauseCounter <= 0 && AtomFusions.StasisFreeLeft <= 0)
         {

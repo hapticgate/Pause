@@ -117,6 +117,13 @@ public partial class ShotAtomHud : MonoBehaviour
             else g.top = Mathf.Min(g.top, obstacle.yMin - g.gap);
             Fit(ref g, right, s, screen, g.top - lowest);
         }
+        // the boss's health bar hangs under the board too: the lines go under it
+        Rect boss = BossSectionBar.ShowingRect;
+        if (boss.height > 0f && boss.Overlaps(BlockRect(g)))
+        {
+            g.top = Mathf.Min(g.top, boss.yMin - g.gap);
+            Fit(ref g, right, s, screen, g.top - lowest);
+        }
         return g;
     }
 
@@ -242,6 +249,7 @@ public partial class ShotAtomHud : MonoBehaviour
 
     Vector2 appliedScreen;
     Rect appliedSafe, appliedHud;
+    Rect appliedBoss;
     TopBand.Frame appliedBand;
     bool placed;
     int appliedWorld = -1, appliedLines = -1;
@@ -569,10 +577,11 @@ public partial class ShotAtomHud : MonoBehaviour
         var band = TopBand.FrameFor(safe, screen);
         Rect hud = LiveHudRect(band, screen);
         int world = HudSkin.CurrentWorld;
-        if (placed && screen == appliedScreen && safe == appliedSafe && band.Same(appliedBand) && hud == appliedHud && world == appliedWorld && shownLines == appliedLines) return;
+        Rect boss = BossSectionBar.ShowingRect;
+        if (placed && boss == appliedBoss && screen == appliedScreen && safe == appliedSafe && band.Same(appliedBand) && hud == appliedHud && world == appliedWorld && shownLines == appliedLines) return;
         placed = true;
         appliedWorld = world; appliedLines = shownLines;
-        appliedScreen = screen; appliedSafe = safe; appliedBand = band; appliedHud = hud;
+        appliedScreen = screen; appliedSafe = safe; appliedBand = band; appliedHud = hud; appliedBoss = boss;
         liveHud = hud;
         var g = Compute(band, safe, screen, hud, world, shownLines);
         PlaceGain(ref g);

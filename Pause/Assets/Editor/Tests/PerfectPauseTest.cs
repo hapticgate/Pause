@@ -38,12 +38,48 @@ public static class PerfectPauseTest
             NotSpent();
             WithNoneLeft();
             TheSlamSaysSo();
+            TheWordKeepsOffTheShip();
             TheRoll();
             Wiring();
         }
         finally { PauseSlam.TestForceFree = false; PauseFunFixture.Cleanup(); }
         Debug.Log("[PERFECT] failures: " + fails);
         return fails;
+    }
+
+    // The word's place on four screens with the ship high, middle and low (the sizes PauseSlam uses there).
+    static void TheWordKeepsOffTheShip()
+    {
+        foreach (var screen in new[] { new Vector2(480f, 854f), new Vector2(1080f, 2520f), new Vector2(948f, 1048f), new Vector2(1100f, 800f) })
+            foreach (float high in new[] { .78f, .5f, .14f })
+            {
+                var safe = new Rect(0f, 0f, screen.x, screen.y);
+                float font = PauseSlam.FontPxFor(screen, screen.y / 640f);
+                var half = new Vector2(font * 4.2f, font * .85f);
+                if (half.x * 2f > screen.x) half.x = screen.x * .48f;
+                float unit = screen.y / 13f;   // one world unit of the flight view
+                var ship = new Rect(screen.x * .5f - unit * .9f, screen.y * high - unit * .9f, unit * 1.8f, unit * 1.8f);
+                var board = new Rect(screen.x * .05f, screen.y * .86f, screen.x * .9f, screen.y * .14f);
+                var bar = new Rect(screen.x * .2f, screen.y * .83f, screen.x * .6f, screen.y * .025f);
+                var threat = new Rect(ship.center.x, ship.yMax - unit * .2f, unit * .5f, unit * .5f);
+                Vector2 at = PauseSlam.PerfectPlace(half, safe, ship, new[] { board, bar }, threat, font * .3f);
+                var word = new Rect(at - half, half * 2f);
+                bool inside = word.xMin >= -.5f && word.yMin >= -.5f && word.xMax <= screen.x + .5f && word.yMax <= screen.y + .5f;
+                Check(screen.x + "x" + screen.y + ", ship at " + high + ": PERFECT!! is on screen, clear of the ship, the HUD and the threat (" + word + " vs ship " + ship + ")",
+                      inside && !word.Overlaps(ship) && !word.Overlaps(board) && !word.Overlaps(bar) && !word.Overlaps(threat));
+                if (high < .6f) Check("... and above the ship, where there is room", at.y > ship.yMax);
+            }
+        Fresh();
+        var enemy = PauseFunFixture.Enemy(Ship + new Vector2(0f, .6f));
+        Fly(enemy, Ship + new Vector2(0f, .6f), new Vector2(0f, -4f));
+        var cam = Camera.main;
+        if (cam != null)
+        {
+            PauseSlam.OnPaused(null);
+            Check("the live slam keeps its PERFECT!! off the ship it frames (" + PauseSlam.LastWordRect + " vs " + PauseSlam.LastShipRect + ")",
+                  PauseSlam.ShownCaption == PerfectPause.Caption && !PauseSlam.LastWordRect.Overlaps(PauseSlam.LastShipRect));
+        }
+        PauseSlam.OnResumed();
     }
 
     static void Fresh(int pauses = 3)

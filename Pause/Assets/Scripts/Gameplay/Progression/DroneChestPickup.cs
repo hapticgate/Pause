@@ -91,6 +91,8 @@ public sealed class DroneChestPickup : MonoBehaviour
     float age, baseScale = 1f, pullAge, pullSeconds;
     bool pulling;
     SpriteRenderer glow;
+    float glowFit = 1f;                  // the disc's scale that makes it as wide as the crate
+    public const float GlowWide = 1.8f;  // ... and how much wider than that it glows
     public Vector2 Anchor { get { return anchor; } }
     public bool Claimed { get { return claimed; } }
     public bool Pulling { get { return pulling; } }
@@ -158,10 +160,13 @@ public sealed class DroneChestPickup : MonoBehaviour
     {
         if (glow == null) return;
         // (brighter and a little wider in flight: it has to be followed with the eye)
-        var c = glow.color; c.a = (pulling ? .45f + .45f * BlinkAt(at) : .10f + .42f * BlinkAt(at)) * Mathf.Clamp01(at / .2f); glow.color = c;
-        float s = (pulling ? 1.16f : 1.10f) + .06f * BlinkAt(at);
+        var c = glow.color; c.a = (pulling ? .65f + .35f * BlinkAt(at) : .25f + .55f * BlinkAt(at)) * Mathf.Clamp01(at / .2f); glow.color = c;
+        float s = glowFit * (GlowWide + (pulling ? .2f : 0f) + .15f * BlinkAt(at));
         glow.transform.localScale = new Vector3(s, s, 1f);
     }
+
+    // (a scene unload takes the box without Open or Discard: its pooled trail goes back all the same)
+    void OnDestroy() { ReleaseTrail(); }
 
     // The run is over: the box goes with it.
     void Discard()
@@ -227,9 +232,11 @@ public sealed class DroneChestPickup : MonoBehaviour
         halo.transform.SetParent(go.transform, false);
         if (!live.Contains(chest)) live.Add(chest);
         chest.glow = halo.AddComponent<SpriteRenderer>();
-        chest.glow.sprite = sr.sprite; chest.glow.sortingOrder = GlowOrder;
+        // (a soft disc, not a tinted copy of the dark crate: that could not be seen against the backdrop)
+        chest.glow.sprite = EliteFxArt.Glow; chest.glow.sortingOrder = GlowOrder;
+        chest.glowFit = sr.sprite != null && EliteFxArt.Glow != null ? sr.sprite.bounds.size.x / EliteFxArt.Glow.bounds.size.x : 1f;
         var gc = DroneChestOpening.TintFor(WorldManager.CurrentIndex); gc.a = 0f; chest.glow.color = gc;
-        halo.transform.localScale = new Vector3(1.1f, 1.1f, 1f);
+        halo.transform.localScale = Vector3.one * (chest.glowFit * GlowWide);
         SpawnFootprint.Attach(go, Vector2.one * (vault ? VaultUnits : ChestUnits) * .5f, SpawnLayer.Pickup);
         DroneUpgradePing.WhenInView(go);
         return go;

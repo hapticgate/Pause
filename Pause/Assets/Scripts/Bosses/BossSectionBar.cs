@@ -112,6 +112,11 @@ public sealed class BossSectionBar : MonoBehaviour
     int keyW, keyH;
 
     public bool Showing { get { return shown; } }
+
+    // The bar now up, screen px (zero-sized with none): the drone line drops under it (ShotAtomHud).
+    static BossSectionBar up;
+    Rect screenRect;
+    public static Rect ShowingRect { get { return up != null && up.shown ? up.screenRect : default(Rect); } }
     public float LastWidth { get; private set; }
     public Vector3 LastCentre { get; private set; }
     public Color LastFill { get { return colour; } }
@@ -243,6 +248,7 @@ public sealed class BossSectionBar : MonoBehaviour
             else if (amount > 0f && s.age >= 0f) { s.age = -1f; HideBreak(s); }
             s.amount = amount;
         }
+        up = this;
         Show(true);
         Draw();
         if (broke) GateAudio.Play("gate_crack");
@@ -269,6 +275,7 @@ public sealed class BossSectionBar : MonoBehaviour
             drones = PauseQuickActions.DronesRect(band, screen);
         }
         Rect r = ComputeRect(safe, screen, readout, actions, ppu, drones);
+        screenRect = r; up = this;
         float left = (r.xMin - w * .5f) / ppu, width = r.width / ppu, height = r.height / ppu;
         float y = f.bottom + r.center.y / ppu;
         root.position = new Vector3(0f, y, 0f);
