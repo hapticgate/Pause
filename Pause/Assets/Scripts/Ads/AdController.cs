@@ -89,7 +89,9 @@ public sealed class AdController
 
     // ---- run lifecycle (called by the game) ----
 
-    public void OnRunStart() { runActive = true; watchedRewardedAtDeath = false; HideBanner(); }
+    public void OnRunStart() { runActive = true; ReviveWaiting = false; watchedRewardedAtDeath = false; HideBanner(); }
+    // The revive card is on screen with WATCH AD on it (ReviveOffer): see Tick.
+    public bool ReviveWaiting { get; set; }
 
     public bool BannerShowing { get { return bannerUp; } }
     public int EligibleRunEnds { get { return eligibleRunEnds; } }
@@ -210,7 +212,13 @@ public sealed class AdController
             return;
         }
 
-        if (runActive) return;   // no load requests mid-run
+        if (runActive)
+        {
+            // no load requests mid-run -- except the rewarded ad while the REVIVE card is up: the world is frozen there, and its
+            // WATCH AD could otherwise never light in a run that began before the ad had loaded
+            if (ReviveWaiting && !loadingRewarded && !provider.RewardedReady && now >= nextRewardedTry) LoadRewardedNow();
+            return;
+        }
         if (!loadingInterstitial && !provider.InterstitialReady && now >= nextInterstitialTry) LoadInterstitialNow();
         if (!loadingRewarded && !provider.RewardedReady && now >= nextRewardedTry) LoadRewardedNow();
         if (!loadingQuick && !provider.QuickReady && now >= nextQuickTry) LoadQuickNow();

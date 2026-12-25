@@ -64,6 +64,7 @@ public static class ReviveRezTest
             Cards();
             AdOpening();
             Perk();
+            AdLoadsUnderCard();
             ShopRow();
         }
         finally
@@ -713,6 +714,53 @@ public static class ReviveRezTest
         public long LastPaidToken { get { return 0; } }
         public void Pay(long token, float amount) { }
         public void Grant(float amount) { }
+    }
+
+    // ---- 7b3 the revive ad may load while the card is up ----
+    // No ad request is made mid-run (a load can hitch the flight). The card freezes the world, so its WATCH AD -- dark while no ad is
+    // loaded -- is allowed its retry there; otherwise an ad that had not loaded when the run began could never light for that run.
+    static void AdLoadsUnderCard()
+    {
+        Clear();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.SetInt(AdFree.Key, 0);
+        var provider = new StubAdProvider { loadSucceeds = false };
+        var ctl = new AdController(provider, () => now, () => true, new FakeEnv(), new FakeStore());
+        AdManager.Install(ctl);
+        ctl.Tick();   // (boot)
+        ctl.Tick();   // (the launch's loads fail: no fill, or no network)
+        try
+        {
+            using (var s = new RunScene())
+            {
+                RezStore.Record("load-1");
+                ctl.OnRunStart();
+                provider.loadSucceeds = true;
+                now += 10000f;
+                int loads = provider.rewardedLoads, interstitials = provider.interstitialLoads;
+                ctl.Tick();
+                Check("mid-run, no card: no ad is requested", provider.rewardedLoads == loads && provider.interstitialLoads == interstitials && !AdManager.RewardedReady);
+                ReviveOffer.TryBegin(s.who, s.hit);
+                Check("the card is up with WATCH AD on it, not loaded yet", s.Card != null && s.Card.AdButton != null && !AdManager.RewardedReady);
+                ctl.Tick();
+                Check("the card is up: the rewarded ad (and only it) is asked for again, and it lights",
+                      provider.rewardedLoads == loads + 1 && provider.interstitialLoads == interstitials && AdManager.RewardedReady);
+                s.Card.AdButton.onClick.Invoke();
+                Check("...and WATCH AD now shows it", provider.rewardedShows == 1);
+                provider.lastEvents.opened(); provider.lastEvents.earned(); provider.lastEvents.closed();
+                Check("...and revives", !ReviveOffer.IsOpen && ReviveRun.AdRevives == 1);
+                provider.rewardedReady = false; provider.loadSucceeds = false;
+                loads = provider.rewardedLoads;
+                now += 10000f;
+                ctl.Tick();
+                provider.loadSucceeds = true;
+                now += 10000f;
+                loads = provider.rewardedLoads;
+                ctl.Tick();
+                Check("the card answered: the run is back to no ad requests", provider.rewardedLoads == loads);
+            }
+        }
+        finally { AdManager.Reset(); Clear(); }
     }
 
     // ---- 7c the Remove Ads owner's free revive ----
