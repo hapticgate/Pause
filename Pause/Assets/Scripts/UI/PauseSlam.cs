@@ -279,6 +279,14 @@ public sealed class PauseSlam : MonoBehaviour
     public static float Age { get { return instance != null ? instance.age : 0f; } }
     // True until the slam has settled toward the icon: moveStarsBackground keeps the icon hidden.
     public static bool HoldsIcon { get { return instance != null && instance.active && instance.age < IconAt; } }
+    // Where the word is landing, screen pixels, while a slam plays (the upgrade queue's row keeps off it).
+    public static bool TryLandingRect(out Rect r)
+    {
+        var s = instance;
+        bool up = s != null && s.active;
+        r = up ? new Rect(s.slamAt - s.half, s.half * 2f) : default(Rect);
+        return up;
+    }
     public static bool MinusVisible { get { return instance != null && instance.minusOn; } }
     public static string MinusLabel { get { return instance != null && instance.minusText != null ? instance.minusText.text : null; } }
     public static bool Pending { get { return instance != null && instance.pending; } }
