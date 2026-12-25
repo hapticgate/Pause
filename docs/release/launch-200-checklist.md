@@ -1,6 +1,6 @@
 # Pause 2.0.0 launch: what only the owner does
 
-Text to paste is in [store-listing.md](store-listing.md) (block names below). Build: version 2.0.0, code 10044, package `me.hapticgate.pause`.
+Text to paste is in [store-listing.md](store-listing.md) (block names below). Build: version 2.0.0, code 10045, package `me.hapticgate.pause`.
 "Check first" means the console state is not known from the repo: look before you act.
 
 Order: 1 and 2 first (products and build), then 3 (screenshots), then Play (4, 5) and Apple (6, 7). The two stores do not
@@ -11,8 +11,8 @@ and old star dust pack names, and would write them over the console.
 
 ## 1. Build
 
-- [ ] **AAB 10044.** Check first: no staged copy was found under `/Users/sina/Developer/Pause-releases/`. Have it built and verified (release-android playbook). Done: a signed `Pause.aab` with versionCode 10044.
-- [ ] **iOS build 10044.** Check first whether it is already in TestFlight; if not, have it uploaded (`docs/release/ios-release.md`). Done: 2.0.0 (10044) shows as processed in TestFlight.
+- [ ] **AAB 10045.** Check first: no staged copy was found under `/Users/sina/Developer/Pause-releases/`. Have it built and verified (release-android playbook). Done: a signed `Pause.aab` with versionCode 10045.
+- [ ] **iOS build 10045.** Check first whether it is already in TestFlight; if not, have it uploaded (`docs/release/ios-release.md`). Done: 2.0.0 (10045) shows as processed in TestFlight.
 - [ ] **Try both on a phone** (not yet done for #745): a big fight, an upgrade queue, a chest, a revive. Done: you are happy to ship it.
 
 ## 2. Products (before attaching them in step 7, and before the release is live)
@@ -33,7 +33,7 @@ App Store Connect, Monetization > In-App Purchases (check first: Paid Applicatio
 
 ## 3. Screenshots
 
-- [ ] Take the 8 shots in "Screenshot plan" from the 10044 build, captions as listed. Play: 1080x1920, 2 to 8 images. App Store: iPhone 6.9-inch (1320x2868); iPad 13-inch too if the build supports iPad (check first). Done: files ready, no DEV badge, no personal info.
+- [ ] Take the 8 shots in "Screenshot plan" from the 10045 build, captions as listed. Play: 1080x1920, 2 to 8 images. App Store: iPhone 6.9-inch (1320x2868); iPad 13-inch too if the build supports iPad (check first). Done: files ready, no DEV badge, no personal info.
 
 ## 4. Google Play listing
 
@@ -42,7 +42,7 @@ App Store Connect, Monetization > In-App Purchases (check first: Paid Applicatio
 
 ## 5. Google Play release
 
-- [ ] Test and release > Production > Create new release. Upload the 10044 `Pause.aab` (and `symbols.zip`). Release name `10044 (2.0.0)`. Release notes: the Google Play block under "2.0.0", inside `<en-US>` tags. Done: review page shows versionCode 10044 and no errors.
+- [ ] Test and release > Production > Create new release. Upload the 10045 `Pause.aab` (and `symbols.zip`). Release name `10045 (2.0.0)`. Release notes: the Google Play block under "2.0.0", inside `<en-US>` tags. Done: review page shows versionCode 10045 and no errors.
 - [ ] Press **Send for review** (after steps 2 and 4). Done: status "In review".
 
 ## 6. App Store version page
@@ -52,6 +52,6 @@ App Store Connect, Monetization > In-App Purchases (check first: Paid Applicatio
 ## 7. App Store: attach, choose build, submit
 
 - [ ] On the 2.0.0 page, **In-App Purchases and Subscriptions** > add every product not yet Approved (at least Rez; 60,000 pack if not approved). A first-time purchase is only reviewed with a version, so do this before submitting. Done: they are listed on the version.
-- [ ] **Build** > choose `2.0.0 (10044)`. Done: the build shows on the page.
+- [ ] **Build** > choose `2.0.0 (10045)`. Done: the build shows on the page.
 - [ ] Check first: age rating, App Privacy answers (`app-privacy-ios.md`), review notes.
 - [ ] **Add for Review**, then **Submit to App Review**. Done: status "Waiting for Review".

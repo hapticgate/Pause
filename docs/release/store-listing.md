@@ -1,6 +1,6 @@
 # Google Play store listing draft
 
-> **2.0.0 text (refreshed 2026-12-25 against master 911fa365, build 10044).** It is NOT submitted: the owner pastes it into the consoles (order and steps: [launch-200-checklist.md](launch-200-checklist.md)). Pause is free on both stores, with ads and in-app purchases. The store title is "Pause: Survivors Space Shooter" (renamed 2026-12-22; ships with 2.0.0).
+> **2.0.0 text (refreshed 2026-12-25 against master 911fa365, build 10045).** It is NOT submitted: the owner pastes it into the consoles (order and steps: [launch-200-checklist.md](launch-200-checklist.md)). Pause is free on both stores, with ads and in-app purchases. The store title is "Pause: Survivors Space Shooter" (renamed 2026-12-22; ships with 2.0.0).
 
 Package `me.hapticgate.pause`. Default language: English (US). Where each figure comes from: "Claim sources" below. Not mentioned in listing text: any price, a ship count (a later ship change would make it wrong).
 
@@ -187,7 +187,7 @@ Store policy: screenshots must show real gameplay or UI, no device frames implyi
 The text for each release's "What's New" (Google Play: release notes, max 500 characters per language; App Store:
 "What's New in This Version", max 4000). Newest first. Only what is true in the shipping build.
 
-### 2.0.0 (Android version code 10044)
+### 2.0.0 (Android version code 10045)
 
 Season 3. Covers what changed since 1.4.0 (10041, the last store release), including #744 and #745. The 1.5.0 notes below never
 shipped. Not yet approved by the owner.
