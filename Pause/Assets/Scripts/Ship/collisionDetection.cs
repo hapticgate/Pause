@@ -370,11 +370,14 @@ public class collisionDetection : MonoBehaviour {
     // this function stops the background music by lowering its vol and raising the boost music by increasing its vol
     
     // The REVIVE offer was answered END RUN: the hit it held lands now, exactly as it would have (the death sequence).
+    // (PLATING had its roll when the hit first landed: the replay is that same hit, not a second chance to shrug it off)
     public void ReplayFatalHit(Collider2D hit)
     {
+        replayingFatalHit = true;
         try { OnTriggerEnter2D(hit); }
-        finally { ReviveOffer.ForgetDecline(); }
+        finally { replayingFatalHit = false; ReviveOffer.ForgetDecline(); }
     }
+    static bool replayingFatalHit;
 
     void OnTriggerEnter2D(Collider2D hit)
     {
@@ -428,7 +431,7 @@ public class collisionDetection : MonoBehaviour {
             // blow it up, or pay for it, twice.
             if (safe && ShipAttackHits.AlreadyHit(hit.gameObject)) return;
             // PLATING (roster v3): a chance to shrug the hit off, with a breath of i-frames so it is not rolled every frame
-            if (!safe && RosterModules.PlatingShrugs()) { PlayerInvuln.Begin(.6f); return; }
+            if (!safe && !replayingFatalHit && RosterModules.PlatingShrugs()) { PlayerInvuln.Begin(.6f); return; }
 
             // HAZARD CLEAR (automatic): a hit that would cost a heart, the fatal one included, spends a held charge instead, keeps the
             // heart and wipes the screen (HazardClear.AutoSave; it also starts the post-hit i-frames). Blocked in the tutorial and

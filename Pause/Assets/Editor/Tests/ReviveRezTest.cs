@@ -60,6 +60,7 @@ public static class ReviveRezTest
             Tags();
             Routing();
             Offer();
+            EndRunKills();
             Cards();
             Perk();
             ShopRow();
@@ -548,6 +549,77 @@ public static class ReviveRezTest
         }
         AdManager.Reset();
         Clear();
+    }
+
+    // ---- 7a END RUN really ends the run ----
+    // The held hit is replayed through the ship's own handler (no ReplayOverride). PLATING already had its roll when the hit first
+    // landed: the replay must not roll it again, or END RUN would leave a pilot who asked to stop alive and flying.
+    static void EndRunKills()
+    {
+        Clear();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        AdManager.Reset();
+        bool forced = RunLevel.ForceForTests;
+        var rootsBefore = new HashSet<GameObject>(UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects());
+        var state = Random.state;
+        var dressed = new List<GameObject>();
+        try
+        {
+            using (var s = new RunScene())
+            {
+                RunLevel.ForceForTests = true;
+                ShotAtoms.BeginRun(3);
+                DroneBuild.BeginRun();
+                for (int i = 0; i < 3; i++) DroneSquad.CollectCore(DroneMode.Straight);
+                DroneBuild.Sync();
+                DroneBuild.AddModule(0, DroneType.Plating, 7);
+                float p = RosterModules.PlatingChance;
+                Check("END RUN: the squad holds a PLATING chip (" + p + ")", p > 0f);
+
+                // (what the ship's handler touches on a death)
+                s.who.explosionAnimation = new GameObject("~TestExplosion"); dressed.Add(s.who.explosionAnimation);
+                s.who.boostSound = s.ship.AddComponent<AudioSource>();
+                s.who.boostText = new GameObject("~boostText", typeof(RectTransform)).AddComponent<Text>(); dressed.Add(s.who.boostText.gameObject);
+                s.who.hypeText = new GameObject("~hypeText", typeof(RectTransform)).AddComponent<Text>(); dressed.Add(s.who.hypeText.gameObject);
+                s.who.boost = new GameObject("~boost"); dressed.Add(s.who.boost);
+                s.hitGo.tag = "Enimey";
+                s.hitGo.name = "alien1(Clone)";
+                RezStore.Record("end-run-1");
+                collisionDetection.atomCheck = false; collisionDetection.invTimer = 0f; collisionDetection.cloakTimer = 0f;
+                PlayerInvuln.Reset();
+                collisionDetection.lifeCounter = collisionDetection.MAXLIFE - 1;
+                Check("END RUN: the fatal hit is held by the card", ReviveOffer.TryBegin(s.who, s.hit) && ReviveOffer.IsOpen && s.Card != null);
+
+                // every roll the replay could make says "shrugged"
+                int seed = 1;
+                for (; seed < 200000; seed++)
+                {
+                    Random.InitState(seed);
+                    bool all = true;
+                    for (int k = 0; k < 6 && all; k++) all = Random.value < p;
+                    if (all) break;
+                }
+                Random.InitState(seed);
+                try { s.Card.EndButton.onClick.Invoke(); }
+                catch (System.Exception e) { Debug.Log("[REVIVE] (the bare test ship's crash threw after the death: " + e.GetType().Name + ")"); }
+                Check("END RUN with PLATING flying: the held hit kills (no second PLATING roll), no i-frames, nothing left armed",
+                      buttonClicks.playerDied && !PlayerInvuln.Active && !ReviveOffer.IsOpen && !ReviveOffer.DeclineArmed && ReviveOffer.Declined == 1);
+                Check("END RUN: no Rez was spent", RezStore.Held == 1);
+            }
+        }
+        finally
+        {
+            Random.state = state;
+            RunLevel.ForceForTests = forced;
+            ShotAtoms.BeginRun();
+            buttonClicks.playerDied = false;
+            PlayerInvuln.Reset();
+            foreach (var go in dressed) if (go != null) Object.DestroyImmediate(go);
+            foreach (var go in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+                if (go != null && !rootsBefore.Contains(go)) Object.DestroyImmediate(go);
+            AdManager.Reset();
+            Clear();
+        }
     }
 
     // ---- 7b the card itself ----
