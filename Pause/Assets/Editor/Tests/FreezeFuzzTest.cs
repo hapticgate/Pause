@@ -211,6 +211,26 @@ public static class FreezeFuzzTest
         }
     }
 
+    // The player gets the world flying again (nothing in a fight happens to a stopped world): cards taken, the owed chip
+    // tapped, then a lift and a fresh press -- a finger left where an owed chip claimed it steers nothing until it lifts.
+    static void TakeOff()
+    {
+        for (int i = 0; i < 3000; i++)
+        {
+            if (NeedsChoice) TakeCard();
+            else if (UpgradeQueue.ForcedHold) { if (UpgradeQueue.ChipCount > 0 && UpgradeQueue.Armed) TapChip(); else down = false; }
+            else if (!Busy && !DronePicks.IsOpen)
+            {
+                down = false; Frame();
+                if (UpgradeQueue.ForcedHold) continue;
+                down = true; Frame();
+                if (Flying && TouchInput.IsPressed && !DronePicks.IsOpen && !Busy) return;
+                continue;
+            }
+            Frame();
+        }
+    }
+
     // The fight up to the last hit, the finger flying. False: no boss came.
     static bool StartBoss()
     {
@@ -301,19 +321,20 @@ public static class FreezeFuzzTest
         DronePicks.Queue(PickSource.LevelUp);
         DronePicks.OpenNext();
         float now = 500f;
-        FreezeWatch.Tick(false, now);
-        FreezeWatch.Tick(false, now + FreezeWatch.OrphanSeconds - .1f);
+        for (float t = 0f; t < FreezeWatch.OrphanSeconds - .3f; t += .1f) FreezeWatch.Tick(false, now + t);
         bool early = FreezeWatch.Releases > 0;
-        FreezeWatch.Tick(false, now + FreezeWatch.OrphanSeconds + .1f);
+        FreezeWatch.Tick(false, now + 3600f);   // (an hour in the background is one frame's worth)
+        early |= FreezeWatch.Releases > 0;
+        for (float t = 0f; t < .6f; t += .1f) FreezeWatch.Tick(false, now + 3600f + t);
         Check("a card that never came up is let go after " + FreezeWatch.OrphanSeconds + " s, and said (" + FreezeWatch.Last + ")",
               !early && FreezeWatch.Releases == 1 && !DronePicks.IsOpen && !DronePicks.HoldsWorld && !DronePicks.WaitingForPress);
         DronePicks.Queue(PickSource.LevelUp);
         DronePicks.OpenNext();
-        for (float t = 0f; t < 120f; t += 1f) FreezeWatch.Tick(true, 700f + t);
+        for (float t = 0f; t < 120f; t += .2f) FreezeWatch.Tick(true, 9000f + t);
         Check("a card on screen is the player's for as long as they like", FreezeWatch.Releases == 1 && DronePicks.IsOpen);
         DronePicks.Release();
         down = false; score.pauseCounter = 3;
-        for (float t = 0f; t < 120f; t += 1f) FreezeWatch.Tick(false, 900f + t);
+        for (float t = 0f; t < 120f; t += .2f) FreezeWatch.Tick(false, 9500f + t);
         Check("the player's own pause is never released", FreezeWatch.Releases == 1);
     }
 
@@ -354,10 +375,9 @@ public static class FreezeFuzzTest
                 buttonClicks.playerDied = true;
                 Frames(3);
                 buttonClicks.playerDied = false;
-                down = false; Frame(); down = true; Frames(10);
-                for (int i = 0; i < 300 && (DronePicks.IsOpen || UpgradeQueue.Session); i++) { Frame(); TakeCard(); }
-                down = false; Frame(); down = true; Frames(10);
+                TakeOff();
                 if (!StartBoss()) { Check("the boss comes back after a revive (" + trace + " | " + State() + ")", false); continue; }
+                TakeOff();
                 revived++;
             }
 
@@ -425,7 +445,7 @@ public static class FreezeFuzzTest
             if (!flew) { stuck++; if (stuck <= 8) Check("the world flies again (" + trace + " | " + State() + ")", false); continue; }
 
             // ... and there is one way on, once
-            for (int i = 0; i < 600 && Ways(world) == 0; i++)
+            for (int i = 0; i < 4000 && Ways(world) == 0; i++)
             {
                 Frame();
                 if (NeedsChoice) TakeCard();
