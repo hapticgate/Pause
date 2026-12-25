@@ -62,6 +62,7 @@ public static class ReviveRezTest
             Offer();
             EndRunKills();
             Cards();
+            AdOpening();
             Perk();
             ShopRow();
         }
@@ -657,6 +658,53 @@ public static class ReviveRezTest
             card.Dismiss(); Object.DestroyImmediate(card.gameObject);
         }
         finally { Object.DestroyImmediate(canvasGo); Clear(); }
+    }
+
+    // ---- 7b2 while the revive ad is opening, the card answers nothing else ----
+    // WATCH AD was tapped and the ad has not covered the screen yet: END RUN, Back and the Rez button must wait for it, or the pilot
+    // watches an ad over a run that already ended (or pays a Rez and gets the ad too).
+    static void AdOpening()
+    {
+        Clear();
+        PlayerPrefs.SetInt(DeveloperUnlocks.EnabledKey, 0);
+        PlayerPrefs.SetInt(AdFree.Key, 0);
+        var ctl = new AdController(new StubAdProvider(), () => now, () => true, new FakeEnv(), new FakeStore());
+        AdManager.Install(ctl);
+        ctl.Tick();
+        var provider = (StubAdProvider)ctl.Provider;
+        try
+        {
+            using (var s = new RunScene())
+            {
+                RezStore.Record("opening-1");
+                int replays = 0;
+                ReviveOffer.ReplayOverride = (w, h) => replays++;
+                ReviveOffer.TryBegin(s.who, s.hit);
+                var card = s.Card;
+                card.AdButton.onClick.Invoke();
+                Check("opening: the ad was asked for and has not opened yet", provider.rewardedShows == 1 && AdManager.ShowInProgress && ReviveOffer.IsOpen);
+                card.EndButton.onClick.Invoke();
+                Check("opening: END RUN waits for the ad (the run is not ended under it)", replays == 0 && ReviveOffer.IsOpen && s.Card == card);
+                BackNavigator.Back();
+                Check("opening: Back waits too, and is consumed", replays == 0 && ReviveOffer.IsOpen && s.Card == card);
+                card.RezButton.onClick.Invoke();
+                Check("opening: the Rez button spends nothing", RezStore.Held == 1 && ReviveRun.RezRevives == 0 && ReviveOffer.IsOpen);
+                provider.lastEvents.opened(); provider.lastEvents.earned(); provider.lastEvents.closed();
+                Check("opening: the ad's reward revives, once, with the Rez kept",
+                      !ReviveOffer.IsOpen && ReviveRun.AdRevives == 1 && RezStore.Held == 1 && replays == 0 && ReviveOffer.LastKind == ReviveKind.Ad);
+
+                // an ad that closes with no reward gives the buttons back
+                ReviveRun.BeginRun();
+                collisionDetection.lifeCounter = 3;
+                ReviveOffer.TryBegin(s.who, s.hit);
+                card = s.Card;
+                card.AdButton.onClick.Invoke();
+                provider.lastEvents.opened(); provider.lastEvents.closed();
+                card.EndButton.onClick.Invoke();
+                Check("opening: after an ad with no reward END RUN works again", replays == 1 && !ReviveOffer.IsOpen);
+            }
+        }
+        finally { ReviveOffer.ReplayOverride = null; AdManager.Reset(); Clear(); }
     }
 
     sealed class FakeEnv : IAdEnvironment { public void Suspend() { } public void Resume() { } }

@@ -229,7 +229,7 @@ public class ReviveOfferCard : MonoBehaviour
 
     void OnRez()
     {
-        if (finished) return;
+        if (finished || adWorking) return;   // (the revive ad is opening: it answers, nothing is spent under it)
         Say("");
         if (RezStore.Held > 0)
         {
@@ -247,13 +247,13 @@ public class ReviveOfferCard : MonoBehaviour
         if (RezStore.TryConsume()) Answer(ReviveKind.Rez);
     }
 
-    void OnEnd() { if (!finished) Answer(ReviveKind.None); }
+    void OnEnd() { if (!finished && !adWorking) Answer(ReviveKind.None); }   // (not under an ad that is opening: its close gives the card back)
 
     bool OnBack()
     {
         if (finished) return false;
         OnEnd();
-        return true;
+        return true;   // (consumed also while the ad opens: Back never leaves the run from under the card)
     }
 
     // The run ended under the card (a new run, a scene change): let go of the store event and the Back layer without answering.
