@@ -295,6 +295,29 @@ public static class PauseDronePanelTest
             panel.SendMessage("LateUpdate");
             Check("a second tap closes it", !panel.Open && !panel.Showing);
 
+            // Android Back undoes one level: with the panel open it closes the panel, it does not abandon the run
+            var loadWas = BackNavigator.LoadScene;
+            int layers = BackNavigator.LayerCount, left = 0;
+            BackNavigator.LoadScene = scene => left++;
+            try
+            {
+                button.onClick.Invoke();
+                panel.SendMessage("LateUpdate");
+                Check("open: the panel is a Back layer", panel.Open && BackNavigator.IsRegistered(panel) && BackNavigator.LayerCount == layers + 1);
+                BackNavigator.Back();
+                panel.SendMessage("LateUpdate");
+                Check("Back closes the panel and the run goes on", !panel.Open && !panel.Showing && left == 0);
+                Check("closed: no Back layer is left behind (the next Back is the run's)", !BackNavigator.IsRegistered(panel) && BackNavigator.LayerCount == layers);
+                button.onClick.Invoke();
+                panel.SendMessage("LateUpdate");
+                finger = true; _ = TouchInput.IsPressed;
+                panel.SendMessage("LateUpdate");
+                Check("a resume closes it and drops the layer too", !panel.Open && !BackNavigator.IsRegistered(panel));
+                finger = false; _ = TouchInput.IsPressed;
+                panel.SendMessage("LateUpdate");
+            }
+            finally { BackNavigator.LoadScene = loadWas; BackNavigator.ResetHooks(); }
+
             // the press on it is the UI's until it lifts: never a finger to the game
             var rt = (RectTransform)drones.transform;
             Canvas.ForceUpdateCanvases();

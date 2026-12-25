@@ -163,7 +163,24 @@ public class PauseDronePanel : MonoBehaviour
 
     // Closed on every new pause; the DRONES quick action opens and closes it; a resume closes it the same frame.
     public bool Open { get; private set; }
-    public void Toggle() { Open = !Open && ShowNow(); }
+    public void Toggle() { Open = !Open && ShowNow(); SyncBack(); }
+
+    // While it is open the panel is a Back layer (BackNavigator: Back undoes one level): Android Back closes it; without the
+    // layer the press fell through to the run's root and abandoned the run.
+    bool backLayer;
+    bool OnBack()
+    {
+        if (!Open) return false;
+        Open = false;
+        SyncBack();
+        return true;
+    }
+    void SyncBack()
+    {
+        if (Open == backLayer) return;
+        backLayer = Open;
+        if (Open) BackNavigator.Register(this, OnBack); else BackNavigator.Unregister(this);
+    }
 
     // Is there anything to list? (No allocation: asked every frame of a pause.)
     public static bool AnyDrone()
@@ -286,7 +303,7 @@ public class PauseDronePanel : MonoBehaviour
     public static PauseDronePanel Instance { get; private set; }
     void OnEnable() { Instance = this; }
     void Start() { if (canvas == null) Build(); }   // built at scene start: the first lift of the run costs no hitch
-    void OnDisable() { if (Instance == this) Instance = null; }
+    void OnDisable() { if (Instance == this) Instance = null; Open = false; SyncBack(); }
 
     // ---- tests ----
     public bool Showing => shown;
@@ -397,7 +414,7 @@ public class PauseDronePanel : MonoBehaviour
     void LateUpdate()   // (after ShotAtomHud's Update: it places its strip, and the panel hangs under it)
     {
         bool show = ShowNow();
-        if (!show) Open = false;
+        if (!show) { Open = false; SyncBack(); }
         show &= Open;
         Vector2 ship = Vector2.zero; float iconY = -1f;
         if (show) Where(out ship, out iconY);   // (only looked up while it is up)
