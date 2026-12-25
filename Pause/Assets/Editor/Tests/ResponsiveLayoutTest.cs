@@ -122,7 +122,7 @@ public static class ResponsiveLayoutTest
         ScreenFitRig.Dpi = ScreenFitRig.DpiMode.Unreported;
         try
         {
-            foreach (var pair in new[] { new[] { "leaderboard-shared", "and-1080x2340-waterfall" } })
+            foreach (var pair in new[] { new[] { "leaderboard-shared", "and-1080x2340-waterfall" }, new[] { "codex-detail", "and-1080x1920-navbar" } })
             {
                 var screen = System.Array.Find(ScreenFitScreens.All, s => s.id == pair[0]);
                 var device = FitDevice.Find(pair[1]);
