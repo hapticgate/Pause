@@ -327,10 +327,10 @@ public sealed class SharedLeaderboardService
     // not finished and counts nothing, so a run is counted once.
     public int OfferRun(LeaderboardRunStats run, bool finished = false)
     {
-        if (deleting) return 0;
         if (LeaderboardService.SubmissionBlocked()) return 0;
         var table = run.PoweredUp ? SharedTable.Power : SharedTable.Main;
-        RecordSeasonBest(table, SharedRun.From(run));   // kept whatever the sharing switch says (the backfill's source)
+        RecordSeasonBest(table, SharedRun.From(run));   // kept whatever the sharing switch says (the backfill's source), and while a delete is out: it is the device's own
+        if (deleting || DeleteOwed) return 0;           // nothing is queued for a board the player asked to be taken off
         if (!Enabled) return 0;
         if (finished) CountRound(table);
         return OfferCandidate(table, SharedRun.From(run));
@@ -404,6 +404,7 @@ public sealed class SharedLeaderboardService
     // Driven every frame by LeaderboardRunner.
     public void Tick()
     {
+        TickDelete();
         if (!Enabled) return;
         if (Backend.IsSignedIn && Disconnected()) Backend.SignOut();   // SIGN OUT in Pause also leaves Firebase
         // Sign in to Firebase as soon as Play Games / Game Center is signed in, even with nothing queued: the home
@@ -479,7 +480,7 @@ public sealed class SharedLeaderboardService
     // Sends what is queued, if sharing is live and the player is signed in. Safe to call any time.
     public void Flush()
     {
-        if (!Enabled || parked || deleting || Disconnected() || LeaderboardService.CloudSettling()) return;
+        if (!Enabled || parked || deleting || DeleteOwed || Disconnected() || LeaderboardService.CloudSettling()) return;
         if (!Backend.IsSignedIn)
         {
             // Sign in to Firebase when something is queued, or once per install to put the device's bests up.
@@ -657,7 +658,7 @@ public sealed class SharedLeaderboardService
     // queued. Nothing happens while sharing is off or the session is blocked.
     public int SyncNow()
     {
-        if (!Enabled || deleting || LeaderboardService.SubmissionBlocked()) return 0;
+        if (!Enabled || deleting || DeleteOwed || LeaderboardService.SubmissionBlocked()) return 0;
         int n = QueueDeviceBests();
         FlushNow();
         return n;
@@ -862,6 +863,74 @@ public sealed class SharedLeaderboardService
     {
         public bool docsDeleted;   // false: nothing was removed, nothing changed
         public bool authDeleted;   // false: the Firebase user was signed out instead
+        public bool pending;       // not deleted YET (no answer, or refused): it stays owed, nothing is uploaded, and it is tried again
+    }
+
+    // DELETE MY DATA is OWED from the moment it is asked until the server has confirmed it (saved: it survives a restart).
+    // While it is owed nothing is uploaded or queued. A call that does not answer (offline: Firestore acknowledges a delete only
+    // from the server) is given DeleteTimeoutSeconds, then the panel is told and the session goes on recording its own bests;
+    // the delete is tried again every DeleteRetrySeconds, and an acknowledgement that arrives late settles it too.
+    public const string DeleteOwedKey = "sharedlb_delete_owed";
+    public const float DeleteTimeoutSeconds = 20f, DeleteRetrySeconds = 60f;
+    public static bool DeleteOwed { get { return PlayerPrefs.GetInt(DeleteOwedKey, 0) != 0; } }
+    float deleteStartedAt, nextDeleteTryAt;
+    int deleteCall;
+    Action<DeleteReport> deleteDone;
+
+    void StartDelete()
+    {
+        deleting = true;
+        deleteStartedAt = clock();
+        int call = ++deleteCall;
+        Backend.DeleteMine((docs, auth) =>
+        {
+            if (docs) FinishDelete(auth);
+            else if (call != deleteCall) return;   // an older call's refusal: the newer one decides
+            if (call == deleteCall) { deleting = false; nextDeleteTryAt = clock() + DeleteRetrySeconds; }
+            AnswerDelete(new DeleteReport { docsDeleted = docs, authDeleted = docs && auth, pending = !docs });
+        });
+    }
+
+    void AnswerDelete(DeleteReport report)
+    {
+        var done = deleteDone;
+        deleteDone = null;
+        if (done != null) done(report);
+    }
+
+    void FinishDelete(bool auth)
+    {
+        PlayerPrefs.DeleteKey(DeleteOwedKey);
+        PlayerPrefs.DeleteKey(PendingKey);
+        PlayerPrefs.DeleteKey(SubmittedKey);
+        PlayerPrefs.DeleteKey(RoundsKey);
+        PlayerPrefs.DeleteKey(BoundUidKey);
+        PlayerPrefs.DeleteKey(LastSeenKey);
+        touchLoaded = true; lastTouchUnix = 0; touchUid = "";
+        InvalidateCache(SharedTable.Main);
+        InvalidateCache(SharedTable.Power);
+        SharingOn = false;
+        if (!auth) Backend.SignOut();
+        PrefsSaver.SaveNow();
+    }
+
+    // Every Tick: a delete that never answered is let go of, and an owed one is tried again.
+    void TickDelete()
+    {
+        if (deleting && clock() - deleteStartedAt > DeleteTimeoutSeconds)
+        {
+            deleting = false;
+            nextDeleteTryAt = clock() + DeleteRetrySeconds;
+            AnswerDelete(new DeleteReport { pending = true });
+        }
+        if (deleting || !DeleteOwed || clock() < nextDeleteTryAt || !Backend.IsAvailable) return;
+        if (!Backend.IsSignedIn)
+        {
+            nextDeleteTryAt = clock() + DeleteRetrySeconds;
+            if (!Disconnected()) EnsureSignedIn();
+            return;
+        }
+        StartDelete();
     }
 
     // Removes the player's documents in both tables (live and the Season 2 archive) and the Firebase user, forgets every local shared record
@@ -869,26 +938,10 @@ public sealed class SharedLeaderboardService
     public void DeleteMyScores(Action<DeleteReport> done)
     {
         if (!Backend.IsAvailable || !Backend.IsSignedIn) { done(new DeleteReport()); return; }
-        deleting = true;
-        Backend.DeleteMine((docs, auth) =>
-        {
-            deleting = false;
-            if (docs)
-            {
-                PlayerPrefs.DeleteKey(PendingKey);
-                PlayerPrefs.DeleteKey(SubmittedKey);
-                PlayerPrefs.DeleteKey(RoundsKey);
-                PlayerPrefs.DeleteKey(BoundUidKey);
-                PlayerPrefs.DeleteKey(LastSeenKey);
-                touchLoaded = true; lastTouchUnix = 0; touchUid = "";
-                InvalidateCache(SharedTable.Main);
-                InvalidateCache(SharedTable.Power);
-                SharingOn = false;
-                if (!auth) Backend.SignOut();
-                PrefsSaver.SaveNow();
-            }
-            done(new DeleteReport { docsDeleted = docs, authDeleted = docs && auth });
-        });
+        PlayerPrefs.SetInt(DeleteOwedKey, 1);
+        PrefsSaver.SaveNow();
+        deleteDone = done;
+        StartDelete();
     }
 }
 
