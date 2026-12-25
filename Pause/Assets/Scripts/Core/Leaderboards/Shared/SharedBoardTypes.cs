@@ -71,7 +71,7 @@ public struct SharedRun
             endHearts = run.hasEnd ? run.endHearts : -1,
             pauses = run.hasPauses ? run.endPauses : -1,
             skin = run.startSkin,
-            powerUps = powered ? run.powerUps & LeaderboardRunTag.SharedPowerAll : 0,
+            powerUps = powered ? run.powerUps & LeaderboardRunTag.PowerAll : 0,
         };
     }
 
@@ -90,7 +90,7 @@ public struct SharedRun
             run.endHearts = end;
             run.pauses = pauses;
             run.skin = skin;
-            run.powerUps = powerUps & LeaderboardRunTag.SharedPowerAll;
+            run.powerUps = powerUps & LeaderboardRunTag.PowerAll;
             if (dust >= 0) run.dust = dust;
             if (worlds >= 0) run.worlds = worlds;
             if (runScore >= 1) run.score = runScore;

@@ -87,10 +87,8 @@ public static class PowerUpsLeaderboardTest
                   && Pending(service, LeaderboardBoards.BoostedRuns) && !Pending(service, LeaderboardBoards.TopScore));
 
             var shared = SharedRun.From(Run(900, bits));
-            bool fits = (bits & LeaderboardRunTag.SharedPowerAll) != 0;
-            Check("chest boosts " + bits + ": the shared row carries only bits the deployed rules take (" + shared.powerUps + ")",
-                  shared.powerUps == (bits & 15) && SharedBoardLimits.ValidRun(shared, SharedTable.Power) == fits);
-            Check("chest boosts " + bits + ": never claimed as a shared record when the board will not take it", LeaderboardRunTag.OnSharedBoard(bits) == fits);
+            Check("chest boosts " + bits + ": the shared row carries every bit, and the board takes it (" + shared.powerUps + ")",
+                  shared.powerUps == bits && SharedBoardLimits.ValidRun(shared, SharedTable.Power));
         }
         Check("chest boosts: an older reader still reads the boosters beside them", LeaderboardRunTag.Encode(7, 4, powerUps: 3 | both).Contains("u3c3"));
         Check("chest boosts: their names and icons", LeaderboardRunTag.PowerUpShort(16) == "HAUL" && LeaderboardRunTag.PowerUpShort(32) == "FINDS" && LeaderboardRunTag.PowerUpShort(48) == "BOTH" &&

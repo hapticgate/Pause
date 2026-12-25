@@ -37,10 +37,9 @@ public static class LeaderboardRunTag
     // like a booster. An AD revive sets nothing: that run stays on the normal boards.
     public const int PowerDust = 1, PowerClear = 2, PowerHoming = 4, PowerRevive = 8, PowerHaul = 16, PowerFinds = 32,
         PowerAll = PowerDust | PowerClear | PowerHoming | PowerRevive | PowerHaul | PowerFinds;
-    // The bits the SHARED board stores: the deployed Firestore rules take run.powerUps 1..15 (firebase/firestore.rules). A run
-    // whose only boosts are above that is not written there; it still counts as powered up, so it never reaches a main board.
-    public const int SharedPowerAll = PowerDust | PowerClear | PowerHoming | PowerRevive;
-    public static bool OnSharedBoard(int powerUps) { return (powerUps & PowerAll) == 0 || (powerUps & SharedPowerAll) != 0; }
+    // The score tag's u field holds only these; Chest Haul and Rare Finds go in c. Builds in the wild drop a u above 15, so
+    // the two must stay apart (the shared board stores all six in one number: firebase/firestore.rules takes 1..PowerAll).
+    const int TagUBits = PowerDust | PowerClear | PowerHoming | PowerRevive;
     // The HUD / Shop icon name of the Rez. The art is ordered separately (docs/revive-rez.md); without it a row shows the short text.
     public const string RezIconName = "rez";
 
@@ -58,7 +57,7 @@ public static class LeaderboardRunTag
         if (skin > 0) tag += "k" + Mathf.Min(skin, MostSkin);
         if (dustHundredths >= 0) tag += "d" + System.Math.Min(dustHundredths, MostDust);
         if (worlds >= 0) tag += "w" + Mathf.Min(worlds, MostWorlds);
-        if ((powerUps & SharedPowerAll) != 0) tag += "u" + (powerUps & SharedPowerAll);
+        if ((powerUps & TagUBits) != 0) tag += "u" + (powerUps & TagUBits);
         if ((powerUps & PowerAll) >> 4 != 0) tag += "c" + ((powerUps & PowerAll) >> 4);
         if (score >= 0) tag += "r" + System.Math.Min(score, MostScore);
         return tag;
@@ -156,7 +155,7 @@ public static class LeaderboardRunTag
         if (ship != 0 && k >= 1 && k <= MostSkin && ShipSkins.Has(ship, (int)k)) skin = (int)k;
         if (d >= 0 && d <= MostDust) dust = d;
         if (w >= 0 && w <= MostWorlds) worlds = (int)w;
-        if (u > 0 && u <= SharedPowerAll) powerUps = (int)u;
+        if (u > 0 && u <= TagUBits) powerUps = (int)u;
         if (c > 0 && c <= PowerAll >> 4) powerUps |= (int)c << 4;
         if (r >= 0 && r <= MostScore) runScore = r;
         return ship != 0 || hearts != 0;

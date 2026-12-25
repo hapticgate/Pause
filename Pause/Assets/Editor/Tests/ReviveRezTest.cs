@@ -284,7 +284,7 @@ public static class ReviveRezTest
 
     static void Tags()
     {
-        Check("bits: the Rez is 8 and PowerAll covers it", LeaderboardRunTag.PowerRevive == 8 && LeaderboardRunTag.SharedPowerAll == 15 && (LeaderboardRunTag.PowerAll & 8) != 0);
+        Check("bits: the Rez is 8 and PowerAll covers it", LeaderboardRunTag.PowerRevive == 8 && LeaderboardRunTag.PowerAll == 63);
         string tag = LeaderboardRunTag.Encode(7, 4, 0, 3, 0, 500, 3, LeaderboardRunTag.PowerRevive);
         int ship, hearts, end, pauses, skin, worlds, powerUps; long dust;
         Check("tag: u8 for a paid revive, no r (its score is the board value)", tag == "s7h4e0p3d500w3u8" && !LeaderboardRunTag.HasRunScore(tag));
@@ -300,12 +300,12 @@ public static class ReviveRezTest
         Check("icons: HUD order, the Rez last", icons.Length == 2 && icons[0] == "booster_dust_x2" && icons[1] == LeaderboardRunTag.RezIconName);
 
         var power = new SharedRun { ship = 7, hearts = 4, endHearts = 0, pauses = 2, skin = 0, powerUps = 8 };
-        Check("rules (C# mirror): the Power-Ups table takes 8 and 15, not 0 or 16; Main takes only 0",
-              SharedBoardLimits.ValidDetails(power, SharedTable.Power) && !SharedBoardLimits.ValidDetails(WithBits(power, 16), SharedTable.Power) &&
-              SharedBoardLimits.ValidDetails(WithBits(power, 15), SharedTable.Power) && !SharedBoardLimits.ValidDetails(WithBits(power, 0), SharedTable.Power) &&
+        Check("rules (C# mirror): the Power-Ups table takes 8, 16 and 63, not 0 or 64; Main takes only 0",
+              SharedBoardLimits.ValidDetails(power, SharedTable.Power) && !SharedBoardLimits.ValidDetails(WithBits(power, 64), SharedTable.Power) &&
+              SharedBoardLimits.ValidDetails(WithBits(power, 16), SharedTable.Power) && SharedBoardLimits.ValidDetails(WithBits(power, 63), SharedTable.Power) && !SharedBoardLimits.ValidDetails(WithBits(power, 0), SharedTable.Power) &&
               !SharedBoardLimits.ValidDetails(power, SharedTable.Main) && SharedBoardLimits.ValidDetails(WithBits(power, 0), SharedTable.Main));
         string rules = System.IO.File.ReadAllText("../firebase/firestore.rules");
-        Check("firestore.rules takes 1..15 on the power table", rules.Contains("ofInt(r.powerUps, 1, 15)") && !rules.Contains("ofInt(r.powerUps, 1, 7)"));
+        Check("firestore.rules takes 1..63 on the power table", rules.Contains("ofInt(r.powerUps, 1, 63)") && !rules.Contains("ofInt(r.powerUps, 1, 15)"));
     }
 
     static SharedRun WithBits(SharedRun r, int bits) { r.powerUps = bits; return r; }

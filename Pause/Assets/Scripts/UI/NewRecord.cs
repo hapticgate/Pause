@@ -70,7 +70,6 @@ public sealed class NewRecordTracker
         fresh.Clear();
         if (entries.Count == 0 || !Eligible()) return fresh;
         var run = Live();
-        if (SharedMode() && !LeaderboardRunTag.OnSharedBoard(run.powerUps)) return fresh;   // the shared board will not take this run
         for (int i = 0; i < entries.Count; i++)
         {
             var e = entries[i];

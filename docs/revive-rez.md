@@ -30,7 +30,7 @@ Same world, level, loop, score, drones and modules. Full hearts (`collisionDetec
 * PAID Rez revive: the run is NOT submitted to Top Score (Play Games / Game Center / the shared `main` table). It goes to the existing Power-Ups board (`boosted_runs`) and the shared `power` table instead, exactly like a booster run: `LeaderboardRunTag.PowerRevive` (bit 8) is set on the run, so `PoweredUp` routes it (`LeaderboardService.SubmitRun`, `NewRecordTracker`, `SharedRun`). Rows show `REZ`, `DUST x2 + REZ`, ... (`REZ` / `REZ +n` in the short form; `BOTH` / `ALL 3` stay booster-only); the Power-Ups description reads "Best score in a run that used a booster or a paid Rez revive."
 * One caveat inherited from boosters: a run that is backgrounded BEFORE its first Rez use may already have queued its honest pre-revive score on the normal boards; that is the same rule boosters have.
 * Achievements, the Atlas Log and local stats are untouched: a revived run counts for them like any run (the hit is recorded as a non-fatal hurt).
-* Firestore: `powerUps` on the `power` table is now 1..15 (was 1..7). **Rules must be deployed** (see below); until then a paid-Rez run's shared row is refused by the server (the client keeps it queued) while Play Games / Game Center are unaffected.
+* Firestore: `powerUps` on the `power` table is 1..63: the Rez is bit 8, and the Chest Haul and Rare Finds bits (16, 32) sit above it (docs/leaderboards.md).
 
 ## Known limits (decided, not bugs)
 

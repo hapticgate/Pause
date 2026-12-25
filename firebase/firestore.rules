@@ -11,7 +11,7 @@ service cloud.firestore {
 
     // The run details of a document (`run`): the loadout and end state of its best-SCORE run, falling back to the
     // dust run, then the worlds run. Unknown stays unknown: ship 0, hearts 0, endHearts -1, pauses -1.
-    // `power` = the Power-Ups table (powerUps 1..15: dust 1, clear 2, homing 4, paid Rez revive 8 = LeaderboardRunTag.PowerAll); the main table needs powerUps 0.
+    // `power` = the Power-Ups table (powerUps 1..63: dust 1, clear 2, homing 4, paid Rez revive 8, Chest Haul 16, Rare Finds 32 = LeaderboardRunTag.PowerAll); the main table needs powerUps 0.
     // Every ship ranks, Paragon (16) included. Ships up to 40 leave room for new ships without a rules deploy.
     function validRun(r, power) {
       return r is map
@@ -22,7 +22,7 @@ service cloud.firestore {
         && ofInt(r.endHearts, -1, 20)
         && ofInt(r.pauses, -1, 99)
         && ofInt(r.skin, 0, 99)
-        && (power ? ofInt(r.powerUps, 1, 15) : r.powerUps == 0);
+        && (power ? ofInt(r.powerUps, 1, 63) : r.powerUps == 0);
     }
 
     // The platform shown on the row must match how the player signed in: Firebase's sign_in_provider is
