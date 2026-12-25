@@ -52,6 +52,9 @@ public static class ScreenFitScreens
         // (the padding makes the picker finger-sized; the card sits on top, so no tap is stolen or ambiguous).
         new FitWaiver { screen = "dock-popup", kind = "OVERLAP", element = "~DockStartWorld",
                         reason = "modal ship card over the start-world picker's invisible tap padding" },
+        // ... and over the MODE row under the picker: the card is on top and takes the tap, as it does over the rack.
+        new FitWaiver { screen = "dock-popup", kind = "OVERLAP", element = "~DockRunMode",
+                        reason = "modal ship card over the dock header's MODE row" },
         // Developer-only rows: left as they are on purpose (user decision).
         new FitWaiver { screen = "options", kind = "TAPSIZE", element = "/Developer",
                         reason = "DEVELOPER-ONLY rows (DeveloperUnlocks.Available builds; not shipped to players): left as is by decision" },

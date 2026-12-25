@@ -10,7 +10,9 @@ public class DockRunMode : MonoBehaviour
     public const string Name = "~DockRunMode";
     public const string RowName = "Row", PrevName = "ModePrev", NextName = "ModeNext", LabelName = "Mode", LineName = "ModeLine";
     public const float Height = DockStartWorld.Height, LineHeight = 24f;
-    public const float Gap = 24f;   // clear space between the picker's art and this row's: their taps meet in the middle of it
+    // Clear space between the picker's art and this row's (their taps meet in the middle of it), and how far each reaches on
+    // its far side: with the header scaled down beside BACK, a shorter target than 40 + 18 + 32 units is under 48 dp.
+    public const float Gap = 36f, OuterPad = 32f;
 
     GameObject row;
     Text label, line;
@@ -115,8 +117,8 @@ public class DockRunMode : MonoBehaviour
         label.color = random ? AkiraPalette.Amber : AkiraPalette.Bone;   // (white like the picker above it; amber says it is on)
         line.gameObject.SetActive(random);
         // finger-tall targets; toward the picker above they stop half way
-        float top = underStart ? Gap * .5f : DockStartWorld.TapPad;
-        foreach (var t in targets) t.raycastPadding = new Vector4(0f, -DockStartWorld.TapPad, 0f, -top);
+        float top = underStart ? Gap * .5f : DockStartWorld.TapPad, bottom = underStart ? OuterPad : DockStartWorld.TapPad;
+        foreach (var t in targets) t.raycastPadding = new Vector4(0f, -bottom, 0f, -top);
     }
 
     void Update()
