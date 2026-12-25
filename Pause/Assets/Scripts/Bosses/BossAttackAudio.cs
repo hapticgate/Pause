@@ -166,19 +166,24 @@ public static class BossAttackAudio
         Play(boss.WorldIndex, bomb ? "bomb_burst" : "mine_pop");
     }
 
-    // ArtWarm.Begin: the boss's takes, decoded during the level before the fight -- two warm steps (its own, the shared ones),
-    // each a few small decompressed clips.
+    // ArtWarm.Begin: the boss's takes, decoded during the level before the fight -- its own and the shared ones, ONE CUE (its
+    // few small clips) A WARM STEP. A whole boss's takes in one step read every file on one frame: 23 ms as a world began.
     public static void QueueWarm(int world)
     {
         string w = WorldKey(world);
         if (w == null) return;
-        FirstUseWarm.Add("bosssfx:" + w, () => WarmAll(w));
-        FirstUseWarm.Add("bosssfx:" + Shared, () => WarmAll(Shared));
+        QueueCues(w);
+        QueueCues(Shared);
     }
 
-    static void WarmAll(string world)
+    static void QueueCues(string world)
     {
-        for (int i = 0; i < table.Length; i++) if (table[i].world == world) CombatAudio.Warm(Cue(world, table[i].phase));
+        for (int i = 0; i < table.Length; i++)
+        {
+            if (table[i].world != world) continue;
+            string phase = table[i].phase;
+            FirstUseWarm.Add("bosssfx:" + world + ":" + phase, () => CombatAudio.Warm(Cue(world, phase)));
+        }
     }
 
     public static void Reset() { looping = null; loopingGen = 0; }
