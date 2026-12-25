@@ -205,9 +205,12 @@ public sealed class FakeSharedBoard : ISharedBoardBackend
         return page;
     }
 
+    public bool DeleteNeverAnswers;
+    public Action<bool, bool> HeldDelete;
     public void DeleteMine(Action<bool, bool> done)
     {
         DeleteCalls++;
+        if (DeleteNeverAnswers) { HeldDelete = done; return; }   // (offline: the server's acknowledgement never comes)
         if (!IsSignedIn || DeleteFails || Fail.HasValue) { done(false, false); return; }
         Docs[0].Remove(Uid);
         Docs[1].Remove(Uid);

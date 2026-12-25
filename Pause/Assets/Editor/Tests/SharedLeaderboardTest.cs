@@ -40,7 +40,7 @@ public static class SharedLeaderboardTest
         SharedLeaderboardService.BoundUidKey, SharedLeaderboardService.RoundsKey,
         SharedLeaderboardService.SeasonBestKey, SharedLeaderboardService.SeasonBestKey + ".uid-local", SharedLeaderboardService.SeasonBestKey + ".uid-second",
         SharedLeaderboardService.SeasonBestKey + ".uid-someone-else", SharedLeaderboardService.BoardSeasonKey,
-        SharedLeaderboardService.LastSeenKey, LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
+        SharedLeaderboardService.LastSeenKey, "sharedlb_delete_owed", LeaderboardService.PendingKey, LeaderboardService.SubmittedKey, LeaderboardService.NormalBestKey, LeaderboardService.BoostedBestKey,
         LeaderboardService.BoundPlayerKey, LeaderboardService.SeasonKey, RunScore.BestScoreKey, AccountLink.DisconnectedKey,
     };
 
@@ -60,6 +60,7 @@ public static class SharedLeaderboardTest
             Reading();
             Paging();
             SyncAndDelete();
+            DeleteOffline();
             Hook();
             Seasons();
             RankGroups();
@@ -727,6 +728,67 @@ public static class SharedLeaderboardTest
         fake.DeleteFails = true;
         s.DeleteMyScores(r => report = r);
         Check("delete: offline changes nothing", !report.docsDeleted && fake.Get(SharedTable.Main, "uid-local") != null && SharedLeaderboardService.SharingOn);
+    }
+
+    // ---- 6b DELETE MY DATA with no connection ----
+    // The delete's acknowledgement never comes while offline. It must not hold the session (season bests are still recorded, the
+    // panel gets its answer), nothing may be uploaded before the delete has gone through, and it is tried again later.
+    static void DeleteOffline()
+    {
+        var s = Service();
+        s.OfferRun(Stats(9000, 1f, 2));
+        Advance(s, 3f);
+        Check("offline delete: the row is on the board", fake.Get(SharedTable.Main, "uid-local") != null);
+        fake.DeleteNeverAnswers = true;
+        int answers = 0; SharedLeaderboardService.DeleteReport report = null;
+        s.DeleteMyScores(r => { report = r; answers++; });
+        Check("offline delete: asked, no answer yet", fake.DeleteCalls == 1 && answers == 0);
+        Advance(s, 30f);
+        Check("offline delete: the panel is answered after a wait (not deleted), once", answers == 1 && report != null && !report.docsDeleted);
+        s.OfferRun(Stats(9500, 1f, 2));
+        Check("offline delete: a run flown meanwhile is still recorded as the device's season best (" + s.SeasonBest(SharedTable.Main).score + ")",
+              s.SeasonBest(SharedTable.Main).score == 9500);
+        int uploads = fake.UploadCalls;
+        Advance(s, 5f); s.Flush(); s.SyncNow();
+        Check("offline delete: nothing is uploaded before the delete has gone through", fake.UploadCalls == uploads && fake.Get(SharedTable.Main, "uid-local").score == 9000);
+        // back online: it is tried again by itself and goes through
+        fake.DeleteNeverAnswers = false;
+        for (int i = 0; i < 6 && fake.Get(SharedTable.Main, "uid-local") != null; i++) Advance(s, 30f);
+        Check("offline delete: tried again later, the row is gone, sharing is off, the panel is not answered twice",
+              fake.DeleteCalls >= 2 && fake.Get(SharedTable.Main, "uid-local") == null && !SharedLeaderboardService.SharingOn && answers == 1 && !s.HasPending);
+        SharedLeaderboardService.SharingOn = true;
+
+        // the acknowledgement that arrives late (the first call's) finishes it too
+        s = Service();
+        s.OfferRun(Stats(9000, 1f, 2));
+        Advance(s, 3f);
+        fake.DeleteNeverAnswers = true;
+        s.DeleteMyScores(r => { });
+        Advance(s, 30f);
+        var held = fake.HeldDelete;
+        fake.DeleteNeverAnswers = false;
+        if (held != null) held(true, true);
+        s.OfferRun(Stats(9900, 1f, 2));
+        Advance(s, 3f); Advance(s, 13f);
+        Check("offline delete: a late acknowledgement settles it: sharing off, nothing queued or sent after",
+              held != null && !SharedLeaderboardService.SharingOn && !s.HasPending);
+        SharedLeaderboardService.SharingOn = true;
+
+        // owed across a restart: the next launch finishes it before anything can be sent
+        s = Service();
+        s.OfferRun(Stats(9000, 1f, 2));
+        Advance(s, 3f);
+        fake.DeleteNeverAnswers = true;
+        s.DeleteMyScores(r => { });
+        var keptFake = fake;
+        var relaunched = new SharedLeaderboardService(keptFake, () => now) { PlatformSignedIn = () => true, Disconnected = () => false };
+        keptFake.DeleteNeverAnswers = false;
+        relaunched.OfferRun(Stats(9700, 1f, 2));
+        for (int i = 0; i < 6 && keptFake.Get(SharedTable.Main, "uid-local") != null; i++) { now += 30f; keptFake.Now = 1000000 + now; relaunched.Tick(); }
+        Check("offline delete: after a restart the delete still goes through, and the 9700 run was never uploaded",
+              keptFake.Get(SharedTable.Main, "uid-local") == null && !SharedLeaderboardService.SharingOn);
+        SharedLeaderboardService.SharingOn = true;
+        Context();
     }
 
     // ---- 7 seasons ----

@@ -595,6 +595,7 @@ public static class TestHarness
         keys.Add(NewBestReset.FlagKey);
         keys.AddRange(NewBestReset.Keys());
         keys.Add(SharedLeaderboardService.LegacySeasonFilterKey);
+        keys.Add(SharedLeaderboardService.DeleteOwedKey);   // DELETE MY DATA owed: a suite must never leave the editor's own save owing one
         // The Remove Ads entitlement: a suite that grants it must not leave later suites ad-free.
         keys.Add(AdFree.Key);
         // The real-money dust ledger (IapDustLedger) and the dust packs' unconsumed tokens.
