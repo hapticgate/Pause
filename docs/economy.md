@@ -120,7 +120,7 @@ Both are held charges that work exactly like Atom Rush: up to 9 of each, bought 
 | Chest and vault tier | 70 | 22 | 6 | 2 |
 | Chest and vault tier, Rare Finds | 55 | 33 | 9 | 3 |
 
-A box's items are picked from what the squad already has and can still raise, each alike; with Rare Finds the items of each rarity above the lowest on offer weigh 1.5x as a group. The star dust cards of a maxed squad are not changed (they are not upgrades, and this keeps the boost from paying dust).
+A box's items are picked from what the squad already has and can still raise, each alike; with Rare Finds which item gets the level is weighted by its rarity, so the items of each rarity above the lowest on offer weigh 1.5x as a group. The star dust cards of a maxed squad are not changed (they are not upgrades, and this keeps the boost from paying dust).
 
 **Store rules.** Star dust can be bought with money and both boosts change random rewards, so each Shop row has an ODDS button that shows the odds without and with the boost (`ShopOddsView`), computed from the tables above, never typed.
 

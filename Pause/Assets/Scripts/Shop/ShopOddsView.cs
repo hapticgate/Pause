@@ -71,8 +71,8 @@ public static class ShopOdds
         RosterOdds(out without, out with);
         Heading(lines, "EACH CHEST OR VAULT ITEM");
         Table(lines, Rarities, without, with);
-        Note(lines, "Shown as if your squad held one of each; a box only raises what your squad already has. Rarities above the lowest count " +
-                    BoostMath.RarityFactor.ToString("0.#", CultureInfo.InvariantCulture) + "x. A higher tier holds more items.");
+        Note(lines, "In a chest or vault, which of your items gets the level is weighted by its rarity: rarities above the lowest count " +
+                    BoostMath.RarityFactor.ToString("0.#", CultureInfo.InvariantCulture) + "x. Shown as if your squad held one of each. A higher tier holds more items.");
         return lines;
     }
 

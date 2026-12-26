@@ -63,6 +63,7 @@ public static class PickPopupTest
             Vault();
             Layout();
             VaultLayout();
+            VaultNames();
             VaultPages();
         }
         finally
@@ -333,7 +334,7 @@ public static class PickPopupTest
     {
         var d = new System.Collections.Generic.Dictionary<string, int>();
         foreach (DroneType t in System.Enum.GetValues(typeof(DroneType)))
-            if (t != DroneType.None && DroneBuild.Owns(t)) d[t.ToString()] = DroneBuild.LevelOf(DroneBuild.SlotOf(t));
+            if (t != DroneType.None && !DroneTypes.IsModule(t) && DroneBuild.Owns(t)) d[t.ToString()] = DroneBuild.LevelOf(DroneBuild.SlotOf(t));   // (modules: by socket, below)
         for (int s = 0; s < DroneSquad.Slots; s++)
             for (int k = 0; k < DroneBuild.Sockets; k++)
                 if (DroneBuild.ModuleAt(s, k) != DroneType.None) d["m" + s + "." + k + "." + DroneBuild.ModuleAt(s, k)] = DroneBuild.ModuleLevelAt(s, k);
@@ -343,6 +344,7 @@ public static class PickPopupTest
     static void StartBox(int seed)
     {
         Open(seed); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(seed + 1);
+        if (!DroneBuild.IsTyped(0)) DroneBuild.SetType(0, DroneType.Hunter, 1);   // (the ship's own drone)
     }
 
     // Open slots and free sockets left, so a new drone or module WOULD fit: a box must still not bring one.
@@ -406,7 +408,7 @@ public static class PickPopupTest
                                         else gained += kv.Value - was;
                                     }
                                     if (after.Count != before.Count || DroneSquad.Slots != slots) wrong = box + ": the squad changed shape";
-                                    if (gained != levels) wrong = box + ": " + levels + " level cards, " + gained + " levels gained";
+                                    if (gained != levels || levels == 0) wrong = box + ": " + levels + " level cards, " + gained + " levels gained";
                                 }
                                 if (score.pauseCounter != pauses) wrong = box + ": a pause was spent";
                                 DronePicks.CollectVault();
@@ -809,6 +811,7 @@ public static class PickPopupTest
                     Lv(DroneType.Arc, 2, 1), new PickCard { rarity = PickRarity.Common, kind = PickKind.Dust, slot = -1, dust = 12f } };
                 var line = new System.Collections.Generic.List<PickCard>(seven);
                 while (line.Count < items) line.Add(Lv(DroneType.Gunner, line.Count % 4, 2, PickRarity.Rare));
+                if (line.Count > items) line.RemoveRange(items, line.Count - items);
                 view.Show(line.ToArray(), BoxTier.Legendary, 1);
                 view.Snap();
                 rig.Sync();
@@ -816,6 +819,64 @@ public static class PickPopupTest
                 rig.Sync();
             },
         };
+    }
+
+    // EVERY NAME FITS ITS CARD ON ONE LINE (THUNDERHEAD broke in two on a fold's cover screen and ran off a phone's card), and
+    // two to four cards stand clearly larger than a full row's, inside the lane.
+    static void VaultNames()
+    {
+        var names = new System.Collections.Generic.List<string> { "STAR DUST" };
+        foreach (DroneType t in System.Enum.GetValues(typeof(DroneType))) if (t != DroneType.None) names.Add(DroneTypes.Name(t));
+        foreach (string id in new[] { "flip7-1080x2520", "flip7-cover-948x1048", "and-480x854", "and-720x1280", "desk-1100x800" })
+        {
+            var device = FitDevice.Find(id);
+            string why = device == null ? "no such device" : null;
+            var widths = new System.Collections.Generic.Dictionary<int, float>();
+            int smallest = 999;
+            if (device != null)
+                foreach (int items in new[] { 2, 3, 4, VaultLine.Max, VaultLine.Most })
+                {
+                    ScreenFitRunner.Inspect = (rig, screen) =>
+                    {
+                        var view = Object.FindFirstObjectByType<DroneVaultLineView>();
+                        if (view == null || view.Count != items) { why = "no page of " + items; return; }
+                        widths[items] = view.Slot(0).sizeDelta.x;
+                        var label = view.Name(0);
+                        var gen = new TextGenerator();
+                        foreach (string name in names)
+                        {
+                            label.text = name;
+                            OneSizeText.FitNow(label);
+                            var settings = label.GetGenerationSettings(Vector2.zero);
+                            settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+                            float wide = gen.GetPreferredWidth(name, settings) / label.pixelsPerUnit;
+                            smallest = Mathf.Min(smallest, label.fontSize);
+                            if (label.horizontalOverflow != HorizontalWrapMode.Overflow || wide > label.rectTransform.rect.width + .5f)
+                                why = items + " cards: " + name + " is " + wide.ToString("0") + " wide in " + label.rectTransform.rect.width.ToString("0") + " at " + label.fontSize;
+                        }
+                        Rect card = rig.PixelRect(view.Slot(0)), box = rig.PixelRect(label.rectTransform);
+                        if (box.xMin < card.xMin || box.xMax > card.xMax - card.width * .05f) why = items + " cards: the name's room " + box + " leaves the card's face " + card;
+                        if (items <= DroneVaultLineView.BigCards)
+                        {
+                            Rect lane = TopBand.LaneRect(rig.device.Safe, ScreenInfo.Size);
+                            for (int i = 0; i < view.Count; i++)
+                            {
+                                Rect r = rig.PixelRect(view.Slot(i));
+                                if (r.xMin < lane.xMin - 1f || r.xMax > lane.xMax + 1f) why = items + " cards: card " + i + " " + r + " over a side rail " + lane;
+                            }
+                        }
+                    };
+                    var shot = ScreenFitRunner.Run(VaultScreen(items), device, null, 0);
+                    ScreenFitRunner.Inspect = null;
+                    if (shot.error != null) why = shot.error;
+                }
+            Boosters.SetRunHaulForTest(false);
+            Check(id + ": all " + names.Count + " names fit their card on one line at every page size (smallest type " + smallest + ")" + (why != null ? " -- " + why : ""), why == null && smallest >= DroneVaultLineView.NameFloor);
+            float full = widths.ContainsKey(VaultLine.Max) ? widths[VaultLine.Max] : 0f;
+            bool bigger = widths.Count == 5 && widths[2] >= full * 1.35f && widths[3] >= full * 1.2f && widths[4] >= full * 1.05f &&
+                          widths[2] <= VaultLine.MaxCell * DroneVaultLineView.BigScale + .5f;
+            Check(id + ": two to four cards are clearly larger than a full row's (" + string.Join(", ", new System.Collections.Generic.List<float>(widths.Values).ConvertAll(w => w.ToString("0")).ToArray()) + " units for 2, 3, 4, 6, 9)", bigger);
+        }
     }
 
     static void VaultLayout()

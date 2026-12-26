@@ -86,6 +86,9 @@ public sealed class DroneVaultLineView : MonoBehaviour
     public const float RowWidthMax = 800f, SideMargin = 44f,   // (the rails of the lane are about 40 units wide: tiles never touch them)
          StampH = 104f, HeadH = 44f, CalloutH = 40f, VGap = 14f;
     public const int NameSize = 18, LevelSize = 20, HeadSize = 36, CalloutSize = 30, ButtonSize = 28, MinType = 16;
+    // FEW CARDS ARE BIG (user): two to four stand up to half as large again, in the same row, never past the lane's rails.
+    public const float BigScale = 1.5f, BigEnough = 1.25f, SmallestScale = .7f, LaneGap = 8f;
+    public const int BigCards = 4, NameFloor = 7;   // (a name is one line, shrunk to its tile: THUNDERHEAD never breaks)
     public const float FlySeconds = .4f, FlyGap = .08f, FadeSeconds = .35f;
     public const int BurstBits = VaultLine.MaxBits, ConfettiBits = VaultLine.MaxConfetti, DustBits = VaultLine.MaxDust;
     public const float BurstRadius = 74f, BurstBit = 9f, BurstSeconds = .42f;
@@ -121,7 +124,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
     readonly bool[] evolved = new bool[VaultLine.Most];
     Vector2 origin, rootCentre;
     int count, shownVersion = -1, shownCallout = -1;
-    float stampMaxScale = 1f, slotW, slotH, lastKick = -1f;
+    float stampMaxScale = 1f, slotW, slotH, lastKick = -1f, cardScale = 1f;
     BoxTier tier;
     Rect laidOutSafe;
     float laidOutScale = -1f;
@@ -220,6 +223,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
             shines[i] = AtlasLogUi.NewImage("Shine", shineMasks[i], null, AkiraPalette.WithAlpha(AkiraPalette.Bone, .5f));
             shines[i].enabled = false;
             names[i] = Line("Name", slots[i], NameSize, AkiraPalette.Bone, TextAnchor.UpperCenter, ThemedButton.LabelInk);
+            names[i].horizontalOverflow = HorizontalWrapMode.Overflow;
             levels[i] = Line("Level", slots[i], LevelSize, AkiraPalette.Bone, TextAnchor.MiddleCenter, ThemedButton.LabelInk);
         }
         calloutBox = AtlasLogUi.NewRect("Callout", chrome);
@@ -321,9 +325,24 @@ public sealed class DroneVaultLineView : MonoBehaviour
         layoutDirty = false;
         int n = Mathf.Max(1, count), cols, rows;
         float width = Mathf.Min(RowWidthMax, safe.width - 2f * SideMargin);
-        VaultLine.Grid(n, width, out cols, out rows);
-        slotW = Mathf.Min(VaultLine.MaxCell, (width - (cols - 1) * VaultLine.CellGap) / cols);
-        float pad = 10f, icon = slotW * .55f, nameH = 50f, levelH = 28f, inset = 7f;
+        cardScale = 1f;
+        if (n <= BigCards)
+        {
+            // one row where the cards stay clearly large in it, else two abreast; always between the rails
+            Rect screenSafe = ScreenInfo.SafeArea;
+            float room = Mathf.Min(width, safe.width * TopBand.LaneRect(screenSafe, ScreenInfo.Size).width / Mathf.Max(1f, screenSafe.width) - 2f * LaneGap);
+            cols = n;
+            cardScale = CardScale(room, cols);
+            if (cardScale < BigEnough && n > 2) { cols = 2; cardScale = CardScale(room, cols); }
+            rows = Mathf.CeilToInt(n / (float)cols);
+            slotW = VaultLine.MaxCell * cardScale;
+        }
+        else
+        {
+            VaultLine.Grid(n, width, out cols, out rows);
+            slotW = Mathf.Min(VaultLine.MaxCell, (width - (cols - 1) * VaultLine.CellGap) / cols);
+        }
+        float pad = 10f * cardScale, icon = slotW * .55f, nameH = 50f * cardScale, levelH = 28f * cardScale, inset = 7f * cardScale;
         slotH = pad + icon + 4f + levelH + nameH + pad;
         float lineH = rows * slotH + (rows - 1) * VaultLine.CellGap;
         float total = StampH + HeadH + VGap + lineH + VGap + CalloutH;
@@ -357,9 +376,13 @@ public sealed class DroneVaultLineView : MonoBehaviour
             ThemedButton.FitBorder(plates[i], slotH);
             AtlasLogUi.Place(icons[i].rectTransform, new Rect(-icon * .5f, slotH * .5f - pad - icon, icon, icon));
             AtlasLogUi.Place(levels[i].rectTransform, new Rect(-slotW * .5f + inset, -slotH * .5f + pad + nameH, slotW - 2f * inset - 6f, levelH));
-            AtlasLogUi.Place(names[i].rectTransform, new Rect(-slotW * .5f + 3f, -slotH * .5f + pad, slotW - 10f, nameH));   // (nearly the whole tile: six in a row must not break STARDUST)
+            // (inside the plate's face, which stops short of its cut corner and edge on the right)
+            AtlasLogUi.Place(names[i].rectTransform, new Rect(-slotW * .465f, -slotH * .5f + pad, slotW * .91f, nameH));
+            OneSizeText.Apply(names[i], NameFloor, Mathf.RoundToInt(NameSize * cardScale));
+            OneSizeText.FitNow(names[i]);
+            levels[i].resizeTextMaxSize = levels[i].fontSize = Mathf.RoundToInt(LevelSize * cardScale);
             AtlasLogUi.Place(shineMasks[i], new Rect(-slotW * .5f + 5f, -slotH * .5f + 5f, slotW - 10f, slotH - 10f));
-            AtlasLogUi.Place(shines[i].rectTransform, new Rect(-12f, -slotH * .7f, 24f, slotH * 1.4f));
+            AtlasLogUi.Place(shines[i].rectTransform, new Rect(-12f * cardScale, -slotH * .7f, 24f * cardScale, slotH * 1.4f));
             shines[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -18f);
         }
         float ly = y - lineH - VGap;
@@ -371,6 +394,9 @@ public sealed class DroneVaultLineView : MonoBehaviour
         AtlasLogUi.Place(promptLabel.rectTransform, new Rect(-ppw * .5f + 18f, -ph * .5f + 10f, ppw - 36f, ph - 20f));
         ThemedButton.FitBorder(promptPlate, ph);
     }
+
+    // How large `cols` cards abreast can stand in `room` canvas units, against a full tile.
+    static float CardScale(float room, int cols) { return Mathf.Clamp((room - (cols - 1) * VaultLine.CellGap) / (cols * VaultLine.MaxCell), SmallestScale, BigScale); }
 
     // Allocation-free 0..1 noise for the confetti.
     static float Noise(int i, int k) { float s = Mathf.Sin(i * 12.9898f + k * 78.233f) * 43758.5453f; return s - Mathf.Floor(s); }
@@ -438,7 +464,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
                 bool on = landed >= 0f && bt < 1f && b < fx.bits;
                 if (bit.enabled != on) bit.enabled = on;
                 if (!on) continue;
-                float ang = (b + .5f) / fx.bits * Mathf.PI * 2f + i, r = BurstRadius * AtlasLogUi.EaseOutCubic(bt) * (b % 2 == 0 ? 1f : .62f);
+                float ang = (b + .5f) / fx.bits * Mathf.PI * 2f + i, r = BurstRadius * cardScale * AtlasLogUi.EaseOutCubic(bt) * (b % 2 == 0 ? 1f : .62f);
                 var c0 = rest[i];
                 AtlasLogUi.Place(bit.rectTransform, new Rect(c0.x + Mathf.Cos(ang) * r - BurstBit * .5f, c0.y + Mathf.Sin(ang) * r - BurstBit * .5f, BurstBit, BurstBit));
                 var col = b % 2 == 0 ? rarityColours[i] : AkiraPalette.Bone; col.a = 1f - bt;
