@@ -232,7 +232,7 @@ public static class DronePickDeck
     // ONE CARD. Every item has a FIXED rarity (RosterV3Data) and every card is exactly +1 level (or a new item at L1, or an evolution's
     // next E-level): the rolled rarity picks which items can be offered. A ready FUSION is promised on a Legendary roll, a ready
     // EVOLUTION on an Epic or better one. With nothing of that rarity the nearest rarity below (then above) is used.
-    static PickCard One(PickRarity rarity, System.Func<float> roll, List<DroneType> used, ref bool recruitUsed, bool newOnly, bool anyRarity = false)
+    static PickCard One(PickRarity rarity, System.Func<float> roll, List<DroneType> used, ref bool recruitUsed, bool newOnly, bool anyRarity = false, bool ownedOnly = false)
     {
         if (!newOnly && rarity == PickRarity.Legendary)
             foreach (var f in DroneTypes.Fusions)
@@ -266,10 +266,11 @@ public static class DronePickDeck
             if (!recruitUsed && DroneBuild.CanRecruit)
                 options.Add(new PickCard { rarity = PickRarity.Rare, kind = PickKind.Recruit, type = DroneType.Gunner, slot = -1, from = 0, to = 1 });
         }
-        // a new item: only with room, only one the squad does not hold
+        // a new item: only with room, only one the squad does not hold (`ownedOnly`: a chest, which never brings one)
         int room = DroneBuild.OpenSlot();
         foreach (var t in DroneTypes.DealPool)
         {
+            if (ownedOnly) break;
             if (used.Contains(t) || DroneBuild.IsBanished(t)) continue;
             if (DroneTypes.IsModule(t))
             {
@@ -432,16 +433,28 @@ public static class DronePickDeck
     }
 
     // ---- a loot box's gifts (BoxGifts) ----
-    // One upgrade the squad can use: +1 level for an armed drone / module that is not maxed, or a new one while a slot is open;
-    // star dust only when there is nothing left to raise (never a maxed item, never a Mastery or a recruit).
-    public static PickCard GiftUpgrade(System.Func<float> roll)
+    // A CHEST GIVES ONLY UPGRADES (user): +1 level for a drone, evolution, fusion or module the squad ALREADY HAS and can still raise.
+    // Never a new drone, a new module or a recruit (those come from level-ups). `given`: what this box has raised already, so its
+    // items are spread over different things; with everything raised once it starts over. Nothing left to raise: star dust.
+    public static PickCard GiftUpgrade(System.Func<float> roll, List<DroneType> given = null)
     {
         DroneBuild.Sync();
-        var used = new List<DroneType>();
+        var used = given ?? new List<DroneType>();
+        if (used.Count > 0 && !CanRaise(used)) used.Clear();
         bool recruitUsed = true;
-        var gift = One(PickRarity.Common, roll, used, ref recruitUsed, false, true);   // (a gift is any item the squad can use: its rarity is not rolled)
+        var gift = One(PickRarity.Common, roll, used, ref recruitUsed, false, true, true);   // (a gift is any item the squad can raise: its rarity is not rolled)
         // nothing left to raise: the box pays the full weighted 5..25 card (MaxedReward), not the Common one
         return gift.kind == PickKind.Dust ? MaxedReward.RollCard(roll) : gift;
+    }
+
+    // Is there a level a chest could still hand out, outside the types in `but`?
+    static bool CanRaise(List<DroneType> but)
+    {
+        for (int s = 0; s < DroneSquad.Slots; s++)
+            if (Levelable(s, but) && DroneBuild.LevelOf(s) < DroneTypes.MaxOf(DroneBuild.TypeOf(s))) return true;
+        foreach (var t in DroneTypes.DealPool)
+            if (DroneTypes.IsModule(t) && !but.Contains(t) && DroneBuild.CanLevelModule(t)) return true;
+        return false;
     }
 
     // A FUSION that can be made now (two E3 evolutions of a kept pair, a slot left for it), as its card. False: none.

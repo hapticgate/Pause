@@ -4,8 +4,8 @@ using UnityEngine.UI;
 // THE BOSS VAULT'S LINE (user, 2026-12-20: "for boss vaults all items can show up in a line together with celebration and gamified
 // effects ... no need to actually have take and skip anymore, the player just gets all the loots that comes out").
 //
-// A boss vault no longer deals one card after another: DronePicks rolls ALL of its items when it opens (each one sees the last), applies
-// them to the squad at once, merges any evolution an item made possible (no TAKE / SKIP) and hands this view the whole list. An item that
+// EVERY BOX, ELITE CHEST AND BOSS VAULT ALIKE, IS ONE PAGE: DronePicks rolls ALL of its items when it opens (each one sees the last), applies
+// them to the squad at once, makes any fusion or evolution that is ready (nothing to choose) and hands this view the whole list. An item that
 // cannot be used (a maxed drone, no free slot) is already star dust by then (DronePickDeck.GiftUpgrade), shown in the line as dust.
 //
 //   PAUSED! the box's own opening slammed it; the stamp stays, the world is frozen for free
@@ -20,18 +20,15 @@ using UnityEngine.UI;
 // no pixel is read, every colour is the palette's.
 public static class VaultLine
 {
-    public const int Max = 6;   // items on one page, and in one vault (3..6, BoxGifts): the extras (a ready fusion, evolutions) share these slots
-    public const int Most = 9;  // a CHEST HAUL vault's cap: items past Max come on a second page (never smaller tiles)
-    public const float PageHold = 1.2f;   // the first page stays this long after its last item lands
+    public const int Max = 6;   // the most items in one box (3..6, BoxGifts): the extras (a ready fusion, evolutions) share these slots
+    public const int Most = 9;  // a CHEST HAUL box's cap. Always ONE page: past a row's width the tiles wrap, never smaller ones
     public const float Start = .3f, MaxGap = .3f, SpreadSeconds = 1.5f, PopSeconds = .38f, TailSeconds = .5f, HoldSeconds = 1.1f;
     public const float ShineSeconds = .35f, CountDelay = .1f, CountStep = .11f;
 
     public static float Gap(int n) { return n <= 1 ? MaxGap : Mathf.Min(MaxGap, SpreadSeconds / n); }
-    // When a second page takes over (0: one page).
-    public static float PageStart(int n) { return n > Max ? Start + (Max - 1) * Gap(Max) + PopSeconds + PageHold : 0f; }
-    public static float LandAt(int i, int n) { return i < Max ? Start + i * Gap(Mathf.Min(n, Max)) : PageStart(n) + Start + (i - Max) * Gap(n - Max); }
+    public static float LandAt(int i, int n) { return Start + i * Gap(n); }
     public static float FinalAt(int n) { return LandAt(Mathf.Max(0, n - 1), n) + PopSeconds + .05f; }
-    // The reveal's length for n items: about 2 to 2.5 s, 5 s for two pages (DronePicks.RevealLength).
+    // The reveal's length for n items: about 2 to 3 s (DronePicks.RevealLength).
     public static float Length(int n) { return FinalAt(Mathf.Max(1, n)) + TailSeconds; }
 
     // THE CELEBRATION SCALES WITH THE REWARD: one table. A vault's points = its items + 1 per Epic, 2 per Legendary item + 3 for a
@@ -122,8 +119,6 @@ public sealed class DroneVaultLineView : MonoBehaviour
     readonly string[][] levelStrings = new string[VaultLine.Most][];
     readonly string[] evolvedLines = new string[VaultLine.Most];
     readonly bool[] evolved = new bool[VaultLine.Most];
-    readonly string[] pageHeads = new string[2];
-    int shownPage;
     Vector2 origin, rootCentre;
     int count, shownVersion = -1, shownCallout = -1;
     float stampMaxScale = 1f, slotW, slotH, lastKick = -1f;
@@ -249,16 +244,14 @@ public sealed class DroneVaultLineView : MonoBehaviour
             shownVersion = version;
             if (resolving) ClearResolve();
             count = Mathf.Clamp(cards.Length, 0, DronePicks.VaultMax);
-            tier = boxTier; shownPage = 0; shownCallout = -1; lastKick = -1f;
+            tier = boxTier; shownCallout = -1; lastKick = -1f;
             fxLevel = VaultLine.FxLevel(cards, boxTier);
             for (int b = 0; b < bits.Length; b++) if (bits[b].enabled) bits[b].enabled = false;   // (nothing of the last vault stays lit)
             for (int s = 0; s < shines.Length; s++) if (shines[s].enabled) shines[s].enabled = false;
             for (int d = 0; d < dust.Length; d++) if (dust[d].enabled) dust[d].enabled = false;
             for (int c = 0; c < confetti.Length; c++) if (confetti[c].enabled) confetti[c].enabled = false;
             string title = DronePicks.LineTitle ?? (boxTier == BoxTier.Normal ? "" : BoxGifts.TierWord(boxTier) + " ") + "BOSS VAULT";
-            pageHeads[0] = count > VaultLine.Max ? title + "  1/2" : title;
-            pageHeads[1] = title + "  2/2";
-            head.text = pageHeads[0];
+            head.text = title;
             for (int i = 0; i < slots.Length; i++)
             {
                 bool on = i < count;
@@ -328,7 +321,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
         layoutDirty = false;
         int n = Mathf.Max(1, count), cols, rows;
         float width = Mathf.Min(RowWidthMax, safe.width - 2f * SideMargin);
-        VaultLine.Grid(Mathf.Min(n, VaultLine.Max), width, out cols, out rows);   // (a second page sits in the first's grid)
+        VaultLine.Grid(n, width, out cols, out rows);
         slotW = Mathf.Min(VaultLine.MaxCell, (width - (cols - 1) * VaultLine.CellGap) / cols);
         float pad = 10f, icon = slotW * .55f, nameH = 50f, levelH = 28f, inset = 7f;
         slotH = pad + icon + 4f + levelH + nameH + pad;
@@ -356,11 +349,9 @@ public sealed class DroneVaultLineView : MonoBehaviour
         origin = new Vector2(0f, y - lineH * .5f);
         for (int i = 0; i < count; i++)
         {
-            int k = i % VaultLine.Max, onPage = i < VaultLine.Max ? Mathf.Min(n, VaultLine.Max) : n - VaultLine.Max;
-            int r = k / cols, inRow = Mathf.Min(cols, onPage - r * cols), c = k - r * cols;
+            int r = i / cols, inRow = Mathf.Min(cols, n - r * cols), c = i - r * cols;
             float rowW = inRow * slotW + (inRow - 1) * VaultLine.CellGap;
-            int spare = rows - Mathf.CeilToInt(onPage / (float)cols);
-            float x = -rowW * .5f + c * (slotW + VaultLine.CellGap), yy = y - (r + spare * .5f) * (slotH + VaultLine.CellGap);
+            float x = -rowW * .5f + c * (slotW + VaultLine.CellGap), yy = y - r * (slotH + VaultLine.CellGap);
             rest[i] = new Vector2(x + slotW * .5f, yy - slotH * .5f);
             AtlasLogUi.Place(slots[i], new Rect(x, yy - slotH, slotW, slotH));
             ThemedButton.FitBorder(plates[i], slotH);
@@ -399,13 +390,11 @@ public sealed class DroneVaultLineView : MonoBehaviour
         int n = count;
         float finalAt = VaultLine.FinalAt(n);
         var fx = VaultLine.Fx[Mathf.Clamp(fxLevel, 0, VaultLine.Fx.Length - 1)];
-        int page = n > VaultLine.Max && deal >= VaultLine.PageStart(n) ? 1 : 0;
-        if (page != shownPage) { shownPage = page; head.text = pageHeads[page]; }
         int lastEvolved = -1;
         float lastEvolvedAt = -1f;
         for (int i = 0; i < n; i++)
         {
-            float t = i / VaultLine.Max == page ? deal - VaultLine.LandAt(i, n) : -1f, u = t / VaultLine.PopSeconds;   // (the other page is not up)
+            float t = deal - VaultLine.LandAt(i, n), u = t / VaultLine.PopSeconds;
             float alpha = Mathf.Clamp01(u * 5f);
             if (groups[i].alpha != alpha) groups[i].alpha = alpha;
             if (u <= 0f)
@@ -556,7 +545,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
             if (i >= n || !RectTransformUtility.ScreenPointToLocalPointInRectangle(root, targets[i], null, out local)) local = rest[i] + new Vector2(0f, -slotH);
             flyTo[i] = local;
         }
-        flyDuration = FlySeconds + Mathf.Max(0, n - 1 - shownPage * VaultLine.Max) * FlyGap + FadeSeconds;   // (only the page that is up flies)
+        flyDuration = FlySeconds + Mathf.Max(0, n - 1) * FlyGap + FadeSeconds;
     }
 
     public void AnimateResolve(float now, bool prompt)
@@ -569,8 +558,7 @@ public sealed class DroneVaultLineView : MonoBehaviour
         if (kick.enabled) kick.enabled = false;
         for (int i = 0; i < count; i++)
         {
-            if (i / VaultLine.Max != shownPage) { groups[i].alpha = 0f; continue; }
-            float k = Mathf.Clamp01((t - i % VaultLine.Max * FlyGap) / FlySeconds), ease = k * k * (3f - 2f * k);
+            float k = Mathf.Clamp01((t - i * FlyGap) / FlySeconds), ease = k * k * (3f - 2f * k);
             var p = Vector2.Lerp(rest[i], flyTo[i], ease);
             p.y += Mathf.Sin(k * Mathf.PI) * 60f;
             slots[i].anchoredPosition = p;

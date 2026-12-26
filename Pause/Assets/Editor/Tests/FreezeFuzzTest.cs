@@ -189,15 +189,13 @@ public static class FreezeFuzzTest
 
     static void Frames(int n) { for (int i = 0; i < n; i++) Frame(); }
     static bool Flying { get { return Time.timeScale > 0f; } }
-    static bool NeedsChoice { get { return DronePicks.IsOpen && !DronePicks.IsVault && !DronePicks.IsGift; } }
+    static bool NeedsChoice { get { return DronePicks.IsOpen && !DronePicks.IsVault; } }
 
     // The player's tap on the card that is up (once its cards are down).
     static void TakeCard()
     {
         if (!DronePicks.IsOpen || !DronePicks.RevealDone(DronePicks.Now)) return;
         if (DronePicks.IsVault) DronePicks.CollectVault();
-        else if (DronePicks.IsOffer) { if (!DronePicks.AcceptOffer().ok) DronePicks.SkipOffer(); }
-        else if (DronePicks.IsGift) DronePicks.CollectGift();
         else for (int i = 0; i < 3 && DronePicks.IsOpen; i++) DronePicks.Choose(i);
     }
 
@@ -274,7 +272,7 @@ public static class FreezeFuzzTest
 
     static string State()
     {
-        return "scale=" + Time.timeScale + " open=" + DronePicks.IsOpen + " vault=" + DronePicks.IsVault + " gift=" + DronePicks.IsGift + " offer=" + DronePicks.IsOffer +
+        return "scale=" + Time.timeScale + " open=" + DronePicks.IsOpen + " vault=" + DronePicks.IsVault +
                " pending=" + DronePicks.PendingCount + " awaiting=" + DronePicks.AwaitingResume + " waiting=" + DronePicks.WaitingForPress + " holds=" + DronePicks.HoldsWorld +
                " opening=" + DroneChestOpening.Playing + " session=" + UpgradeQueue.Session + " draining=" + UpgradeQueue.Draining + " queued=" + UpgradeQueue.Count +
                " pressed=" + TouchInput.IsPressed + " claimed=" + TouchInput.UiHeld + " revive=" + ReviveOffer.IsOpen + "/" + ReviveOffer.WaitingForPress +

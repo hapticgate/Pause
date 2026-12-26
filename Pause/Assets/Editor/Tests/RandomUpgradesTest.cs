@@ -178,7 +178,17 @@ public static class RandomUpgradesTest
         bool set = DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel) && DroneBuild.AddModule(0, combo.b, DroneTypes.MaxLevel);
         DronePicks.QueueBox(PickSource.EliteChest, 1);
         TakeAll();
-        Check("random: a ready evolution is taken, never offered", set && DroneBuild.Owns(combo.type) && DronePicks.OffersTaken == 1 && Untouched());
+        Check("random: a ready evolution is made by the chest", set && DroneBuild.Owns(combo.type) && Untouched());
+
+        // a chest in Random Mode gives upgrades only too: open slots and free sockets, and nothing new arrives
+        StartRun(true);
+        var chested = new System.Collections.Generic.HashSet<DroneType>();
+        foreach (DroneType t in System.Enum.GetValues(typeof(DroneType))) if (t != DroneType.None && DroneBuild.Owns(t)) chested.Add(t);
+        int slots = DroneSquad.Slots;
+        for (int i = 0; i < 6; i++) { DronePicks.QueueBox(PickSource.EliteChest, 4); TakeAll(); }
+        bool nothingNew = DroneSquad.Slots == slots;
+        foreach (DroneType t in System.Enum.GetValues(typeof(DroneType))) if (t != DroneType.None && DroneBuild.Owns(t)) nothingNew &= chested.Contains(t);
+        Check("random: six chests raise what the squad has and add no drone or module", nothingNew && Untouched());
 
         StartRun(true);
         DronePicks.QueueBox(PickSource.BossVault, 1);

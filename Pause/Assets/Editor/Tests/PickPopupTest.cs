@@ -59,7 +59,6 @@ public static class PickPopupTest
             Art();
             Popup();
             Fortune();
-            Gift();
             Boxes();
             Vault();
             Layout();
@@ -327,59 +326,38 @@ public static class PickPopupTest
 
     static float FaceAlpha(DronePickView v, int i) { return v.Row(i).GetComponentsInChildren<CanvasGroup>(true)[1].alpha; }
 
-    // ---- 5b: a box that GIFTS ----
-    static void Gift()
-    {
-        Open(21);
-        var cards = (PickCard[])DronePicks.Cards.Clone();
-        DronePicks.Choose(0);     // (close the pick the helper opened)
-        DronePicks.BeginRun();
-        score.pauseCounter = 3;
-        DronePicks.QueueGift(PickSource.EliteChest, cards);
-        bool opened = DronePicks.OpenNext();
-        Check("a gift opens like a pick: frozen for free, no pause spent", opened && DronePicks.IsOpen && DronePicks.IsGift && DronePicks.HoldsWorld && DronePicks.FreePress && score.pauseCounter == 3 && DronePicks.Gifts == 1);
-        Check("... with NOTHING to choose: no card can be taken, no reroll, no banish",
-              !DronePicks.Choose(0).ok && !DronePicks.CanReroll && !DronePicks.Banish(0) && DronePicks.IsOpen && DronePicks.Taken == 0);
-        DronePicks.TickFinger(true); DronePicks.TickFinger(false);
-        Check("a tap skips the gift's reveal and takes nothing yet", DronePicks.RevealSkipped && DronePicks.IsOpen && DronePicks.Taken == 0);
-        int n = DronePicks.CollectGift();
-        int okCount = 0;
-        for (int i = 0; i < n; i++) if (DronePicks.GiftResults[i].ok) okCount++;
-        Check("the gift is handed over: every item applied (" + okCount + " of " + n + "), the pick closed, still no pause spent", n == cards.Length && okCount == DronePicks.Taken && !DronePicks.IsOpen && !DronePicks.IsGift && score.pauseCounter == 3);
-        Check("the world waits for the pilot after a gift, exactly as after a pick (HOLD TO FLY)", DronePicks.AwaitingResume && DronePicks.WaitingForPress && DronePicks.FreePress);
-        for (int i = 0; i < 4; i++) DronePicks.TickFinger(false);
-        Check("frames with the finger up resume nothing", DronePicks.WaitingForPress);
-        DronePicks.TickFinger(true);
-        bool free = DronePicks.FreePress && !DronePicks.WaitingForPress && !DronePicks.AwaitingResume;
-        DronePicks.TickFinger(false);
-        Check("the press that flies on is free and ends the wait; no pause was ever spent", free && !DronePicks.FreePress && score.pauseCounter == 3);
+    // ---- 5b: the loot boxes: UPGRADES ONLY, ON ONE PAGE (user: "chests should only give upgrades not new drones ... not pagination") ----
 
-        // the popup: gift mode (no footer, fewer rows), the fly-all, and the stamp over an opening box
-        var view = DronePickView.Build();
-        view.SetGift(true, 2);
-        view.Show(cards, PickSource.EliteChest, 0, 0, 4, 1, false, 15, 0f, 3);
-        view.Snap();
-        Check("gift popup: it says it is a gift, hides the reroll footer and the unused row",
-              view.GiftMode && view.CardCount == 2 && view.Sub.text == DronePickView.GiftLine && view.Row(2).GetComponent<CanvasGroup>().alpha == 0f && view.Row(1).GetComponent<CanvasGroup>().alpha == 1f &&
-              view.RerollBox.GetComponentInParent<CanvasGroup>().alpha == 0f);
-        var targets = new[] { new Vector2(Screen.width * .3f, Screen.height * .3f), new Vector2(Screen.width * .6f, Screen.height * .3f) };
-        view.BeginFlyAll(targets, 2, 20f);
-        view.AnimateResolve(20.05f, true);
-        float s0 = view.Row(0).localScale.x, s1 = view.Row(1).localScale.x;
-        Check("the items fly home one after another: the first is on its way (x" + s0.ToString("0.00") + ") while the second still waits (x" + s1.ToString("0.00") + ")", s0 < 1f && s1 == 1f);
-        float end = 20f + DronePickView.FlySeconds + DronePickView.BurstSeconds + DronePickView.GiftFlyGap;
-        view.AnimateResolve(end - .01f, true);
-        Check("both have flown and burst, then HOLD TO FLY", view.FlyActive(end - .01f) && !view.FlyActive(end + .02f) && view.Row(0).GetComponent<CanvasGroup>().alpha < .01f && view.Row(1).GetComponent<CanvasGroup>().alpha < .01f && view.PromptLabel.gameObject.activeInHierarchy);
-        view.Hide();
-        // a box opening: nothing of the popup until the box is broken open (ChestOpenTest steps the whole order)
-        view.HoldForOpening();
-        Check("while a box opens there is no PAUSED!, dim or card", !view.Shown);
-        Object.DestroyImmediate(view.Ui.gameObject);
-        string runnerSrc = File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs");
-        Check("PAUSED! slams once per box, with its first card", runnerSrc.Contains("if (!DronePicks.StampCarried)") && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePicks.cs").Contains("StampCarried = Source != PickSource.LevelUp && VaultIndex > 1"));
+    // The squad as it stands: every drone's level by type, every module's by its socket.
+    static System.Collections.Generic.Dictionary<string, int> Snapshot()
+    {
+        var d = new System.Collections.Generic.Dictionary<string, int>();
+        foreach (DroneType t in System.Enum.GetValues(typeof(DroneType)))
+            if (t != DroneType.None && DroneBuild.Owns(t)) d[t.ToString()] = DroneBuild.LevelOf(DroneBuild.SlotOf(t));
+        for (int s = 0; s < DroneSquad.Slots; s++)
+            for (int k = 0; k < DroneBuild.Sockets; k++)
+                if (DroneBuild.ModuleAt(s, k) != DroneType.None) d["m" + s + "." + k + "." + DroneBuild.ModuleAt(s, k)] = DroneBuild.ModuleLevelAt(s, k);
+        return d;
     }
 
-    // ---- 5c: the loot boxes' upgrade cards ----
+    static void StartBox(int seed)
+    {
+        Open(seed); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(seed + 1);
+    }
+
+    // Open slots and free sockets left, so a new drone or module WOULD fit: a box must still not bring one.
+    static void Squad(int size)
+    {
+        var types = new[] { DroneType.Sweeper, DroneType.Sentry, DroneType.Lance };
+        for (int i = 1; i < size; i++)
+        {
+            int open = DroneBuild.OpenSlot();
+            if (open < 0) { DroneBuild.Recruit(); open = DroneBuild.OpenSlot(); }
+            if (open >= 0) DroneBuild.SetType(open, types[i - 1], 1);
+        }
+        if (size > 1) DroneBuild.AddModule(0, DroneType.Plating, 1);
+    }
+
     static void Boxes()
     {
         // the one table
@@ -389,81 +367,114 @@ public static class PickPopupTest
         Check("a normal elite chest is 2 upgrades (at most 4), a boss box 3; RARE +1, ELITE +2, LEGENDARY +3 on top, all from BoxGifts' one table", table);
         Check("the tier odds follow the table (a low roll is Normal, the top is Legendary)", BoxGifts.RollTier(0f) == BoxTier.Normal && BoxGifts.RollTier(.8f) == BoxTier.Rare && BoxGifts.RollTier(.95f) == BoxTier.Elite && BoxGifts.RollTier(.999f) == BoxTier.Legendary);
 
-        // a boss vault is ONE line of everything it holds (Vault() tests it); a chest is one card after another (the LEGENDARY vault: 3 + 3)
-        Open(31); DronePicks.Choose(0); DronePicks.BeginRun(); score.pauseCounter = 3;
-        DronePicks.Roll = Seeded(32);
-        int queued = BoxGifts.Queue(PickSource.BossVault, BoxTier.Legendary);
-        Check("a LEGENDARY boss vault holds 6 items (3 + 3), queued as ONE vault line", queued == 6 && VaultLine.Max == 6 && DronePicks.PendingCount == 1);
-        DronePicks.BeginRun(); score.pauseCounter = 3;
-        Check("an elite chest queues its two upgrade cards", BoxGifts.Queue(PickSource.EliteChest, BoxTier.Normal) == 2 && DronePicks.PendingCount == 2);
+        // UPGRADES ONLY, every box: both kinds, every tier, a lone drone and a half-built squad, with and without CHEST HAUL
+        string wrong = null;
+        int boxes = 0;
+        try
+        {
+            foreach (PickSource src in new[] { PickSource.EliteChest, PickSource.BossVault })
+                for (int tier = 0; tier < 4; tier++)
+                    foreach (int size in new[] { 1, 3 })
+                        foreach (bool haul in new[] { false, true })
+                            for (int seed = 0; seed < 4; seed++)
+                            {
+                                StartBox(200 + boxes); Squad(size);
+                                Boosters.SetRunHaulForTest(haul);
+                                var before = Snapshot();
+                                int slots = DroneSquad.Slots, pauses = score.pauseCounter;
+                                int n = BoxGifts.Queue(src, (BoxTier)tier);
+                                boxes++;
+                                string box = src + " " + (BoxTier)tier + " squad " + size + (haul ? " hauled" : "");
+                                if (DronePicks.PendingCount != 1 || !DronePicks.OpenNext() || !DronePicks.IsVault) { wrong = box + ": not one page"; continue; }
+                                if (DronePicks.Cards.Length < n || DronePicks.PendingCount != 0) wrong = box + ": " + DronePicks.Cards.Length + " of " + n + " on the page, " + DronePicks.PendingCount + " behind it";
+                                bool made = false;
+                                int levels = 0;
+                                foreach (var c in DronePicks.Cards)
+                                {
+                                    made |= c.kind == PickKind.Combo || c.kind == PickKind.Fusion;
+                                    if (c.kind == PickKind.LevelUp) levels++;
+                                    else if (c.kind != PickKind.Dust && c.kind != PickKind.Combo && c.kind != PickKind.Fusion) wrong = box + ": a " + c.kind + " card (" + c.type + ")";
+                                }
+                                if (!made)
+                                {
+                                    var after = Snapshot();
+                                    int gained = 0;
+                                    foreach (var kv in after)
+                                    {
+                                        int was;
+                                        if (!before.TryGetValue(kv.Key, out was)) wrong = box + ": something new in the squad, " + kv.Key;
+                                        else gained += kv.Value - was;
+                                    }
+                                    if (after.Count != before.Count || DroneSquad.Slots != slots) wrong = box + ": the squad changed shape";
+                                    if (gained != levels) wrong = box + ": " + levels + " level cards, " + gained + " levels gained";
+                                }
+                                if (score.pauseCounter != pauses) wrong = box + ": a pause was spent";
+                                DronePicks.CollectVault();
+                                Boosters.SetRunHaulForTest(false);
+                            }
+        }
+        finally { Boosters.SetRunHaulForTest(false); }
+        Check(boxes + " boxes (chest and vault, every tier, hauled or not): each is one page of upgrades to what the squad already has; never a new drone, module or recruit, one level a card" + (wrong != null ? " (" + wrong + ")" : ""), wrong == null && boxes == 128);
 
-        // never wasted: a maxed drone is never levelled; with room a new one is offered
-        Open(33); DronePicks.Choose(0); DronePicks.BeginRun();
+        // never wasted: a maxed drone is never levelled, and 300 gifts never bring anything new
+        StartBox(33); Squad(3);
         DroneBuild.SetLevel(0, DroneTypes.MaxLevel);
         bool wasted = false;
         var roll = Seeded(34);
         for (int i = 0; i < 300; i++)
         {
             var c = DronePickDeck.GiftUpgrade(roll);
-            wasted |= (c.kind == PickKind.LevelUp && !DroneTypes.IsModule(c.type) && c.slot == 0) || c.kind == PickKind.Mastery || c.kind == PickKind.Recruit || c.kind == PickKind.Combo || (c.kind == PickKind.LevelUp && c.from >= DroneTypes.MaxLevel);
+            wasted |= c.kind != PickKind.LevelUp && c.kind != PickKind.Dust;
+            wasted |= c.kind == PickKind.LevelUp && !DroneTypes.IsModule(c.type) && (c.slot == 0 || !DroneBuild.Owns(c.type) || c.from >= DroneTypes.MaxLevel);
         }
-        Check("300 gifts: never a maxed item, never a mastery / recruit / fusion, always a level or a new one the squad can use (max level " + DroneTypes.MaxLevel + ")", !wasted);
+        Check("300 gifts: never a maxed item, never a new drone / module / recruit / mastery / fusion (max level " + DroneTypes.MaxLevel + ")", !wasted);
 
-        // SKIP ALL is for chests (a normal chest has a second card behind the first)
-        Open(35); DronePicks.Choose(0); DronePicks.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(36);
-        BoxGifts.Queue(PickSource.EliteChest, BoxTier.Normal);
-        DronePicks.OpenNext();
-        int first = DronePicks.CollectGift(true);
-        Check("SKIP ALL hands over a chest's cards, no pause spent, and the world waits for the press", first == 1 && DronePicks.Gifts == 2 && DronePicks.PendingCount == 0 && !DronePicks.IsOpen && score.pauseCounter == 3 && DronePicks.WaitingForPress);
+        // spread over different items where possible
+        StartBox(91); Squad(3);
+        DronePicks.QueueBox(PickSource.EliteChest, 4); DronePicks.OpenNext();
+        var distinct = new System.Collections.Generic.HashSet<DroneType>();
+        foreach (var c in DronePicks.Cards) distinct.Add(c.type);
+        Check("four upgrades on a squad of three drones and a module go to four different items (" + distinct.Count + ")", DronePicks.Cards.Length == 4 && distinct.Count == 4);
+        DronePicks.CollectVault();
 
-        // evolutions: TAKE merges, SKIP keeps the parts; the player decides, SKIP ALL never decides for them
-        var combo = DroneTypes.ActiveCombos[0];
-        foreach (bool take in new[] { true, false })
-        {
-            Open(37); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3;
-            bool set = DroneBuild.SetType(0, combo.a, DroneTypes.ComboPartLevel - 1) && DroneBuild.AddModule(0, combo.b, DroneTypes.ComboPartLevel);
-            var step = new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = combo.a, slot = 0, from = DroneTypes.ComboPartLevel - 1, to = DroneTypes.ComboPartLevel };
-            DronePicks.QueueGift(PickSource.EliteChest, new[] { step });
-            DronePicks.OpenNext();
-            DronePicks.CollectGift(true);
-            bool queuedOffer = DronePicks.PendingCount == 1 && DronePicks.OpenNext() && DronePicks.IsOffer && DronePicks.Cards[0].kind == PickKind.Combo && DronePicks.Cards[0].type == combo.type;
-            bool noChoice = !DronePicks.Choose(0).ok && !DronePicks.CanReroll && !DronePicks.Banish(0);
-            if (take)
-            {
-                var r = DronePicks.AcceptOffer();
-                Check("the upgrade made " + DroneTypes.Name(combo.type) + " possible: it is offered on its own card, TAKE merges the two drones, no pause spent",
-                      set && queuedOffer && noChoice && r.ok && DroneBuild.Owns(combo.type) && !DronePicks.IsOpen && DronePicks.OffersTaken == 1 && score.pauseCounter == 3);
-            }
-            else
-            {
-                bool skipped = DronePicks.SkipOffer();
-                Check("SKIP keeps the parts: the fusion is not made, both drones stay, no pause spent, and the world waits for the press",
-                      set && queuedOffer && skipped && !DroneBuild.Owns(combo.type) && DroneBuild.Owns(combo.a) && DroneBuild.Owns(combo.b) && DronePicks.OffersSkipped == 1 && DronePicks.AwaitingResume && score.pauseCounter == 3);
-            }
-        }
+        // what is left to raise is raised, the rest of the box is star dust
+        StartBox(93);
+        DroneBuild.SetLevel(0, DroneTypes.MaxLevel - 1);
+        DronePicks.QueueBox(PickSource.EliteChest, 4); DronePicks.OpenNext();
+        int up = 0, dust = 0;
+        foreach (var c in DronePicks.Cards) { if (c.kind == PickKind.LevelUp) up++; if (c.kind == PickKind.Dust) dust++; }
+        Check("one level left in the squad: the chest gives it and pays star dust for the other three (" + up + " + " + dust + ")", up == 1 && dust == 3 && DroneBuild.LevelOf(0) == DroneTypes.MaxLevel);
+        DronePicks.CollectVault();
 
-        // the popup's faces: one centred card, SKIP ALL on a box with more behind it, TAKE | SKIP on an evolution
-        var view = DronePickView.Build();
-        var card = new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 3 };
-        view.SetGift(true, 1, false, true);
-        view.Show(new[] { card }, PickSource.BossVault, 2, 3, 4, 1, false, 15, 0f, 3);
-        view.Snap();
-        Check("a box's card: a single centred card, SKIP ALL showing, the heading counts it (BOSS VAULT  2 / 3)",
-              view.CardCount == 1 && view.SkipAllBox.GetComponentInParent<CanvasGroup>().alpha == 1f && view.Head.text == "BOSS VAULT  2 / 3" && view.Hit(view.SkipAllBox.position) == DronePickView.SkipAllIndex &&
-              view.Row(0).GetComponent<CanvasGroup>().alpha == 1f && view.Row(1).GetComponent<CanvasGroup>().alpha == 0f);
-        var evo = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = combo.type, slot = 0, otherSlot = 1, partA = combo.a, partB = combo.b, to = DroneTypes.MaxLevel };
-        view.SetGift(false, 1, true, false);
-        view.Show(new[] { evo }, PickSource.EliteChest, 0, 0, 4, 2, false, 15, 0f, 3);
-        view.Snap();
-        Check("an evolution card: TAKE and SKIP show, side by side, and tell apart",
-              view.OfferMode && view.Sub.text == DronePickView.OfferLine && view.TakeBox.GetComponentInParent<CanvasGroup>().alpha == 1f && view.Hit(view.TakeBox.position) == DronePickView.TakeIndex &&
-              view.Hit(view.SkipBox.position) == DronePickView.SkipIndex && view.TakeBox.position.x < view.SkipBox.position.x);
+        // AN ELITE CHEST IS ONE PAGE, like the boss vault: everything at once, one tap collects it
+        StartBox(81); Squad(3);
+        int count = BoxGifts.Queue(PickSource.EliteChest, BoxTier.Rare);
+        bool opened = DronePicks.PendingCount == 1 && DronePicks.OpenNext();
+        Check("a RARE elite chest opens as one page holding all " + count + " upgrades, applied, frozen for free", opened && count == 3 && DronePicks.IsVault && DronePicks.Cards.Length == 3 && DronePicks.Taken == 3 &&
+              DronePicks.PendingCount == 0 && DronePicks.HoldsWorld && DronePicks.FreePress && score.pauseCounter == 3 && DronePicks.LineTitle == "RARE ELITE CHEST");
+        Check("... with nothing to choose: no card to take, no reroll, no banish", !DronePicks.Choose(0).ok && !DronePicks.CanReroll && !DronePicks.Banish(0) && DronePicks.IsOpen);
+        var page = DroneVaultLineView.Build();
+        page.Show(DronePicks.Cards, DronePicks.VaultTier, DronePicks.Version);
+        page.Snap();
+        bool all = page.Count == 3;
+        for (int i = 0; i < page.Count; i++) all &= page.Slot(i).GetComponent<CanvasGroup>().alpha == 1f;
+        Check("... all three tiles up together, headed '" + page.Head.text + "'", all && page.Head.text == "RARE ELITE CHEST");
+        bool skipped = DronePicks.SkipReveal() && DronePicks.RevealDone(Time.unscaledTime) && !DronePicks.SkipReveal();
+        int handed = DronePicks.CollectVault();
+        Check("a tap ends the reveal, one more collects the page: HOLD TO FLY, no pause spent", skipped && handed == 3 && !DronePicks.IsOpen && DronePicks.AwaitingResume && DronePicks.PendingCount == 0 && score.pauseCounter == 3);
+        Object.DestroyImmediate(page.Ui.gameObject);
+        StartBox(83); Squad(3);
+        BoxGifts.Queue(PickSource.EliteChest, BoxTier.Elite); DronePicks.OpenNext();
+        Check("an ELITE-tier chest is headed EPIC ELITE CHEST", DronePicks.LineTitle == "EPIC ELITE CHEST" && DronePicks.Cards.Length == 4);
+        DronePicks.CollectVault();
+
+        string runnerSrc = File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePickView.cs");
+        Check("in a drain PAUSED! is not slammed again for every level's cards", runnerSrc.Contains("if (!DronePicks.StampCarried)") && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DronePicks.cs").Contains("StampCarried = UpgradeQueue.Draining && Source == PickSource.LevelUp"));
         bool rising = true;
         for (int l = 2; l <= DroneTypes.MaxLevel; l++) rising &= DroneTypes.ArtLevel(l) >= DroneTypes.ArtLevel(l - 1);
         Check("the art ladder spreads the item's own max level over the sprite's seven levels (first level = L1, max level = L7, never going back)", DronePickView.ArtLevel(1) == 1 && DronePickView.ArtLevel(DroneTypes.MaxLevel) == 7 && rising);
-        Object.DestroyImmediate(view.Ui.gameObject);
         DroneChestPickup.BoxesGift = true;
-        Check("the boxes gift by default (DroneChestPickup.BoxesGift), the old chest picks only behind that switch", DroneChestPickup.BoxesGift && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneChestPickup.cs").Contains("BoxGifts.Queue(source"));
+        Check("the boxes give upgrades by default (DroneChestPickup.BoxesGift), the old chest picks only behind that switch", DroneChestPickup.BoxesGift && File.ReadAllText("Assets/Scripts/Gameplay/Progression/DroneChestPickup.cs").Contains("BoxGifts.Queue(source"));
     }
 
 
@@ -479,7 +490,7 @@ public static class PickPopupTest
         }
     }
 
-    // ---- CHEST HAUL: a nine-item vault flows onto a second page, tiles the same size ----
+    // ---- CHEST HAUL: nine items, still one page ----
     static void VaultPages()
     {
         Open(71); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(72);
@@ -491,34 +502,23 @@ public static class PickPopupTest
             bool opened = DronePicks.OpenNext();
             int n = DronePicks.Cards != null ? DronePicks.Cards.Length : 0;
             Check("a hauled LEGENDARY vault holds nine items (" + n + "), all applied", opened && n == 9 && DronePicks.Taken == 9);
-            float turn = VaultLine.PageStart(9);
-            Check("one page of six, then the rest: page 1 lands and is held (" + turn.ToString("0.00") + " s), then page 2; six or fewer stay one page",
-                  VaultLine.PageStart(6) == 0f && turn >= VaultLine.LandAt(5, 9) + VaultLine.PopSeconds + 1f && VaultLine.LandAt(6, 9) >= turn &&
-                  VaultLine.LandAt(5, 9) == VaultLine.LandAt(5, 6) && DronePicks.RevealLength == VaultLine.Length(9) && VaultLine.Length(9) < 6f);
+            Check("nine land on one page in under four seconds", VaultLine.LandAt(8, 9) < VaultLine.Length(9) && DronePicks.RevealLength == VaultLine.Length(9) && VaultLine.Length(9) < 4f);
 
             view = DroneVaultLineView.Build();
             view.Show(DronePicks.Cards, DronePicks.VaultTier, DronePicks.Version);
+            view.Snap();
             System.Func<int, float> alpha = i => view.Slot(i).GetComponent<CanvasGroup>().alpha;
-            view.Animate(1f, turn - .05f);
-            bool first = view.Head.text.EndsWith("1/2");
-            for (int i = 0; i < 9; i++) first &= i < 6 ? alpha(i) == 1f : alpha(i) == 0f;
-            Check("page 1: the first six, headed 1/2", view.Count == 9 && first);
-            view.Snap();
-            bool second = view.Head.text.EndsWith("2/2");
-            for (int i = 0; i < 9; i++) second &= i < 6 ? alpha(i) == 0f : alpha(i) == 1f;
-            Check("page 2: the other three, headed 2/2", second);
-            // a tap turns the page, the next one skips to the end
-            bool turned = DronePicks.SkipReveal() && !DronePicks.RevealSkipped && DronePicks.RevealSince(Time.unscaledTime) >= turn - .001f && !DronePicks.RevealDone(Time.unscaledTime);
+            bool all = view.Count == 9 && !view.Head.text.Contains("/");
+            for (int i = 0; i < 9; i++) all &= alpha(i) == 1f;
+            Check("all nine are up together, no page number in the heading ('" + view.Head.text + "')", all);
             bool skipped = DronePicks.SkipReveal() && DronePicks.RevealSkipped && DronePicks.RevealDone(Time.unscaledTime);
-            Check("a tap on page 1 turns to page 2, a tap there skips to the end", turned && skipped);
-            view.Show(DronePicks.Cards, DronePicks.VaultTier, DronePicks.Version);
-            view.Snap();
+            Check("one tap skips to the end", skipped);
             int handed = DronePicks.CollectVault();
             view.BeginFlyAll(new[] { Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero }, handed, 10f);
             view.AnimateResolve(10.01f, true);
-            bool only = handed == 9;
-            for (int i = 0; i < 9; i++) only &= i < 6 ? alpha(i) == 0f : alpha(i) == 1f;
-            Check("handed over: only the page that is up flies", only);
+            bool flies = handed == 9;
+            for (int i = 0; i < 9; i++) flies &= alpha(i) > 0f;
+            Check("handed over: all nine fly", flies);
         }
         finally
         {
@@ -540,10 +540,10 @@ public static class PickPopupTest
         bool allOk = items > 0;
         for (int i = 0; i < items; i++) allOk &= DronePicks.VaultResults[i].ok;
         Check("a RARE boss vault (3 + 1 = " + n + " items) opens as ONE popup that holds all " + items + ", every one applied to the squad, frozen for free, no pause spent",
-              n == 4 && opened && DronePicks.IsOpen && DronePicks.IsVault && !DronePicks.IsGift && !DronePicks.IsOffer && items >= 4 && allOk && DronePicks.Taken == items &&
+              n == 4 && opened && DronePicks.IsOpen && DronePicks.IsVault && items >= 4 && allOk && DronePicks.Taken == items &&
               DronePicks.HoldsWorld && DronePicks.FreePress && score.pauseCounter == 3 && DronePicks.PendingCount == 0 && DronePicks.VaultTier == BoxTier.Rare);
-        bool noChoice = !DronePicks.Choose(0).ok && !DronePicks.CanReroll && !DronePicks.Banish(0) && !DronePicks.AcceptOffer().ok && !DronePicks.SkipOffer() && DronePicks.CollectGift() == 0;
-        Check("no TAKE / SKIP, no choosing, no reroll, no banish on a vault: the player just gets it", noChoice && DronePicks.OffersTaken == 0 && DronePicks.OffersSkipped == 0);
+        bool noChoice = !DronePicks.Choose(0).ok && !DronePicks.CanReroll && !DronePicks.Banish(0);
+        Check("no choosing, no reroll, no banish on a vault: the player just gets it", noChoice && DronePicks.IsOpen);
         float len = DronePicks.RevealLength;
         Check("the reveal runs about 2 to 2.5 s for " + items + " items (" + len.ToString("0.00") + " s) and a tap skips it to the end",
               len >= 1.6f && len <= 3f && VaultLine.Length(3) >= 1.5f && VaultLine.Length(VaultLine.Max) <= 3f && DronePicks.SkipReveal() && DronePicks.RevealDone(Time.unscaledTime));
@@ -582,10 +582,10 @@ public static class PickPopupTest
             if (DronePicks.VaultEvolutions == 0) continue;
             bool listed = false;
             foreach (var c in DronePicks.Cards) listed |= c.kind == PickKind.Combo && c.type == combo.type;
-            found = DroneBuild.Owns(combo.type) && listed && DronePicks.PendingCount == 0 && !DronePicks.IsOffer && DronePicks.OffersTaken == 0;
+            found = DroneBuild.Owns(combo.type) && listed && DronePicks.PendingCount == 0;
             how = "seed " + seed;
         }
-        Check("an item that makes " + DroneTypes.Name(combo.type) + " possible merges the two drones on its own, listed in the line, no offer queued (" + how + ")", found);
+        Check("an item that makes " + DroneTypes.Name(combo.type) + " possible merges the two drones on its own, listed in the line (" + how + ")", found);
         DronePicks.CollectVault();
 
         // AN EVOLUTION THAT WAS ALREADY WAITING (its drone reached L7 on a level-up card, the module flying): a vault makes it too,
@@ -597,8 +597,8 @@ public static class PickPopupTest
         DronePicks.OpenNext();
         bool waitingListed = false;
         foreach (var c in DronePicks.Cards) waitingListed |= c.kind == PickKind.Combo && c.type == combo.type;
-        Check("an evolution that was ready BEFORE the vault (" + DroneTypes.Name(combo.type) + ") is made by it and listed in the line, no offer queued",
-              waitingSet && waitingBefore && DroneBuild.Owns(combo.type) && waitingListed && DronePicks.VaultEvolutions >= 1 && DronePicks.PendingCount == 0 && !DronePicks.IsOffer);
+        Check("an evolution that was ready BEFORE the vault (" + DroneTypes.Name(combo.type) + ") is made by it and listed in the line",
+              waitingSet && waitingBefore && DroneBuild.Owns(combo.type) && waitingListed && DronePicks.VaultEvolutions >= 1 && DronePicks.PendingCount == 0);
         DronePicks.CollectVault();
 
         // THE CAP: whatever the tier, whatever waits to be made, a vault never rolls more than VaultLine.Max (6) items
@@ -614,40 +614,18 @@ public static class PickPopupTest
         }
         Check("40 vaults of every tier, with and without a waiting evolution, never hold more than " + VaultLine.Max + " items (most: " + mostItems + ")", vaultsRolled == 40 && mostItems <= VaultLine.Max && mostItems >= 4);
 
-        // ... and an elite chest OFFERS it (TAKE / SKIP); skipped, the next chest asks again
+        // ... and an elite chest makes it too, on its own page (no TAKE / SKIP before or after)
         Open(50); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(51);
         DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel); DroneBuild.AddModule(0, combo.b, DroneTypes.MaxLevel);
-        DronePicks.QueueBox(PickSource.EliteChest, 1);
+        DronePicks.QueueBox(PickSource.EliteChest, 2);
         DronePicks.OpenNext();
-        bool chestOffers = DronePicks.IsOffer && !DronePicks.IsGift && DronePicks.Cards.Length == 1 && DronePicks.Cards[0].kind == PickKind.Combo && DronePicks.Cards[0].type == combo.type;
-        bool chestSkipped = DronePicks.SkipOffer() && !DroneBuild.Owns(combo.type);
-        // the chest still hands over its own upgrade after the SKIP (the offer came ahead of the card, not instead of it)
-        int giftsBefore = DronePicks.Gifts;
-        bool ownCard = DronePicks.PendingCount == 1 && DronePicks.OpenNext() && DronePicks.IsGift && !DronePicks.IsOffer && DronePicks.Cards[0].kind != PickKind.Combo;
-        ownCard &= DronePicks.CollectGift() == 1 && DronePicks.Gifts == giftsBefore + 1 && DronePicks.PendingCount == 0;
-        DronePicks.QueueBox(PickSource.EliteChest, 1);
-        DronePicks.OpenNext();
-        bool chestAgain = DronePicks.IsOffer && DronePicks.Cards[0].type == combo.type;
-        bool chestTaken = DronePicks.AcceptOffer().ok && DroneBuild.Owns(combo.type);
-        bool takenThenCard = DronePicks.PendingCount == 1 && DronePicks.OpenNext() && DronePicks.IsGift;
-        DronePicks.CollectGift();
-        Check("an elite chest offers a waiting evolution (TAKE / SKIP) AHEAD of its card: skipped or taken, the chest's own upgrade still follows; the next chest offers a skipped one again [own card " + ownCard + ", again " + chestAgain + ", after TAKE " + takenThenCard + "]",
-              chestOffers && chestSkipped && ownCard && chestAgain && chestTaken && takenThenCard && score.pauseCounter == 3);
-        // a box with several cards asks ONCE: after a skip its other cards are ordinary gifts
-        Open(52); DronePicks.Choose(0); DronePicks.BeginRun(); DroneBuild.BeginRun(); score.pauseCounter = 3; DronePicks.Roll = Seeded(53);
-        DroneBuild.SetType(0, combo.a, DroneTypes.MaxLevel); DroneBuild.AddModule(0, combo.b, DroneTypes.MaxLevel);
-        DronePicks.QueueBox(PickSource.EliteChest, 3);
-        DronePicks.OpenNext();
-        bool askedOnce = DronePicks.IsOffer && DronePicks.SkipOffer();
-        int boxHanded = 0;
-        for (int guard = 0; guard < 6 && DronePicks.OpenNext(); guard++)
-        {
-            askedOnce &= DronePicks.IsGift && !DronePicks.IsOffer && DronePicks.Cards[0].kind != PickKind.Combo;
-            boxHanded += DronePicks.CollectGift();
-        }
-        Check("a box of three asks for the evolution once, and still hands over all three upgrades after the SKIP (" + boxHanded + ")", askedOnce && boxHanded == 3 && DronePicks.PendingCount == 0);
+        bool onPage = false;
+        foreach (var c in DronePicks.Cards) onPage |= c.kind == PickKind.Combo && c.type == combo.type;
+        Check("an elite chest makes a waiting evolution on its one page, beside its own two items (" + DronePicks.Cards.Length + " tiles), nothing queued behind it",
+              DronePicks.IsVault && onPage && DroneBuild.Owns(combo.type) && DronePicks.Cards.Length == 3 && DronePicks.PendingCount == 0 && score.pauseCounter == 3);
+        DronePicks.CollectVault();
 
-        // A FUSION that is ready (two E3 evolutions of a kept pair): the vault makes it, a chest gifts it
+        // A FUSION that is ready (two E3 evolutions of a kept pair): a vault and a chest both make it on their page
         var keptPair = DroneTypes.Fusions[0];
         DroneTypes.Combo evoA = default(DroneTypes.Combo), evoB = default(DroneTypes.Combo);
         foreach (var c in DroneTypes.Evolutions) { if (c.type == keptPair.a) evoA = c; if (c.type == keptPair.b) evoB = c; }
@@ -665,20 +643,10 @@ public static class PickPopupTest
             DronePicks.OpenNext();
             bool fusionListed = false;
             foreach (var c in DronePicks.Cards) fusionListed |= c.kind == PickKind.Fusion && c.type == keptPair.type;
-            if (vault)
-            {
-                Check("a boss vault makes a ready fusion (" + DroneTypes.Name(keptPair.type) + "): a new slot, both evolutions stay, FUSED! in the line [set " + evolvedBoth + ", ready " + fusionReady + "]",
-                      evolvedBoth && fusionReady && fusionListed && DronePicks.VaultFusions == 1 && DroneBuild.Owns(keptPair.type) && DroneSquad.Slots == slotsBefore + 1 &&
-                      DroneBuild.Owns(evoA.type) && DroneBuild.Owns(evoB.type));
-                DronePicks.CollectVault();
-            }
-            else
-            {
-                bool gift = DronePicks.IsGift && !DronePicks.IsOffer && fusionListed;
-                DronePicks.CollectGift();
-                Check("an elite chest gifts a ready fusion: taken with the card, a new slot [set " + evolvedBoth + ", ready " + fusionReady + "]",
-                      evolvedBoth && fusionReady && gift && DroneBuild.Owns(keptPair.type) && DroneSquad.Slots == slotsBefore + 1);
-            }
+            Check((vault ? "a boss vault" : "an elite chest") + " makes a ready fusion (" + DroneTypes.Name(keptPair.type) + "): a new slot, both evolutions stay, on the page [set " + evolvedBoth + ", ready " + fusionReady + "]",
+                  evolvedBoth && fusionReady && fusionListed && DronePicks.VaultFusions == 1 && DroneBuild.Owns(keptPair.type) && DroneSquad.Slots == slotsBefore + 1 &&
+                  DroneBuild.Owns(evoA.type) && DroneBuild.Owns(evoB.type));
+            DronePicks.CollectVault();
         }
 
         // EVERYTHING ELSE AT THE TOP, AN EVOLUTION WAITING: the level-up is not the star dust hand, the evolution is on it
@@ -873,7 +841,7 @@ public static class PickPopupTest
                     rects[i] = rig.PixelRect(view.Slot(i));
                     if (rects[i].xMin < safe.xMin - 1f || rects[i].xMax > safe.xMax + 1f || rects[i].yMin < safe.yMin - 1f || rects[i].yMax > safe.yMax + 1f) if (why == null) why = device.id + ": item " + i + " leaves the safe area";
                     if (Mathf.Abs(view.Slot(i).sizeDelta.x - view.Slot(0).sizeDelta.x) > .5f || view.Count != items) if (why == null) why = device.id + ": item " + i + " is not the size of the others, or the line holds " + view.Count;
-                    for (int j = i / VaultLine.Max * VaultLine.Max; j < i; j++) if (rects[i].Overlaps(rects[j])) if (why == null) why = device.id + ": items " + j + " and " + i + " overlap";
+                    for (int j = 0; j < i; j++) if (rects[i].Overlaps(rects[j])) if (why == null) why = device.id + ": items " + j + " and " + i + " overlap";
                     if (rects[i].Overlaps(stamp) || rects[i].Overlaps(head) || rects[i].Overlaps(callout)) if (why == null) why = device.id + ": item " + i + " runs into the heading or the callout";
                     Rect nm = rig.PixelRect(view.Name(i).rectTransform), lv = rig.PixelRect(view.Level(i).rectTransform);
                     if (nm.xMin < rects[i].xMin - 1f || nm.xMax > rects[i].xMax + 1f || lv.xMin < rects[i].xMin - 1f || lv.xMax > rects[i].xMax + 1f || nm.yMax > lv.yMin + 1f && nm.Overlaps(lv)) if (why == null) why = device.id + ": item " + i + "'s words leave its plate (plate " + rects[i] + ", name " + nm + ", level " + lv + ")";
@@ -899,7 +867,7 @@ public static class PickPopupTest
             if (shot.error != null) if (why == null) why = device.id + ": " + shot.error;
         }
         Boosters.SetRunHaulForTest(false);
-        Check("the vault line (6 items, or 9 on two pages; a fusion callout) fits inside the safe area, clear of the heading, with every tag inside its plate, on all " + devices / 2 + " test resolutions (phones, foldable covers, wide, short, tablets, desktops)" + (why != null ? " -- " + why : ""), why == null && devices > 20);
+        Check("the vault line (6 items, or 9 on one page; a fusion callout) fits inside the safe area, clear of the heading, with every tag inside its plate, on all " + devices / 2 + " test resolutions (phones, foldable covers, wide, short, tablets, desktops)" + (why != null ? " -- " + why : ""), why == null && devices > 20);
     }
 
     // ---- 6 ----
@@ -1069,8 +1037,7 @@ public static class PickPopupTest
             ScreenFitRunner.Run(StillScreen("seq" + k, (v, rig) => { v.Show(cards, PickSource.LevelUp, 0, 0, 4, 1, true, 15, 120f, 3); v.Animate(t, t); }), device,
                 System.IO.Path.Combine(dir, "seq-" + (k + 1).ToString("00") + "-t" + Mathf.RoundToInt(t * 1000f) + "ms.png"), 1600);
         }
-        // 3. a loot box: the crate opens (the tiered crate, frame 5 of 9) under the stamp; then its upgrade card; then the evolution
-        var gift = new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 0, from = 2, to = 3 };
+        // 3. a loot box: the crate opens (the tiered crate, frame 5 of 9) under the stamp; then its one page
         ScreenFitRunner.Run(StillScreen("crate", (v, rig) =>
         {
             var frames = DroneChestOpening.FramesFor("elite"); var tints = DroneChestOpening.TintFramesFor("elite");
@@ -1084,12 +1051,7 @@ public static class PickPopupTest
                 go.transform.localScale = Vector3.one * (1.6f / sr.sprite.bounds.size.x);
             }
         }), device, System.IO.Path.Combine(dir, "3a-loot-box-opening.png"), 1600);
-        ScreenFitRunner.Run(StillScreen("gift", (v, rig) => { v.SetGift(true, 1, false, true); v.Show(new[] { gift }, PickSource.BossVault, 1, 3, 4, 1, false, 15, 0f, 3); v.Snap(); }), device,
-            System.IO.Path.Combine(dir, "3b-loot-box-upgrade-card-1-of-3.png"), 1600);
-        var combo = DroneTypes.ActiveCombos[0];
-        var evo = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = combo.type, slot = 0, otherSlot = 1, partA = combo.a, partB = combo.b, to = DroneTypes.MaxLevel };
-        ScreenFitRunner.Run(StillScreen("evo", (v, rig) => { v.SetGift(false, 1, true, false); v.Show(new[] { evo }, PickSource.BossVault, 2, 3, 4, 1, false, 15, 0f, 3); v.Snap(); }), device,
-            System.IO.Path.Combine(dir, "3c-evolution-take-or-skip.png"), 1600);
+        ScreenFitRunner.Run(VaultScreen(2), device, System.IO.Path.Combine(dir, "3b-loot-box-page.png"), 1600);
         // the ATLAS LOG's drones page (modules wear the same module art; drones their own art where they have it)
         ScreenFitRunner.Run(ScreenFitScreens.Find("codex-drones"), device, System.IO.Path.Combine(dir, "4-atlas-log-drones-modules-page.png"), 1600);
         Debug.Log("[PICKPOPUP] stills written to " + dir);
@@ -1134,22 +1096,7 @@ public static class PickPopupTest
                 word = rig.PixelRect(view.Stamp.rectTransform);
                 if (word.xMin < safe.xMin - 1f || word.xMax > safe.xMax + 1f) why = device.id + ": the stamp leaves the screen at the impact";
                 view.Snap();
-                // a box's single card with SKIP ALL, and an evolution's TAKE | SKIP: inside the screen, side by side
-                var one = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = DroneType.Deadeye, slot = 0, otherSlot = 1, partA = DroneType.Hunter, partB = DroneType.Crit, to = 1 };
-                view.SetGift(false, 1, true, false);
-                view.Show(new[] { one }, PickSource.EliteChest, 0, 0, 4, 77, false, 15, 0f, 3);
-                view.Snap(); view.Layout();
-                Rect take = rig.PixelRect(view.TakeBox), skip = rig.PixelRect(view.SkipBox), onlyRow = rig.PixelRect(view.Row(0));
-                foreach (Rect r in new[] { take, skip, onlyRow })
-                    if (r.xMin < safe.xMin - 1f || r.xMax > safe.xMax + 1f || r.yMin < safe.yMin - 1f || r.yMax > safe.yMax + 1f) why = device.id + ": the evolution card or its TAKE / SKIP leaves the safe area";
-                if (take.Overlaps(skip) || take.Overlaps(onlyRow) || skip.Overlaps(onlyRow)) why = device.id + ": TAKE, SKIP and the card overlap";
-                view.SetGift(true, 1, false, true);
-                view.Show(new[] { one }, PickSource.BossVault, 1, 3, 4, 78, false, 15, 0f, 3);
-                view.Snap(); view.Layout();
-                Rect all = rig.PixelRect(view.SkipAllBox);
-                if (all.xMin < safe.xMin - 1f || all.xMax > safe.xMax + 1f || all.yMin < safe.yMin - 1f || all.Overlaps(rig.PixelRect(view.Row(0)))) why = device.id + ": SKIP ALL leaves the safe area or touches the card";
                 // a level-up pick offering three new drones: the heading and the footer fit like any other
-                view.SetGift(false, DronePickDeck.Cards, false, false);
                 view.Show(new[]
                 {
                     new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Hunter, slot = 1, to = 1 },

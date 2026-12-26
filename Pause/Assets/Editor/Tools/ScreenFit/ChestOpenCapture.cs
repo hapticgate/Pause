@@ -190,9 +190,13 @@ public static class ChestOpenCapture
         {
             Object.DestroyImmediate(o.gameObject);
             foreach (var bit in Resources.FindObjectsOfTypeAll<SpriteRenderer>()) if (bit != null && bit.name == "chestBit") bit.enabled = false;
-            var card = new PickCard { rarity = PickRarity.Common, kind = PickKind.NewType, type = DroneType.Hunter, slot = 1, to = 1 };
-            var pv = DronePickView.Build(); rig.Sync();
-            pv.SetGift(true, 1, false, true); pv.Show(new[] { card }, source, 1, 2, 4, 1, false, 15, 0f, 3); pv.Snap(); rig.Sync(); pv.Layout(); pv.Snap();
+            var cards = new[]
+            {
+                new PickCard { rarity = PickRarity.Common, kind = PickKind.LevelUp, type = DroneType.Gunner, slot = 0, from = 2, to = 3 },
+                new PickCard { rarity = PickRarity.Rare, kind = PickKind.LevelUp, type = DroneType.Twin, slot = 1, from = 1, to = 2 },
+            };
+            var page = DroneVaultLineView.Build(); rig.Sync();
+            page.Show(cards, BoxTier.Normal, 1); page.Snap(); rig.Sync(); page.Layout(); page.Snap();
         }
         Canvas.ForceUpdateCanvases();
         rig.Sync();

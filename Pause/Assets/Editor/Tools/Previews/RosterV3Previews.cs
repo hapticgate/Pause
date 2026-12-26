@@ -69,15 +69,15 @@ public static class RosterV3Previews
             var evo = new PickCard { rarity = PickRarity.Epic, kind = PickKind.Combo, type = ea.type, slot = 0, otherSlot = 1, partA = ea.a, partB = ea.b, to = 1 };
             ScreenFitRunner.Run(Still("evo", (v, rig) =>
             {
-                v.SetGift(false, 1, true, false); v.Show(new[] { evo }, PickSource.BossVault, 2, 4, 4, 1, false, 15, 0f, 3); v.Snap();
-            }), device, System.IO.Path.Combine(dir, "2-evolution-moment-offer-" + tag + ".png"), 1600);
+                v.Show(new[] { evo }, PickSource.LevelUp, 0, 0, 4, 1, false, 15, 0f, 3); v.Snap();
+            }), device, System.IO.Path.Combine(dir, "2-evolution-moment-card-" + tag + ".png"), 1600);
             ScreenFitRunner.Run(Still("evo-banner", (v, rig) => { WorldBanner.Show(RosterMoments.Banner(evo), 5f, WorldBanner.Style.Classic, TagPalette.Role.Info); }), device,
                 System.IO.Path.Combine(dir, "2b-evolution-banner-" + tag + ".png"), 1600);
             var fusion = new PickCard { rarity = PickRarity.Legendary, kind = PickKind.Fusion, type = pair.type, slot = -1, otherSlot = -1, partA = pair.a, partB = pair.b, to = 1 };
             ScreenFitRunner.Run(Still("fusion", (v, rig) =>
             {
-                v.SetGift(false, 1, true, false); v.Show(new[] { fusion }, PickSource.BossVault, 2, 4, 4, 2, false, 15, 0f, 3); v.Snap();
-            }), device, System.IO.Path.Combine(dir, "3-fusion-unlock-offer-" + tag + ".png"), 1600);
+                v.Show(new[] { fusion }, PickSource.LevelUp, 0, 0, 4, 2, false, 15, 0f, 3); v.Snap();
+            }), device, System.IO.Path.Combine(dir, "3-fusion-unlock-card-" + tag + ".png"), 1600);
             ScreenFitRunner.Run(Still("fusion-banner", (v, rig) => { WorldBanner.Show(RosterMoments.Banner(fusion), 5f, WorldBanner.Style.Alarm, TagPalette.Role.Reward); }), device,
                 System.IO.Path.Combine(dir, "3b-fusion-banner-" + tag + ".png"), 1600);
             // the ATLAS LOG: three fusions found, the rest still ???

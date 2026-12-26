@@ -208,6 +208,7 @@ Each card rolls its own rarity; nothing in the run changes the odds.
 | Source | Common | Rare | Epic | Legendary |
 |---|---|---|---|---|
 | Level-up (the Enemy odds) | 72 | 23.5 | 4 | 0.5 |
+<!-- the two box rows: the old chest pick only (tests); boxes now roll upgrades, see "Elite chest and boss vault" -->
 | Elite chest (the Elite odds) | 0 | 70 | 27 | 3 |
 | Boss vault (the Boss odds) | 0 | 0 | 90 | 10 |
 
@@ -554,7 +555,12 @@ cannot be rerolled (the button stays greyed with "NO REROLL WHEN MAXED OUT"). A 
 `DroneChestPickup`, both in the Bastion vault art (`Resources/DronePicks/chest`, `vault`).
 
 - **Elite chest**: a killed elite drops one `DronePickDeck.EliteChestChance` (17%) of the time.
-- **Boss vault**: every destroyed boss drops one. All its items show in one line (two rows where the screen is narrow).
+- **Boss vault**: every destroyed boss drops one.
+- **Upgrades only**: a chest or vault (every tier, queue on or off, Random Mode too) gives +1 levels of what the squad already
+  has -- drones, evolutions, fusions, modules -- spread over different items (`DronePickDeck.GiftUpgrade`). Never a new
+  drone, module or recruit: those come from level-ups. With nothing left to raise, an item is a star dust card.
+- **One page**: all the items show together (in rows as the screen allows), a ready fusion or evolution is made on its own
+  and shown with them, and one tap collects the lot. No card after card, no TAKE / SKIP.
 - **Cards** (`BoxGifts`, one table; tier odds 70 / 22 / 6 / 2): elite chest 2 / 3 / 4 upgrades at 70 / 22 / 8%; boss vault
   3 / 4 / 5 / 6 at 70 / 22 / 6 / 2% (`VaultLine.Max` 6). The Shop boosts CHEST HAUL (50% more, cap 9, a second vault page) and RARE FINDS
   (rarer tiers, cards and items) change these for one run: docs/economy.md.
@@ -635,18 +641,15 @@ Every pick (level-up, and the cards a box used to deal) opens as a free pause: t
 a screen kick, one sound), the cards deal as reels, one tap skips the reveal, and after the pick **HOLD TO FLY** waits for the finger
 (the world stays frozen until the press, however many pauses are left; no pick ever spends one).
 
-Elite chests and boss vaults now **gift upgrades** (`DroneChestPickup.BoxesGift`, on by default): when the box has broken open, PAUSED! slams and
-(elite chests) each upgrade is its own card -- deals in, held 0.8 s (a tap moves on), flies into its drone. A boss vault is
-one line instead (below). Upgrades are random but useful: +1 level for an armed, not-maxed drone / module (`DroneTypes.MaxLevel`), or a new one
-while a slot is open; star dust only when nothing is left to raise. An upgrade that makes a fusion possible adds the fusion as its own
-card with TAKE / SKIP on an elite chest (never automatic); a boss vault merges it on its own.
-
-**Boss vaults are one line** (`DroneVaultLineView`, `DronePicks.IsVault`): when the opening ends, ALL the vault's items are rolled (each sees the
-last) and applied at once, any fusion they make possible merges on its own, and an item nothing can use is star dust. The popup shows
-them in ONE row (two on a narrow screen): each flies out of the opening and lands with a pop, a rarity burst, a shine sweep and a level
-tag that counts up (LV 3, then LV 3>4); a fusion shows EVOLVED! and a callout (EVOLVED: NAME!); then a final burst of confetti mixed with star dust pieces that grows with the reward (`VaultLine.Fx`, one table: items, rarities, a fusion and the box tier give points, the points pick the row). About
-2 to 2.5 s (`VaultLine.Length`); a tap skips to the end, a tap (or 1.1 s) after it flies every item into its drone, then HOLD TO FLY.
-No TAKE / SKIP, no choosing. Elite chests show their 2 to 4 upgrades one card at a time (SKIP ALL hands over the rest).
+Elite chests and boss vaults **give upgrades** (`DroneChestPickup.BoxesGift`, on by default): when the box has broken open, PAUSED!
+slams and EVERY item is on ONE page (`DroneVaultLineView`, `DronePicks.IsVault`), elite chest and boss vault alike. The items are rolled
+as the opening ends (each sees the last) and applied at once: +1 levels of what the squad already has, spread over different items, never
+a new drone, module or recruit; star dust only when nothing is left to raise. A ready fusion or evolution is made on its own and shown on
+the same page. The tiles stand in rows as the screen allows: each flies out of the opening and lands with a pop, a rarity burst, a shine
+sweep and a level tag that counts up (LV 3, then LV 3>4); a fusion shows EVOLVED! and a callout (EVOLVED: NAME!); then a final burst of
+confetti mixed with star dust pieces that grows with the reward (`VaultLine.Fx`, one table: items, rarities, a fusion and the box tier
+give points, the points pick the row). About 2 to 3 s (`VaultLine.Length`); a tap skips to the end, a tap (or 1.1 s) after it flies every
+item into its drone, then HOLD TO FLY. No TAKE / SKIP, no choosing.
 
 The counts are under **Elite chest and boss vault** above (`BoxGifts`).
 `DronePicks.FortuneMax` / `FortunePips` is the hook for the Fortune meter (pips draw under the stamp when it is above 0).

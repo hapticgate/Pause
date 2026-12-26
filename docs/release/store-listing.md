@@ -277,7 +277,7 @@ NEW IN 1.5.0
 LEVEL UP MID-RUN
 • Star dust now pours from every kill. Catch it to fill the level bar on your board.
 • Every level-up stops time: pick 1 of 3 drone upgrades. Bad hand? Reroll for a pause and some star dust.
-• Elites can drop a chest, and every boss leaves a vault packed with picks.
+• Elites can drop a chest, and every boss leaves a vault packed with upgrades.
 • 24 new achievements for leveling, fusing and mastering your drones.
 
 ALSO NEW

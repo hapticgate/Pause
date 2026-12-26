@@ -46,7 +46,7 @@ public static class UpgradeQueueTest
         {
             Setting();
             Order();
-            SmallUpgrades();
+            EveryLevelWaits();
             Chests();
             Touches();
             PauseCosts();
@@ -221,8 +221,6 @@ public static class UpgradeQueueTest
     static void ClosePick()
     {
         if (DronePicks.IsVault) DronePicks.CollectVault();
-        else if (DronePicks.IsOffer) DronePicks.AcceptOffer();
-        else if (DronePicks.IsGift) DronePicks.CollectGift();
         else for (int i = 0; i < 3 && DronePicks.IsOpen; i++) DronePicks.Choose(i);
     }
 
@@ -237,7 +235,7 @@ public static class UpgradeQueueTest
         Frame();
     }
 
-    // Levels that wait: banked while nothing may settle (before the run), so their cards are dealt when opened or settled.
+    // Levels that wait, and boxes with them: each level's cards are dealt when it is opened.
     static void Bank(int levels, int chests, int vaults)
     {
         score.RunHasStarted = false;
@@ -263,6 +261,14 @@ public static class UpgradeQueueTest
         }
     }
 
+    // Every card a plain +1 of something the squad has.
+    static bool Plain(PickCard[] cards)
+    {
+        bool plain = cards.Length > 0;
+        foreach (var c in cards) plain &= c.kind == PickKind.LevelUp && c.to == c.from + 1;
+        return plain;
+    }
+
     // A seed whose first level deals a real choice (a squad with sockets free), or nothing but plain levels (sockets full).
     static int Seed(bool small)
     {
@@ -274,7 +280,7 @@ public static class UpgradeQueueTest
             DronePicks.Roll = Seeded(seed);
             PickCard[] cards; PickRarity[] rarities; bool dust;
             DronePicks.DealLevel(out cards, out rarities, out dust);
-            if (UpgradeQueue.IsSmall(cards) == small) return seed;
+            if (Plain(cards) == small) return seed;
         }
         return -1;
     }
@@ -302,29 +308,6 @@ public static class UpgradeQueueTest
         if (small) FillSockets();
         DronePicks.Roll = Seeded(seed);
         return rig;
-    }
-
-    // How often a level-up is small in a run that takes its cards at random (the deal as it is: printed, not judged).
-    static void Measure()
-    {
-        const int runs = 200, levels = 30;
-        int[] small = new int[3], all = new int[3];
-        for (int run = 0; run < runs; run++)
-        {
-            Fresh(3, true, 1000 + run);
-            DroneSquad.CollectCore(DroneMode.Straight);
-            var roll = Seeded(5000 + run);
-            for (int p = 0; p < levels; p++)
-            {
-                PickCard[] cards; PickRarity[] rarities; bool dust;
-                DronePicks.DealLevel(out cards, out rarities, out dust);
-                int third = Mathf.Min(2, p / 10);
-                all[third]++;
-                if (UpgradeQueue.IsSmall(cards)) small[third]++;
-                DronePickDeck.Apply(cards[Mathf.Min(cards.Length - 1, Mathf.FloorToInt(roll() * cards.Length))]);
-            }
-        }
-        Debug.Log("[UPQUEUE] MEASURE level-ups that apply themselves: levels 1-10 " + small[0] + "/" + all[0] + ", 11-20 " + small[1] + "/" + all[1] + ", 21-30 " + small[2] + "/" + all[2]);
     }
 
     // ---- 1 ----------------------------------------------------------------------------------------------------------
@@ -367,39 +350,39 @@ public static class UpgradeQueueTest
               order == "LLCCV" && UpgradeQueue.At(2).tier == BoxTier.Rare && UpgradeQueue.At(3).tier == BoxTier.Elite && UpgradeQueue.Boxes == 3);
     }
 
-    static void SmallUpgrades()
+    // EVERY LEVEL-UP WAITS FOR THE PLAYER (user: "let player choose"): none takes itself, plain +1s included, and the row's +N
+    // is the number of choices that wait.
+    static void EveryLevelWaits()
     {
-        Measure();
         choiceSeed = Seed(false); smallSeed = Seed(true);
-        Check("a squad of six deals both kinds of level (seeds " + choiceSeed + " / " + smallSeed + ")", choiceSeed > 0 && smallSeed > 0);
+        Check("a squad of six deals both a mixed hand and a hand of plain levels (seeds " + choiceSeed + " / " + smallSeed + ")", choiceSeed > 0 && smallSeed > 0);
 
-        var plain = new PickCard { kind = PickKind.LevelUp, from = 1, to = 2 };
-        var jump = new PickCard { kind = PickKind.LevelUp, from = 1, to = 3 };
-        var fresh = new PickCard { kind = PickKind.NewType, to = 1 };
-        Check("small = every card a plain +1; a new drone, a jump or an empty hand waits",
-              UpgradeQueue.IsSmall(new[] { plain, plain, plain }) && !UpgradeQueue.IsSmall(new[] { plain, jump }) && !UpgradeQueue.IsSmall(new[] { plain, fresh }) && !UpgradeQueue.IsSmall(new PickCard[0]));
-
-        WithSeed(choiceSeed);
-        PickCard[] dealt; PickRarity[] rarities; bool dust;
-        DronePicks.DealLevel(out dealt, out rarities, out dust);
         WithSeed(choiceSeed);
         RunLevel.AddXp(RunLevel.Need(1));
         Frame();
-        bool same = UpgradeQueue.Count == 1 && UpgradeQueue.At(0).Dealt && UpgradeQueue.At(0).cards.Length == dealt.Length;
-        for (int i = 0; same && i < dealt.Length; i++) same = UpgradeQueue.At(0).cards[i].kind == dealt[i].kind && UpgradeQueue.At(0).cards[i].type == dealt[i].type && UpgradeQueue.At(0).cards[i].to == dealt[i].to;
-        Check("a level-up with a real choice waits, its cards the deal's own", same);
-        Check("... and nothing stops: no pick, the world not held, the finger still flying", !DronePicks.IsOpen && !DronePicks.HoldsWorld && DronePicks.PendingCount == 0 && TouchInput.IsPressed && UpgradeQueue.LevelPings == 1);
+        Check("a level-up waits: nothing stops, no pick, the world not held, the finger still flying",
+              UpgradeQueue.Count == 1 && !DronePicks.IsOpen && !DronePicks.HoldsWorld && DronePicks.PendingCount == 0 && TouchInput.IsPressed && UpgradeQueue.LevelPings == 1);
 
         WithSeed(smallSeed, 3, true);
-        int before = DroneBuild.Picks;
-        RunLevel.AddXp(RunLevel.Need(1));
-        Frame();
-        Check("a level-up of plain levels takes itself in flight", UpgradeQueue.Count == 0 && UpgradeQueue.SmallTaken == 1 && DroneBuild.Picks == before + 1 && !DronePicks.IsOpen && !DronePicks.HoldsWorld);
+        int before = DroneBuild.Picks, taken = DronePicks.Taken;
+        for (int i = 0; i < 4; i++) { RunLevel.AddXp(RunLevel.Need(RunLevel.Level)); Frame(); }
+        for (int i = 0; i < 200; i++) Frame();
+        Check("plain +1 hands wait too: four level-ups, four waiting, none taken (" + UpgradeQueue.CountOf(QueueKind.Level) + " waiting, " + (DroneBuild.Picks - before) + " taken)",
+              UpgradeQueue.CountOf(QueueKind.Level) == 4 && DroneBuild.Picks == before && DronePicks.Taken == taken && !DronePicks.IsOpen);
 
-        WithSeed(choiceSeed);
-        Bank(2, 0, 0);
-        UpgradeQueue.Settle();
-        Check("only the front level is dealt while it waits", UpgradeQueue.Count == 2 && UpgradeQueue.At(0).Dealt && !UpgradeQueue.At(1).Dealt);
+        // each one opened is three cards and a choice
+        Lift();
+        int choices = 0;
+        while (UpgradeQueue.CountOf(QueueKind.Level) > 0 && choices < 6)
+        {
+            int left = UpgradeQueue.CountOf(QueueKind.Level);
+            Tap(QueueKind.Level);
+            for (int i = 0; i < 200 && !DronePicks.IsOpen; i++) Frame();
+            if (!DronePicks.IsOpen || DronePicks.IsVault || DronePicks.Cards.Length != DronePickDeck.Cards || UpgradeQueue.CountOf(QueueKind.Level) != left - 1) break;
+            choices++;
+            Finish();
+        }
+        Check("... and each of the four is its own three-card choice (" + choices + ")", choices == 4 && DroneBuild.Picks == before + 4 && UpgradeQueue.Count == 0);
     }
 
     static void Chests()
@@ -422,7 +405,6 @@ public static class UpgradeQueueTest
     {
         WithSeed(choiceSeed);
         Bank(1, 1, 0);
-        UpgradeQueue.Settle();
         Lift();
         ShowRow();
         int pauses = score.pauseCounter;
@@ -488,7 +470,6 @@ public static class UpgradeQueueTest
         // the reroll's own pause is still its price
         WithSeed(choiceSeed, 5);
         Bank(1, 0, 0);
-        UpgradeQueue.Settle();
         Lift();
         Tap(QueueKind.Level);
         score.tutorialCurrency = 100f;
@@ -625,7 +606,7 @@ public static class UpgradeQueueTest
         {
             Frame();
             if (!DronePicks.IsOpen) continue;
-            pages.Add((DronePicks.Source == PickSource.LevelUp ? (DronePicks.IsVault ? "0small" : "1card") : DronePicks.Source == PickSource.EliteChest ? "2chest" : "3vault") + (DronePicks.IsOffer ? "?" : ""));
+            pages.Add(DronePicks.Source == PickSource.LevelUp ? "1card" : DronePicks.Source == PickSource.EliteChest ? "2chest" : "3vault");
             ClosePick();
         }
         return pages;
@@ -652,19 +633,35 @@ public static class UpgradeQueueTest
         UpgradeQueue.BeginDrain();
         var pages = Drain();
         string line = string.Join(" ", pages);
-        // (an evolution's offer may come between a box's pages: it is the box's own)
         int rank = 0; bool rising = true;
-        foreach (var p in pages)
-        {
-            if (p.EndsWith("?")) continue;
-            int r = p[0] - '0';
-            if (r == 0) { rising &= rank <= 1; continue; }   // (plain levels dealt after a choice go up with it)
-            rising &= r >= rank; rank = r;
-        }
+        foreach (var p in pages) { int r = p[0] - '0'; rising &= r >= rank; rank = r; }
         Check("a drain of twelve: everything opens, rising (" + line + ")", rising && !UpgradeQueue.Draining && UpgradeQueue.Count == 0 && UpgradeQueue.Beats == 1 &&
-              pages.FindAll(p => p == "2chest").Count == 3 && pages.FindAll(p => p == "3vault").Count >= 1 && pages[pages.Count - 1].StartsWith("3"));
+              pages.FindAll(p => p == "1card").Count == 8 && pages.FindAll(p => p == "2chest").Count == 3 && pages.FindAll(p => p == "3vault").Count == 1 && pages[pages.Count - 1].StartsWith("3"));
         Press();
         Check("... no pause spent, and the press that flies on does no damage", score.pauseCounter == pauses && lastBlink == BlinkKind.Free);
+
+        // MANY LEVELS AFTER A BOSS STAY QUICK: the next cards are dealt as soon as the last item lands -- no box, no beat between
+        WithSeed(choiceSeed);
+        Bank(12, 0, 0);
+        Lift();
+        UpgradeQueue.BeginDrain();
+        float longest = 0f, gap = 0f;
+        int cardsUp = 0, openings = 0, beatsBetween = 0;
+        for (int i = 0; i < 2000 && UpgradeQueue.Draining; i++)
+        {
+            Frame();
+            openings = Mathf.Max(openings, DroneChestOpening.Playing);
+            if (DronePicks.IsOpen)
+            {
+                if (cardsUp > 0) longest = Mathf.Max(longest, gap);
+                cardsUp++; gap = 0f;
+                ClosePick();
+                beatsBetween += UpgradeQueue.Count > 0 ? UpgradeQueue.Beats : 0;
+            }
+            else if (UpgradeQueue.Count > 0) gap += Dt;
+        }
+        Check("twelve levels drain as twelve choices straight after each other (longest gap " + longest.ToString("0.00") + " s, the item's flight " + DronePicks.ResolveGap + " s), no box, one beat at the end",
+              cardsUp == 12 && openings == 0 && beatsBetween == 0 && UpgradeQueue.Beats == 1 && longest <= DronePicks.ResolveGap + .15f);
 
         WithSeed(choiceSeed);
         var box = DroneChestPickup.Spawn(PickSource.EliteChest, new Vector3(1f, 2f, 0f));
@@ -781,8 +778,7 @@ public static class UpgradeQueueTest
         Check("... and once it is answered the pick may open", DronePicks.CanOpen);
     }
 
-    // Two evolutions that share a drone, both ready at once: after the first is taken the second is dropped, never a card
-    // whose TAKE cannot work.
+    // Two evolutions that share a drone, both ready at once: the box makes one, and the other is not left as a dead card.
     static void TwoEvolutions()
     {
         WithSeed(choiceSeed);
@@ -798,17 +794,22 @@ public static class UpgradeQueueTest
                    DroneBuild.AddModule(0, all[second].b, DroneTypes.MaxLevel);
         ulong ready = DronePickDeck.ReadyEvolutions();
         Check("both are ready on the one drone", set && (ready & (ready - 1UL)) != 0UL);
-        typeof(DronePicks).GetMethod("QueueNewEvolutions", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-            .Invoke(null, new object[] { 0UL, PickSource.EliteChest });
-        int offered = DronePicks.PendingCount;
+        DronePicks.QueueBox(PickSource.EliteChest, 2);
         Lift();
-        for (int i = 0; i < 120; i++) { Frame(); if (DronePicks.IsOpen) ClosePick(); }
-        Check("two offers were queued; one is taken and no dead card is left up (" + offered + " offered)",
-              offered == 2 && !DronePicks.IsOpen && DronePicks.PendingCount == 0 && (DroneBuild.Owns(all[first].type) || DroneBuild.Owns(all[second].type)));
+        int made = 0;
+        for (int i = 0; i < 120; i++)
+        {
+            Frame();
+            if (!DronePicks.IsOpen) continue;
+            if (DronePicks.IsVault) foreach (var c in DronePicks.Cards) if (c.kind == PickKind.Combo) made++;
+            ClosePick();
+        }
+        Check("the chest makes one of them on its page and nothing dead is left up (" + made + " made)",
+              made == 1 && !DronePicks.IsOpen && DronePicks.PendingCount == 0 && (DroneBuild.Owns(all[first].type) != DroneBuild.Owns(all[second].type)));
     }
 
     // CHEST HAUL against the queue: a box banked shut holds 50 % more when it is opened, later in the same run, from the
-    // row or as a drain page; a hauled vault's two pages drain to the end; Random Mode with both boosts still takes a
+    // row or as a drain page; a hauled vault drains to the end; Random Mode with both boosts still takes a
     // caught chest in flight.
     static void BoostSeams()
     {
@@ -817,7 +818,8 @@ public static class UpgradeQueueTest
         Bank(0, 1, 0);
         Lift();
         Tap(QueueKind.Chest);
-        int fromRow = DronePicks.PendingCount + (DronePicks.IsOpen ? 1 : 0);
+        for (int i = 0; i < 200 && !DronePicks.IsOpen; i++) Frame();
+        int fromRow = DronePicks.IsOpen && DronePicks.IsVault ? DronePicks.Cards.Length : 0;
         Finish(); Press();
         Check("CHEST HAUL: a banked chest opened from the row holds 3, not 2 (" + fromRow + ")", fromRow == 3);
 
@@ -1011,6 +1013,26 @@ public static class UpgradeQueueTest
                     seen = seen.width <= 0f ? r : Rect.MinMaxRect(Mathf.Min(seen.xMin, r.xMin), Mathf.Min(seen.yMin, r.yMin), Mathf.Max(seen.xMax, r.xMax), Mathf.Max(seen.yMax, r.yMax));
                 }
                 if (Mathf.Abs(seen.center.x - device.w * .5f) > 2f) why = "off the middle " + seen;
+                Rect lane = TopBand.LaneRect(safe, ScreenInfo.Size);
+                if (seen.xMin < lane.xMin - 1f || seen.xMax > lane.xMax + 1f) why = "over a side rail " + seen + " / " + lane;
+                // the chests' "x2": clear of its plate's edge and of the name under it
+                int counted = 0;
+                for (int i = 0; i < UpgradeQueue.ChipCount; i++)
+                {
+                    var count = chips.Find("Chip" + i + "/Count").GetComponent<Text>();
+                    var label = chips.Find("Chip" + i + "/Label").GetComponent<Text>();
+                    if (!count.text.StartsWith("x")) continue;
+                    counted++;
+                    var plate = rig.PixelRect(chips.Find("Chip" + i + "/Plate") as RectTransform);
+                    var box = rig.PixelRect(count.rectTransform);
+                    var name = rig.PixelRect(label.rectTransform);
+                    float unit = box.width / count.rectTransform.rect.width;
+                    float right = box.center.x + count.preferredWidth * unit * .5f, low = box.center.y - count.fontSize * .36f * unit;
+                    float nameTop = name.center.y + label.fontSize * .36f * unit;
+                    if (plate.xMax - right < 16f * unit) why = count.text + " on the plate's edge " + right + " / " + plate.xMax;
+                    if (low - nameTop < 16f * unit) why = count.text + " on the name " + low + " / " + nameTop;
+                }
+                if (counted == 0) why = "no count to measure";
             }), device, null, 0);
             Check(id + ": the pause row is on the safe area, clear of the board, the top buttons, the finger hint and the ship" + (why != null ? " (" + why + ")" : ""), shot.error == null && why == null);
 
@@ -1132,7 +1154,8 @@ public static class UpgradeQueueTest
             if (seen.width <= 0f) { wrong.Add(what + ": no row"); return; }
             float off = seen.center.x - ScreenInfo.Width * .5f;
             worst = Mathf.Max(worst, Mathf.Abs(off));
-            if (Mathf.Abs(off) > 2f || seen.xMin < -1f || seen.xMax > ScreenInfo.Width + 1f) wrong.Add(what + ": " + off.ToString("0") + " px off the middle, " + seen);
+            var lane = TopBand.LaneRect(ScreenInfo.SafeArea, ScreenInfo.Size);
+            if (Mathf.Abs(off) > 2f || seen.xMin < lane.xMin - 1f || seen.xMax > lane.xMax + 1f) wrong.Add(what + ": " + off.ToString("0") + " px off the middle, " + seen + " in the lane " + lane);
         };
         System.Action<int, int, int> bank = (levels, chests, vaults) => { UpgradeQueue.BeginRun(); Bank(levels, chests, vaults); };
         try
@@ -1304,6 +1327,15 @@ public static class UpgradeQueueTest
                 }
         }
         finally { rowItems = 3; ScreenFitScreens.PausedWorld = -1; }
+        // a normal and an EPIC elite chest's page, and a boss drain with three levels waiting (one choice after another)
+        foreach (string id in new[] { "flip7-1080x2520", "flip7-cover-948x1048" })
+        {
+            var device = Device(id);
+            if (device == null) continue;
+            Shoot(device, Path.Combine(dir, "chest-normal-" + id + ".png"), Page(false, 0, 0));
+            Shoot(device, Path.Combine(dir, "chest-epic-" + id + ".png"), Page(false, 0, 0, BoxTier.Elite));
+            for (int i = 0; i < 3; i++) Shoot(device, Path.Combine(dir, "drain3-" + id + "-" + i + ".png"), Page(true, i, 3));
+        }
     }
 
     static void Stills(string dir)
@@ -1323,14 +1355,14 @@ public static class UpgradeQueueTest
             // a chest opened from the row: the box shaking and breaking, then its rewards
             float[] times = { .1f, .45f, .72f, 1.05f };
             for (int i = 0; i < times.Length; i++) Shoot(device, Path.Combine(dir, "row-chest-" + id + "-" + i + ".png"), Opening(PickSource.EliteChest, times[i]));
-            Shoot(device, Path.Combine(dir, "row-chest-" + id + "-4.png"), Page(false, 0, 0, false));
-            // the boss drain: the plain levels on one page, a choice, a chest's box and page, the vault's box and page
-            Shoot(device, Path.Combine(dir, "drain-" + id + "-0.png"), Page(true, 0, 4, true));
-            Shoot(device, Path.Combine(dir, "drain-" + id + "-1.png"), Page(true, 0, 1, false));
+            Shoot(device, Path.Combine(dir, "row-chest-" + id + "-4.png"), Page(false, 0, 0));
+            // the boss drain: two level choices, a chest's box and page, the vault's box and page
+            Shoot(device, Path.Combine(dir, "drain-" + id + "-0.png"), Page(true, 0, 2));
+            Shoot(device, Path.Combine(dir, "drain-" + id + "-1.png"), Page(true, 1, 2));
             Shoot(device, Path.Combine(dir, "drain-" + id + "-2.png"), Opening(PickSource.EliteChest, .72f));
-            Shoot(device, Path.Combine(dir, "drain-" + id + "-3.png"), Page(true, 1, 1, false));
+            Shoot(device, Path.Combine(dir, "drain-" + id + "-3.png"), Page(true, 2, 2));
             Shoot(device, Path.Combine(dir, "drain-" + id + "-4.png"), Opening(PickSource.BossVault, 1.3f));
-            Shoot(device, Path.Combine(dir, "drain-" + id + "-5.png"), Page(true, 2, 1, false));
+            Shoot(device, Path.Combine(dir, "drain-" + id + "-5.png"), Page(true, 3, 2));
         }
     }
 
@@ -1354,12 +1386,11 @@ public static class UpgradeQueueTest
     }
 
     // The `page`th card screen of a drain (drain: all of a boss's payday; else one chest opened from the row).
-    static System.Action<ScreenFitRig, UpgradeQueueRunner> Page(bool drain, int page, int levels, bool plain)
+    static System.Action<ScreenFitRig, UpgradeQueueRunner> Page(bool drain, int page, int levels, BoxTier tier = BoxTier.Normal)
     {
         return (rig, runner) =>
         {
             Squad();
-            if (plain) FillSockets();
             UpgradeQueue.BeginRun();
             DronePicks.BeginRun();
             DroneChestPickup.BoxesGift = true;
@@ -1375,7 +1406,7 @@ public static class UpgradeQueueTest
             }
             else
             {
-                UpgradeQueue.BankBox(PickSource.EliteChest, BoxTier.Normal);
+                UpgradeQueue.BankBox(PickSource.EliteChest, tier);
                 UpgradeQueue.Take(QueueKind.Chest);
             }
             int seen = 0;

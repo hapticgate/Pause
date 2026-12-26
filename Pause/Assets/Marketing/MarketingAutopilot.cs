@@ -342,13 +342,6 @@ public class MarketingAutopilot : MonoBehaviour
             if (OnEvent != null) OnEvent("pick_open");
         }
         pickT += dt;
-        // an EVOLUTION OFFER has no card to tap (TAKE | SKIP): the pilot takes it once it has been on screen its reading time. (It
-        // tapped the card's row for ever: a chest that offered an evolution held the world until the run's clock ran out.)
-        if (DronePicks.IsOffer)
-        {
-            if (pickT >= pickWait) DronePicks.AcceptOffer();
-            return;
-        }
         if (pickStage == 1)
         {
             if (pickT < pickWait || !DronePickView.Landed(Time.unscaledTime - DronePicks.OpenedAt)) return;

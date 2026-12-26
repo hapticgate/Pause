@@ -156,10 +156,12 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
         float x = -width * .5f;
         for (int i = 0; i < chipCount; i++) { AtlasLogUi.Place(chips[i].root, new Rect(x, -height * .5f, plate, PlateHeight)); x += plate + ChipGap; }
 
-        // the screen's own centre; as wide as the safe area allows either side of it, and no button under a finger's size
+        // the screen's own centre; as wide as the lane (inside the safe area and the side rails) allows either side of it,
+        // and no button under a finger's size
         Rect safe = ScreenInfo.SafeArea;
+        Rect lane = TopBand.LaneRect(safe, ScreenInfo.Size);
         float centre = ScreenInfo.Width * .5f;
-        float room = 2f * Mathf.Min(centre - safe.xMin, safe.xMax - centre) - 2f * EdgeMargin * sf;
+        float room = 2f * Mathf.Min(centre - lane.xMin, lane.xMax - centre) - 2f * EdgeMargin * sf;
         float most = Mathf.Min(1f, room / Mathf.Max(1f, width * sf));
         float finger = UiScale.Active ? UiScale.MinTapPointsFor(ScreenInfo.IsIos) * UiScale.PxPerPoint : 48f * sf;
         float least = Mathf.Min(most, finger / (Mathf.Min(plate, PlateHeight) * sf));
@@ -211,7 +213,8 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
             AtlasLogUi.Place(c.icon.rectTransform, top);
             c.count.fontSize = BoxCountSize;
             c.count.text = n > 1 ? "x" + n : "";
-            AtlasLogUi.Place(c.count.rectTransform, new Rect(14f, top.yMin - 4f, half - 18f, 46f));
+            // over the box's lower right corner, clear of the plate's edge and of the name under it
+            AtlasLogUi.Place(c.count.rectTransform, new Rect(4f, top.yMin + 6f, half - 26f, 46f));
         }
         c.label.text = level ? (n > 1 ? "LEVELS" : "LEVEL UP") : kind == QueueKind.Vault ? "VAULT" : n > 1 ? "CHESTS" : "CHEST";
         c.label.fontSize = NameSize;
