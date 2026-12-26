@@ -32,6 +32,7 @@ public static class BossReachTest
                 string reachOf = "";
                 for (int id = 0; id < ShipId.Count; id++) reachOf += id + ":" + RosterAttacks.HullReach(id).ToString("0.00") + " ";
                 Debug.Log("[REACH] hull reach by ship " + reachOf + "; in-game scale " + ShipScale.For("playLevel").ToString("0.00"));
+                NoPink();
                 for (int w = 0; w < WorldManager.LiveWorldCount; w++) Fight(w);
             }
             finally { RunLevel.ForceForTests = run; DroneWave2.ForceForTests = wave2; }
@@ -56,6 +57,24 @@ public static class BossReachTest
         Check("one that misses the ship is drawn whole", RosterAttacks.ClipOffHull(ref a, b, Vector2.zero, .5f) && a.x == 2f);
         a = new Vector2(0f, -2f);
         Check("one that would end on the ship is not drawn", !RosterAttacks.ClipOffHull(ref a, Vector2.zero, Vector2.zero, .5f));
+    }
+
+    // Pink is Space's alone: no dart of any drone, in any world, is pink, rose or salmon (the MINELAYER family's own colour, lifted, was).
+    static void NoPink()
+    {
+        Check("salmon, rose and magenta are pink; flame orange, gold, cyan and violet are not",
+              RosterAttacks.Pinkish(new Color(.86f, .5f, .53f)) && RosterAttacks.Pinkish(new Color(1f, .6f, .75f)) && RosterAttacks.Pinkish(new Color(1f, .31f, .88f)) &&
+              !RosterAttacks.Pinkish(new Color(1f, .55f, .15f)) && !RosterAttacks.Pinkish(new Color(1f, .86f, .35f)) && !RosterAttacks.Pinkish(new Color(.35f, 1f, .95f)) && !RosterAttacks.Pinkish(new Color(.72f, .61f, 1f)));
+        string bad = "";
+        for (int w = 0; w < WorldManager.Worlds.Length; w++)
+            for (int i = 1; i < RosterV3Data.Count; i++)
+            {
+                var type = (DroneType)i;
+                if (!RosterAttacks.ReachesBoss(type) && type != DroneType.Sapper && type != DroneType.Stormwall) continue;
+                Color tail = RosterAttacks.ReachColour(type, w), head = RosterAttacks.ReachHead(type, w);
+                if (RosterAttacks.Pinkish(tail) || RosterAttacks.Pinkish(head) || RosterAttacks.NearCue(tail, w)) bad += DroneTypes.Name(type) + " in world " + w + "; ";
+            }
+        Check("no dart's head or tail is pink or near the world's cue colour, for every drone that throws one, in every world" + (bad.Length > 0 ? " -- " + bad : ""), bad.Length == 0);
     }
 
     static void Fight(int world)
