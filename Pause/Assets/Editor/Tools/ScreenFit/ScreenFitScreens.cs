@@ -2044,9 +2044,11 @@ public static class ScreenFitScreens
     // The run's flight view (HUD, ship, backdrop) in `world` (captures that stage their own moment on top).
     public static void GameInWorld(ScreenFitRig rig, int world) { Game(rig, GameShot.Launch, world); }
 
+    public static int PausedWorld = -1;   // (captures: the world behind "game-paused"; -1: Space)
+
     static void Game(ScreenFitRig rig, GameShot shot, int worldOverride = -1)
     {
-        int world = worldOverride >= 0 ? worldOverride : shot == GameShot.BossIntro ? 1 : shot == GameShot.PortalPressure ? 3 : shot == GameShot.BossFight ? 2 : 0;
+        int world = worldOverride >= 0 ? worldOverride : shot == GameShot.Paused && PausedWorld >= 0 ? PausedWorld : shot == GameShot.BossIntro ? 1 : shot == GameShot.PortalPressure ? 3 : shot == GameShot.BossFight ? 2 : 0;
         var styler = WorldBase(rig, world, shot == GameShot.Paused);
         Rect view = rig.WorldView;
 

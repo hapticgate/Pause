@@ -46,7 +46,7 @@ public static class UpgradeQueueTest
         {
             Setting();
             Order();
-            SmallUpgrades();
+            EveryLevelWaits();
             Chests();
             Touches();
             PauseCosts();
@@ -61,8 +61,12 @@ public static class UpgradeQueueTest
             BoostSeams();
             SwitchedOff();
             Layout();
+            Centred();
+            RowTaps();
             string stills = System.Environment.GetEnvironmentVariable("PAUSE_UPGRADEQUEUE_STILLS");
             if (!string.IsNullOrEmpty(stills)) Stills(stills);
+            string rows = System.Environment.GetEnvironmentVariable("PAUSE_ROW_STILLS");
+            if (!string.IsNullOrEmpty(rows)) RowStills(rows);
         }
         finally
         {
@@ -217,8 +221,6 @@ public static class UpgradeQueueTest
     static void ClosePick()
     {
         if (DronePicks.IsVault) DronePicks.CollectVault();
-        else if (DronePicks.IsOffer) DronePicks.AcceptOffer();
-        else if (DronePicks.IsGift) DronePicks.CollectGift();
         else for (int i = 0; i < 3 && DronePicks.IsOpen; i++) DronePicks.Choose(i);
     }
 
@@ -233,7 +235,7 @@ public static class UpgradeQueueTest
         Frame();
     }
 
-    // Levels that wait: banked while nothing may settle (before the run), so their cards are dealt when opened or settled.
+    // Levels that wait, and boxes with them: each level's cards are dealt when it is opened.
     static void Bank(int levels, int chests, int vaults)
     {
         score.RunHasStarted = false;
@@ -259,6 +261,14 @@ public static class UpgradeQueueTest
         }
     }
 
+    // Every card a plain +1 of something the squad has.
+    static bool Plain(PickCard[] cards)
+    {
+        bool plain = cards.Length > 0;
+        foreach (var c in cards) plain &= c.kind == PickKind.LevelUp && c.to == c.from + 1;
+        return plain;
+    }
+
     // A seed whose first level deals a real choice (a squad with sockets free), or nothing but plain levels (sockets full).
     static int Seed(bool small)
     {
@@ -270,7 +280,7 @@ public static class UpgradeQueueTest
             DronePicks.Roll = Seeded(seed);
             PickCard[] cards; PickRarity[] rarities; bool dust;
             DronePicks.DealLevel(out cards, out rarities, out dust);
-            if (UpgradeQueue.IsSmall(cards) == small) return seed;
+            if (Plain(cards) == small) return seed;
         }
         return -1;
     }
@@ -298,29 +308,6 @@ public static class UpgradeQueueTest
         if (small) FillSockets();
         DronePicks.Roll = Seeded(seed);
         return rig;
-    }
-
-    // How often a level-up is small in a run that takes its cards at random (the deal as it is: printed, not judged).
-    static void Measure()
-    {
-        const int runs = 200, levels = 30;
-        int[] small = new int[3], all = new int[3];
-        for (int run = 0; run < runs; run++)
-        {
-            Fresh(3, true, 1000 + run);
-            DroneSquad.CollectCore(DroneMode.Straight);
-            var roll = Seeded(5000 + run);
-            for (int p = 0; p < levels; p++)
-            {
-                PickCard[] cards; PickRarity[] rarities; bool dust;
-                DronePicks.DealLevel(out cards, out rarities, out dust);
-                int third = Mathf.Min(2, p / 10);
-                all[third]++;
-                if (UpgradeQueue.IsSmall(cards)) small[third]++;
-                DronePickDeck.Apply(cards[Mathf.Min(cards.Length - 1, Mathf.FloorToInt(roll() * cards.Length))]);
-            }
-        }
-        Debug.Log("[UPQUEUE] MEASURE level-ups that apply themselves: levels 1-10 " + small[0] + "/" + all[0] + ", 11-20 " + small[1] + "/" + all[1] + ", 21-30 " + small[2] + "/" + all[2]);
     }
 
     // ---- 1 ----------------------------------------------------------------------------------------------------------
@@ -363,39 +350,39 @@ public static class UpgradeQueueTest
               order == "LLCCV" && UpgradeQueue.At(2).tier == BoxTier.Rare && UpgradeQueue.At(3).tier == BoxTier.Elite && UpgradeQueue.Boxes == 3);
     }
 
-    static void SmallUpgrades()
+    // EVERY LEVEL-UP WAITS FOR THE PLAYER (user: "let player choose"): none takes itself, plain +1s included, and the row's +N
+    // is the number of choices that wait.
+    static void EveryLevelWaits()
     {
-        Measure();
         choiceSeed = Seed(false); smallSeed = Seed(true);
-        Check("a squad of six deals both kinds of level (seeds " + choiceSeed + " / " + smallSeed + ")", choiceSeed > 0 && smallSeed > 0);
+        Check("a squad of six deals both a mixed hand and a hand of plain levels (seeds " + choiceSeed + " / " + smallSeed + ")", choiceSeed > 0 && smallSeed > 0);
 
-        var plain = new PickCard { kind = PickKind.LevelUp, from = 1, to = 2 };
-        var jump = new PickCard { kind = PickKind.LevelUp, from = 1, to = 3 };
-        var fresh = new PickCard { kind = PickKind.NewType, to = 1 };
-        Check("small = every card a plain +1; a new drone, a jump or an empty hand waits",
-              UpgradeQueue.IsSmall(new[] { plain, plain, plain }) && !UpgradeQueue.IsSmall(new[] { plain, jump }) && !UpgradeQueue.IsSmall(new[] { plain, fresh }) && !UpgradeQueue.IsSmall(new PickCard[0]));
-
-        WithSeed(choiceSeed);
-        PickCard[] dealt; PickRarity[] rarities; bool dust;
-        DronePicks.DealLevel(out dealt, out rarities, out dust);
         WithSeed(choiceSeed);
         RunLevel.AddXp(RunLevel.Need(1));
         Frame();
-        bool same = UpgradeQueue.Count == 1 && UpgradeQueue.At(0).Dealt && UpgradeQueue.At(0).cards.Length == dealt.Length;
-        for (int i = 0; same && i < dealt.Length; i++) same = UpgradeQueue.At(0).cards[i].kind == dealt[i].kind && UpgradeQueue.At(0).cards[i].type == dealt[i].type && UpgradeQueue.At(0).cards[i].to == dealt[i].to;
-        Check("a level-up with a real choice waits, its cards the deal's own", same);
-        Check("... and nothing stops: no pick, the world not held, the finger still flying", !DronePicks.IsOpen && !DronePicks.HoldsWorld && DronePicks.PendingCount == 0 && TouchInput.IsPressed && UpgradeQueue.LevelPings == 1);
+        Check("a level-up waits: nothing stops, no pick, the world not held, the finger still flying",
+              UpgradeQueue.Count == 1 && !DronePicks.IsOpen && !DronePicks.HoldsWorld && DronePicks.PendingCount == 0 && TouchInput.IsPressed && UpgradeQueue.LevelPings == 1);
 
         WithSeed(smallSeed, 3, true);
-        int before = DroneBuild.Picks;
-        RunLevel.AddXp(RunLevel.Need(1));
-        Frame();
-        Check("a level-up of plain levels takes itself in flight", UpgradeQueue.Count == 0 && UpgradeQueue.SmallTaken == 1 && DroneBuild.Picks == before + 1 && !DronePicks.IsOpen && !DronePicks.HoldsWorld);
+        int before = DroneBuild.Picks, taken = DronePicks.Taken;
+        for (int i = 0; i < 4; i++) { RunLevel.AddXp(RunLevel.Need(RunLevel.Level)); Frame(); }
+        for (int i = 0; i < 200; i++) Frame();
+        Check("plain +1 hands wait too: four level-ups, four waiting, none taken (" + UpgradeQueue.CountOf(QueueKind.Level) + " waiting, " + (DroneBuild.Picks - before) + " taken)",
+              UpgradeQueue.CountOf(QueueKind.Level) == 4 && DroneBuild.Picks == before && DronePicks.Taken == taken && !DronePicks.IsOpen);
 
-        WithSeed(choiceSeed);
-        Bank(2, 0, 0);
-        UpgradeQueue.Settle();
-        Check("only the front level is dealt while it waits", UpgradeQueue.Count == 2 && UpgradeQueue.At(0).Dealt && !UpgradeQueue.At(1).Dealt);
+        // each one opened is three cards and a choice
+        Lift();
+        int choices = 0;
+        while (UpgradeQueue.CountOf(QueueKind.Level) > 0 && choices < 6)
+        {
+            int left = UpgradeQueue.CountOf(QueueKind.Level);
+            Tap(QueueKind.Level);
+            for (int i = 0; i < 200 && !DronePicks.IsOpen; i++) Frame();
+            if (!DronePicks.IsOpen || DronePicks.IsVault || DronePicks.Cards.Length != DronePickDeck.Cards || UpgradeQueue.CountOf(QueueKind.Level) != left - 1) break;
+            choices++;
+            Finish();
+        }
+        Check("... and each of the four is its own three-card choice (" + choices + ")", choices == 4 && DroneBuild.Picks == before + 4 && UpgradeQueue.Count == 0);
     }
 
     static void Chests()
@@ -418,7 +405,6 @@ public static class UpgradeQueueTest
     {
         WithSeed(choiceSeed);
         Bank(1, 1, 0);
-        UpgradeQueue.Settle();
         Lift();
         ShowRow();
         int pauses = score.pauseCounter;
@@ -432,9 +418,9 @@ public static class UpgradeQueueTest
         UpgradeQueue.HideChips();
         UpgradeQueue.SetChips(rects, new[] { QueueKind.Level, QueueKind.Chest }, 2, 24f);
         finger = rects[0].center; down = true;
-        Check("a finger on a chip before the row is armed flies", TouchInput.IsPressed && !UpgradeQueue.Pressing);
+        Check("a tap on a chip before the row is armed never flies on", !TouchInput.IsPressed && UpgradeQueue.Pressing);
         Frame(); down = false; Frame(); Frame();
-        Check("... and takes nothing", UpgradeQueue.Taken == 0 && UpgradeQueue.Count == 2);
+        Check("... and takes nothing", UpgradeQueue.Taken == 0 && UpgradeQueue.Count == 2 && score.pauseCounter == pauses - 1 && !UpgradeQueue.HoldsWorld);
 
         ShowRow();
         finger = rects[0].center; down = true; Frame();
@@ -484,7 +470,6 @@ public static class UpgradeQueueTest
         // the reroll's own pause is still its price
         WithSeed(choiceSeed, 5);
         Bank(1, 0, 0);
-        UpgradeQueue.Settle();
         Lift();
         Tap(QueueKind.Level);
         score.tutorialCurrency = 100f;
@@ -621,7 +606,7 @@ public static class UpgradeQueueTest
         {
             Frame();
             if (!DronePicks.IsOpen) continue;
-            pages.Add((DronePicks.Source == PickSource.LevelUp ? (DronePicks.IsVault ? "0small" : "1card") : DronePicks.Source == PickSource.EliteChest ? "2chest" : "3vault") + (DronePicks.IsOffer ? "?" : ""));
+            pages.Add(DronePicks.Source == PickSource.LevelUp ? "1card" : DronePicks.Source == PickSource.EliteChest ? "2chest" : "3vault");
             ClosePick();
         }
         return pages;
@@ -648,19 +633,35 @@ public static class UpgradeQueueTest
         UpgradeQueue.BeginDrain();
         var pages = Drain();
         string line = string.Join(" ", pages);
-        // (an evolution's offer may come between a box's pages: it is the box's own)
         int rank = 0; bool rising = true;
-        foreach (var p in pages)
-        {
-            if (p.EndsWith("?")) continue;
-            int r = p[0] - '0';
-            if (r == 0) { rising &= rank <= 1; continue; }   // (plain levels dealt after a choice go up with it)
-            rising &= r >= rank; rank = r;
-        }
+        foreach (var p in pages) { int r = p[0] - '0'; rising &= r >= rank; rank = r; }
         Check("a drain of twelve: everything opens, rising (" + line + ")", rising && !UpgradeQueue.Draining && UpgradeQueue.Count == 0 && UpgradeQueue.Beats == 1 &&
-              pages.FindAll(p => p == "2chest").Count == 3 && pages.FindAll(p => p == "3vault").Count >= 1 && pages[pages.Count - 1].StartsWith("3"));
+              pages.FindAll(p => p == "1card").Count == 8 && pages.FindAll(p => p == "2chest").Count == 3 && pages.FindAll(p => p == "3vault").Count == 1 && pages[pages.Count - 1].StartsWith("3"));
         Press();
         Check("... no pause spent, and the press that flies on does no damage", score.pauseCounter == pauses && lastBlink == BlinkKind.Free);
+
+        // MANY LEVELS AFTER A BOSS STAY QUICK: the next cards are dealt as soon as the last item lands -- no box, no beat between
+        WithSeed(choiceSeed);
+        Bank(12, 0, 0);
+        Lift();
+        UpgradeQueue.BeginDrain();
+        float longest = 0f, gap = 0f;
+        int cardsUp = 0, openings = 0, beatsBetween = 0;
+        for (int i = 0; i < 2000 && UpgradeQueue.Draining; i++)
+        {
+            Frame();
+            openings = Mathf.Max(openings, DroneChestOpening.Playing);
+            if (DronePicks.IsOpen)
+            {
+                if (cardsUp > 0) longest = Mathf.Max(longest, gap);
+                cardsUp++; gap = 0f;
+                ClosePick();
+                beatsBetween += UpgradeQueue.Count > 0 ? UpgradeQueue.Beats : 0;
+            }
+            else if (UpgradeQueue.Count > 0) gap += Dt;
+        }
+        Check("twelve levels drain as twelve choices straight after each other (longest gap " + longest.ToString("0.00") + " s, the item's flight " + DronePicks.ResolveGap + " s), no box, one beat at the end",
+              cardsUp == 12 && openings == 0 && beatsBetween == 0 && UpgradeQueue.Beats == 1 && longest <= DronePicks.ResolveGap + .15f);
 
         WithSeed(choiceSeed);
         var box = DroneChestPickup.Spawn(PickSource.EliteChest, new Vector3(1f, 2f, 0f));
@@ -777,8 +778,7 @@ public static class UpgradeQueueTest
         Check("... and once it is answered the pick may open", DronePicks.CanOpen);
     }
 
-    // Two evolutions that share a drone, both ready at once: after the first is taken the second is dropped, never a card
-    // whose TAKE cannot work.
+    // Two evolutions that share a drone, both ready at once: the box makes one, and the other is not left as a dead card.
     static void TwoEvolutions()
     {
         WithSeed(choiceSeed);
@@ -794,17 +794,22 @@ public static class UpgradeQueueTest
                    DroneBuild.AddModule(0, all[second].b, DroneTypes.MaxLevel);
         ulong ready = DronePickDeck.ReadyEvolutions();
         Check("both are ready on the one drone", set && (ready & (ready - 1UL)) != 0UL);
-        typeof(DronePicks).GetMethod("QueueNewEvolutions", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-            .Invoke(null, new object[] { 0UL, PickSource.EliteChest });
-        int offered = DronePicks.PendingCount;
+        DronePicks.QueueBox(PickSource.EliteChest, 2);
         Lift();
-        for (int i = 0; i < 120; i++) { Frame(); if (DronePicks.IsOpen) ClosePick(); }
-        Check("two offers were queued; one is taken and no dead card is left up (" + offered + " offered)",
-              offered == 2 && !DronePicks.IsOpen && DronePicks.PendingCount == 0 && (DroneBuild.Owns(all[first].type) || DroneBuild.Owns(all[second].type)));
+        int made = 0;
+        for (int i = 0; i < 120; i++)
+        {
+            Frame();
+            if (!DronePicks.IsOpen) continue;
+            if (DronePicks.IsVault) foreach (var c in DronePicks.Cards) if (c.kind == PickKind.Combo) made++;
+            ClosePick();
+        }
+        Check("the chest makes one of them on its page and nothing dead is left up (" + made + " made)",
+              made == 1 && !DronePicks.IsOpen && DronePicks.PendingCount == 0 && (DroneBuild.Owns(all[first].type) != DroneBuild.Owns(all[second].type)));
     }
 
     // CHEST HAUL against the queue: a box banked shut holds 50 % more when it is opened, later in the same run, from the
-    // row or as a drain page; a hauled vault's two pages drain to the end; Random Mode with both boosts still takes a
+    // row or as a drain page; a hauled vault drains to the end; Random Mode with both boosts still takes a
     // caught chest in flight.
     static void BoostSeams()
     {
@@ -813,7 +818,8 @@ public static class UpgradeQueueTest
         Bank(0, 1, 0);
         Lift();
         Tap(QueueKind.Chest);
-        int fromRow = DronePicks.PendingCount + (DronePicks.IsOpen ? 1 : 0);
+        for (int i = 0; i < 200 && !DronePicks.IsOpen; i++) Frame();
+        int fromRow = DronePicks.IsOpen && DronePicks.IsVault ? DronePicks.Cards.Length : 0;
         Finish(); Press();
         Check("CHEST HAUL: a banked chest opened from the row holds 3, not 2 (" + fromRow + ")", fromRow == 3);
 
@@ -904,8 +910,8 @@ public static class UpgradeQueueTest
                 ShotAtoms.BeginRun(3);
                 DronePicks.BeginRun();
                 for (int i = 0; i < 2; i++) UpgradeQueue.BankLevel();
-                for (int i = 0; i < 2; i++) UpgradeQueue.BankBox(PickSource.EliteChest, BoxTier.Normal);
-                UpgradeQueue.BankBox(PickSource.BossVault, BoxTier.Normal);
+                if (rowItems > 1) for (int i = 0; i < 2; i++) UpgradeQueue.BankBox(PickSource.EliteChest, BoxTier.Normal);
+                if (rowItems > 2) UpgradeQueue.BankBox(PickSource.BossVault, BoxTier.Normal);
                 score.RunHasStarted = true;
                 score.pauseCounter = 3;
                 // (a real hull, where a ship flies: the fit stage's stand-in has no art)
@@ -923,6 +929,13 @@ public static class UpgradeQueueTest
                 {
                     var mark = SceneUtil.FindAny("paused"); if (mark != null) mark.SetActive(false);
                     var hint = SceneUtil.FindAny("placeFingerHereText"); if (hint != null) hint.SetActive(false);
+                }
+                else
+                {
+                    // as in play: a pause swaps the scene's placeholder art for one of the bar glyphs (moveStarsBackground)
+                    var mark = SceneUtil.FindAny("paused");
+                    var glows = PausedOverlayAnim.Glows();
+                    if (mark != null && glows.Length > 0) mark.GetComponent<SpriteRenderer>().sprite = glows[0];
                 }
                 var go = new GameObject("~UpgradeQueue");
                 var runner = go.AddComponent<UpgradeQueueRunner>();
@@ -973,11 +986,53 @@ public static class UpgradeQueueTest
                 foreach (var b in buttons) avoid.Add(new KeyValuePair<string, Rect>("a top button", b));
                 var hint = SceneUtil.FindAny("placeFingerHereText");
                 if (hint != null) avoid.Add(new KeyValuePair<string, Rect>("the finger hint", Pixels(hint.transform as RectTransform)));
+                var mark = SceneUtil.FindAny("paused");
+                if (mark != null)
+                {
+                    avoid.Add(new KeyValuePair<string, Rect>("the pause mark", rig.PixelRect(mark.GetComponent<SpriteRenderer>())));
+                    foreach (var word in mark.GetComponentsInChildren<Text>()) avoid.Add(new KeyValuePair<string, Rect>("PAUSED", rig.PixelRect(word.rectTransform)));
+                }
                 var ship = GameObject.Find("~FitShip");
                 if (ship != null) avoid.Add(new KeyValuePair<string, Rect>("the ship", rig.PixelRect(ship.GetComponent<SpriteRenderer>())));
                 foreach (var a in avoid) if (a.Value.Overlaps(row)) why = "over " + a.Key + " " + a.Value + " / " + row;
+                // at the device's own scale: each button a finger or more, inside its tap, and the lot in the middle of the screen
+                float finger48 = UiScale.MinTapPointsFor(ScreenInfo.IsIos) * UiScale.PxPerPoint;
+                Rect seen = Rect.zero;
+                var chips = runner.Ui.transform.Find("Row");
                 for (int i = 0; i < UpgradeQueue.ChipCount; i++)
+                {
                     if (UpgradeQueue.Chip(i).xMin < -1f || UpgradeQueue.Chip(i).xMax > device.w + 1f) why = "a chip off screen " + UpgradeQueue.Chip(i);
+                    var plate = rig.PixelRect(chips.Find("Chip" + i + "/Plate") as RectTransform);
+                    if (Mathf.Min(plate.width, plate.height) < finger48 - 1f) why = "a button under a finger " + plate.size + " / " + finger48;
+                    if (!UpgradeQueue.Chip(i).Overlaps(plate) || !UpgradeQueue.Chip(i).Contains(plate.center)) why = "a button outside its tap " + plate + " / " + UpgradeQueue.Chip(i);
+                }
+                foreach (var g in chips.GetComponentsInChildren<Graphic>())
+                {
+                    if (!(g is Image) || !g.enabled || ((Image)g).preserveAspect) continue;   // (the plates and the title: the block's edges)
+                    var r = rig.PixelRect(g.rectTransform);
+                    seen = seen.width <= 0f ? r : Rect.MinMaxRect(Mathf.Min(seen.xMin, r.xMin), Mathf.Min(seen.yMin, r.yMin), Mathf.Max(seen.xMax, r.xMax), Mathf.Max(seen.yMax, r.yMax));
+                }
+                if (Mathf.Abs(seen.center.x - device.w * .5f) > 2f) why = "off the middle " + seen;
+                Rect lane = TopBand.LaneRect(safe, ScreenInfo.Size);
+                if (seen.xMin < lane.xMin - 1f || seen.xMax > lane.xMax + 1f) why = "over a side rail " + seen + " / " + lane;
+                // the chests' "x2": clear of its plate's edge and of the name under it
+                int counted = 0;
+                for (int i = 0; i < UpgradeQueue.ChipCount; i++)
+                {
+                    var count = chips.Find("Chip" + i + "/Count").GetComponent<Text>();
+                    var label = chips.Find("Chip" + i + "/Label").GetComponent<Text>();
+                    if (!count.text.StartsWith("x")) continue;
+                    counted++;
+                    var plate = rig.PixelRect(chips.Find("Chip" + i + "/Plate") as RectTransform);
+                    var box = rig.PixelRect(count.rectTransform);
+                    var name = rig.PixelRect(label.rectTransform);
+                    float unit = box.width / count.rectTransform.rect.width;
+                    float right = box.center.x + count.preferredWidth * unit * .5f, low = box.center.y - count.fontSize * .36f * unit;
+                    float nameTop = name.center.y + label.fontSize * .36f * unit;
+                    if (plate.xMax - right < 16f * unit) why = count.text + " on the plate's edge " + right + " / " + plate.xMax;
+                    if (low - nameTop < 16f * unit) why = count.text + " on the name " + low + " / " + nameTop;
+                }
+                if (counted == 0) why = "no count to measure";
             }), device, null, 0);
             Check(id + ": the pause row is on the safe area, clear of the board, the top buttons, the finger hint and the ship" + (why != null ? " (" + why + ")" : ""), shot.error == null && why == null);
 
@@ -1011,6 +1066,278 @@ public static class UpgradeQueueTest
         }
     }
 
+    // What the player sees of the row (its words, plates and icons together), in screen pixels from the screen's corner.
+    static Rect Seen(UpgradeQueueRunner runner)
+    {
+        Canvas.ForceUpdateCanvases();
+        var canvas = (RectTransform)runner.Ui.transform;
+        var row = canvas.Find("Row");
+        float sf = Mathf.Max(runner.Ui.scaleFactor, .0001f);
+        Rect all = Rect.zero; bool any = false;
+        var four = new Vector3[4];
+        if (row == null || !row.gameObject.activeSelf) return all;
+        foreach (var g in row.GetComponentsInChildren<Graphic>())
+        {
+            if (!g.enabled || g.color.a <= 0f) continue;
+            var box = g.rectTransform.rect;
+            var text = g as Text;
+            var image = g as Image;
+            if (text != null)
+            {
+                if (string.IsNullOrEmpty(text.text)) continue;
+                box = new Rect(box.center.x - text.preferredWidth * .5f, box.y, text.preferredWidth, box.height);   // (middle-centred words)
+            }
+            else if (image != null && image.preserveAspect && image.sprite != null)
+            {
+                float k = Mathf.Min(box.width / image.sprite.rect.width, box.height / image.sprite.rect.height);
+                var size = image.sprite.rect.size * k;
+                box = new Rect(box.center - size * .5f, size);
+            }
+            four[0] = new Vector3(box.xMin, box.yMin); four[1] = new Vector3(box.xMin, box.yMax);
+            four[2] = new Vector3(box.xMax, box.yMax); four[3] = new Vector3(box.xMax, box.yMin);
+            foreach (var corner in four)
+            {
+                Vector3 p = canvas.InverseTransformPoint(g.rectTransform.TransformPoint(corner));
+                var at = new Vector2((p.x - canvas.rect.xMin) * sf, (p.y - canvas.rect.yMin) * sf);
+                all = any ? Rect.MinMaxRect(Mathf.Min(all.xMin, at.x), Mathf.Min(all.yMin, at.y), Mathf.Max(all.xMax, at.x), Mathf.Max(all.yMax, at.y)) : new Rect(at, Vector2.zero);
+                any = true;
+            }
+        }
+        return all;
+    }
+
+    static readonly (int w, int h)[] Sizes = { (1080, 2520), (948, 1048), (480, 854), (720, 1280), (1100, 800) };
+
+    static void Refresh(UpgradeQueueRunner runner, int frames = 4)
+    {
+        // (the canvas takes a new screen's scale first, as it has by the next frame in play)
+        for (int i = 0; i < frames; i++) { clock += Dt; Canvas.ForceUpdateCanvases(); runner.Refresh(clock); }
+    }
+
+    // A lift: the finger down (the row goes), then up again, and the row long enough to have settled and armed.
+    static void Relift(UpgradeQueueRunner runner)
+    {
+        down = true; Refresh(runner, 1);
+        down = false; Refresh(runner);
+        clock += 1f; Refresh(runner, 2);
+    }
+
+    // THE ROW IS ALWAYS IN THE MIDDLE OF THE SCREEN (user: "it sometimes goes to left of the screen"), whatever waits, wherever
+    // the ship was left, however the screen or the camera change under it.
+    static void Centred()
+    {
+        Fresh();
+        var cam = Camera.main;
+        var ship = ChestMonster.Ship;
+        var mark = new GameObject("paused", typeof(SpriteRenderer));
+        mark.GetComponent<SpriteRenderer>().sprite = PausedOverlayAnim.Glows()[0];
+        var runner = new GameObject("~UpgradeQueue").AddComponent<UpgradeQueueRunner>();
+        var wrong = new List<string>();
+        var covered = new List<string>();
+        int cases = 0;
+        float worst = 0f;
+        RenderTexture target = null;
+        System.IDisposable screen = null;
+        System.Action<int, int, Rect> device = (w, h, safe) =>
+        {
+            if (screen != null) screen.Dispose();
+            screen = ScreenInfo.Override(w, h, safe);
+            cam.targetTexture = null;
+            if (target != null) Object.DestroyImmediate(target);
+            target = new RenderTexture(w, h, 16);
+            cam.targetTexture = target;
+        };
+        System.Action<string> measure = what =>
+        {
+            cases++;
+            var seen = Seen(runner);
+            if (seen.width <= 0f) { wrong.Add(what + ": no row"); return; }
+            float off = seen.center.x - ScreenInfo.Width * .5f;
+            worst = Mathf.Max(worst, Mathf.Abs(off));
+            var lane = TopBand.LaneRect(ScreenInfo.SafeArea, ScreenInfo.Size);
+            if (Mathf.Abs(off) > 2f || seen.xMin < lane.xMin - 1f || seen.xMax > lane.xMax + 1f) wrong.Add(what + ": " + off.ToString("0") + " px off the middle, " + seen + " in the lane " + lane);
+        };
+        System.Action<int, int, int> bank = (levels, chests, vaults) => { UpgradeQueue.BeginRun(); Bank(levels, chests, vaults); };
+        try
+        {
+            // every set of kinds, at one, a few and a great many of each
+            foreach (var size in Sizes)
+            {
+                device(size.w, size.h, new Rect(0, 0, size.w, size.h));
+                for (int set = 1; set < 8; set++)
+                    foreach (int n in new[] { 1, 2, 3, 10, 99 })
+                    {
+                        bank((set & 1) != 0 ? n : 0, (set & 2) != 0 ? n : 0, (set & 4) != 0 ? n : 0);
+                        Relift(runner);
+                        measure(size.w + "x" + size.h + " set " + set + " of " + n);
+                    }
+            }
+            device(1080, 2520, new Rect(0, 0, 1080, 2424));
+            for (int n = 1; n <= 99; n++) { bank(n, n % 4, n % 3); Relift(runner); measure("count " + n); }
+
+            // wherever the ship was left when the finger lifted, on a camera moved and zoomed
+            bank(2, 2, 1);
+            foreach (var size in Sizes)
+            {
+                device(size.w, size.h, new Rect(0, 0, size.w, size.h));
+                foreach (float zoom in new[] { 5f, 7f })
+                    foreach (float pan in new[] { -.6f, 0f, .6f })
+                    {
+                        cam.orthographicSize = zoom;
+                        cam.transform.position = new Vector3(pan, 0f, -10f);
+                        foreach (float x in new[] { -2.3f, -1.2f, 0f, 1.2f, 2.3f })
+                            foreach (float y in new[] { -3.8f, -2f, -.5f, .6f, 1.4f, 2.4f, 3.4f })
+                            {
+                                ship.position = new Vector3(x, y, 0f);
+                                Relift(runner);
+                                string at = size.w + "x" + size.h + " zoom " + zoom + " pan " + pan + " ship " + x + "," + y;
+                                measure(at);
+                                Vector2 c = cam.WorldToScreenPoint(ship.position);
+                                float unit = Mathf.Abs(cam.WorldToScreenPoint(ship.position + Vector3.right).x - c.x);
+                                if (Seen(runner).Overlaps(new Rect(c.x - unit * .4f, c.y - unit * .4f, unit * .8f, unit * .8f))) covered.Add(at + " " + Seen(runner));
+                            }
+                    }
+            }
+            cam.orthographicSize = 5f;
+            cam.transform.position = new Vector3(0f, 0f, -10f);
+            ship.position = new Vector3(1.6f, .6f, 0f);
+
+            // one opened: the row that is left
+            foreach (var size in Sizes)
+            {
+                device(size.w, size.h, new Rect(0, 0, size.w, size.h));
+                bank(2, 2, 1);
+                Relift(runner);
+                while (UpgradeQueue.Count > 1)
+                {
+                    var kind = UpgradeQueue.At(UpgradeQueue.Count - 1).kind;
+                    UpgradeQueue.Take(kind);
+                    for (int i = 0; i < 80 && UpgradeQueue.Session; i++) { clock += Dt; UpgradeQueue.Tick(); DronePicks.TryOpen(); if (DronePicks.IsOpen) ClosePick(); }
+                    Refresh(runner);
+                    if (UpgradeQueue.Count > 0) measure(size.w + "x" + size.h + " after a " + kind + " was opened, " + UpgradeQueue.Count + " left");
+                }
+            }
+
+            // fold and unfold, and safe areas, with the row already up
+            bank(3, 2, 1);
+            device(1080, 2520, new Rect(0, 0, 1080, 2520));
+            Relift(runner);
+            foreach (var turn in new[]
+            {
+                (948, 1048, new Rect(0, 0, 948, 1048)), (1080, 2520, new Rect(0, 0, 1080, 2424)), (948, 1048, new Rect(0, 0, 948, 980)),
+                (1080, 2520, new Rect(60, 40, 960, 2380)), (1080, 2520, new Rect(0, 0, 990, 2424)), (1080, 2520, new Rect(90, 0, 990, 2424)),
+                (1100, 800, new Rect(80, 0, 1020, 800)), (480, 854, new Rect(0, 0, 480, 854)),
+            })
+            {
+                device(turn.Item1, turn.Item2, turn.Item3);
+                Refresh(runner);
+                measure("relaid at " + turn.Item1 + "x" + turn.Item2 + " safe " + turn.Item3);
+            }
+
+            // the DRONES panel opens over it and closes again
+            device(1080, 2520, new Rect(0, 0, 1080, 2520));
+            Relift(runner);
+            var panel = new GameObject("~DronePanel").AddComponent<PauseDronePanel>();
+            panel.SendMessage("OnEnable");
+            panel.StepForTest(true, new Vector2(540f, 700f), .5f);
+            Refresh(runner);
+            bool hidden = !runner.RowShown;
+            for (int i = 0; i < 10; i++) panel.StepForTest(false, new Vector2(540f, 700f), .2f);
+            Refresh(runner);
+            measure("after the drone panel closed");
+            Check("the row makes way for the DRONES panel", hidden && runner.RowShown);
+            Object.DestroyImmediate(panel.gameObject);
+        }
+        finally
+        {
+            cam.targetTexture = null;
+            if (target != null) Object.DestroyImmediate(target);
+            if (screen != null) screen.Dispose();
+            Object.DestroyImmediate(runner.gameObject);
+        }
+        Check("the pause row is in the middle of the screen in all " + cases + " cases, worst " + worst.ToString("0") + " px off" +
+              (wrong.Count > 0 ? " (" + wrong.Count + " wrong: " + string.Join(" | ", wrong.GetRange(0, Mathf.Min(4, wrong.Count)).ToArray()) + ")" : ""), wrong.Count == 0);
+        Check("... and never over the ship" + (covered.Count > 0 ? " (" + covered.Count + ": " + string.Join(" | ", covered.GetRange(0, Mathf.Min(3, covered.Count)).ToArray()) + ")" : ""), covered.Count == 0);
+    }
+
+    // EVERY BUTTON IS WHOLLY A BUTTON: all of it claimed, and no tap on it ever flies on. (Its size at a device's own scale:
+    // Layout.)
+    static void RowTaps()
+    {
+        foreach (var size in Sizes)
+        {
+            using var screen = ScreenInfo.Override(size.w, size.h, new Rect(0, 0, size.w, size.h));
+            string why = null;
+            for (int kinds = 1; kinds <= 3; kinds++)
+            {
+                Fresh();
+                var runner = new GameObject("~UpgradeQueue").AddComponent<UpgradeQueueRunner>();
+                Bank(1, kinds > 1 ? 1 : 0, kinds > 2 ? 1 : 0);
+                down = false; Refresh(runner);
+                var row = runner.Ui.transform.Find("Row");
+                var canvas = (RectTransform)runner.Ui.transform;
+                float sf = Mathf.Max(runner.Ui.scaleFactor, .0001f);
+                int pauses = score.pauseCounter;
+                for (int i = 0; i < kinds; i++)
+                {
+                    var plate = row.Find("Chip" + i + "/Plate") as RectTransform;
+                    if (plate == null) { why = "no plate"; break; }
+                    var four = new Vector3[4];
+                    plate.GetWorldCorners(four);
+                    Vector3 lo = canvas.InverseTransformPoint(four[0]), hi = canvas.InverseTransformPoint(four[2]);
+                    float s = plate.parent.localScale.x;   // (measured as it rests, not mid pulse)
+                    Vector2 mid = new Vector2(((lo.x + hi.x) * .5f - canvas.rect.xMin) * sf, ((lo.y + hi.y) * .5f - canvas.rect.yMin) * sf);
+                    Vector2 half = new Vector2(hi.x - lo.x, hi.y - lo.y) * (.5f * sf / Mathf.Max(.01f, s));
+                    foreach (var at in new[] { mid, mid + new Vector2(half.x - 2f, half.y - 2f), mid - new Vector2(half.x - 2f, half.y - 2f) })
+                        if (!UpgradeQueue.Chip(i).Contains(at)) why = "a corner of the plate outside its tap " + at + " / " + UpgradeQueue.Chip(i);
+                    // a tap on it before and after the row is armed: never a flight press
+                    finger = mid; down = true;
+                    if (TouchInput.IsPressed) why = "a tap on a button flew on";
+                    UpgradeQueue.TickPress(TouchInput.UiHeld, finger);
+                    down = false; bool gone = TouchInput.IsPressed;
+                    finger = new Vector2(-10f, -10f);
+                    if (score.pauseCounter != pauses || DronePicks.IsOpen) why = "an early tap did something";
+                    if (i == kinds - 1) UpgradeQueue.HideChips();
+                }
+                Object.DestroyImmediate(runner.gameObject);
+            }
+            Check(size.w + "x" + size.h + ": all of each button is its tap, and a tap never flies on" + (why != null ? " (" + why + ")" : ""), why == null);
+        }
+    }
+
+    static int rowItems = 3;   // how many kinds wait on the staged row (1: levels; 2: and chests; 3: and the vault)
+
+    // The row with one, two and three kinds, on every test size, over Space, Frost and Desert.
+    static void RowStills(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        try
+        {
+            foreach (var world in new[] { (0, "space"), (1, "frost"), (6, "desert") })
+                foreach (string id in Devices)
+                {
+                    var device = Device(id);
+                    if (device == null) continue;
+                    for (int n = 1; n <= 3; n++)
+                    {
+                        rowItems = n;
+                        ScreenFitScreens.PausedWorld = world.Item1;
+                        ScreenFitRunner.Run(Screen("upgrade-row", false, null), device, Path.Combine(dir, world.Item2 + "-" + id + "-" + n + ".png"), 0);
+                    }
+                }
+        }
+        finally { rowItems = 3; ScreenFitScreens.PausedWorld = -1; }
+        // a normal and an EPIC elite chest's page, and a boss drain with three levels waiting (one choice after another)
+        foreach (string id in new[] { "flip7-1080x2520", "flip7-cover-948x1048" })
+        {
+            var device = Device(id);
+            if (device == null) continue;
+            Shoot(device, Path.Combine(dir, "chest-normal-" + id + ".png"), Page(false, 0, 0));
+            Shoot(device, Path.Combine(dir, "chest-epic-" + id + ".png"), Page(false, 0, 0, BoxTier.Elite));
+            for (int i = 0; i < 3; i++) Shoot(device, Path.Combine(dir, "drain3-" + id + "-" + i + ".png"), Page(true, i, 3));
+        }
+    }
+
     static void Stills(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -1028,14 +1355,14 @@ public static class UpgradeQueueTest
             // a chest opened from the row: the box shaking and breaking, then its rewards
             float[] times = { .1f, .45f, .72f, 1.05f };
             for (int i = 0; i < times.Length; i++) Shoot(device, Path.Combine(dir, "row-chest-" + id + "-" + i + ".png"), Opening(PickSource.EliteChest, times[i]));
-            Shoot(device, Path.Combine(dir, "row-chest-" + id + "-4.png"), Page(false, 0, 0, false));
-            // the boss drain: the plain levels on one page, a choice, a chest's box and page, the vault's box and page
-            Shoot(device, Path.Combine(dir, "drain-" + id + "-0.png"), Page(true, 0, 4, true));
-            Shoot(device, Path.Combine(dir, "drain-" + id + "-1.png"), Page(true, 0, 1, false));
+            Shoot(device, Path.Combine(dir, "row-chest-" + id + "-4.png"), Page(false, 0, 0));
+            // the boss drain: two level choices, a chest's box and page, the vault's box and page
+            Shoot(device, Path.Combine(dir, "drain-" + id + "-0.png"), Page(true, 0, 2));
+            Shoot(device, Path.Combine(dir, "drain-" + id + "-1.png"), Page(true, 1, 2));
             Shoot(device, Path.Combine(dir, "drain-" + id + "-2.png"), Opening(PickSource.EliteChest, .72f));
-            Shoot(device, Path.Combine(dir, "drain-" + id + "-3.png"), Page(true, 1, 1, false));
+            Shoot(device, Path.Combine(dir, "drain-" + id + "-3.png"), Page(true, 2, 2));
             Shoot(device, Path.Combine(dir, "drain-" + id + "-4.png"), Opening(PickSource.BossVault, 1.3f));
-            Shoot(device, Path.Combine(dir, "drain-" + id + "-5.png"), Page(true, 2, 1, false));
+            Shoot(device, Path.Combine(dir, "drain-" + id + "-5.png"), Page(true, 3, 2));
         }
     }
 
@@ -1059,12 +1386,11 @@ public static class UpgradeQueueTest
     }
 
     // The `page`th card screen of a drain (drain: all of a boss's payday; else one chest opened from the row).
-    static System.Action<ScreenFitRig, UpgradeQueueRunner> Page(bool drain, int page, int levels, bool plain)
+    static System.Action<ScreenFitRig, UpgradeQueueRunner> Page(bool drain, int page, int levels, BoxTier tier = BoxTier.Normal)
     {
         return (rig, runner) =>
         {
             Squad();
-            if (plain) FillSockets();
             UpgradeQueue.BeginRun();
             DronePicks.BeginRun();
             DroneChestPickup.BoxesGift = true;
@@ -1080,7 +1406,7 @@ public static class UpgradeQueueTest
             }
             else
             {
-                UpgradeQueue.BankBox(PickSource.EliteChest, BoxTier.Normal);
+                UpgradeQueue.BankBox(PickSource.EliteChest, tier);
                 UpgradeQueue.Take(QueueKind.Chest);
             }
             int seen = 0;

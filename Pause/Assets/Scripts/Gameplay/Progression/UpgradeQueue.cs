@@ -7,17 +7,14 @@ using UnityEngine;
 // plays in the drain.
 //
 // This class is the rules: what waits, what takes itself, what a touch on the row means and what a pause costs. The views
-// (UpgradeQueueViews) only draw it, and DronePicks still runs every card, box and vault.
+// (UpgradeQueueViews) only draw it, and DronePicks still runs every card, box and vault. EVERY LEVEL-UP WAITS FOR THE PLAYER:
+// nothing takes itself (Random Mode apart).
 public enum QueueKind { Level = 0, Chest = 1, Vault = 2 }
 
 public sealed class QueuedUpgrade
 {
     public QueueKind kind;
     public BoxTier tier;
-    public PickCard[] cards;       // a level, once dealt
-    public PickRarity[] rarities;
-    public bool dustPick;
-    public bool Dealt { get { return cards != null; } }
 }
 
 public static class UpgradeQueue
@@ -29,7 +26,6 @@ public static class UpgradeQueue
     public const float TapSeconds = .3f, SlopUnits = 24f;
     public const float BeatSeconds = .7f;
     public const float PageSpeedStep = .12f, PageSpeedMax = 1.8f, VaultPageSpeed = 1.2f;
-    public const int SmallPageMax = VaultLine.Max;
 
     // ---- the setting ----
     public static bool Enabled
@@ -72,9 +68,8 @@ public static class UpgradeQueue
     public static bool TookThisPause { get { return tookThisPause; } }
 
     // counters (the views poll them; the tests read them)
-    public static int LevelPings { get; private set; }  // level-ups banked or taken by themselves
+    public static int LevelPings { get; private set; }  // level-ups banked
     public static int Taken { get; private set; }
-    public static int SmallTaken { get; private set; }
     public static int Refunds { get; private set; }
     public static int Beats { get; private set; }
     public static int Pages { get; private set; }       // pages of the drain that is running
@@ -91,7 +86,7 @@ public static class UpgradeQueue
         Version++;
         Session = Draining = false;
         tookThisPause = false;
-        LevelPings = Taken = SmallTaken = Refunds = Beats = Pages = 0;
+        LevelPings = Taken = Refunds = Beats = Pages = 0;
         speed = 1f; beatAt = -1f;
         HideChips();
         pressing = false;
@@ -107,7 +102,6 @@ public static class UpgradeQueue
     {
         Insert(new QueuedUpgrade { kind = QueueKind.Level });
         LevelPings++;
-        Settle();
     }
 
     public static void BankBox(PickSource source, BoxTier tier)
@@ -128,83 +122,6 @@ public static class UpgradeQueue
     {
         for (int i = 0; i < items.Count; i++) if (items[i].kind == kind) return i;
         return -1;
-    }
-
-    // ---- small upgrades ----
-    // Every card is a plain +1 level of something the squad already owns: it takes itself (pure).
-    public static bool IsSmall(PickCard[] cards)
-    {
-        if (cards == null || cards.Length == 0) return false;
-        for (int i = 0; i < cards.Length; i++)
-            if (cards[i].kind != PickKind.LevelUp || cards[i].to != cards[i].from + 1) return false;
-        return true;
-    }
-
-    static void Deal(QueuedUpgrade item) { DronePicks.DealLevel(out item.cards, out item.rarities, out item.dustPick); }
-
-    static bool CanSettle
-    {
-        get
-        {
-            return Banking && !Session && !DronePicks.IsOpen && !buttonClicks.playerDied && score.RunHasStarted && !Held && !ReviveOffer.IsOpen;
-        }
-    }
-
-    // The front of the queue is dealt; while it is all plain levels it takes itself. A level with a real choice waits,
-    // and the ones behind it stay undealt until it has been taken (their cards are rolled on the squad as it is then).
-    public static void Settle()
-    {
-        while (items.Count > 0 && items[0].kind == QueueKind.Level && !items[0].Dealt && CanSettle)
-        {
-            var item = items[0];
-            Deal(item);
-            if (!IsSmall(item.cards)) break;
-            items.RemoveAt(0);
-            Version++;
-            PickCard card; DronePickDeck.Result result;
-            DronePicks.TakeSmall(item.cards, true, out card, out result);
-            SmallTaken++;
-        }
-    }
-
-    // A dealt card the squad has since outgrown (a box raised that drone) is drawn again at its own rarity. A card that
-    // still stands is never changed: opening a box is no free reroll.
-    static void Repair(QueuedUpgrade item)
-    {
-        DroneBuild.Sync();
-        for (int i = 0; i < item.cards.Length; i++)
-        {
-            if (StillStands(ref item.cards[i])) continue;
-            var rarity = item.rarities != null && i < item.rarities.Length ? item.rarities[i] : item.cards[i].rarity;
-            item.cards[i] = DronePickDeck.Redraw(rarity, item.cards, i, DronePicks.NextRoll);
-            if (item.rarities != null && i < item.rarities.Length && (item.cards[i].kind == PickKind.Combo || item.cards[i].kind == PickKind.Fusion))
-                item.rarities[i] = item.cards[i].rarity;
-        }
-    }
-
-    public static bool StillStands(ref PickCard card)
-    {
-        switch (card.kind)
-        {
-            case PickKind.NewType:
-                if (DroneBuild.IsBanished(card.type)) return false;
-                if (DroneTypes.IsModule(card.type)) return DroneBuild.CanPlaceModule(card.type);
-                if (DroneBuild.Owns(card.type)) return false;
-                if (!DroneBuild.IsOpen(card.slot)) card.slot = DroneBuild.OpenSlot();   // (the same drone, the next free place)
-                return card.slot >= 0;
-            case PickKind.LevelUp:
-            case PickKind.Mastery:
-                if (DroneTypes.IsModule(card.type)) return card.slot >= 0 && DroneBuild.ModuleLevelOn(card.slot, card.type) == card.from;
-                return DroneBuild.IsTyped(card.slot) && DroneBuild.TypeOf(card.slot) == card.type && DroneBuild.LevelOf(card.slot) == card.from;
-            case PickKind.Recruit: return DroneBuild.CanRecruit;
-            case PickKind.Combo:
-                foreach (var c in DroneTypes.Evolutions) if (c.type == card.type) return DroneBuild.CanFuse(c, false);
-                return false;
-            case PickKind.Fusion:
-                foreach (var f in DroneTypes.Fusions) if (f.type == card.type) return DroneBuild.CanFuseLegendary(f);
-                return false;
-            default: return true;
-        }
     }
 
     // ---- when the flight is the pilot's to stop ----
@@ -286,14 +203,15 @@ public static class UpgradeQueue
     }
 
     // TouchInput.UiHoldAlso: does this new press belong to the queue? (Then the game never sees a finger: no blink, no
-    // spent pause.) Off the row, or before the row is armed, never: that press flies on, this same frame.
+    // spent pause.) Off the row, never: that press flies on, this same frame. On the row it is always claimed, so a tap
+    // there never flies on; one that came before the row was armed takes nothing. Held or dragged, it is a flight press.
     public static bool ClaimPress(Vector2 at)
     {
         if (!Banking) return false;
         bool forced = ForcedEligible;
-        int kind = Armed ? HitChip(at) : -1;
+        int kind = HitChip(at);
         if (!forced && (kind < 0 || !RowStillUp)) return false;
-        pressing = true; pressForced = forced; pressKind = kind;
+        pressing = true; pressForced = forced; pressKind = Armed ? kind : -1;
         downAt = Now; downPos = lastPos = at;
         return true;
     }
@@ -339,22 +257,15 @@ public static class UpgradeQueue
         if (Draining) NextPage(item.kind);
         if (item.kind == QueueKind.Level)
         {
-            if (!item.Dealt) Deal(item);
-            else Repair(item);
-            if (IsSmall(item.cards))
-            {
-                PickCard card; DronePickDeck.Result result;
-                DronePicks.TakeSmall(item.cards, true, out card, out result);
-                SmallTaken++;
-            }
-            else DronePicks.QueueDealt(item.cards, item.rarities, item.dustPick);
+            // dealt as it is opened, on the squad as it is now: a choice of cards, always
+            PickCard[] cards; PickRarity[] rarities; bool dustPick;
+            DronePicks.DealLevel(out cards, out rarities, out dustPick);
+            DronePicks.QueueDealt(cards, rarities, dustPick);
             return true;
         }
         var source = item.kind == QueueKind.Vault ? PickSource.BossVault : PickSource.EliteChest;
         if (source == PickSource.EliteChest) LevelUpAchievements.OnEliteChestOpened();
-        // in the drain a chest hands its items over as one page; opened from the row it shows them as it always has
-        if (Draining && item.kind == QueueKind.Chest) DronePicks.QueueLine(source, BoxGifts.Hauled(source, item.tier), item.tier);
-        else BoxGifts.Queue(source, item.tier);
+        BoxGifts.Queue(source, item.tier);   // (all its upgrades on one page)
         if (Application.isPlaying || DroneChestPickup.OpensForTests)
         {
             var ship = ChestMonster.Ship;
@@ -389,7 +300,6 @@ public static class UpgradeQueue
         }
         if (Session) return;
         if (Draining) DrainStep();
-        else Settle();
     }
 
     // THE SAFETY NET (FreezeWatch): the queue gives the screen back. What waits is kept; this pause forces nothing more.
@@ -426,31 +336,9 @@ public static class UpgradeQueue
         speed = kind == QueueKind.Vault ? VaultPageSpeed : Mathf.Min(PageSpeedMax, 1f + PageSpeedStep * (Pages - 1));
     }
 
-    static readonly PickCard[] smallCards = new PickCard[SmallPageMax];
-    static readonly DronePickDeck.Result[] smallResults = new DronePickDeck.Result[SmallPageMax];
-
-    // Rising: the plain levels together on one page, then the choices, the chests, the vault, the beat.
+    // Rising: the levels card by card, then the chests, the vault, the beat.
     static void DrainStep()
     {
-        int n = 0;
-        for (int i = 0; i < items.Count && n < SmallPageMax; i++)
-        {
-            var item = items[i];
-            if (item.kind != QueueKind.Level || item.Dealt) continue;
-            Deal(item);
-            if (!IsSmall(item.cards)) continue;
-            items.RemoveAt(i--);
-            Version++;
-            if (DronePicks.TakeSmall(item.cards, false, out smallCards[n], out smallResults[n])) n++;
-            SmallTaken++;
-        }
-        if (n > 0)
-        {
-            Session = true;
-            NextPage(QueueKind.Level);
-            DronePicks.QueueList(smallCards, smallResults, n);
-            return;
-        }
         int at = IndexOf(QueueKind.Level);
         if (at >= 0) { if (!DronePicks.ResolveHeld) Open(at); return; }   // (the last card lands before the next deals)
         at = IndexOf(QueueKind.Chest);

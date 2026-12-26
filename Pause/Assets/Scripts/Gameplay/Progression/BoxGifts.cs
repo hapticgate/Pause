@@ -1,12 +1,9 @@
 using UnityEngine;
 
-// THE LOOT BOXES GIVE UPGRADES (user, 2026-12-20): an elite chest or a boss vault no longer deals cards to choose from -- it GIFTS
-// upgrades the squad can use, chosen at random but never wasted: a level for a drone or module that is armed and not maxed
-// (DroneTypes.MaxLevel, one constant), or a new one while a slot is open (DronePickDeck.GiftUpgrade); only when nothing is left to
-// raise does a maxed squad get star dust. EACH UPGRADE IS ITS OWN CARD, one at a time (DronePicks.QueueBox: "UPGRADE 2 / 3"): it
-// deals in with its rarity glow, its icon and level step land, it is held for GiftHoldSeconds (a tap moves on at once), then it flies
-// into its drone and the next card deals. SKIP ALL hands the rest over without the show. If an upgrade makes a fusion (evolution)
-// possible, the fusion is its own card with TAKE / SKIP (DronePicks.IsOffer) -- never auto-taken, never skipped by SKIP ALL.
+// THE LOOT BOXES GIVE UPGRADES (user): an elite chest or a boss vault never deals cards to choose from and never brings a new
+// drone, module or recruit (those come from level-ups). It gives +1 levels of what the squad already has -- drones, evolutions,
+// fusions, modules -- spread over different items (DronePickDeck.GiftUpgrade); only with nothing left to raise does it pay star
+// dust. A ready fusion or evolution is made on its own. ALL OF IT IS ON ONE PAGE (DroneVaultLineView), one tap collects it.
 //
 //   HOW MANY UPGRADES  = the box's base + its tier's bonus, held to the box's most. ONE TABLE, TUNE IT HERE:
 //
@@ -16,10 +13,10 @@ using UnityEngine;
 //     ELITE               6                  4                     5
 //     LEGENDARY           2                  4                     6
 //
-//   (an elite chest: 2 at 70%, 3 at 22%, 4 at 8%. A vault never holds more than VaultLine.Max = 6 items, the fusion and evolutions it makes included.)
-//   A CHEST HAUL run holds 50% more (Hauled: 2 -> 3, 3 -> 4 or 5, 4 -> 6, 5 -> 7 or 8, 6 -> 9; a vault's cap is then 9).
+//   (an elite chest: 2 at 70%, 3 at 22%, 4 at 8%. A box never holds more than VaultLine.Max = 6 items, the fusion and evolutions it makes included.)
+//   A CHEST HAUL run holds 50% more (Hauled: 2 -> 3, 3 -> 4 or 5, 4 -> 6, 5 -> 7 or 8, 6 -> 9; the cap is then 9).
 //   Nothing here costs a pause. The level-up pick (3 cards, choose one) is unchanged. DroneChestPickup.BoxesGift = false brings the old
-//   chest picks back (tests).
+//   chest picks back (tests only).
 public enum BoxTier { Normal, Rare, Elite, Legendary }
 
 public static class BoxGifts
@@ -58,6 +55,6 @@ public static class BoxGifts
 
     public static string TierWord(BoxTier t) { return t == BoxTier.Rare ? "RARE" : t == BoxTier.Elite ? "ELITE" : t == BoxTier.Legendary ? "LEGENDARY" : "NORMAL"; }
 
-    // The box is caught: its cards are queued, one reveal each. Returns how many.
+    // The box is caught: its upgrades are queued as one page. Returns how many.
     public static int Queue(PickSource source, BoxTier tier) { return DronePicks.QueueBox(source, Hauled(source, tier), tier); }
 }

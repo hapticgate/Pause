@@ -100,7 +100,7 @@ A held charge (up to 9), spent when a real run starts (`Boosters.BeginRush`, fro
 
 Both are held charges that work exactly like Atom Rush: up to 9 of each, bought with star dust only, one spent when a real run starts (`Boosters.BeginHaul` / `BeginFinds`, from `score.Awake`; never in the tutorial or a practice run, never while switched off), kept through a revive, a new one on a replay. The two stack with each other and with everything else.
 
-**CHEST HAUL** (`Boosters.ChestHaulPrice`): every elite chest and boss vault of the run holds 50% more (`BoxGifts.Hauled`, `BoostMath.Haul`): 2 -> 3, 3 -> 4 or 5 (a coin flip), 4 -> 6, 5 -> 7 or 8, 6 -> 9. The vault's cap rises from 6 to 9 (`VaultLine.Most`); items past six come on a second page of the vault line. A chest queued or left waiting keeps the boost whenever it is opened in that run.
+**CHEST HAUL** (`Boosters.ChestHaulPrice`): every elite chest and boss vault of the run holds 50% more (`BoxGifts.Hauled`, `BoostMath.Haul`): 2 -> 3, 3 -> 4 or 5 (a coin flip), 4 -> 6, 5 -> 7 or 8, 6 -> 9. The vault's cap rises from 6 to 9 (`VaultLine.Most`); the items stay on one page. A chest queued or left waiting keeps the boost whenever it is opened in that run.
 
 | Rewards | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | average |
 |---|---|---|---|---|---|---|---|---|---|
@@ -109,7 +109,7 @@ Both are held charges that work exactly like Atom Rush: up to 9 of each, bought 
 | Boss vault | | 70% | 22% | 6% | 2% | | | | 3.4 |
 | Boss vault, hauled | | | 35% | 35% | 22% | 3% | 3% | 2% | 5.1 |
 
-(Fusions and evolutions a vault makes count inside the cap, on top of the rolled number.)
+(Fusions and evolutions a chest or vault makes count inside the cap, on top of the rolled number. A box only raises what the squad already has.)
 
 **RARE FINDS** (`Boosters.RareFindsPrice`): for the run, every rarity above the lowest weighs x1.5 and the lowest gives up the difference, so odds still add to 100% (`BoostMath.Better`; where the lowest is too small to give it all it goes to 0 and the rest share the total). The random stream is the same as without the boost, and with it off the odds are untouched.
 
@@ -120,7 +120,7 @@ Both are held charges that work exactly like Atom Rush: up to 9 of each, bought 
 | Chest and vault tier | 70 | 22 | 6 | 2 |
 | Chest and vault tier, Rare Finds | 55 | 33 | 9 | 3 |
 
-A box's items are picked from what the squad can use, each alike; with Rare Finds the items of each rarity above the lowest on offer weigh 1.5x as a group. The star dust cards of a maxed squad are not changed (they are not upgrades, and this keeps the boost from paying dust).
+A box's items are picked from what the squad already has and can still raise, each alike; with Rare Finds which item gets the level is weighted by its rarity, so the items of each rarity above the lowest on offer weigh 1.5x as a group. The star dust cards of a maxed squad are not changed (they are not upgrades, and this keeps the boost from paying dust).
 
 **Store rules.** Star dust can be bought with money and both boosts change random rewards, so each Shop row has an ODDS button that shows the odds without and with the boost (`ShopOddsView`), computed from the tables above, never typed.
 

@@ -57,7 +57,8 @@ public static class ShopOdds
         {
             Counts(lines, "ELITE CHEST: REWARDS", PickSource.EliteChest);
             Counts(lines, "BOSS VAULT: REWARDS", PickSource.BossVault);
-            Note(lines, "A vault can add ready fusions and evolutions, up to " + VaultLine.Max + " items in all (" + VaultLine.Most + " with " + Boosters.Name(Boosters.Kind.ChestHaul) + ").");
+            Note(lines, "Chests and vaults only upgrade what your squad already has; with nothing left to raise they pay star dust. Ready fusions and evolutions are made too, up to " +
+                        VaultLine.Max + " items in all (" + VaultLine.Most + " with " + Boosters.Name(Boosters.Kind.ChestHaul) + ").");
             return lines;
         }
         Heading(lines, "EACH LEVEL-UP CARD");
@@ -70,8 +71,8 @@ public static class ShopOdds
         RosterOdds(out without, out with);
         Heading(lines, "EACH CHEST OR VAULT ITEM");
         Table(lines, Rarities, without, with);
-        Note(lines, "Shown with everything on offer; a box picks among what your squad can use. Rarities above the lowest count " +
-                    BoostMath.RarityFactor.ToString("0.#", CultureInfo.InvariantCulture) + "x. A higher tier holds more items.");
+        Note(lines, "In a chest or vault, which of your items gets the level is weighted by its rarity: rarities above the lowest count " +
+                    BoostMath.RarityFactor.ToString("0.#", CultureInfo.InvariantCulture) + "x. Shown as if your squad held one of each. A higher tier holds more items.");
         return lines;
     }
 

@@ -1,8 +1,8 @@
 # Google Play store listing draft
 
-> **2.0.0 rewrite (audit 2026-12-21).** The 1.0 text of this file (paid app, four worlds, "no ads, no in-app purchases", a pink warning) was a year out of date. This is the 2.0.0 text. It is NOT submitted: the owner pastes it into the consoles. Status of the live listings: Pause is free on both stores, with ads and in-app purchases (Play Console shows "Contains ads" and "In-app purchases"). The store title is "Pause: Survivors Space Shooter" (renamed 2026-12-22, replaces "Pause: Arcade Space Shooter" on Play and "Pause: Game Space Shooter" on the App Store; ships with 2.0.0).
+> **2.0.0 text (refreshed 2026-12-25 against master 911fa365, build 10045).** It is NOT submitted: the owner pastes it into the consoles (order and steps: [launch-200-checklist.md](launch-200-checklist.md)). Pause is free on both stores, with ads and in-app purchases. The store title is "Pause: Survivors Space Shooter" (renamed 2026-12-22; ships with 2.0.0).
 
-Package `me.hapticgate.pause`, free with ads and in-app purchases. Default language: English (US). Every figure below is within the Play limit and was checked against the 2.0.0 build: seven live worlds (Space, Frost, Verdant, Ember, Tide, Storm, Desert; **Spire is off in release builds and is not mentioned**), 18 drones, 19 modules, 20 evolutions and 100 fusions (`RosterV3Test`), 69 store achievements, native boards Top Score and Power-Ups plus the shared board.
+Package `me.hapticgate.pause`. Default language: English (US). Where each figure comes from: "Claim sources" below. Not mentioned in listing text: any price, a ship count (a later ship change would make it wrong).
 
 ## App title (max 30)
 
@@ -10,48 +10,39 @@ Package `me.hapticgate.pause`, free with ads and in-app purchases. Default langu
 
 ## Short description (max 80)
 
-`Ride rails, dodge telegraphed attacks, build a drone squad. Seven worlds.` (73 chars)
+`Ride rails, dodge attacks, build a drone squad and survive eight worlds.` (72 chars)
 
 ## Full description (max 4000)
 
-```
-Pause is a survival game about reading danger and staying alive, with a squad of drones at your side.
+The text is under "Paste-ready" (2360 characters).
 
-You fly a ship along glowing rails through space and far beyond. Enemies do not chase you with endless gunfire: every attack is telegraphed. A warning shows where trouble is about to land, and your job is to read it, slide to safety and keep going. When it gets tight, you can lean on your shield and its shockwave to push danger away.
+Do not add: "multiplayer", "no ads", "no in-app purchases", "pay once", a price, a ship count, any pink wording (pink is only Space's cue colour), "hand-made" or "hand-drawn" (the art is partly AI-assisted: say "pixel art"). "Original soundtrack" is true (audio engineer credited in the README). Say ATLAS LOG, never "Atlas Log".
 
-SEVEN WORLDS, ONE ENDLESS JOURNEY
-Cross Space, Frost, Verdant, Ember, Tide, Storm and Desert. Each world has its own look, music, enemies, rails and boss. Land on a planet, fight your way through, lift off and fly on. When you finish the last world the journey loops back to Space and keeps going, faster every loop. How many loops can you survive?
+## Claim sources
 
-BUILD A SQUAD OF DRONES
-Every run starts armed: pick your first drones from the PAUSED! cards. Level up mid-run to pick new drones or upgrade the ones you fly. 18 drones and 19 modules mix into 20 evolutions, and two maxed evolutions fuse into one of 100 legendary fusions. Every ship brings its own signature drone.
+Paths are under `Pause/Assets/`.
 
-BOSSES AND ELITES
-Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Beat a boss and its vault pours out all its loot at once.
+| Claim | Source |
+|---|---|
+| Eight worlds, Spire on in release | `Scripts/Worlds/WorldManager.cs:135` (`SpireInRelease = true`), `:160-161` (live world count) |
+| A run starts with one drone, the ship's own; no start pick | `Scripts/Gameplay/Progression/DroneStarters.cs:3-6`, `Scripts/Gameplay/Weapons/DroneSquad.cs:10-12` |
+| Up to six drones | `Scripts/Gameplay/Weapons/DroneSquad.cs:17` |
+| 18 drones, 19 modules, 20 evolutions, 100 fusions | `Editor/Tests/RosterV3Test.cs:69` |
+| Fusions boosted past the stronger parent | `Scripts/Gameplay/Roster/FusionPower.cs:3-23` |
+| Achievements: 69 in the stores (98 in the catalogue, 96 live in game) | `Editor/Tests/AchievementCatalogTest.cs:40,49,116` |
+| Elites: 41 (5 in Spire); no total is claimed | `Art/Resources/Elites/Defs/*.json`; Spire names `Scripts/Gameplay/Elites/SpireElites.cs` |
+| Boss health bar in three sections; tougher per world (x2 to x3.5). Boss size is unchanged | `Scripts/Bosses/BossSectionBar.cs:16`, `BossConfig.cs:84-94,166` |
+| Upgrade queue, on by default | `Scripts/Gameplay/Progression/UpgradeQueue.cs:37` |
+| Random Mode | `Scripts/Core/RandomMode.cs:3-16` |
+| Chests shake and break open; elites drop one 17% of the time | `Scripts/Gameplay/Progression/DroneChestOpening.cs:3-7`, `DronePickDeck.cs:63` |
+| Chest Haul (+50%, 700 star dust), Rare Finds (+50%, 500) | `Scripts/Boosters/Boosters.cs:14-15,51,53` |
+| Perfect Pause (last 0.14 s) | `Scripts/Ship/PerfectPause.cs:3-5,32` |
+| Speed carries into the next world | `Scripts/Gameplay/SpeedRamp.cs:81-90` |
+| Free revive with Remove Ads, once a run | `Scripts/Gameplay/ReviveRules.cs:27`, `Scripts/Shop/ShopCatalog.cs:56` |
+| Rez, US$2.99 (not in listing text) | `Scripts/Billing/RezPurchase.cs:20-22` |
+| Season refund: 65% of earned star dust spent, 100% of bought | `Scripts/Core/SeasonConfig.cs:45`, `Season2Migration.cs:165-167`; what resets `SeasonConfig.cs:197` |
 
-ATTACKS YOU CAN READ
-Every enemy, mine and boss attacks in the material of its world: ice, fire, vines, water, lightning and sand. Every threat is announced before it strikes, so deaths feel earned and wins feel clean.
-
-SHIPS, SKINS AND STAR DUST
-Collect star dust during your runs and spend it in the shop on new ships and hull skins. Each ship flies and fights a little differently.
-
-THE ATLAS LOG
-Everything you meet is recorded in the ATLAS LOG: enemies, elites, bosses, worlds, drones and the recipes you have found, with their art and notes. Fill it as you discover them.
-
-SEASON 3, ACHIEVEMENTS AND LEADERBOARDS
-Season 3 brings fresh leaderboards. Sign in with Google Play Games to unlock achievements, compete on the Top Score and Power-Ups boards, and keep your progress safe with cloud save across devices. Signing in is optional; the whole game works offline.
-
-NEON PIXEL ART
-Pixel art with glowing neon lighting, animated backdrops, planets and cities, and an original soundtrack.
-
-FREE TO PLAY
-Pause is free and shows ads. An optional purchase removes them, and optional star dust packs and the premium Paragon ship are available. Nothing is locked behind a timer.
-
-Made by Sina Serati.
-```
-
-(2527 characters)
-
-Do not add: Spire, "multiplayer", "no ads", "no in-app purchases", "pay once", a price, a ship count (a later ship change would make it wrong), any pink wording (pink is only Space's cue colour), "hand-made" or "hand-drawn" (the art is partly AI-assisted: say "pixel art"). "Original soundtrack" is true (audio engineer credited in the README). Say ATLAS LOG, never "Atlas Log".
+"Smoother big fights" rests on PR #745's performance changes (`Scripts/Gameplay/Pickups/spawnGoodStuff.cs:339` and others); #745 says it was not yet run on a phone, so check it on the release build before publishing.
 
 ## Paste-ready
 
@@ -61,64 +52,76 @@ Title (30 of 30):
 Pause: Survivors Space Shooter
 ```
 
-Short description (73 of 80):
+Short description (72 of 80):
 
 ```
-Ride rails, dodge telegraphed attacks, build a drone squad. Seven worlds.
+Ride rails, dodge attacks, build a drone squad and survive eight worlds.
 ```
 
-Full description (2527 of 4000):
+Full description (2360 of 4000):
 
 ```
 Pause is a survival game about reading danger and staying alive, with a squad of drones at your side.
 
-You fly a ship along glowing rails through space and far beyond. Enemies do not chase you with endless gunfire: every attack is telegraphed. A warning shows where trouble is about to land, and your job is to read it, slide to safety and keep going. When it gets tight, you can lean on your shield and its shockwave to push danger away.
+You fly a ship along glowing rails through space and far beyond. Lift your finger to spend a pause and stop time. Watch for the warnings, slide to safety and keep going. Lift just before a hit and it is a Perfect Pause, which is not spent. When it gets tight, lean on your shield and its shockwave.
 
-SEVEN WORLDS, ONE ENDLESS JOURNEY
-Cross Space, Frost, Verdant, Ember, Tide, Storm and Desert. Each world has its own look, music, enemies, rails and boss. Land on a planet, fight your way through, lift off and fly on. When you finish the last world the journey loops back to Space and keeps going, faster every loop. How many loops can you survive?
+EIGHT WORLDS, ONE ENDLESS JOURNEY
+Cross Space, Frost, Verdant, Ember, Tide, Storm, Desert and Spire, a tower city above the clouds. Each world has its own look, music, enemies, rails and boss. Land on a planet, fight your way through, lift off and fly on. After the last world the journey loops back to Space. How many loops can you survive?
 
 BUILD A SQUAD OF DRONES
-Every run starts armed: pick your first drones from the PAUSED! cards. Level up mid-run to pick new drones or upgrade the ones you fly. 18 drones and 19 modules mix into 20 evolutions, and two maxed evolutions fuse into one of 100 legendary fusions. Every ship brings its own signature drone.
+Every run starts with one drone: your ship's own. Level up mid-run to add more, up to six, and make them stronger. 18 drones and 19 modules mix into 20 evolutions, and two maxed evolutions fuse into one of 100 legendary fusions.
 
-BOSSES AND ELITES
-Every world ends in a boss with its own attack patterns, and elite ships hunt you along the way, each with a personality and a signature move. Beat a boss and its vault pours out all its loot at once.
+UPGRADE ON YOUR TERMS
+Level-ups and chests wait for you until you pause. Prefer surprises? Pick Random Mode in the Space Dock and upgrades arrive on the fly.
 
-ATTACKS YOU CAN READ
-Every enemy, mine and boss attacks in the material of its world: ice, fire, vines, water, lightning and sand. Every threat is announced before it strikes, so deaths feel earned and wins feel clean.
+BOSSES, ELITES AND LOOT
+Every world ends in a tough boss with its own attacks and a health bar in three sections. Elite ships hunt you along the way, each with a signature move. Elite chests and boss vaults shake, burst open and hand out upgrades.
 
 SHIPS, SKINS AND STAR DUST
-Collect star dust during your runs and spend it in the shop on new ships and hull skins. Each ship flies and fights a little differently.
+Collect star dust during your runs and spend it in the shop on new ships, hull skins and boosters. Each ship flies and fights a little differently.
 
 THE ATLAS LOG
-Everything you meet is recorded in the ATLAS LOG: enemies, elites, bosses, worlds, drones and the recipes you have found, with their art and notes. Fill it as you discover them.
+Enemies, elites, bosses, worlds, drones and the recipes you find are recorded in the ATLAS LOG, with their art and notes.
 
 SEASON 3, ACHIEVEMENTS AND LEADERBOARDS
-Season 3 brings fresh leaderboards. Sign in with Google Play Games to unlock achievements, compete on the Top Score and Power-Ups boards, and keep your progress safe with cloud save across devices. Signing in is optional; the whole game works offline.
+Season 3 brings fresh leaderboards. Sign in with Google Play Games to unlock achievements, compete on the Top Score and Power-Ups boards, and keep your progress safe with cloud save across devices. Signing in is optional; you can play offline.
 
 NEON PIXEL ART
 Pixel art with glowing neon lighting, animated backdrops, planets and cities, and an original soundtrack.
 
 FREE TO PLAY
-Pause is free and shows ads. An optional purchase removes them, and optional star dust packs and the premium Paragon ship are available. Nothing is locked behind a timer.
+Pause is free and shows ads. Optional purchases remove the forced ads (and add one free revive every run), give you a Rez to fly on after a crash, add star dust, or unlock the premium Paragon ship.
 
 Made by Sina Serati.
 ```
 
 ## App Store listing (iOS, same facts)
 
-Name (max 30): `Pause: Survivors Space Shooter`. Subtitle (max 30): `Seven worlds. Build a squad.` (28). Promotional text (max 170):
+Name (30 of 30):
 
 ```
-Season 3 is here: a new roster of 18 drones and 19 modules, 20 evolutions and 100 legendary fusions, and fresh leaderboards. Build your squad. Read the warning. Survive.
+Pause: Survivors Space Shooter
 ```
 
-Keywords (max 100, comma-separated, no spaces): `arcade,space,shooter,drone,survival,pixel,bullet,boss,roguelike,rails`
-
-Description: the Google Play full description above works as is, with "Google Play Games" replaced by "Game Center" in the leaderboards paragraph:
+Subtitle (28 of 30):
 
 ```
-Sign in with Game Center to unlock achievements, compete on the Top Score and Power-Ups boards, and keep your progress safe with cloud save across devices.
+Eight worlds. Build a squad.
 ```
+
+Promotional text (161 of 170):
+
+```
+New in 2.0.0: an eighth world, upgrades that wait for you, Random Mode, stronger fusions and chests that burst open. Season 3 is here. Read the warning. Survive.
+```
+
+Keywords (82 of 100, comma-separated, no spaces):
+
+```
+arcade,space,shooter,drone,survival,pixel,bullet,boss,roguelike,rails,planet,dodge
+```
+
+Description: the full description above, with one change. In the SEASON 3 paragraph replace "Google Play Games" with "Game Center".
 
 Apple needs the age rating, privacy answers and review notes from `app-store-connect-setup.md` and `app-privacy-ios.md` (the app shows ads: the nutrition label must say so).
 
@@ -136,11 +139,11 @@ Apple needs the age rating, privacy answers and review notes from `app-store-con
 | # | Scene | Moment | Caption idea |
 |---|---|---|---|
 | 1 | Space, gameS1 | Mid-run on the rails, a telegraph visible, drones firing, HUD showing speed | "Read the warning. Dodge." |
-| 2 | Space to Frost | Planetfall into the Frost planet, ship above the ice | "Seven worlds, one endless journey" |
+| 2 | Space to Frost | Planetfall into the Frost planet, ship above the ice | "Eight worlds, one endless journey" |
 | 3 | Frost or Verdant | Elite ship attack with its signature pattern incoming | "Elites with their own moves" |
 | 4 | Any world | Boss fight (Hoarfrost Leviathan or Bloom Queen) with its health bar | "Boss at the end of every world" |
 | 5 | Ember | Ember backdrop with lava rails, shield shockwave firing | "Shield shockwave pushes danger back" |
-| 5b | Any world | A level-up PAUSED! pick, or a boss vault line, with drone cards | "Build your drone squad" |
+| 5b | Any world | An upgrade pick opened from the pause row, or a boss vault bursting open | "Chests burst open. Build your squad." |
 | 6 | Shop | Ship dock with several ships and skins | "Collect ships and skins" |
 | 7 | ATLAS LOG | ATLAS LOG page with an elite, boss or drone entry discovered | "Fill the ATLAS LOG" |
 | 8 | Leaderboard / achievements | Leaderboard panel with Top Score, or the achievements tab | "Climb the leaderboards, unlock 69 achievements" |
@@ -177,98 +180,75 @@ Store policy: screenshots must show real gameplay or UI, no device frames implyi
 
 - Category: Games > Arcade (entered). Tags: arcade, survival, pixel art, space.
 - Contact email: dev@hapticgategames.com. Privacy policy URL: https://hapticgategames.com/privacy/ (the hosted text needs the replacement paragraph from `privacy-policy.md`).
-- Price: Free. Contains ads: Yes. In-app purchases: Yes (Remove Ads, Paragon, star dust packs).
+- Price: Free. Contains ads: Yes. In-app purchases: Yes (Remove Ads, Paragon, Rez, star dust packs).
 
 ## What's New (release notes)
 
 The text for each release's "What's New" (Google Play: release notes, max 500 characters per language; App Store:
 "What's New in This Version", max 4000). Newest first. Only what is true in the shipping build.
 
-### 2.0.0 (Android version code 10043)
+### 2.0.0 (Android version code 10045)
 
-Season 3. Covers everything player-facing merged since 1.4.0 (10041, shipped Dec 9 2026), #631-#703. The 1.5.0 notes below never
-shipped. Eight worlds: Spire is live in release builds (`WorldManager.SpireInRelease`) and is mentioned first in both texts. Runs start with ONE drone (#690), not a pick of three. Each line was checked against
-master and its PR. Version code 10043 (1.4.0, 10041, was the last store release).
-Refreshed Dec 22 through #722 (Spire roster, elites, no-halo drones, speed carry). Not yet approved by the owner. If #704 (lured elites pay full star dust) merges before release, the friendly-fire line still holds for
-ordinary kills; revisit it for elites.
+Season 3. Covers what changed since 1.4.0 (10041, the last store release), including #744 and #745. The 1.5.0 notes below never
+shipped. Not yet approved by the owner.
 
-Google Play (496 of 500 characters):
+Google Play (416 of 500 characters):
 
 ```
 NEW IN 2.0.0
-• A new world: SPIRE, a tower city above the clouds, with five elites to hunt.
-• Upgrades wait for you: open them when you pause, and cash in everything when a boss falls.
-• New Random Mode: every upgrade is a surprise.
-• 18 drones, 19 modules, 20 evolutions, 100 fusions.
-• Enemy health bars.
-• Star dust follows your ship until you gather it.
-• Speed carries into the next world.
-• Crashed? Watch an ad in loop 1 or use a Rez.
-• Season 3: fresh leaderboards and a star dust refund.
+• New world: SPIRE, a tower city above the clouds
+• Upgrades wait until you pause
+• Random Mode: every upgrade a surprise
+• Stronger fusions
+• Chests shake and burst open
+• Chest Haul and Rare Finds boosters
+• Perfect Pause: lift just before a hit
+• Tougher bosses, three-part health bars
+• Smoother big fights
+• Revive: watch an ad in loop 1 or use a Rez
+• Season 3: fresh boards and a star dust refund
 ```
 
-App Store (about 3,900 of 4000 characters, with the REVIVE block):
+App Store (1866 of 4000 characters):
 
 ```
 NEW IN 2.0.0
 
 NEW WORLD: SPIRE
-• The eighth world: a planet-sized tower city above the clouds. Climb from its foundry roots, through floating islands, to the crown.
-• Its own enemies, boss, backdrops and music, including the flak-lobbing Barrage Balloon, the Lamp Moth, Girder Crab and Pneumatic Courier. It follows Desert in the loop.
-• Five new elites with their own docks and attacks: Carillon, Steam Kettle, Gale Vane, Arc Rigger and Rivet Press.
-• The painted skyline is alive: blinking lamps, waterfalls, furnaces, drums and a gondola on its cable.
+• The eighth world: a tower city above the clouds, with its own enemies, boss and music.
+• Five new elites to hunt: Carillon, Steam Kettle, Gale Vane, Arc Rigger and Rivet Press.
 
-LEVEL UP MID-RUN
-• Star dust from kills fills your level bar.
-• Upgrades wait for you: open them when you pause, and cash in everything when a boss falls.
+UPGRADES ON YOUR TERMS
+• Level-ups and chests wait for you. Pause and tap to open them, and cash in what is left when a boss falls. You can turn this off in Settings.
 • Random Mode, picked in the Space Dock: every upgrade is a surprise.
-• A run starts with your ship's own drone. Every other drone comes from level-ups.
-• Elite chests and boss vaults hand out upgrades.
-• 22 achievements for leveling, evolving and fusing.
+• A run starts with your ship's own drone. The rest come from upgrades, up to six drones.
 
-DRONES
-• 18 drones (every ship brings its own signature drone), 19 modules, 20 evolutions and 100 legendary fusions.
-• A drone at L7 evolves with its module. Two maxed evolutions fuse into a legendary. Cards tell you what each one evolves with.
-• Each drone has its own bolt, colour and hit cue, and modules change how a drone looks. Drones never fade or dim, and the halo rings round them are gone.
-• Gold Warden's ultimate is now CROWN OF WARDENS: it chains 2 to 5 ultimates from the ships you own. Buying it needs 7 other ships first.
+STRONGER FUSIONS AND MORE LOOT
+• Fusions hit harder: each is built to beat the drones that made it.
+• 18 drones, 19 modules, 20 evolutions and 100 legendary fusions.
+• Elite chests and boss vaults shake, burst open and hand out upgrades.
+• New boosters, bought with star dust for one run: Chest Haul (50% more in chests and vaults) and Rare Finds (rarer upgrades 50% likelier).
 
-STAR DUST
-• Star dust is 25% bigger and drops in sizes from a quarter piece to 5, with +N numbers as you catch it.
-• Dropped star dust lingers 10 seconds longer, and star dust that drifts close latches on and follows your ship until you gather it. Scavenger, Tractor and Salvage Fleet reach further.
-• Kills made by enemy fire, crashes and mine blasts pay half the star dust (elites lured into a crash or the rail pay in full).
-• A maxed-out level-up pays star dust cards.
-
-FIGHTS
-• Enemies, elites and bosses have health bars, and their health grows over a run.
-• Your pause attack one-shots ordinary enemies, takes 30% from an elite and 8% from a boss, then gives you a short safe window.
-• Bosses animate for real: idle, lean, flinch, enrage, and a windup for every attack.
-• Ion Lancer's ultimate clears half the enemy shots on screen.
-• While you fly, the score panel clears to a slim line of hearts, pauses, ULT and your level bar. Pause and tap the drone button to see your squad.
-• Closing a level-up pick gives you a quarter second of safety and a gentle shield burst.
-• Your x2 streak and your speed carry across bosses and into the next world, and Afterburner now kicks in at once.
-• Early on you get a helping hand to heal.
-• The first level has fewer laser mines.
-
-ATLAS LOG
-• The Codex is now the ATLAS LOG.
-• Preview clips in the Space Dock and the Atlas Log.
+BIGGER FIGHTS
+• Tougher bosses, with a health bar in three sections.
+• Enemies and elites have health bars too.
+• Smoother big fights.
+• Perfect Pause: lift your finger just before a hit and the pause is not spent.
+• Your speed carries into the next world.
+• While you fly, the score panel clears to a slim line of hearts, pauses, ULT and your level bar.
 
 REVIVE
-• Crashed? Watch an ad in your first loop, or use a Rez ($2.99, in the Shop or on the crash screen), and fly on.
+• Crashed? Watch an ad in your first loop, or use a Rez, and fly on.
 • Remove Ads owners get one free revive every run, no ad.
 • Runs that used a Rez rank on the Power-Ups board.
 
 SEASON 3
-• New leaderboards on Google Play Games and Game Center. Season 2 stays as an archive.
-• The shared board shows lifetime rounds played, your highest level, and when a player was last seen, with a full-screen View all.
-• A fresh start: ships, colours and upgrades reset. You get back 65% of the earned star dust you spent, and bought star dust in full. Paragon, Remove Ads, your star dust and your achievements stay.
+• New leaderboards on Game Center.
+• A fresh start: your journey begins again from Space, and ships, colours, upgrades, boosters and the ATLAS LOG reset. You get back 65% of the earned star dust you spent, and bought star dust in full. Paragon, Remove Ads, your star dust and your achievements stay.
 
 ALSO NEW
-• Longer levels, and the first elite arrives later (60 s in the first world).
-• A lighter tutorial. Every hit costs one heart.
-• Earn 50+ star dust and go down? Your first death can offer +1 heart.
-• Planets turn for real as you enter and leave a world. Ships fly in at random on the home screen.
-• A 60,000 star dust pack in the Dock.
+• The Codex is now the ATLAS LOG.
+• Preview clips in the Space Dock and the ATLAS LOG.
 ```
 
 ### 1.5.0 - never shipped, folded into 2.0.0
@@ -297,7 +277,7 @@ NEW IN 1.5.0
 LEVEL UP MID-RUN
 • Star dust now pours from every kill. Catch it to fill the level bar on your board.
 • Every level-up stops time: pick 1 of 3 drone upgrades. Bad hand? Reroll for a pause and some star dust.
-• Elites can drop a chest, and every boss leaves a vault packed with picks.
+• Elites can drop a chest, and every boss leaves a vault packed with upgrades.
 • 24 new achievements for leveling, fusing and mastering your drones.
 
 ALSO NEW

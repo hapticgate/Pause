@@ -21,13 +21,17 @@ Space Dock) takes everything in flight; only the boss's vault waits, and plays a
 
   0 pauses + queue: lift --> FORCED HOLD (every touch is the row's) --tap a chip--> SESSION --> HOLD TO FLY
 
-  boss killed --> SLOW MOTION (1 s, 0.2x) --> DRAIN: small levels (one page) > choices > chests > vault > power-up beat
+  boss killed --> SLOW MOTION (1 s, 0.2x) --> DRAIN: level choices, one after another > chests > vault > power-up beat
                                               --> HOLD TO FLY --> boss finishes breaking --> gateway / planetfall
   queue off: SLOW MOTION --> back to 1x
 ```
 
-A level-up is dealt when it is the front of the queue. If all its cards are plain +1 levels it takes one by itself (toast,
-no card); otherwise the dealt cards wait. A card the squad has since outgrown is redrawn at the same rarity when opened.
+EVERY LEVEL-UP WAITS FOR THE PLAYER: its three cards are dealt when it is opened, on the squad as it is then, and one is
+chosen. Nothing takes itself, so the row's +N is exactly the number of choices waiting (Random Mode is the exception: it
+takes everything). In the drain the choices come straight after each other.
+
+A CHEST OR VAULT IS ONE PAGE: the box breaks open and everything it holds is shown together; one tap collects it. It only
+raises what the squad already has (docs/dust-levelup.md, "Elite chest and boss vault").
 
 ## Who owns time
 
@@ -37,7 +41,7 @@ no card); otherwise the dealt cards wait. A card the squad has since outgrown is
 | Paused, forced hold, session, drain, hold to fly | moveBackGround (ResumeSlowMo.Freeze) | 0 |
 | Boss slow motion | moveBackGround, from BossSlowMo | 1 > 0.2 > 0 (drain) or 1 |
 
-No second writer. Pages and openings run on unscaled time.
+No second writer. The box pages and openings run on unscaled time.
 
 ## Touches
 
@@ -48,7 +52,7 @@ No second writer. Pages and openings run on unscaled time.
 | Held or dragged from a chip | becomes an ordinary flight press |
 | Forced hold, anywhere but a chip | nothing |
 | Cards | as today: tap chooses, swipe banishes, reroll; during the deal a tap only finishes it |
-| Box opening / reward page | tap speeds it up; never chooses |
+| Box opening / reward page | a tap speeds it up, one more collects the page |
 | Slow motion | the finger steers; the press is free |
 | Hold to fly | the next new press flies on, free |
 

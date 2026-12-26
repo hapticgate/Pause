@@ -1126,7 +1126,7 @@ public static class BoostersTest
             var row = ShopCatalog.BoosterRow(kind);
             Check(tag + ": the Shop entry, its price, short text and icon",
                   Boosters.Price(kind) == price && row.IsBooster && row.title == (haul ? "CHEST HAUL" : "RARE FINDS") && row.button == price.ToString("N0") + " DUST" &&
-                  row.subtitle == (haul ? "50% more rewards from every chest, for one run" : "50% better odds of rare upgrades, for one run") &&
+                  row.subtitle == (haul ? "50% more rewards from every chest, for one run" : "50% better odds of rare upgrades, in chests too, for one run") &&
                   ShopIconArt.For(row) != null && ShopIconArt.For(row) == ShopIconArt.Get(BoosterHudSource.IconName(kind)) &&
                   ShopCatalog.Rows().Exists(r => r.IsBooster && r.booster == kind));
             Check(tag + ": it is a charge, not a clock", !Boosters.IsTimed(kind) && !Boosters.Owns(kind) && Boosters.Status(kind) == "");
@@ -1321,9 +1321,20 @@ public static class BoostersTest
         return seen;
     }
 
+    // A squad that owns drones of every rarity: a box only raises what the squad has (two of the lowest, one of each other).
+    static void MixedSquad()
+    {
+        DroneSquad.BeginRun(6);
+        DroneBuild.BeginRun();
+        int slot = 0;
+        foreach (int r in new[] { 0, 0, 1, 2, 3 })
+            foreach (var t in DroneTypes.DealPool)
+                if (!DroneTypes.IsModule(t) && (int)DroneTypes.RarityOf(t) == r && !DroneBuild.Owns(t) && slot < DroneSquad.Slots && DroneBuild.SetType(slot, t, 1)) { slot++; break; }
+    }
+
     static float[] GiftRarities(bool finds, int rolls)
     {
-        DroneBuild.BeginRun();
+        MixedSquad();
         var rng = new System.Random(77);
         Boosters.SetRunFindsForTest(finds);
         var seen = new float[4];
@@ -1384,11 +1395,11 @@ public static class BoostersTest
                   " -> " + g1[0].ToString("0.0") + "/" + g1[1].ToString("0.0") + "/" + g1[2].ToString("0.0") + "/" + g1[3].ToString("0.0"));
         Check("finds: box items too -- rarer ones 1.5x as likely, the lowest gives up the difference", Near(g1, g2, .8f) && g1[0] < g0[0] && g1[1] > g0[1]);
         int rolls = 0;
-        DroneBuild.BeginRun();
+        MixedSquad();
         DronePickDeck.GiftUpgrade(() => { rolls++; return .3f; });
         int plainRolls = rolls;
         rolls = 0;
-        DroneBuild.BeginRun();
+        MixedSquad();
         Boosters.SetRunFindsForTest(true);
         DronePickDeck.GiftUpgrade(() => { rolls++; return .3f; });
         Boosters.SetRunFindsForTest(false);

@@ -536,7 +536,7 @@ public static class Boosters
             case Kind.AtomRush:
                 return "Shot atoms drop 3x as often for one run: more from enemies, every elite, and a second one from every boss. Spent when the run starts.";
             case Kind.ChestHaul: return "50% more rewards from every chest, for one run";
-            case Kind.RareFinds: return "50% better odds of rare upgrades, for one run";
+            case Kind.RareFinds: return "50% better odds of rare upgrades, in chests too, for one run";
             default:
                 return "Fires by itself when a hit would cost a heart: saves the heart and wipes rocks, mines and shots on screen. No score. Bosses stay.";
         }

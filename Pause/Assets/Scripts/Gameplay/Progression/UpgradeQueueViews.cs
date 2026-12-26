@@ -3,7 +3,11 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // THE UPGRADE QUEUE'S VIEWS (the rules: UpgradeQueue). Everything drawn here is art the game already has: the chest and
-// vault sprites, the pick's lettering and colours. Made once and pooled; nothing is rebuilt or allocated while it idles.
+// vault sprites, the themed button plate, a title slab, the pick's lettering and colours. Made once and pooled; nothing is
+// rebuilt or allocated while it idles.
+//
+// THE PAUSE ROW is one block, ALWAYS CENTRED ON THE SCREEN: a gold title over one button plate for each kind waiting. It
+// moves up or down to keep off the ship, the pause mark and the HUD (and shrinks before it covers one), never sideways.
 //
 //   UpgradeQueueRunner  one per scene: reads the claimed press, ticks the queue, plays the cues, draws the pause row, the
 //                       boss's "N UPGRADES WAITING", the box going into the queue and the flash on the ship
@@ -12,7 +16,10 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
 {
     public const string ObjectName = "~UpgradeQueue", CanvasName = "~UpgradeRow";
     public const int SortingOrder = 630;   // over the HUD, under the pick (640)
-    public const float ChipSize = 124f, ChipGap = 22f, CaptionHeight = 34f, PopInSeconds = UpgradeQueue.ArmSeconds;
+    // canvas units. PlateWidth: the least a button is wide (a lone one, or two, share the title's width)
+    public const float PlateWidth = 180f, PlateHeight = 170f, ChipGap = 16f, TitleHeight = 74f, TitleGap = 8f, TitlePad = 34f, EdgeMargin = 14f;
+    public const int TitleSize = 40, NameSize = 30, LevelSize = 76, BoxCountSize = 42;
+    public const float PopInSeconds = UpgradeQueue.ArmSeconds, PulseSeconds = 1.3f, PulseGrowth = .035f, ShrinkStep = .9f;
     public const string OpenWord = "TAP TO OPEN", ForcedWord = "TAKE ONE TO FLY ON";
 
     static UpgradeQueueRunner instance;
@@ -27,8 +34,9 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
 
     Canvas canvas;
     RectTransform row;
+    Image title;
     Text caption, waiting;
-    sealed class Chip { public RectTransform root; public Image icon; public Text count, label; }
+    sealed class Chip { public RectTransform root; public Image plate, icon; public Text count, label; }
     readonly Chip[] chips = new Chip[UpgradeQueue.MaxChips];
     readonly Rect[] hit = new Rect[UpgradeQueue.MaxChips];
     readonly QueueKind[] kinds = new QueueKind[UpgradeQueue.MaxChips];
@@ -36,7 +44,8 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
     bool shown, laidForced;
     float shownSince, laidScale;
     Vector2 laidScreen;
-    Rect laidRow;
+    Rect laidRow, laidSafe;
+    int settle;
     int pings, beats;
     static readonly List<Rect> avoid = new List<Rect>(24);
 
@@ -68,15 +77,20 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
         row = AtlasLogUi.NewRect("Row", canvas.transform);
         row.anchorMin = row.anchorMax = row.pivot = Vector2.zero;
         var font = AtlasLogUi.FindFont();
-        caption = Words("Caption", row, font, 22, AkiraPalette.Bone);
+        title = AtlasLogUi.NewImage("Title", row, Resources.Load<Sprite>(TagPalette.SlabReward), Color.white);
+        if (title.sprite == null) title.color = TagPalette.RewardShade;
+        caption = Words("Caption", row, font, TitleSize, AkiraPalette.Bone);
+        ThemedButton.StyleLabel(caption, 3f);
         for (int i = 0; i < chips.Length; i++)
         {
             var c = new Chip();
             c.root = AtlasLogUi.NewRect("Chip" + i, row);
+            c.plate = ThemedButton.NewPlate("Plate", c.root, TagPalette.Info);
+            ThemedButton.FitBorder(c.plate, PlateHeight);
             c.icon = AtlasLogUi.NewImage("Icon", c.root, null, Color.white);
             c.icon.preserveAspect = true;
-            c.count = Words("Count", c.root, font, 54, TagPalette.Reward);
-            c.label = Words("Label", c.root, font, 20, AkiraPalette.Bone);
+            c.count = Words("Count", c.root, font, LevelSize, TagPalette.Reward);
+            c.label = Words("Label", c.root, font, NameSize, AkiraPalette.Bone);
             chips[i] = c;
         }
         waiting = Words("Waiting", canvas.transform, font, 30, TagPalette.Reward);
@@ -105,47 +119,78 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
         bool forced = UpgradeQueue.ForcedHold;
         float sf = Mathf.Max(canvas.scaleFactor, .0001f);
         Vector2 screen = ScreenInfo.Size;
-        if (!shown || laidVersion != UpgradeQueue.Version || laidForced != forced || laidScale != sf || laidScreen != screen)
+        Rect safe = ScreenInfo.SafeArea;
+        bool fresh = !shown || laidScale != sf || laidScreen != screen || laidSafe != safe;
+        if (fresh || laidVersion != UpgradeQueue.Version || laidForced != forced)
         {
             if (!shown) { shown = true; shownSince = now; row.gameObject.SetActive(true); }
-            laidVersion = UpgradeQueue.Version; laidForced = forced; laidScale = sf; laidScreen = screen;
-            Lay(forced, sf);
+            laidVersion = UpgradeQueue.Version; laidForced = forced; laidScale = sf; laidScreen = screen; laidSafe = safe;
+            Lay(forced, sf, !fresh);
+            // (the HUD, the top buttons and the PAUSED!! slam take a frame or two to arrive: placed once more round them)
+            if (fresh) settle = 2;
         }
+        else if (settle > 0) { settle--; Lay(forced, sf, false); }
         UpgradeQueue.SetChips(hit, kinds, chipCount, UpgradeQueue.SlopUnits * sf);
-        // it swells in while it is not yet tappable
+        // the buttons swell in while they are not yet tappable, then breathe: something is waiting to be pressed
         float k = Mathf.Clamp01((now - shownSince) / PopInSeconds);
-        float s = .7f + .3f * AtlasLogUi.EaseOutBack(k);
+        float s = k < 1f ? .7f + .3f * AtlasLogUi.EaseOutBack(k)
+                         : 1f + PulseGrowth * (.5f - .5f * Mathf.Cos((now - shownSince - PopInSeconds) * (2f * Mathf.PI / PulseSeconds)));
         for (int i = 0; i < chipCount; i++) { var v = new Vector3(s, s, 1f); if (chips[i].root.localScale != v) chips[i].root.localScale = v; }
     }
 
-    void Lay(bool forced, float sf)
+    // `keepHeight`: the row is already up and only what it holds changed: it stays where it is if that is still free.
+    void Lay(bool forced, float sf, bool keepHeight)
     {
-        chipCount = 0;
-        AddChip(QueueKind.Level);
-        AddChip(QueueKind.Chest);
-        AddChip(QueueKind.Vault);
+        int n = 0;
+        for (var kind = QueueKind.Level; kind <= QueueKind.Vault; kind++) if (UpgradeQueue.CountOf(kind) > 0) n++;
         string word = forced ? ForcedWord : OpenWord;
         if (caption.text != word) caption.text = word;
+        float width = Mathf.Max(n * PlateWidth + Mathf.Max(0, n - 1) * ChipGap, Mathf.Ceil(caption.preferredWidth) + 2f * TitlePad);
+        float plate = n > 0 ? (width - (n - 1) * ChipGap) / n : width, height = PlateHeight + TitleGap + TitleHeight;
+        chipCount = 0;
+        for (var kind = QueueKind.Level; kind <= QueueKind.Vault; kind++) AddChip(kind, plate);
         for (int i = chipCount; i < chips.Length; i++) chips[i].root.gameObject.SetActive(false);
 
-        float chipsW = chipCount * ChipSize + Mathf.Max(0, chipCount - 1) * ChipGap;
-        float w = Mathf.Max(chipsW, Mathf.Ceil(caption.preferredWidth) + 8f), h = ChipSize + CaptionHeight;
+        AtlasLogUi.Place(title.rectTransform, new Rect(-width * .5f, height * .5f - TitleHeight, width, TitleHeight));
+        AtlasLogUi.Place(caption.rectTransform, new Rect(-width * .5f, height * .5f - TitleHeight, width, TitleHeight));
+        float x = -width * .5f;
+        for (int i = 0; i < chipCount; i++) { AtlasLogUi.Place(chips[i].root, new Rect(x, -height * .5f, plate, PlateHeight)); x += plate + ChipGap; }
+
+        // the screen's own centre; as wide as the lane (inside the safe area and the side rails) allows either side of it,
+        // and no button under a finger's size
+        Rect safe = ScreenInfo.SafeArea;
+        Rect lane = TopBand.LaneRect(safe, ScreenInfo.Size);
+        float centre = ScreenInfo.Width * .5f;
+        float room = 2f * Mathf.Min(centre - lane.xMin, lane.xMax - centre) - 2f * EdgeMargin * sf;
+        float most = Mathf.Min(1f, room / Mathf.Max(1f, width * sf));
+        float finger = UiScale.Active ? UiScale.MinTapPointsFor(ScreenInfo.IsIos) * UiScale.PxPerPoint : 48f * sf;
+        float least = Mathf.Min(most, finger / (Mathf.Min(plate, PlateHeight) * sf));
         GatherAvoid(avoid, sf);
-        laidRow = PlaceRow(new Vector2(w, h) * sf, ScreenInfo.SafeArea, avoid);
+        float prefer = keepHeight ? laidRow.y : safe.yMin + safe.height * .62f;
+        float scale = most, best = float.MaxValue, at = most;
+        for (;;)
+        {
+            float cover;
+            var r = PlaceRow(new Vector2(width, height) * (sf * scale), safe, centre, prefer, avoid, out cover);
+            if (cover < best) { best = cover; laidRow = r; at = scale; }
+            if (cover <= 0f || scale <= least) break;
+            scale = Mathf.Max(least, scale * ShrinkStep);
+        }
+        float unit = sf * at;
+        row.localScale = new Vector3(at, at, 1f);
         row.anchoredPosition = laidRow.position / sf;
-        row.sizeDelta = new Vector2(w, h);
-        AtlasLogUi.Place(caption.rectTransform, new Rect(-w * .5f, h * .5f - CaptionHeight, w, CaptionHeight));
-        float x = -chipsW * .5f;
+        row.sizeDelta = new Vector2(width, height);
+        // the whole block is tappable: each button's column, title and half of each gap with it
+        float left = 0f;
         for (int i = 0; i < chipCount; i++)
         {
-            var r = new Rect(x, -h * .5f, ChipSize, ChipSize);
-            AtlasLogUi.Place(chips[i].root, r);
-            hit[i] = new Rect(laidRow.x + (r.x + w * .5f) * sf, laidRow.y, ChipSize * sf, ChipSize * sf);
-            x += ChipSize + ChipGap;
+            float right = i == chipCount - 1 ? width : (i + 1) * (plate + ChipGap) - ChipGap * .5f;
+            hit[i] = new Rect(laidRow.x + left * unit, laidRow.y, (right - left) * unit, height * unit);
+            left = right;
         }
     }
 
-    void AddChip(QueueKind kind)
+    void AddChip(QueueKind kind, float width)
     {
         int n = UpgradeQueue.CountOf(kind);
         if (n == 0) return;
@@ -154,23 +199,28 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
         c.root.gameObject.SetActive(true);
         bool level = kind == QueueKind.Level;
         c.icon.enabled = !level;
-        float half = ChipSize * .5f;
+        float half = width * .5f, tall = PlateHeight * .5f;
+        var top = new Rect(-half, -tall + 52f, width, PlateHeight - 62f);   // (over the name)
         if (level)
         {
-            c.count.fontSize = 54;
+            c.count.fontSize = LevelSize;
             c.count.text = "+" + n;
-            AtlasLogUi.Place(c.count.rectTransform, new Rect(-half, -half + 34f, ChipSize, ChipSize - 40f));
+            AtlasLogUi.Place(c.count.rectTransform, top);
         }
         else
         {
             c.icon.sprite = BoxSprite(kind == QueueKind.Vault);
-            AtlasLogUi.Place(c.icon.rectTransform, new Rect(-half + 18f, -half + 28f, ChipSize - 36f, ChipSize - 30f));
-            c.count.fontSize = 28;
+            AtlasLogUi.Place(c.icon.rectTransform, top);
+            c.count.fontSize = BoxCountSize;
             c.count.text = n > 1 ? "x" + n : "";
-            AtlasLogUi.Place(c.count.rectTransform, new Rect(half - 52f, -half + 26f, 52f, 34f));
+            // over the box's lower right corner, clear of the plate's edge and of the name under it
+            AtlasLogUi.Place(c.count.rectTransform, new Rect(4f, top.yMin + 6f, half - 26f, 46f));
         }
         c.label.text = level ? (n > 1 ? "LEVELS" : "LEVEL UP") : kind == QueueKind.Vault ? "VAULT" : n > 1 ? "CHESTS" : "CHEST";
-        AtlasLogUi.Place(c.label.rectTransform, new Rect(-half, -half, ChipSize, 30f));
+        c.label.fontSize = NameSize;
+        float wide = c.label.preferredWidth;
+        if (wide > width - 20f) c.label.fontSize = Mathf.FloorToInt(NameSize * (width - 20f) / wide);
+        AtlasLogUi.Place(c.label.rectTransform, new Rect(-half, -tall + 12f, width, 40f));
     }
 
     static Sprite chestSprite, vaultSprite;
@@ -180,34 +230,30 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
         return chestSprite != null ? chestSprite : chestSprite = Resources.Load<Sprite>(DroneChestPickup.ChestSprite);
     }
 
-    // The row's place (screen pixels, pure): the free spot nearest a little above the middle, centred if it can be; with
-    // none free, where it covers least.
-    public static Rect PlaceRow(Vector2 size, Rect safe, List<Rect> avoid)
+    // The row's place (screen pixels, pure): ALWAYS centred on `centre`; the free height nearest `prefer`; with none free,
+    // the height where it covers least (`cover`: how much, in square pixels).
+    public static Rect PlaceRow(Vector2 size, Rect safe, float centre, float prefer, List<Rect> avoid, out float cover)
     {
-        float prefer = safe.yMin + safe.height * .62f, step = Mathf.Max(4f, size.y * .2f);
+        float step = Mathf.Max(4f, size.y * .1f);
         float lo = safe.yMin, hi = Mathf.Max(lo, safe.yMax - size.y);
-        float cx = safe.center.x - size.x * .5f, lx = safe.xMin, rx = Mathf.Max(safe.xMin, safe.xMax - size.x);
-        Rect best = new Rect(cx, Mathf.Clamp(prefer, lo, hi), size.x, size.y);
-        float bestCover = float.MaxValue;
+        float x = centre - size.x * .5f;
+        Rect best = new Rect(x, Mathf.Clamp(prefer, lo, hi), size.x, size.y);
+        cover = float.MaxValue;
         int reach = Mathf.CeilToInt(safe.height / step) + 1;
         for (int i = 0; i <= reach; i++)
             for (int sign = 1; sign >= -1; sign -= 2)
             {
                 if (i == 0 && sign < 0) continue;
-                float y = Mathf.Clamp(prefer + sign * i * step, lo, hi);
-                for (int k = 0; k < 3; k++)
+                var r = new Rect(x, Mathf.Clamp(prefer + sign * i * step, lo, hi), size.x, size.y);
+                float over = 0f;
+                for (int a = 0; a < avoid.Count; a++)
                 {
-                    var r = new Rect(k == 0 ? cx : k == 1 ? lx : rx, y, size.x, size.y);
-                    float cover = 0f;
-                    for (int a = 0; a < avoid.Count; a++)
-                    {
-                        float w = Mathf.Min(r.xMax, avoid[a].xMax) - Mathf.Max(r.xMin, avoid[a].xMin);
-                        float h = Mathf.Min(r.yMax, avoid[a].yMax) - Mathf.Max(r.yMin, avoid[a].yMin);
-                        if (w > 0f && h > 0f) cover += w * h;
-                    }
-                    if (cover <= 0f) return r;
-                    if (cover < bestCover) { bestCover = cover; best = r; }
+                    float w = Mathf.Min(r.xMax, avoid[a].xMax) - Mathf.Max(r.xMin, avoid[a].xMin);
+                    float h = Mathf.Min(r.yMax, avoid[a].yMax) - Mathf.Max(r.yMin, avoid[a].yMin);
+                    if (w > 0f && h > 0f) over += w * h;
                 }
+                if (over < cover) { cover = over; best = r; }
+                if (over <= 0f) return best;
             }
         return best;
     }
@@ -221,7 +267,7 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
     }
 
     // Everything the row must keep off: the ship and the threats round it, the pause board, the top buttons, the pause
-    // icon, the place-finger hint and HOLD TO FLY.
+    // icon with its PAUSED caption, the PAUSED!! slam, the place-finger hint and HOLD TO FLY.
     static void GatherAvoid(List<Rect> into, float sf)
     {
         into.Clear();
@@ -251,10 +297,16 @@ public sealed class UpgradeQueueRunner : MonoBehaviour
         var mark = icon != null ? icon.GetComponent<SpriteRenderer>() : null;
         if (cam != null && mark != null && mark.sprite != null)
         {
-            var b = mark.bounds;
-            Vector2 lo = cam.WorldToScreenPoint(b.min), up = cam.WorldToScreenPoint(b.max);
+            // (from the sprite, not the renderer's bounds: the icon is still held back while the slam flies to it)
+            var b = mark.sprite.bounds;
+            Vector3 at = icon.transform.position, size = icon.transform.lossyScale;
+            float side = Mathf.Max(b.extents.x * Mathf.Abs(size.x), PausedLabel.HalfWidth(cam));
+            Vector2 lo = cam.WorldToScreenPoint(new Vector3(at.x - side, at.y + b.min.y * Mathf.Abs(size.y), at.z));
+            Vector2 up = cam.WorldToScreenPoint(new Vector3(at.x + side, at.y + b.max.y * Mathf.Abs(size.y) + PausedLabel.Height(cam), at.z));
             into.Add(Rect.MinMaxRect(lo.x, lo.y, up.x, up.y));
         }
+        Rect slam;
+        if (PauseSlam.TryLandingRect(out slam)) into.Add(slam);
         var hint = SceneUtil.FindAny("placeFingerHereText");
         if (hint != null) AddUi(into, hint.transform as RectTransform);
         var safe = ScreenInfo.SafeArea;
